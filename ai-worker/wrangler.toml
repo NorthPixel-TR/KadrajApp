@@ -11,6 +11,10 @@ keep_vars = true
 [ai]
 binding = "AI"
 
+[[kv_namespaces]]
+binding = "AI_CONFIG"
+id = "ced5b3da97f44405ab0aad9533bab43d"
+
 [vars]
 # İstersen Cloudflare panelinden değiştirebilirsin (Settings > Variables).
 MODEL = "claude-opus-5-5"

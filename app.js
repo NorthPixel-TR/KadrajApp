@@ -22,11 +22,16 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=70300,APP_VER_RAW="7.3.0";
+const APP_V=70400,APP_VER_RAW="7.4.0";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
-const VER_OFF=3,verShow=s=>String(s).replace(/^(\d+)/,(m,a)=>String(Math.max(0,+a-VER_OFF)));const APP_VER=verShow(APP_VER_RAW);
+const VER_OFF=3;
+/* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
+const PUBLIC_VER_MAP={70300:"4.30",70400:"4.31"};
+const versionCode=s=>{const raw=String(s??"");const m=raw.match(/^(\d+)\.(\d+)(?:\.(\d+))?$/);if(m)return +m[1]*10000 + +m[2]*100 + +(m[3]||0);const n=Number(raw);return Number.isFinite(n)?(n<1000?Math.floor(n/10)*10000+(n%10)*100:n):null};
+const verShow=s=>{const code=versionCode(s),mapped=PUBLIC_VER_MAP[code];if(mapped)return mapped;if(code>=70300&&code<80000){const minor=Math.floor(code/100)%100,patch=code%100;return`4.${minor+27}${patch?"."+patch:""}`}return String(s??"").replace(/^(\d+)/,(m,a)=>String(Math.max(0,+a-VER_OFF)))};
+const APP_PUBLIC_VER=PUBLIC_VER_MAP[APP_V]||verShow(APP_VER_RAW),APP_VER=APP_PUBLIC_VER;
 /* Güncelleme adları (sahibinin isteği, 6.0.5): her ara sürümün bir adı var, Türkiye'nin rüzgârları. Yeni ara sürümde buraya sıradakini ekle. */
-const VER_NAMES={73:"Kaçkar",72:"Erciyes",71:"Uludağ",70:"Samyeli",60:"Poyraz",61:"Lodos",62:"Karayel",63:"Yıldız",64:"Keşişleme",65:"Kıble",66:"Gündoğusu",67:"Günbatısı",68:"Meltem",69:"Bora"};
+const VER_NAMES={74:"Ağrı",73:"Kaçkar",72:"Erciyes",71:"Uludağ",70:"Samyeli",60:"Poyraz",61:"Lodos",62:"Karayel",63:"Yıldız",64:"Keşişleme",65:"Kıble",66:"Gündoğusu",67:"Günbatısı",68:"Meltem",69:"Bora"};
 const APP_NAME=VER_NAMES[Math.floor(APP_V/10000)*10+Math.floor(APP_V/100)%100]||"";
 const APP_FULL=APP_NAME?`${APP_VER} ${APP_NAME}`:APP_VER;
 const verNorm=x=>{x=Math.max(0,Math.floor(+x||0));return x<1000?Math.floor(x/10)*10000+(x%10)*100:x};
@@ -2445,7 +2450,7 @@ function welWire(){const root=$(".auth.wel");if(!root)return;const art=$(".wel-a
 
 /* ---- A · Sürüm denetimi ---- */
 const VER={known:null,unsub:null,writes:0,chk:null,chkP:null,blocked:false,skip:false,lastEval:0};
-const verStr=v=>{v=verNorm(v);return Math.max(0,Math.floor(v/10000)-VER_OFF)+"."+(Math.floor(v/100)%100)+"."+(v%100)};
+const verStr=v=>verShow(verNorm(v));
 function verCleanUrl(){try{const q=new URLSearchParams(location.search);if(!q.has("v")&&!q.has("surum"))return;q.delete("v");q.delete("surum");const s=q.toString();history.replaceState(history.state,"",location.pathname+(s?"?"+s:"")+location.hash)}catch{}}
 /* Yayındaki index.html'in yalnızca başını okuyup <meta name="kadraj-version"> değerini döndürür; hata olursa null. */
 async function fetchRemoteVersion(){let rd=null,to=0;
@@ -2525,9 +2530,9 @@ setTimeout(verTidyCache,9000);
 /* ---- A · Neler yeni ---- */
 /* Yalnızca şu anki ara sürümün maddeleri gösterilir (v: o sürümün APP_V'si); yeni sürümde eski maddeleri silip yenilerini yaz. */
 const WN_ITEMS=[
-  {v:70300,ic:"book7300",g:"linear-gradient(135deg,#4F46E5,#7C3AED)",t:"Okul Çantası",d:"Ders programını gir: Kadraj sıradaki dersi ve kaç dakika kaldığını söyler. Keşfet'te okul sayacına dokun",go:"explore"},
-  {v:70300,ic:"edit",g:"linear-gradient(135deg,#0D9488,#16A34A)",t:"Ödevler ve sınavlar",d:"Ödevlerini teslim tarihiyle yaz, bitirince işaretle. Sınavlarına gün gün geri sayım kur; LGS de listede",go:"explore"},
-  {v:70300,ic:"clock",g:"linear-gradient(135deg,#FF8A4C,#E11D48)",t:"Clawd'la odak",d:"15, 25 ya da 45 dakikalık ders çalışma zamanlayıcısı. Clawd kitap okuyarak sana eşlik eder, arkadaşların şu an çalıştığını görür",go:"explore"},
+  {v:70400,ic:"spark",g:"linear-gradient(135deg,#4F46E5,#8B7CF6)",t:"Rota artık Gemini Flash'la",d:"Yönetici paneli → Yapay zekâ bölümünden Gemini anahtarını kaydet; Rota Gemini ile yanıt versin.",go:"profile"},
+  {v:70400,ic:"key",g:"linear-gradient(135deg,#FF8A4C,#E11D48)",t:"Anahtar güvenli yerde",d:"Gemini anahtarı Cloudflare AI_CONFIG alanında saklanır; Kadraj hesabına yazılmaz.",go:"profile"},
+  {v:70400,ic:"chat",g:"linear-gradient(135deg,#0D9488,#16A34A)",t:"Rota Kadraj'da aynı yerde",d:"Rota'nın görünümü ve sohbeti aynı kalır. Yanıtlarını Gemini Flash üretir.",go:"chats"},
 ];
 const WN_MARK=`<svg class="wn-mark" viewBox="0 0 24 24" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path pathLength="1" d="M8 5.2v13.6"/><path pathLength="1" d="M8 14.6 16 8M11.3 11.9 16.8 18.8"/><rect x="13.85" y="5.85" width="4.3" height="4.3" rx="2.15"/></svg>`;
 function showWhatsNew(force){if($('#overlay [data-layer="whatsnew"]'))return;if(!force&&verLvl(LS.get("kadraj_seen_ver",0)||0)>=verLvl(APP_V))return;
@@ -4433,16 +4438,16 @@ HOOKS.after.push(()=>{if(S.authed)kaiSync()});
 setInterval(()=>{if(S.authed)kaiSync()},15000);
 /* yönetici: köprü adresini gir, sına */
 function aiSetupHtml(){const u=(S.adm&&S.adm.ai&&S.adm.ai.url)||"";const st=kAI.last;
- return`<div class="kai-box"><p class="muted" style="margin:0 0 10px">Rota gerçek yapay zekâyla konuşsun diye Cloudflare'deki köprünün adresini buraya yapıştır. Köprü ücretsiz modelle de (Cloudflare Workers AI) çalışır; Claude için API anahtarı yalnızca Cloudflare'de gizli tutulur.</p>
- <div class="field"><label for="kaiUrl">Köprü adresi</label><input class="in" id="kaiUrl" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://kadraj-ai.adın.workers.dev" value="${esc(u)}"></div>
- <div class="kai-row"><button class="btn sm" type="button" data-kai="save">${I("check")}Kaydet</button><button class="btn sec sm" type="button" data-kai="test">Sına</button>${u?`<button class="btn ghost sm" type="button" data-kai="off">Kapat</button>`:""}</div>
+ return`<div class="kai-box"><p class="muted" style="margin:0 0 10px">Rota'nın bağlantı adresini gir. Gemini Flash anahtarını aşağıdaki kutudan kaydedince Rota Gemini ile yanıt verir; anahtar olmadan ücretsiz model çalışır.</p>
+ <div class="field"><label for="kaiUrl">Worker adresi</label><input class="in" id="kaiUrl" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://kadraj-ai.adın.workers.dev" value="${esc(u)}"></div>
+ <div class="kai-row"><button class="btn sm" type="button" data-kai="save">${I("check")}Adresi kaydet</button><button class="btn sec sm" type="button" data-kai="test">Bağlantıyı sına</button>${u?`<button class="btn ghost sm" type="button" data-kai="off">Kapat</button>`:""}</div>
  <div class="kai-st" id="kaiSt">${u?(kAI.ready()?"Bağlantı açık.":"Adres kayıtlı."):"Henüz bağlı değil."}${st&&!st.ok?` Son hata: ${esc(st.code)}`:""}</div>
- <a class="kai-help" href="https://github.com/NorthPixel-TR/KadrajApp2/blob/main/ai-worker/KURULUM.md" target="_blank" rel="noopener">Kurulum adımları (Cloudflare + Gemini Flash)</a>
- <div class="field"><label for="kaiGeminiKey">Gemini Flash API anahtarı</label><input class="in" id="kaiGeminiKey" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="Google AI Studio anahtarı"></div>
- <p class="muted" style="margin:0;font-size:.82rem">Anahtar güvenli biçimde Cloudflare köprüsüne gönderilir; uygulama veritabanına kaydedilmez. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio'dan API anahtarı al</a>.</p>
+ <div class="kai-gemini-card"><div class="kai-gemini-head"><span class="kai-gemini-mark">${I("spark")}</span><span class="kai-gemini-title"><b>Rota'yı Gemini Flash'a bağla</b><small>Gemini API anahtarını bu bölüme gir</small></span><span class="kai-gemini-badge">${esc(APP_PUBLIC_VER)}</span></div>
+ <p class="muted kai-gemini-copy">Anahtar yalnızca Cloudflare'deki <b>AI_CONFIG</b> alanına kaydedilir; Kadraj hesabına yazılmaz. Kaydettikten sonra kutu temizlenir.</p>
+ <div class="field"><label for="kaiGeminiKey">Gemini Flash API anahtarı</label><input class="in" id="kaiGeminiKey" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="Google AI Studio anahtarını yapıştır"></div>
  <div class="kai-row"><button class="btn sm" type="button" data-kai="gemini-save">${I("key")}Gemini Flash'i etkinleştir</button><button class="btn ghost sm" type="button" data-kai="gemini-clear">Gemini anahtarını kaldır</button></div>
- <div class="kai-st" id="kaiGeminiSt"></div></div>`}
-document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-kai]");if(!b)return;e.preventDefault();if(!S.admin)return;const k=b.dataset.kai;const st=$("#kaiSt");const say=t=>{if(st)st.textContent=t};
+ <div class="kai-st" id="kaiGeminiSt"></div><a class="kai-help" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio'dan API anahtarı al</a></div>
+ <a class="kai-help" href="https://github.com/NorthPixel-TR/KadrajApp2/blob/main/ai-worker/KURULUM.md" target="_blank" rel="noopener">Kurulum adımları</a></div>`}document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-kai]");if(!b)return;e.preventDefault();if(!S.admin)return;const k=b.dataset.kai;const st=$("#kaiSt");const say=t=>{if(st)st.textContent=t};
  if(k==="gemini-save"||k==="gemini-clear"){
   const out=$("#kaiGeminiSt"),sayGemini=t=>{if(out)out.textContent=t},clear=k==="gemini-clear",apiKey=(($("#kaiGeminiKey")||{}).value||"").trim();
   if(!kAI.url())return sayGemini("Önce köprü adresini kaydet.");
@@ -10674,7 +10679,7 @@ ACT.k714=()=>k714Sheet();
    (@bilolotr, profil varsa dokununca açılır), Kadraj'ın yolu (VER_NAMES'ten güncelleme adları, sonda 31 Mart 2027 Zirve). Firebase yok. */
 function npAbout(){const own=Object.values(S.profiles||{}).find(p=>p&&p.username===K51_OWNER);
  const big=`<svg class="np-big${kbReduce()?" np-rm":""}" viewBox="0 0 7 7" aria-hidden="true">${NP_PX.map(([x,y],i)=>`<rect x="${x+.07}" y="${y+.07}" width=".86" height=".86" rx=".2" style="--i:${i}" fill="${y===0?"#FF8A4C":"var(--accent)"}"/>`).join("")}</svg>`;
- const vers=Object.keys(VER_NAMES).map(Number).sort((a,b)=>a-b).map(k=>`<li><b>${Math.max(0,Math.floor(k/10)-VER_OFF)}.${k%10}</b> ${esc(VER_NAMES[k])}</li>`).join("")+`<li class="zr"><b>31 Mart 2027</b> Zirve</li>`;
+ const vers=Object.keys(VER_NAMES).map(Number).sort((a,b)=>a-b).map(k=>`<li><b>${esc(verShow(`${Math.floor(k/10)}.${k%10}.0`))}</b> ${esc(VER_NAMES[k])}</li>`).join("")+`<li class="zr"><b>31 Mart 2027</b> Zirve</li>`;
  const prod=[["Kadraj",APP_FULL,"image"],["Cephe","Piksel savaş oyunu","flag"],["Masa Oyunları","Okey, Dörtrenk, Pişti, Amiral Battı, Bilgi Yarışması","grid"],["Kadraj Satrancı","Bulmacalar ve analiz tahtası","knight"]];
  const l=openLayer("npabout",`<div class="full np-ab" role="dialog" aria-label="NorthPixel"><button class="np-x" type="button" data-act="close" aria-label="Kapat">${I("close")}</button>
   <div class="np-hero">${big}<h2>NorthPixel</h2><p>Kuzeyi gösteren küçük piksel.</p></div>

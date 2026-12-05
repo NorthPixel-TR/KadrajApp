@@ -153,7 +153,7 @@ img{display:block;max-width:100%}
 <script>
 (()=>{"use strict";
 /* sürüm etiketi: index.html'deki meta (iç sürüm − 3 = görünen) */
-fetch("index.html",{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/kadraj-version" content="(\d+)"/);if(!m)return;const v=+m[1],a=Math.floor(v/10000)-3,b=Math.floor(v/100)%100,c=v%100;const e=document.getElementById("ver");e.querySelector("span").textContent="Şimdi: Kadraj "+a+"."+b+"."+c;e.hidden=false}).catch(()=>{});
+fetch("index.html",{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/kadraj-version" content="(\d+)"/);if(!m)return;const v=+m[1],pub=({70300:"4.30",70400:"4.31"})[v]||((Math.floor(v/10000)-3)+"."+Math.floor(v/100)%100+"."+v%100);const e=document.getElementById("ver");e.querySelector("span").textContent="Şimdi: Kadraj "+pub;e.hidden=false}).catch(()=>{});
 /* kaydırınca bir kez belirme */
 const els=document.querySelectorAll(".rv");if("IntersectionObserver"in window){const io=new IntersectionObserver(es=>{for(const x of es)if(x.isIntersecting){x.target.classList.add("on");io.unobserve(x.target)}},{rootMargin:"0px 0px -10% 0px"});els.forEach(e=>io.observe(e))}else els.forEach(e=>e.classList.add("on"));
 /* Zirve geri sayımı (31 Mart 2027 00:00 Türkiye saati); sekme gizliyken durur */
