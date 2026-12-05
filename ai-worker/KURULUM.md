@@ -6,17 +6,15 @@ Bu kurulumdan sonra Rota ve Clawd gerçek yapay zekâyla konuşur. Aynı köprü
 
 **Kim kullanabilir?** Yalnızca Kadraj'a giriş yapmış kişiler. Köprü her istekte kişinin Firebase oturumunu doğrular.
 
-İki seçenek var:
+Rota AI, yönetici panelinden Gemini Flash anahtarı girilince Gemini'ye geçer. Anahtar Cloudflare KV'de saklanır; uygulama kullanıcılarına ve Firestore'a gönderilmez. Anahtar eklenene kadar Workers AI (Llama) çalışmayı sürdürür.
 
-| | Ücretsiz (Workers AI) | Claude (ücretli) |
+| | Ücretsiz yedek (Workers AI) | Gemini Flash |
 |---|---|---|
-| Para | Yok. Cloudflare'in günlük ücretsiz kotası kullanılır. | Soru başına birkaç sent. |
-| Gereken | Yalnızca ücretsiz bir Cloudflare hesabı | Cloudflare hesabı ve Anthropic API anahtarı |
-| Model | Açık kaynaklı Llama 3.3 70B | Claude (varsayılan: Claude Opus 5.5) |
-| İnternette arama | Tavily anahtarı eklenirse var (ücretsiz, ayda 1000 arama; 4. bölüm) | Var |
-| Fotoğrafı görme | Var: fotoğraf önce ücretsiz bir görsel modeline betimletilir (Gemma 4, Llama 4 Scout, LLaVA sırayla denenir; `VISION_MODEL` ile değiştirilebilir) | Var |
+| Gereken | Cloudflare hesabı | Cloudflare hesabı ve Gemini API anahtarı |
+| Model | Llama 3.3 70B | Gemini 3.8 Flash (varsayılan) |
+| Ücret | Workers AI kullanım kotası | Google AI Studio kullanım koşulları ve kotasına bağlı |
 
-Önce ücretsiz başla. İstersen sonra Claude anahtarını eklersin; anahtar eklendiği anda köprü kendiliğinden Claude'a geçer.
+Eski Claude bağlantısı da geriye dönük desteklenir. Gemini anahtarı kaydedilince isteklerde Gemini önceliklidir.
 
 ---
 
@@ -25,29 +23,31 @@ Bu kurulumdan sonra Rota ve Clawd gerçek yapay zekâyla konuşur. Aynı köprü
 ### Yol A: GitHub'dan otomatik (önerilen)
 1. https://dash.cloudflare.com adresinde ücretsiz hesap aç. Kredi kartı istemez.
 2. **Workers & Pages** bölümünde **Create**'e bas, sonra **Import a repository**'yi seç.
-3. GitHub hesabını bağla ve `kadrajsosyalmedya/Kadraj` deposunu seç.
-4. **Project name** kutusuna `kadraj-ai` yaz. **Root directory** (kök dizin, bazen **Advanced settings** altında) kutusuna `ai-worker` yaz. Diğer ayarları olduğu gibi bırakıp **Deploy**'a bas. Kök dizin boş kalırsa köprü yerine Kadraj sitesinin kopyası yüklenir.
-5. Kurulum bitince Worker'ın adresini kopyala. Adres `https://kadraj-ai.<adın>.workers.dev` gibi görünür.
+3. Önce Cloudflare'de **Workers & Pages > KV** bölümünden `AI_CONFIG` adlı KV alanı oluştur. Oluşan namespace ID'yi `ai-worker/wrangler.toml` dosyasına aşağıdaki gibi ekle; `NAMESPACE_ID` yerine Cloudflare'in verdiği değeri yaz:
+   ```toml
+   [[kv_namespaces]]
+   binding = "AI_CONFIG"
+   id = "NAMESPACE_ID"
+   ```
+4. GitHub hesabını bağla ve `NorthPixel-TR/KadrajApp2` deposunu seç.
+5. **Project name** kutusuna `kadraj-ai` yaz. **Root directory** (kök dizin) `ai-worker` olsun. `ALLOWED_ORIGINS` değerini KadrajApp2'nin yayın adresiyle eşleştir. **Deploy**'a bas.
+6. Worker'ın adresini kopyala. Adres `https://kadraj-ai.<adın>.workers.dev` gibi görünür.
 
-Bu kadar: ücretsiz yapay zekâ bağlantısı (Workers AI) kendiliğinden kurulur.
+Tek dosya kurulum paketi `ai-worker/hazir/kadraj-ai.js` bu Gemini yönetici ayarını henüz içermez. Gemini'yi panelden kullanmak için Yol A'daki kaynak kod dağıtımını kullan.
 
-### Yol B: Kopyala-yapıştır (GitHub bağlamadan)
-1. **Workers & Pages** bölümünde **Create**'e bas, **Create Worker**'ı seç. Adı `kadraj-ai` olsun, sonra **Deploy**'a bas.
-2. **Edit code**'a bas. Oradaki kodun hepsini sil.
-3. Bu depodaki `ai-worker/hazir/kadraj-ai.js` dosyasının içeriğini yapıştır ve **Deploy**'a bas.
-4. Worker'ın **Settings** sekmesinde **Bindings** bölümüne gir. **Add**'e bas ve **Workers AI**'ı seç. Variable name kutusuna `AI` yaz ve kaydet.
-5. Worker'ın adresini kopyala.
+## 2. KadrajApp2'ye bağla ve Gemini'yi aç
 
-## 2. Kadraj'a bağla
-
-1. Kadraj'da yönetici paneline gir.
+1. KadrajApp2'de yönetici paneline gir.
 2. **Yapay zekâ** bölümünü aç.
 3. Worker adresini yapıştır ve **Kaydet**'e bas.
-4. **Sına**'ya bas. "Çalışıyor (ücretsiz model): ..." yazısını görürsen iş tamam.
+4. Yönetici panelinde **Yapay zekâ** bölümündeki Gemini API anahtarı kutusuna Google AI Studio'dan aldığın anahtarı girip **Kaydet**'e bas.
+5. **Sına**'ya bas. Durumda Gemini Flash görünmeli. Anahtar sunucuya iletilir ve KV'de saklanır.
+
+Gemini API anahtarı oluşturma: https://aistudio.google.com/app/apikey
 
 ---
 
-## İsteğe bağlı: Claude'a geç (ücretli, daha akıllı)
+## İsteğe bağlı: Claude'a geç (eski bağlantı)
 
 > Anthropic hesabı açmak için 18 yaşından büyük olmak gerekiyor. Gerekirse bu adımı bir yetişkine (ör. ailenden biri) yaptır.
 

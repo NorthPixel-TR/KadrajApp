@@ -4412,7 +4412,7 @@ const kAI={
   return{text:String((d&&d.text)||""),sources:Array.isArray(d&&d.sources)?d.sources:[],refusal:false,provider:(d&&d.provider)||"claude",model:(d&&d.model)||""}},
  async ping(){try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),8000);const r=await fetch(this.url()+"/health",{cache:"no-store",signal:ac.signal});clearTimeout(t);return r.ok}catch{return false}},
  async health(){const u=this.url();if(!u)return{ok:false,message:"Adres girilmemiş."};
-  try{const r=await fetch(u+"/health");const d=await r.json();this.provider=(d&&d.provider)||"";return{ok:!!(d&&d.ok&&d.key),key:!!(d&&d.key),model:d&&d.model,provider:d&&d.provider,message:d&&d.ok?(d.key?(d.provider==="free"?"Köprü çalışıyor (ücretsiz model).":"Köprü çalışıyor (Claude)."):"Köprü çalışıyor ama ne API anahtarı ne de ücretsiz model bağlı."):"Köprü yanıt vermedi."}}
+  try{const r=await fetch(u+"/health");const d=await r.json();this.provider=(d&&d.provider)||"";const label=d&&d.provider==="gemini"?"Gemini Flash":d&&d.provider==="free"?"ücretsiz model":d&&d.provider==="claude"?"Claude":"yok";return{ok:!!(d&&d.ok&&d.key),key:!!(d&&d.key),model:d&&d.model,provider:d&&d.provider,message:d&&d.ok?(d.key?("Köprü çalışıyor ("+label+")."):"Köprü çalışıyor ama yapay zekâ anahtarı bağlı değil."):"Köprü yanıt vermedi."}}
   catch{return{ok:false,message:"Köprüye ulaşılamadı. Adresi ve Worker'ın yayında olduğunu kontrol et."}}}
 };
 /* uygulamanın eski yapay zekâ arayüzü (S.caps.sample): Rota, fotoğraf açıklaması ve Meydan'da @rota bunu kullanır */
@@ -4437,14 +4437,34 @@ function aiSetupHtml(){const u=(S.adm&&S.adm.ai&&S.adm.ai.url)||"";const st=kAI.
  <div class="field"><label for="kaiUrl">Köprü adresi</label><input class="in" id="kaiUrl" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://kadraj-ai.adın.workers.dev" value="${esc(u)}"></div>
  <div class="kai-row"><button class="btn sm" type="button" data-kai="save">${I("check")}Kaydet</button><button class="btn sec sm" type="button" data-kai="test">Sına</button>${u?`<button class="btn ghost sm" type="button" data-kai="off">Kapat</button>`:""}</div>
  <div class="kai-st" id="kaiSt">${u?(kAI.ready()?"Bağlantı açık.":"Adres kayıtlı."):"Henüz bağlı değil."}${st&&!st.ok?` Son hata: ${esc(st.code)}`:""}</div>
- <a class="kai-help" href="https://github.com/NorthPixel-TR/KadrajApp/blob/main/ai-worker/KURULUM.md" target="_blank" rel="noopener">Kurulum adımları (Cloudflare + Anthropic)</a></div>`}
+ <a class="kai-help" href="https://github.com/NorthPixel-TR/KadrajApp2/blob/main/ai-worker/KURULUM.md" target="_blank" rel="noopener">Kurulum adımları (Cloudflare + Gemini Flash)</a>
+ <div class="field"><label for="kaiGeminiKey">Gemini Flash API anahtarı</label><input class="in" id="kaiGeminiKey" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="Google AI Studio anahtarı"></div>
+ <p class="muted" style="margin:0;font-size:.82rem">Anahtar güvenli biçimde Cloudflare köprüsüne gönderilir; uygulama veritabanına kaydedilmez. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio'dan API anahtarı al</a>.</p>
+ <div class="kai-row"><button class="btn sm" type="button" data-kai="gemini-save">${I("key")}Gemini Flash'i etkinleştir</button><button class="btn ghost sm" type="button" data-kai="gemini-clear">Gemini anahtarını kaldır</button></div>
+ <div class="kai-st" id="kaiGeminiSt"></div></div>`}
 document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-kai]");if(!b)return;e.preventDefault();if(!S.admin)return;const k=b.dataset.kai;const st=$("#kaiSt");const say=t=>{if(st)st.textContent=t};
+ if(k==="gemini-save"||k==="gemini-clear"){
+  const out=$("#kaiGeminiSt"),sayGemini=t=>{if(out)out.textContent=t},clear=k==="gemini-clear",apiKey=(($("#kaiGeminiKey")||{}).value||"").trim();
+  if(!kAI.url())return sayGemini("Önce köprü adresini kaydet.");
+  if(!clear&&apiKey.length<20)return sayGemini("Gemini API anahtarını gir.");
+  if(clear&&!confirm("Gemini anahtarı köprüden kaldırılsın mı?"))return;
+  b.disabled=true;sayGemini("Kaydediliyor…");
+  try{
+   const token=await FB.auth.currentUser.getIdToken();
+   const response=await fetch(kAI.url()+"/ai-config/gemini",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(clear?{clear:true}:{apiKey})});
+   let data=null;try{data=await response.json()}catch{}
+   if(!response.ok)throw new Error((data&&data.message)||"Gemini ayarı kaydedilemedi.");
+   const input=$("#kaiGeminiKey");if(input)input.value="";
+   await ak5Status(true);sayGemini(clear?"Gemini anahtarı kaldırıldı.":(data&&data.model?data.model+" etkin.":"Gemini Flash etkin."));
+  }catch(x){sayGemini(x&&x.message||"Gemini ayarı kaydedilemedi.")}finally{b.disabled=false}
+  return
+ }
  if(k==="save"){const v=($("#kaiUrl")||{}).value||"";const u=v.trim().replace(/\/+$/,"");if(u&&!/^https:\/\/[^\s/]+(\/[^\s]*)?$/i.test(u))return say("Adres https:// ile başlamalı.");
   if(await write(()=>DB.set("admin/ai",{url:u,at:now(),by:S.uid}))){S.adm={...(S.adm||{}),ai:{url:u,at:now(),by:S.uid}};admLog(u?"Yapay zekâ köprüsü ayarlandı":"Yapay zekâ köprüsü kaldırıldı");kaiSync();say(u?"Kaydedildi. Sına'ya dokunup dene.":"Kaldırıldı.")}}
  else if(k==="off"){if(await write(()=>DB.set("admin/ai",{url:"",at:now(),by:S.uid}))){S.adm={...(S.adm||{}),ai:{url:"",at:now(),by:S.uid}};kaiSync();say("Yapay zekâ kapatıldı.")}}
  else if(k==="test"){b.disabled=true;say("Sınanıyor…");const h=await kAI.health();if(!h.ok){say(h.message);b.disabled=false;return}
-  try{const r=await kAI.ask({messages:[{role:"user",content:"Kadraj'dan bir deneme: tek cümleyle, Türkçe ve neşeli bir selam ver."}],timeout:45000});say((r.provider==="free"?"Çalışıyor (ücretsiz model): ":"Çalışıyor (Claude): ")+(r.text||"(boş yanıt)").slice(0,160))}catch(x){say(x.message||"Hata.")}b.disabled=false}});
-try{if(typeof ADM_EXTRA!=="undefined"&&Array.isArray(ADM_EXTRA))ADM_EXTRA.push({id:"ai",title:"Yapay zekâ",desc:"Claude bağlantısı (Cloudflare köprüsü)",icon:"spark",order:65,count:()=>kAI.url()?{t:"Bağlı",c:"on"}:{t:"Kapalı",c:"dim"},html:aiSetupHtml})}catch{}
+  try{const r=await kAI.ask({messages:[{role:"user",content:"Kadraj'dan bir deneme: tek cümleyle, Türkçe ve neşeli bir selam ver."}],timeout:45000});const label=r.provider==="gemini"?"Gemini Flash":r.provider==="free"?"ücretsiz model":r.provider==="claude"?"Claude":"yapay zekâ";say("Çalışıyor ("+label+"): "+(r.text||"(boş yanıt)").slice(0,160))}catch(x){say(x.message||"Hata.")}b.disabled=false}});
+try{if(typeof ADM_EXTRA!=="undefined"&&Array.isArray(ADM_EXTRA))ADM_EXTRA.push({id:"ai",title:"Yapay zekâ",desc:"Gemini Flash, Claude ve Workers AI bağlantısı",icon:"spark",order:65,count:()=>kAI.url()?{t:"Bağlı",c:"on"}:{t:"Kapalı",c:"dim"},html:aiSetupHtml})}catch{}
 /*}@js:50AI*/
 
 /*@js:50PIKO{*/
@@ -6962,7 +6982,7 @@ const AK5={st:null,at:0,busy:false,keys:null};
 async function ak5Status(force){const u=kAI.url();if(!u){AK5.st=null;return ak5Paint()}if(AK5.busy||(!force&&AK5.st&&now()-AK5.at<30000))return ak5Paint();
  AK5.busy=true;ak5Paint();try{const r=await fetch(u.replace(/\/+$/,"")+"/health",{cache:"no-store"});AK5.st=r.ok?await r.json():{err:"Köprü yanıt vermedi ("+r.status+")."}}catch{AK5.st={err:"Köprüye ulaşılamadı."}}AK5.busy=false;AK5.at=now();ak5Paint()}
 function ak5StHtml(){const d=AK5.st;if(!kAI.url())return"Önce köprü adresini kaydet.";if(AK5.busy&&!d)return"Köprü soruluyor…";if(!d)return"";if(d.err)return esc(d.err);
- const on=v=>v?"<b>açık</b>":"kapalı";return`Yapay zekâ: <b>${d.provider==="claude"?"Claude":d.provider==="free"?"ücretsiz model":"yok"}</b>${d.model?` (${esc(String(d.model).replace(/^@cf\//,""))})`:""}<br>İnternet araması: ${on(d.search)}${d.search?"":" (Tavily anahtarı yok)"}<br>Uygulama kapalıyken bildirim: ${on(d.push)}${d.push?"":" (anahtarlar eklenmemiş)"}`}
+ const on=v=>v?"<b>açık</b>":"kapalı",provider=({gemini:"Gemini Flash",claude:"Claude",free:"ücretsiz model"})[d.provider]||"yok";return`Yapay zekâ: <b>${provider}</b>${d.model?` (${esc(String(d.model).replace(/^@cf\//,""))})`:""}<br>İnternet araması: ${on(d.search)}${d.search?"":" (Tavily anahtarı yok)"}<br>Uygulama kapalıyken bildirim: ${on(d.push)}${d.push?"":" (anahtarlar eklenmemiş)"}`}
 function ak5KeysHtml(){const k=AK5.keys;if(!k)return"";const row=(n,t,v,id)=>`<div class="ak5-k"><label for="${id}"><b>${n}</b> · Type: ${t}</label><div class="ak5-kr"><input class="in" id="${id}" ${id==="ak5Sub"?'spellcheck="false" autocapitalize="off"':"readonly"} value="${esc(v)}"><button class="btn sec sm" type="button" data-ak5="cp" data-id="${id}">${I("copy")}Kopyala</button></div></div>`;
  return row("VAPID_PUBLIC_KEY","Text",k.pub,"ak5Pub")+row("VAPID_PRIVATE_KEY","Secret (kimseye gösterme)",k.priv,"ak5Priv")+row("VAPID_SUBJECT","Text",k.sub,"ak5Sub")+`<p class="adm5-note" style="margin:0">Üçünü Cloudflare'de kadraj-ai › Settings › Variables and Secrets › Add ile ekle, sonra Deploy'a bas. Bu sayfayı kapatınca anahtarlar kaybolur; eklemeden kapatma.</p>`}
 function ak5Html(){setTimeout(()=>ak5Status(false),0);
