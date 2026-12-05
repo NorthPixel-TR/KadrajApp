@@ -22,11 +22,11 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=70401,APP_VER_RAW="7.4.1";
+const APP_V=70402,APP_VER_RAW="7.4.2";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
-const PUBLIC_VER_MAP={70300:"4.30",70400:"4.31",70401:"4.31.1"};
+const PUBLIC_VER_MAP={70300:"4.30",70400:"4.31",70401:"4.31.1",70402:"4.31.2"};
 const versionCode=s=>{const raw=String(s??"");const m=raw.match(/^(\d+)\.(\d+)(?:\.(\d+))?$/);if(m)return +m[1]*10000 + +m[2]*100 + +(m[3]||0);const n=Number(raw);return Number.isFinite(n)?(n<1000?Math.floor(n/10)*10000+(n%10)*100:n):null};
 const verShow=s=>{const code=versionCode(s),mapped=PUBLIC_VER_MAP[code];if(mapped)return mapped;if(code>=70300&&code<80000){const minor=Math.floor(code/100)%100,patch=code%100;return`4.${minor+27}${patch?"."+patch:""}`}return String(s??"").replace(/^(\d+)/,(m,a)=>String(Math.max(0,+a-VER_OFF)))};
 const APP_PUBLIC_VER=PUBLIC_VER_MAP[APP_V]||verShow(APP_VER_RAW),APP_VER=APP_PUBLIC_VER;
@@ -4423,7 +4423,7 @@ const kAI={
 };
 /* uygulamanın eski yapay zekâ arayüzü (S.caps.sample): Rota, fotoğraf açıklaması ve Meydan'da @rota bunu kullanır */
 async function kaiBlobB64(b){const buf=new Uint8Array(await b.arrayBuffer());let s="";for(let i=0;i<buf.length;i+=32768)s+=String.fromCharCode.apply(null,buf.subarray(i,i+32768));return btoa(s)}
-function kaiSample(){const f=async(prompt,opts={})=>{const q=String(prompt||""),modelReply=t=>{if(typeof opts.onText==="function")try{opts.onText({text:t})}catch{}return{text:t}};if(/hangi\s+(?:model|yapay\s+zek[aâ])|model(?:in)?\s+ne/i.test(q)){const h=await kAI.health();if(h.provider==="gemini"){const m=h.model==="gemini-3.8-flash"?"Gemini Flash 3.8":h.model||"Gemini Flash";return modelReply("Şu anda "+m+" ile çalışıyorum.")}if(h.provider==="free")return modelReply("Şu anda Kadraj'ın ücretsiz Workers AI modeliyle çalışıyorum.");if(h.provider==="claude")return modelReply("Şu anda Claude ile çalışıyorum.")}const content=[];
+function kaiSample(){const f=async(prompt,opts={})=>{const q=String(prompt||""),modelReply=t=>{if(typeof opts.onText==="function")try{opts.onText({text:t})}catch{}return{text:t}};const convo=q.match(/\nKonuşma:\n([\s\S]*?)\n\nRota olarak son mesaja yanıt ver\./i),lastLine=convo?(convo[1].trim().split(/\r?\n/).pop()||"").replace(/^[^:\n]{1,60}:\s*/,"").trim():"",shortQ=lastLine.toLocaleLowerCase("tr").replace(/[ıİ]/g,"i").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[?!.,]+/g," ").replace(/\s+/g," ").trim(),asksModel=shortQ.length<100&&/^(?:(?:rota )?(?:sen )?)?(?:hangi model(?:desin|sin|de)?(?: calisiyorsun)?|hangi model kullaniyorsun|model(?:in)? ne|hangi yapay zeka(?:sin)?|hangi modeli kullaniyorsun)(?: su an)?$/.test(shortQ);if(asksModel){const h=await kAI.health();if(h.provider==="gemini"){const m=h.model==="gemini-3.8-flash"?"Gemini Flash 3.8":h.model||"Gemini Flash";return modelReply("Şu anda "+m+" ile çalışıyorum.")}if(h.provider==="free")return modelReply("Şu anda Kadraj'ın ücretsiz Workers AI modeliyle çalışıyorum.");if(h.provider==="claude")return modelReply("Şu anda Claude ile çalışıyorum.")}const content=[];
   for(const b of(opts.images||[]).slice(0,2)){try{if(b&&b.size<=1100000)content.push({type:"image",source:{type:"base64",media_type:/^image\/(jpeg|png|webp|gif)$/.test(b.type)?b.type:"image/jpeg",data:await kaiBlobB64(b)}})}catch{}}
   content.push({type:"text",text:String(prompt||"")});
   const r=await kAI.ask({messages:[{role:"user",content}],search:typeof opts.search==="string"?opts.search:!!opts.search});
