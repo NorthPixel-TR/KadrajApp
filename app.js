@@ -1154,7 +1154,7 @@ async function stopRec(send){if(!REC)return;const r=REC;REC=null;clearInterval(r
  if(S.route.name==="chat"&&S.route.params.key===r.key)render(false);
  if(!send)return;if(dur<1)return toast("Çok kısa oldu. Konuşup sonra gönder'e bas.");
  const blob=new Blob(r.chunks,{type:(r.mr.mimeType||"audio/webm").split(";")[0]});if(blob.size>650000)return toast("Ses kaydı çok büyük, daha kısa kaydet.");
- const durl=await readFile(blob);S.forceBottom=true;const extra=S.replyTo?{reply:S.replyTo}:{};S.replyTo=null;await sendMessage(r.key,{audio:durl,dur,text:"",...extra})}
+ const durl=await readFile(blob);S.forceBottom=true;const extra=S.replyTo&&S.replyKey===r.key?{reply:S.replyTo}:{};if(S.replyKey===r.key){S.replyTo=null;drawReply()}await sendMessage(r.key,{audio:durl,dur,text:"",...extra})}
 function playAudioOld(mid){const m=S.msgs.find(x=>x.id===mid);if(!m||!m.audio)return;if(!AUD){AUD=new Audio();AUD.ontimeupdate=()=>{if(!PLAYING)return;const b=$("#ab-"+CSS.escape(PLAYING)),t=$("#at-"+CSS.escape(PLAYING));const d=AUD.duration&&isFinite(AUD.duration)?AUD.duration:(S.msgs.find(x=>x.id===PLAYING)?.dur||1);if(b)b.style.width=Math.min(100,AUD.currentTime/d*100)+"%";if(t)t.textContent=mmss(AUD.currentTime)};AUD.onended=()=>{PLAYING=null;renderMsgs()}}
  if(PLAYING===mid){AUD.pause();PLAYING=null;renderMsgs();return}
  AUD.pause();AUD.src=m.audio;PLAYING=mid;AUD.play().catch(()=>{PLAYING=null;toast("Bu ses bu cihazda çalınamadı.")});renderMsgs()}
