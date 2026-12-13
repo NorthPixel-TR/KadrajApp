@@ -1,5 +1,5 @@
 # Kadraj yapay zekâ köprüsü (Cloudflare Worker)
-# Gemini anahtarı AI_CONFIG KV'de saklanır; bu dosyaya veya Firestore'a yazılmaz.
+# Gemini anahtarı Cloudflare Secret GEMINI_API_KEY (ya da AI_CONFIG KV) içinde durur; bu dosyaya veya Firestore'a yazılmaz.
 name = "kadraj-ai"
 main = "src/index.js"
 compatibility_date = "2026-09-01"
@@ -11,15 +11,18 @@ keep_vars = true
 [ai]
 binding = "AI"
 
-[[kv_namespaces]]
-binding = "AI_CONFIG"
-id = "ced5b3da97f44405ab0aad9533bab43d"
+# İsteğe bağlı: yönetici panelinden anahtar kaydetmek için Cloudflare'de AI_CONFIG adlı KV oluşturulup buraya bağlanır.
+# Gerekmez: anahtarı Worker › Settings › Variables and Secrets › GEMINI_API_KEY (Secret) olarak eklemek yeter.
+# [[kv_namespaces]]
+# binding = "AI_CONFIG"
+# id = "KV_NAMESPACE_ID"
 
 [vars]
 # İstersen Cloudflare panelinden değiştirebilirsin (Settings > Variables).
 MODEL = "claude-opus-5-5"
 EFFORT = "low"
-GEMINI_MODEL = "gemini-3.8-flash"
+# Boş bırakılırsa gemini-flash-latest → gemini-2.5-flash → gemini-2.5-flash-lite sırayla denenir.
+GEMINI_MODEL = ""
 DAILY_LIMIT = "60"
 ALLOWED_ORIGINS = "https://northpixel-tr.github.io"
 FIREBASE_PROJECT = "kadraj-6f1e0"

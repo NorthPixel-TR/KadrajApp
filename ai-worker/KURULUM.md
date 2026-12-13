@@ -6,44 +6,41 @@ Bu kurulumdan sonra Rota ve Clawd gerçek yapay zekâyla konuşur. Aynı köprü
 
 **Kim kullanabilir?** Yalnızca Kadraj'a giriş yapmış kişiler. Köprü her istekte kişinin Firebase oturumunu doğrular.
 
-Rota AI, yönetici panelinden Gemini Flash anahtarı girilince Gemini'ye geçer. Anahtar Cloudflare KV'de saklanır; uygulama kullanıcılarına ve Firestore'a gönderilmez. Anahtar eklenene kadar Workers AI (Llama) çalışmayı sürdürür.
+Rota, köprüye **Gemini API anahtarı** eklenince Google Gemini ile yanıt verir. Anahtar yalnızca Cloudflare'de durur; Kadraj'a, Firestore'a ya da kullanıcılara gitmez. Anahtar yoksa ya da Gemini hata verirse Rota ücretsiz Workers AI modeliyle yanıt vermeye devam eder (hiç susmaz).
 
-| | Ücretsiz yedek (Workers AI) | Gemini Flash |
+| | Ücretsiz yedek (Workers AI) | Gemini |
 |---|---|---|
 | Gereken | Cloudflare hesabı | Cloudflare hesabı ve Gemini API anahtarı |
-| Model | Llama 3.3 70B | Gemini 3.8 Flash (varsayılan) |
-| Ücret | Workers AI kullanım kotası | Google AI Studio kullanım koşulları ve kotasına bağlı |
-
-Eski Claude bağlantısı da geriye dönük desteklenir. Gemini anahtarı kaydedilince isteklerde Gemini önceliklidir.
+| Model | Llama 3.3 70B / gpt-oss | `gemini-flash-latest`, olmazsa `gemini-2.5-flash`, `gemini-2.5-flash-lite` (sırayla denenir) |
+| Ücret | Ücretsiz günlük kota | Google AI Studio ücretsiz kotası |
 
 ---
 
-## 1. Cloudflare köprüsünü kur (ücretsiz)
+## 1. Köprüyü güncelle (kopyala-yapıştır, en kolayı)
 
-### Yol A: GitHub'dan otomatik (önerilen)
-1. https://dash.cloudflare.com adresinde ücretsiz hesap aç. Kredi kartı istemez.
-2. **Workers & Pages** bölümünde **Create**'e bas, sonra **Import a repository**'yi seç.
-3. Önce Cloudflare'de **Workers & Pages > KV** bölümünden `AI_CONFIG` adlı KV alanı oluştur. Oluşan namespace ID'yi `ai-worker/wrangler.toml` dosyasına aşağıdaki gibi ekle; `NAMESPACE_ID` yerine Cloudflare'in verdiği değeri yaz:
-   ```toml
-   [[kv_namespaces]]
-   binding = "AI_CONFIG"
-   id = "NAMESPACE_ID"
-   ```
-4. GitHub hesabını bağla ve `NorthPixel-TR/KadrajApp2` deposunu seç.
-5. **Project name** kutusuna `kadraj-ai` yaz. **Root directory** (kök dizin) `ai-worker` olsun. `ALLOWED_ORIGINS` değerini KadrajApp2'nin yayın adresiyle eşleştir. **Deploy**'a bas.
-6. Worker'ın adresini kopyala. Adres `https://kadraj-ai.<adın>.workers.dev` gibi görünür.
+Köprü zaten kurulu (`kadraj-ai`). Gemini kodunu içeren yeni sürümü yüklemek için:
+1. https://dash.cloudflare.com › **Workers & Pages** › **kadraj-ai**'yi aç.
+2. Sağ üstte **Edit code**'a bas. Soldaki `worker.js` (ya da `index.js`) dosyasının içindeki her şeyi sil.
+3. Bu depodaki `ai-worker/hazir/kadraj-ai.js` dosyasını aç (GitHub'da **Raw** › hepsini seç › kopyala) ve yapıştır. **Deploy**'a bas.
+4. Worker'ın **Settings** › **Bindings** bölümünde **Workers AI** bağlantısının (`AI`) durduğunu kontrol et (ücretsiz yedek model için).
 
-Tek dosya kurulum paketi `ai-worker/hazir/kadraj-ai.js` bu Gemini yönetici ayarını henüz içermez. Gemini'yi panelden kullanmak için Yol A'daki kaynak kod dağıtımını kullan.
+## 2. Gemini anahtarını ekle
 
-## 2. KadrajApp2'ye bağla ve Gemini'yi aç
+1. https://aistudio.google.com/app/apikey adresinde **Create API key**'e bas, anahtarı kopyala (`AIza…` ile başlar). Kimseyle paylaşma, sohbete de yapıştırma.
+2. Cloudflare'de **kadraj-ai** › **Settings** › **Variables and Secrets** › **Add**:
+   - Type: **Secret**
+   - Name: `GEMINI_API_KEY`
+   - Value: anahtar
+   **Deploy**'a bas.
+3. Kadraj'da **Yönetici paneli › Yapay zekâ** › **Gemini'yi sına**. "Gemini (…) çalışıyor" yazarsa iş tamam. Rota'ya "hangi modelsin" diye de sorabilirsin.
 
-1. KadrajApp2'de yönetici paneline gir.
-2. **Yapay zekâ** bölümünü aç.
-3. Worker adresini yapıştır ve **Kaydet**'e bas.
-4. Yönetici panelinde **Yapay zekâ** bölümündeki Gemini API anahtarı kutusuna Google AI Studio'dan aldığın anahtarı girip **Kaydet**'e bas.
-5. **Sına**'ya bas. Durumda Gemini Flash görünmeli. Anahtar sunucuya iletilir ve KV'de saklanır.
+İsteğe bağlı: belirli bir modeli kullanmak için aynı yerde düz değişken (Text) `GEMINI_MODEL` ekle (ör. `gemini-2.5-flash`). Boşsa yukarıdaki sıra denenir.
 
-Gemini API anahtarı oluşturma: https://aistudio.google.com/app/apikey
+### İsteğe bağlı: anahtarı yönetici panelinden kaydetmek
+Cloudflare'de **Storage & Databases › KV**'de `AI_CONFIG` adlı bir alan oluşturup Worker'a **Bindings** › **KV namespace** ile `AI_CONFIG` adıyla bağlarsan, Yönetici paneli › Yapay zekâ'daki anahtar kutusu da çalışır. `GEMINI_API_KEY` Secret'ı varsa o önceliklidir.
+
+### GitHub'dan otomatik kurulum
+Cloudflare'de **Import a repository** ile `NorthPixel-TR/KadrajApp` deposunu, **Root directory** `ai-worker` olarak bağlarsan her yayında köprü kendiliğinden güncellenir. `ALLOWED_ORIGINS` = `https://northpixel-tr.github.io`.
 
 ---
 

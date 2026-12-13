@@ -1,0 +1,28 @@
+// 4.4.4 Gemini: anahtar Secret'tan/KV'den, model sırası, bilinmeyen model atlanır, anahtar hatası, boş yanıt, düşünce parçası atlanır
+import { _askGemini, _getGeminiConfig } from "../src/index.js";
+let ok = true;
+const t = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) ok = false; };
+const body = { system: "Sen Rota'sın.", messages: [{ role: "user", content: "merhaba" }] };
+t((await _getGeminiConfig({})) === null, "anahtar yoksa Gemini kapalı");
+const c1 = await _getGeminiConfig({ GEMINI_API_KEY: "AIza-test-key-123456789" });
+t(c1 && c1.models.join(",") === "gemini-flash-latest,gemini-2.5-flash,gemini-2.5-flash-lite", "varsayılan model sırası: " + (c1 && c1.models.join(",")));
+const c2 = await _getGeminiConfig({ GEMINI_MODEL: "gemini-3-flash", AI_CONFIG: { get: async () => JSON.stringify({ apiKey: "AIza-kv-key-1234567890", model: "gemini-3.8-flash" }) } });
+t(c2 && c2.apiKey === "AIza-kv-key-1234567890" && c2.models[0] === "gemini-3-flash" && !c2.models.includes("gemini-3.8-flash"), "KV'deki anahtar okunur, GEMINI_MODEL önce, eski yanlış model adı atılır");
+const calls = [];
+const fake = (map) => async (url, o) => { const m = decodeURIComponent(url.split("/models/")[1].split(":")[0]); calls.push(m); const r = map[m] || [404, { error: { message: "models/" + m + " is not found" } }]; t(o.headers["x-goog-api-key"] === "AIza-test-key-123456789", "anahtar başlıkta, adreste değil (" + m + ")"); return { ok: r[0] === 200, status: r[0], json: async () => r[1] }; };
+const ok200 = (txt) => [200, { candidates: [{ content: { parts: [{ text: "düşünüyorum", thought: true }, { text: txt }] }, finishReason: "STOP" }] }];
+let r = await _askGemini({}, body, "u1", c1, fake({ "gemini-flash-latest": ok200("Selam!") }));
+t(r.status === 200 && r.data.text === "Selam!" && r.data.provider === "gemini" && r.data.model === "gemini-flash-latest", "ilk model yanıt verir, düşünce parçası yanıta karışmaz");
+calls.length = 0;
+r = await _askGemini({}, body, "u1", c1, fake({ "gemini-2.5-flash": ok200("İkinci model") }));
+t(r.status === 200 && r.data.model === "gemini-2.5-flash" && calls.join(",") === "gemini-flash-latest,gemini-2.5-flash", "bilinmeyen model atlanır, sıradaki denenir");
+r = await _askGemini({}, body, "u1", c1, fake({ "gemini-flash-latest": [400, { error: { message: "API key not valid" } }] }));
+t(r.status === 502 && r.data.error === "gemini_key" && /geçersiz/.test(r.data.message), "geçersiz anahtar anlaşılır hata verir");
+r = await _askGemini({}, body, "u1", c1, fake({ "gemini-flash-latest": [429, {}], "gemini-2.5-flash": [429, {}], "gemini-2.5-flash-lite": [429, {}] }));
+t(r.status === 429 && r.data.error === "rate_limited", "kota dolunca rate_limited");
+r = await _askGemini({}, body, "u1", c1, fake({ "gemini-flash-latest": [200, { candidates: [{ content: { parts: [] } }] }], "gemini-2.5-flash": ok200("dolu") }));
+t(r.data.text === "dolu", "boş yanıtta sıradaki model");
+let sent = null;
+await _askGemini({}, { system: "S", messages: [{ role: "user", content: "a" }, { role: "assistant", content: "b" }, { role: "user", content: "c" }] }, "u1", c1, async (u, o) => { sent = JSON.parse(o.body); return { ok: true, status: 200, json: async () => ok200("x")[1] }; });
+t(sent && sent.contents.map((x) => x.role).join(",") === "user,model,user" && /Türkçe/.test(sent.systemInstruction.parts[0].text), "rol çevirisi ve sistem mesajı");
+console.log(ok ? "hepsi geçti" : "HATA");

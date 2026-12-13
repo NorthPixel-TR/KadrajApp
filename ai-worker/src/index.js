@@ -311,17 +311,23 @@ async function askFree(env, body, uid, fetcher = fetch) {
   return { status: 200, data: { text, sources, model: used, provider: "free", searched: !!sources.length, ...(img ? { saw } : {}) } };
 }
 
-// Gemini anahtarı KV'de tutulur; hiçbir zaman Firestore'a veya istemciye geri gönderilmez.
+// Gemini (4.4.4): anahtar önce Cloudflare gizli değişkeni GEMINI_API_KEY'den, yoksa AI_CONFIG KV'den (yönetici panelinden kaydedilen) okunur.
+// Hiçbir zaman Firestore'a ya da istemciye geri gönderilmez. Model sırası: GEMINI_MODEL (ya da KV'deki model) → gemini-flash-latest →
+// gemini-2.5-flash → gemini-2.5-flash-lite; adı tanınmayan (404/400) model atlanır. Hepsi olmazsa /ask ücretsiz modele (Workers AI) düşer.
+const GEMINI_FALLBACKS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
 async function getGeminiConfig(env) {
-  if (!env.AI_CONFIG || typeof env.AI_CONFIG.get !== "function") return null;
-  try {
-    const raw = await env.AI_CONFIG.get("gemini");
-    const cfg = raw ? JSON.parse(raw) : null;
-    if (!cfg || typeof cfg.apiKey !== "string" || !cfg.apiKey.trim()) return null;
-    return { apiKey: cfg.apiKey.trim(), model: String(cfg.model || env.GEMINI_MODEL || "gemini-3.8-flash") };
-  } catch {
-    return null;
+  let apiKey = String(env.GEMINI_API_KEY || "").trim(), model = "";
+  if (!apiKey && env.AI_CONFIG && typeof env.AI_CONFIG.get === "function") {
+    try {
+      const raw = await env.AI_CONFIG.get("gemini");
+      const cfg = raw ? JSON.parse(raw) : null;
+      if (cfg && typeof cfg.apiKey === "string") { apiKey = cfg.apiKey.trim(); model = String(cfg.model || ""); }
+    } catch {}
   }
+  if (!apiKey) return null;
+  const first = String(env.GEMINI_MODEL || "").trim() || (model && model !== "gemini-3.8-flash" ? model : "");
+  const models = [...new Set([first, ...GEMINI_FALLBACKS].filter(Boolean))];
+  return { apiKey, model: models[0], models };
 }
 
 function geminiParts(content) {
@@ -351,28 +357,34 @@ async function askGemini(env, body, uid, cfg, fetcher = fetch) {
     } catch {}
   }
   const contents = messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: geminiParts(m.content) })).filter((m) => m.parts.length);
-  const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(cfg.model) + ":generateContent";
-  const response = await fetcher(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": cfg.apiKey },
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { maxOutputTokens: 2500, temperature: 0.7 } }),
-  });
-  let data = null;
-  try { data = await response.json(); } catch {}
-  if (!response.ok) {
-    const status = response.status === 429 ? 429 : 502;
-    const error = response.status === 429 ? "rate_limited" : response.status === 400 ? "api_bad_request" : "gemini_api";
-    const message = response.status === 429 ? "Gemini kotası doldu ya da hizmet yoğun. Daha sonra tekrar dene." :
-      response.status === 400 ? "Gemini isteği kabul etmedi. Model ayarını kontrol et." :
-      "Gemini API anahtarı veya erişim ayarını kontrol et.";
-    return { status, data: { error, message } };
+  const req = JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { maxOutputTokens: 2500, temperature: 0.7 } });
+  let last = { status: 502, data: { error: "gemini_api", message: "Gemini yanıt vermedi." } };
+  for (const model of cfg.models || [cfg.model]) {
+    let response;
+    try {
+      response = await fetcher("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": cfg.apiKey }, body: req,
+      });
+    } catch { last = { status: 502, data: { error: "api_connection", message: "Gemini hizmetine bağlanılamadı." } }; continue; }
+    let data = null;
+    try { data = await response.json(); } catch {}
+    if (!response.ok) {
+      const msg = String((data && data.error && data.error.message) || "").slice(0, 200);
+      if (response.status === 404 || (response.status === 400 && /model|not found|not supported/i.test(msg))) { last = { status: 502, data: { error: "gemini_model", message: "Gemini modeli bulunamadı: " + model } }; continue; }
+      if (response.status === 429) { last = { status: 429, data: { error: "rate_limited", message: "Gemini kotası doldu ya da hizmet yoğun. Daha sonra tekrar dene." } }; continue; }
+      if (response.status === 400 || response.status === 401 || response.status === 403) return { status: 502, data: { error: "gemini_key", message: "Gemini API anahtarı geçersiz ya da izni yok" + (msg ? ": " + msg : ".") } };
+      last = { status: 502, data: { error: "gemini_api", message: "Gemini hata verdi (" + response.status + ")." } };
+      continue;
+    }
+    const candidate = data && Array.isArray(data.candidates) ? data.candidates[0] : null;
+    if (candidate && candidate.finishReason === "SAFETY") return { status: 200, data: { text: "", sources, refusal: true, provider: "gemini", model } };
+    const text = candidate && candidate.content && Array.isArray(candidate.content.parts)
+      ? candidate.content.parts.filter((p) => !p.thought).map((p) => (typeof p.text === "string" ? p.text : "")).join("").trim()
+      : "";
+    if (!text) { last = { status: 502, data: { error: "gemini_empty", message: "Gemini boş yanıt verdi." } }; continue; }
+    return { status: 200, data: { text, sources, provider: "gemini", model, searched: !!sources.length } };
   }
-  const candidate = data && Array.isArray(data.candidates) ? data.candidates[0] : null;
-  if (candidate && candidate.finishReason === "SAFETY") return { status: 200, data: { text: "", sources, refusal: true, provider: "gemini", model: cfg.model } };
-  const text = candidate && candidate.content && Array.isArray(candidate.content.parts)
-    ? candidate.content.parts.map((p) => typeof p.text === "string" ? p.text : "").join("")
-    : "";
-  return { status: 200, data: { text: text.trim(), sources, provider: "gemini", model: cfg.model, searched: !!sources.length } };
+  return last;
 }
 
 // Firestore kuralları admin/ai yazımını yalnızca yöneticiye açar; bu yazma denemesi sunucu ayarını da güvenli biçimde sınar.
@@ -619,7 +631,7 @@ export default {
     }
     if (req.method === "POST" && url.pathname === "/ai-config/gemini") {
       if (!origin) return json({ error: "origin", message: "Bu adres yalnızca Kadraj'dan kullanılabilir." }, 403, origin);
-      if (!env.AI_CONFIG || typeof env.AI_CONFIG.put !== "function") return json({ error: "no_config_store", message: "Gemini ayar deposu bağlı değil. Cloudflare'de AI_CONFIG adlı KV bağlantısını kur." }, 501, origin);
+      if (!env.AI_CONFIG || typeof env.AI_CONFIG.put !== "function") return json({ error: "no_config_store", message: env.GEMINI_API_KEY ? "Gemini anahtarı zaten Cloudflare'de (GEMINI_API_KEY) kayıtlı." : "Anahtarı Cloudflare'de Worker › Settings › Variables and Secrets bölümüne GEMINI_API_KEY adıyla Secret olarak ekle." }, 501, origin);
       const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
       try { await verifyFirebase(token, env); } catch { return json({ error: "auth", message: "Kadraj'a giriş yapmış olman gerekiyor." }, 401, origin); }
       let config;
@@ -633,9 +645,8 @@ export default {
       }
       const apiKey = String((config && config.apiKey) || "").trim();
       if (apiKey.length < 20 || apiKey.length > 200) return json({ error: "bad_key", message: "Gemini API anahtarı geçersiz görünüyor." }, 400, origin);
-      const model = String(env.GEMINI_MODEL || "gemini-3.8-flash");
-      await env.AI_CONFIG.put("gemini", JSON.stringify({ apiKey, model }));
-      return json({ ok: true, provider: "gemini", model }, 200, origin);
+      await env.AI_CONFIG.put("gemini", JSON.stringify({ apiKey }));
+      return json({ ok: true, provider: "gemini", model: (await getGeminiConfig(env) || {}).model || "" }, 200, origin);
     }
 
     if (req.method !== "POST" || url.pathname !== "/ask") return json({ error: "not_found" }, 404, origin);
@@ -658,10 +669,12 @@ export default {
       return json({ error: "bad_request", message: "İstek okunamadı." }, 400, origin);
     }
     try {
-      const r = gemini ? await askGemini(env, body || {}, uid, gemini) : env.ANTHROPIC_API_KEY ? await ask(env, body || {}) : await askFree(env, body || {}, uid);
+      let r = gemini ? await askGemini(env, body || {}, uid, gemini) : env.ANTHROPIC_API_KEY ? await ask(env, body || {}) : await askFree(env, body || {}, uid);
+      if (gemini && r.status !== 200 && env.AI) {
+        try { const f = await askFree(env, body || {}, uid); if (f.status === 200) { f.data.geminiError = r.data.error; r = f; } } catch {}
+      }
       return json(r.data, r.status, origin);
     } catch (e) {
-      if (gemini) return json({ error: "api_connection", message: "Gemini hizmetine bağlanılamadı, birazdan tekrar dene." }, 502, origin);
       if (e instanceof Anthropic.AuthenticationError) return json({ error: "api_key", message: "API anahtarı geçersiz. Cloudflare'deki ANTHROPIC_API_KEY değerini kontrol et." }, 502, origin);
       if (e instanceof Anthropic.PermissionDeniedError) return json({ error: "api_permission", message: "API hesabının bu modele izni yok ya da kredisi bitmiş." }, 502, origin);
       if (e instanceof Anthropic.RateLimitError) return json({ error: "rate_limited", message: "Yapay zekâ şu an çok yoğun, birazdan tekrar dene." }, 429, origin);
@@ -676,4 +689,4 @@ export default {
 };
 
 // Testler için (test/search-test.mjs); Worker yalnızca default dışa aktarımı kullanır.
-export { askFree as _askFree, searchQuery as _searchQuery, drawImage as _drawImage, imageBlocked as _imageBlocked };
+export { askGemini as _askGemini, getGeminiConfig as _getGeminiConfig, askFree as _askFree, searchQuery as _searchQuery, drawImage as _drawImage, imageBlocked as _imageBlocked };
