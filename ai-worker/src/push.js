@@ -224,7 +224,8 @@ export async function sendFcm(token, payloadObj, env, fetcher = fetch) {
   const sa = fcmSa(env);
   const at = await fcmAccess(env, fetcher);
   const data = {};
-  for (const [k, v] of Object.entries(payloadObj)) data[k] = String(v == null ? "" : v); // FCM data değerleri metin olmalı
+  // FCM data değerleri metin olmalı; "from", "message_type" ve "google."/"gcm." ile başlayan anahtarlar FCM'de yasak (400 verir), gönderen "sender" olarak gider.
+  for (const [k, v] of Object.entries(payloadObj)) data[k === "from" ? "sender" : k] = String(v == null ? "" : v);
   const hi = payloadObj.kind === "msg" || payloadObj.kind === "call";
   const msg = {
     message: {
