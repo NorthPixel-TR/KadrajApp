@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=70600,APP_VER_RAW="7.6.0";
+const APP_V=70601,APP_VER_RAW="7.6.1";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -11315,4 +11315,17 @@ kAfter("mnAfterRender",function(r,...a){try{vkMsgPaint()}catch(e){console.warn(e
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-vkjoin]");if(!b)return;e.preventDefault();e.stopPropagation();const c=b.dataset.vkjoin;vkGo(K=>K.join(c))},true);
 try{const z=ACH.findIndex(a=>a[0]==="zirve"),e=["koylu","Köyün kahramanı","Vampir Köylü'de 3 kez kazan","#7F1D1D","moon",x=>[((LS.get("kadraj_vk_"+S.uid,{})||{}).wins)||0,3]];ACH.splice(z<0?ACH.length:z,0,e);ACHM.koylu=e}catch(e){console.warn("vk",e)}
 /*}@js:7600*/
+/*@js:7601{*/
+/* 7.6.1: tarayıcıda açılışta bildirim izni hemen sorulur (Chrome izin penceresini yalnızca dokunuşla açar, bu yüzden önce kısa pencere).
+   İzin zaten verilmiş ama abonelik yoksa sessizce abone olur. Android uygulamasında klnPrompt zaten soruyor. */
+function np7601(){try{if(!S.uid||S.guest||kgal()||settings.notify===false)return;if(!KP.supported()||!KP.can()||KP.isOn())return;
+ const p=notifPerm();if(p==="denied")return;
+ if(p==="granted"){KP.enable().catch(()=>{});return}
+ if(SS.get("kadraj_np7601"))return;
+ if($$("#overlay .layer").length){setTimeout(np7601,4000);return}
+ SS.set("kadraj_np7601",1);
+ dialog("Bildirimleri aç","Arkadaşın mesaj atınca, beğenince ya da yorum yapınca Kadraj kapalıyken de haberin olsun.",[{label:"İzin ver",fn:async()=>{if(await KP.enable())toast("Bildirimler açık")}},{label:"Şimdi değil"}])}catch(e){}}
+HOOKS.enter.push(()=>setTimeout(np7601,1500));
+/*}@js:7601*/
+
 boot();
