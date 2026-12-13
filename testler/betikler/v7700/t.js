@@ -1,0 +1,50 @@
+// 7.7.0 Kadraj Yıllığı: Keşfet/Ayarlar girişleri, mühürlü oylama ve notlar (meta/yillik-2027), iki kişinin oyu, Zirve'de açılış (ZIRVE.prev),
+// kazanılan ünvanlar ve notlar sayfası, Akış kartı, başarım, taşma ve sayfa hatası
+const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
+const HTML='/home/user/kadrajapp/index.html',BASE='http://kadraj.test/';const W=+process.argv[2]||390;let pass=0,fail=0;const ok=(c,m)=>{console.log((c?"OK  ":"FAIL")+" "+m);c?pass++:fail++};
+const over=p=>p.evaluate(()=>{const iw=innerWidth,o=[];for(const e of document.querySelectorAll("#overlay .yb *, #main .ybk, #main .ybc")){const r=e.getBoundingClientRect();if(r.width&&(r.right>iw+1||r.left<-1))o.push(String(e.className)+" "+Math.round(r.right))}return o.slice(0,3)});
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:W,height:800},hasTouch:true});const errors=[];
+ const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
+ await p.route('**/*',r=>{const u=r.request().url();if(u.startsWith(BASE)){const q=decodeURIComponent(new URL(u).pathname);if(q==='/'||q==='/index.html')return r.fulfill({body:fs.readFileSync(HTML),contentType:'text/html; charset=utf-8'});const f=path.join(path.dirname(HTML),q);if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({body:fs.readFileSync(f)});return r.fulfill({status:404,body:''})}if(u.startsWith('data:')||u.startsWith('blob:'))return r.continue();return r.abort()});
+ await p.goto(BASE+'index.html');await p.waitForTimeout(1200);
+ await p.evaluate(async()=>{if(S.mode!=="local"||!DB)await bootLocal();const T=Date.now();for(const [uid,name,un] of [["u1","Bilal Kara","bilal"],["u2","Ayşe Yılmaz","ayse"],["u3","Can Demir","can"]])await DB.set("profiles/"+uid,{uid,username:un,name,bio:"",avatar:null,following:{u1:1,u2:1,u3:1},botFollowers:{},private:false,createdAt:T});S.uid="u1";await enterApp(false)});
+ await p.evaluate(()=>tab("explore"));await p.waitForTimeout(500);
+ ok(await p.$('#main .ybk[data-act="yillik"]'),"Keşfet'te Kadraj Yıllığı satırı");
+ ok(await p.evaluate(()=>/gün sonra açılır/.test(document.querySelector(".ybk").textContent)),"satırda kaç gün kaldığı yazıyor");
+ await p.click('#main .ybk');await p.waitForFunction(()=>window.YILLIK&&document.querySelectorAll('[data-layer="yillik"] [data-ybc]').length===12,null,{timeout:8000}).catch(()=>{});
+ ok(await p.evaluate(()=>document.querySelectorAll('[data-layer="yillik"] [data-ybc]').length===12),"yillik.js yüklendi, 12 ünvan");
+ ok(await p.evaluate(()=>/Mühürlü/.test(document.querySelector(".yb-cv").textContent)),"kapak: mühürlü");
+ ok((await over(p)).length===0,"taşma yok "+(await over(p)).join());
+ await p.click('[data-ybc="komik"]');await p.waitForSelector('[data-layer="ybpick"] [data-ybu]');
+ const opts=await p.evaluate(()=>[...document.querySelectorAll('[data-layer="ybpick"] [data-ybu]')].map(x=>x.dataset.ybu));
+ ok(opts.length===2&&!opts.includes("u1"),"seçicide yalnızca arkadaşlar, kendin yok: "+opts);
+ await p.click('[data-layer="ybpick"] [data-ybu="u2"]');await p.waitForTimeout(500);
+ await p.click('[data-ybc="dost"]');await p.waitForSelector('[data-layer="ybpick"] [data-ybu]');await p.click('[data-layer="ybpick"] [data-ybu="u3"]');await p.waitForTimeout(500);
+ const d1=await p.evaluate(()=>DB.get("meta/yillik-2027"));ok(d1&&d1.v&&d1.v.u1&&d1.v.u1.komik==="u2"&&d1.v.u1.dost==="u3","oylar belgeye yazıldı");
+ ok(await p.evaluate(()=>/Ayşe/.test(document.querySelector('[data-ybc="komik"]').textContent)),"seçim satırda görünüyor");
+ await p.click('[data-ybt="n"]');await p.waitForTimeout(200);await p.click('[data-ybn="u2"]');await p.waitForSelector('#ybT');await p.fill('#ybT','Bu yıl en çok seninle güldüm!');await p.click('#ybGo');await p.waitForTimeout(500);
+ const d2=await p.evaluate(()=>DB.get("meta/yillik-2027"));ok(d2.n&&d2.n.u1&&d2.n.u1.u2&&d2.n.u1.u2.t==="Bu yıl en çok seninle güldüm!","not yazıldı");
+ ok(await p.evaluate(()=>/1<\/b>kişi oy verdi/.test(document.querySelector(".yb-st").innerHTML)&&/1<\/b>not/.test(document.querySelector(".yb-st").innerHTML)),"mühürlü özet: 1 kişi oy, 1 not");
+ ok(await p.evaluate(()=>!document.querySelector('[data-layer="yillik"] .yb-ttl')),"Zirve'den önce sonuç görünmüyor");
+ /* ikinci kişi */
+ await p.evaluate(async()=>{closeAll();await setMeta("yillik-2027",{yb:1,v:{u2:{komik:"u1",dost:"u3",oyun:"u1"}},n:{u2:{u1:{t:"Satrançta beni hep yeniyorsun",at:Date.now()}},u3:{u1:{t:"İyi ki varsın",at:Date.now()}}}});
+  await setMeta("yillik-2027",{v:{u3:{komik:"u1"}}})});
+ const w=await p.evaluate(()=>{const d=S.meta["yillik-2027"],t=YILLIK._t;return{k:t.winners(d).komik.map(x=>x.u+":"+x.n).join(),dost:t.winners(d).dost.map(x=>x.u).join(),my:t.titlesOf(d,"u1").map(x=>x.c[0]).join(),nt:t.notesTo(d,"u1").length}});
+ ok(w.k==="u1:2"&&w.dost==="u3"&&w.my==="komik,oyun"&&w.nt===2,"kazananlar doğru "+JSON.stringify(w));
+ /* Zirve */
+ await p.evaluate(()=>{ZIRVE.prev=true;YILLIK.open()});await p.waitForTimeout(600);
+ ok(await p.evaluate(()=>/Yıllık açıldı/.test(document.querySelector(".yb-cv").textContent)),"Zirve'de kapak: açıldı");
+ ok(await p.evaluate(()=>{const t=document.querySelector('[data-layer="yillik"] .yb-ttl');return t&&/Kahkaha makinesi · 2 oy/.test(t.textContent)&&/Oyun ustası/.test(t.textContent)}),"sayfamda kazandığım ünvanlar");
+ ok(await p.evaluate(()=>document.querySelectorAll('[data-layer="yillik"] .yb-note').length===2&&/İyi ki varsın/.test(document.querySelector('[data-layer="yillik"]').textContent)),"bana yazılan 2 not ve yazanlar");
+ ok(await p.evaluate(()=>!document.querySelector('[data-layer="yillik"] [data-ybc]')),"açıldıktan sonra oylama yok");
+ await p.click('[data-ybt="all"]');await p.waitForTimeout(200);ok(await p.evaluate(()=>document.querySelectorAll('[data-ybpg]').length===3),"Herkes: 3 kişi");
+ await p.click('[data-ybpg="u2"]');await p.waitForTimeout(200);ok(await p.evaluate(()=>/Ayşe/.test(document.querySelector('.yb-pg').textContent)&&/Bu yıl en çok seninle güldüm/.test(document.querySelector('[data-layer="yillik"]').textContent)),"Ayşe'nin sayfası ve notu");
+ await p.click('[data-ybt="n"]');await p.waitForTimeout(200);ok(await p.evaluate(()=>document.querySelectorAll('[data-layer="yillik"] .yb-r').length===12),"Ünvanlar listesi");
+ ok((await over(p)).length===0,"açık yıllıkta taşma yok "+(await over(p)).join());
+ await p.evaluate(()=>{closeAll();tab("feed")});await p.waitForTimeout(500);
+ ok(await p.$('#main .ybc'),"Zirve haftası Akış'ta 'Yıllık açıldı' kartı");await p.click('#main .ybc [data-ybcx]');await p.waitForTimeout(200);
+ await p.evaluate(()=>render(true));await p.waitForTimeout(300);ok(!(await p.$('#main .ybc')),"kart kapatılınca gelmiyor");
+ await p.evaluate(()=>{ZIRVE.prev=false;tab("settings")});await p.waitForTimeout(500);ok(await p.$('#k70Z [data-act="yillik"]'),"Ayarlar › Zirve kutusunda Yıllık");
+ ok(await p.evaluate(()=>!!ACHM.yillikci),"başarım Yıllıkçı");
+ ok(errors.length===0,"sayfa hatası yok "+errors.slice(0,2).join(" | "));
+ console.log(`\n${pass}/${pass+fail}`);await b.close();process.exit(fail?1:0)})();

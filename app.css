@@ -4985,3 +4985,8 @@ html.reduce-motion #intro .in-vf .in-ring{display:none}
 .pu-go{background:var(--accent)!important;color:#fff!important;border-radius:50%}
 html.reduce-motion .pu-big,html.reduce-motion .pu-m,html.reduce-motion .pu-ty i{animation:none}
 /*}@css:7500*/
+/*@css:7700{*/
+#main .pdk .pdk-i.yb-ic{display:grid;place-items:center;background:linear-gradient(135deg,#1E1B4B,#4F46E5 65%,#FF8A4C);color:#fff;box-shadow:none}
+#main .pdk .pdk-i.yb-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8}
+.yolc .yl-mini.yb-mini{display:grid;place-items:center;background:linear-gradient(135deg,#1E1B4B,#4F46E5 65%,#FF8A4C);color:#fff}.yolc .yl-mini.yb-mini svg{width:26px;height:26px}
+/*}@css:7700*/
