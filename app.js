@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=70404,APP_VER_RAW="7.4.4";
+const APP_V=70405,APP_VER_RAW="7.4.5";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -6968,10 +6968,10 @@ function s4MsgPaint(){const hid=(S.hidden&&S.hidden.msgs)||{};for(const m of S.m
    zaten akışla geldiyse beklemeden döner. En uzun yanıt yaklaşık 2,5 sn'de biter. */
 function rtTypeOk(key){return S.route.name==="chat"&&S.route.params.key===key&&document.visibilityState!=="hidden"&&!kbReduce()}
 async function rtTypewrite(key,text){const box=$("#msgs");if(!box||!rtTypeOk(key))return;
- const step=Math.max(2,Math.ceil(text.length/80));let n=Math.min(step,text.length);
+ const step=Math.max(3,Math.ceil(text.length/36));let n=Math.min(step,text.length);/* 7.4.5: harf harf yazma en çok ~1 sn */
  S.botTyping=null;S.stream={key,text:text.slice(0,n)};renderMsgs();
  const bubs=box.querySelectorAll(".msg.ai");let bub=bubs[bubs.length-1];if(!bub)return;
- while(n<text.length){await new Promise(res=>setTimeout(res,30));
+ while(n<text.length){await new Promise(res=>setTimeout(res,26));
   if(!rtTypeOk(key)||!S.stream||S.stream.key!==key)return;
   if(!bub.isConnected){const bs=box.querySelectorAll(".msg.ai");bub=bs[bs.length-1];if(!bub)return}/* 5.2.3: yazarken sohbet yeniden çizilirse yeni baloncuktan devam */
   n=Math.min(text.length,n+step);const sp=text.indexOf(" ",n);if(sp>n&&sp-n<6)n=sp;

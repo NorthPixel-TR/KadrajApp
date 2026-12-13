@@ -146,7 +146,7 @@ function takeSearchQuota(uid, env) {
 }
 async function tavily(env, q, fetcher = fetch) {
   const r = await fetcher("https://api.tavily.com/search", {
-    method: "POST",
+    method: "POST", ...(typeof AbortSignal !== "undefined" && AbortSignal.timeout ? { signal: AbortSignal.timeout(3500) } : {}),
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + String(env.TAVILY_API_KEY).trim() },
     body: JSON.stringify({ query: q, search_depth: "basic", max_results: 5, include_answer: false }),
   });
@@ -357,19 +357,26 @@ async function askGemini(env, body, uid, cfg, fetcher = fetch) {
     } catch {}
   }
   const contents = messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: geminiParts(m.content) })).filter((m) => m.parts.length);
-  const req = JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { maxOutputTokens: 2500, temperature: 0.7 } });
+  // Hız: düşünme en aza indirilir (2.5'te bütçe 0, 3.x ve -latest'te "minimal"). Model bu ayarı tanımazsa aynı model ayarsız bir kez daha denenir.
+  const mkReq = (think) => JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { maxOutputTokens: 2500, temperature: 0.7, ...(think ? { thinkingConfig: think } : {}) } });
   let last = { status: 502, data: { error: "gemini_api", message: "Gemini yanıt vermedi." } };
   for (const model of cfg.models || [cfg.model]) {
-    let response;
-    try {
-      response = await fetcher("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
-        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": cfg.apiKey }, body: req,
-      });
-    } catch { last = { status: 502, data: { error: "api_connection", message: "Gemini hizmetine bağlanılamadı." } }; continue; }
-    let data = null;
-    try { data = await response.json(); } catch {}
+    let response, think = /gemini-2\.5/.test(model) ? { thinkingBudget: 0 } : { thinkingLevel: "minimal" };
+    let data = null, msg = "";
+    for (let tries = 0; tries < 2; tries++) {
+      try {
+        response = await fetcher("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+          method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": cfg.apiKey }, body: mkReq(think),
+        });
+      } catch { response = null; break; }
+      data = null;
+      try { data = await response.json(); } catch {}
+      msg = String((data && data.error && data.error.message) || "").slice(0, 200);
+      if (response.status === 400 && think && /think/i.test(msg)) { think = null; continue; }
+      break;
+    }
+    if (!response) { last = { status: 502, data: { error: "api_connection", message: "Gemini hizmetine bağlanılamadı." } }; continue; }
     if (!response.ok) {
-      const msg = String((data && data.error && data.error.message) || "").slice(0, 200);
       if (response.status === 404 || (response.status === 400 && /model|not found|not supported/i.test(msg))) { last = { status: 502, data: { error: "gemini_model", message: "Gemini modeli bulunamadı: " + model } }; continue; }
       if (response.status === 429) { last = { status: 429, data: { error: "rate_limited", message: "Gemini kotası doldu ya da hizmet yoğun. Daha sonra tekrar dene." } }; continue; }
       if (response.status === 400 || response.status === 401 || response.status === 403) return { status: 502, data: { error: "gemini_key", message: "Gemini API anahtarı geçersiz ya da izni yok" + (msg ? ": " + msg : ".") } };
