@@ -93,6 +93,34 @@ function takeQuota(uid, env) {
   return true;
 }
 
+// 7.4.6 Günlük soru hakkı kalıcı: Türkiye günü (gece yarısı sıfırlanır), sayaç AI_CONFIG KV'de "q:<gün>:<uid>" (2 gün sonra kendiliğinden silinir).
+// KV yoksa eski bellek sayacı kullanılır. Yanıtı başarısız olan soru hakkı geri verir.
+function trDay() { return new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10); }
+function qLimit(env) { return Math.max(1, parseInt(env.DAILY_LIMIT || "60", 10) || 60); }
+async function quotaRead(uid, env) {
+  const limit = qLimit(env);
+  if (!env.AI_CONFIG || typeof env.AI_CONFIG.get !== "function") { const u = usage.get(uid); return { used: u && u.day === new Date().toISOString().slice(0, 10) ? u.n : 0, limit }; }
+  let used = 0;
+  try { used = parseInt(await env.AI_CONFIG.get("q:" + trDay() + ":" + uid), 10) || 0; } catch {}
+  return { used, limit };
+}
+async function takeQuotaKV(uid, env) {
+  if (!env.AI_CONFIG || typeof env.AI_CONFIG.put !== "function") { const ok = takeQuota(uid, env); const q = await quotaRead(uid, env); return { ok, ...q }; }
+  const t = Date.now(), limit = qLimit(env);
+  let u = usage.get("b:" + uid) || { recent: [] };
+  u.recent = u.recent.filter((x) => t - x < 600e3);
+  const { used } = await quotaRead(uid, env);
+  if (used >= limit || u.recent.length >= 20) return { ok: false, used, limit, burst: used < limit };
+  u.recent.push(t); usage.set("b:" + uid, u);
+  try { await env.AI_CONFIG.put("q:" + trDay() + ":" + uid, String(used + 1), { expirationTtl: 172800 }); } catch {}
+  return { ok: true, used: used + 1, limit };
+}
+async function quotaBack(uid, env, used) {
+  if (!env.AI_CONFIG || typeof env.AI_CONFIG.put !== "function" || used < 1) return used;
+  try { await env.AI_CONFIG.put("q:" + trDay() + ":" + uid, String(used - 1), { expirationTtl: 172800 }); } catch { return used; }
+  return used - 1;
+}
+
 // 5.1 bildirimler: kişi başına 10 dakikada en fazla 80, günde en fazla PUSH_DAILY_LIMIT (varsayılan 600) gönderim isteği.
 const pushUsage = new Map();
 function takePushQuota(uid, env) {
@@ -656,6 +684,12 @@ export default {
       return json({ ok: true, provider: "gemini", model: (await getGeminiConfig(env) || {}).model || "" }, 200, origin);
     }
 
+    if (req.method === "GET" && url.pathname === "/quota") {
+      if (!origin) return json({ error: "origin" }, 403, origin);
+      let quid;
+      try { quid = await verifyFirebase((req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), env); } catch { return json({ error: "auth" }, 401, origin); }
+      return json({ quota: await quotaRead(quid, env) }, 200, origin);
+    }
     if (req.method !== "POST" || url.pathname !== "/ask") return json({ error: "not_found" }, 404, origin);
     if (!origin) return json({ error: "origin", message: "Bu adres yalnızca Kadraj'dan kullanılabilir." }, 403, origin);
     const gemini = await getGeminiConfig(env);
@@ -667,7 +701,9 @@ export default {
     } catch {
       return json({ error: "auth", message: "Kadraj'a giriş yapmış olman gerekiyor." }, 401, origin);
     }
-    if (!takeQuota(uid, env)) return json({ error: "rate_limited", message: "Bugünlük soru hakkın doldu, yarın yine gel." }, 429, origin);
+    const qt = await takeQuotaKV(uid, env);
+    const quota = { used: qt.used, limit: qt.limit };
+    if (!qt.ok) return json(qt.burst ? { error: "rate_limited", message: "Çok hızlı soruyorsun, birkaç dakika sonra tekrar dene.", quota } : { error: "rate_limited", message: "Bugünkü " + qt.limit + " soru hakkın doldu, gece yarısı yenilenir.", quota }, 429, origin);
 
     let body;
     try {
@@ -680,6 +716,8 @@ export default {
       if (gemini && r.status !== 200 && env.AI) {
         try { const f = await askFree(env, body || {}, uid); if (f.status === 200) { f.data.geminiError = r.data.error; r = f; } } catch {}
       }
+      if (r.status !== 200) quota.used = await quotaBack(uid, env, quota.used);
+      if (r.data && typeof r.data === "object") r.data.quota = quota;
       return json(r.data, r.status, origin);
     } catch (e) {
       if (e instanceof Anthropic.AuthenticationError) return json({ error: "api_key", message: "API anahtarı geçersiz. Cloudflare'deki ANTHROPIC_API_KEY değerini kontrol et." }, 502, origin);
@@ -696,4 +734,4 @@ export default {
 };
 
 // Testler için (test/search-test.mjs); Worker yalnızca default dışa aktarımı kullanır.
-export { askGemini as _askGemini, getGeminiConfig as _getGeminiConfig, askFree as _askFree, searchQuery as _searchQuery, drawImage as _drawImage, imageBlocked as _imageBlocked };
+export { takeQuotaKV as _takeQuotaKV, quotaRead as _quotaRead, quotaBack as _quotaBack, askGemini as _askGemini, getGeminiConfig as _getGeminiConfig, askFree as _askFree, searchQuery as _searchQuery, drawImage as _drawImage, imageBlocked as _imageBlocked };

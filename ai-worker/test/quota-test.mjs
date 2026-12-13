@@ -1,0 +1,20 @@
+// 7.4.6 günlük soru hakkı: KV'de sayılır, sınırda durur, geri verilir, KV yoksa bellek
+import { _takeQuotaKV, _quotaRead, _quotaBack } from "../src/index.js";
+let ok = true;
+const t = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) ok = false; };
+const store = new Map();
+const kv = { get: async (k) => store.get(k) ?? null, put: async (k, v, o) => { store.set(k, v); t(o && o.expirationTtl === 172800, "sayaç 2 gün sonra silinir"); } };
+const env = { AI_CONFIG: kv, DAILY_LIMIT: "3" };
+let r = await _takeQuotaKV("u1", env);
+t(r.ok && r.used === 1 && r.limit === 3, "ilk soru 1/3");
+await _takeQuotaKV("u1", env); r = await _takeQuotaKV("u1", env);
+t(r.ok && r.used === 3, "üçüncü soru 3/3");
+r = await _takeQuotaKV("u1", env);
+t(!r.ok && r.used === 3 && !r.burst, "sınırda durur");
+t((await _quotaRead("u2", env)).used === 0, "başka kişinin hakkı ayrı");
+t((await _quotaBack("u1", env, 3)) === 2 && (await _quotaRead("u1", env)).used === 2, "başarısız yanıtta hak geri verilir");
+t([...store.keys()][0].startsWith("q:" + new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10) + ":u1"), "anahtar Türkiye günüyle");
+const env2 = { DAILY_LIMIT: "2" };
+r = await _takeQuotaKV("u9", env2); const r2 = await _takeQuotaKV("u9", env2); const r3 = await _takeQuotaKV("u9", env2);
+t(r.ok && r2.ok && !r3.ok && r3.limit === 2, "KV yoksa bellek sayacı");
+console.log(ok ? "hepsi geçti" : "HATA");

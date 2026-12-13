@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=70405,APP_VER_RAW="7.4.5";
+const APP_V=70406,APP_VER_RAW="7.4.6";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -4412,6 +4412,7 @@ const kAI={
    catch(e){if(e&&e.name==="AbortError")throw this.err("timeout","Yanıt çok uzun sürdü.");if(i>=1){const h=await this.ping();this.last={ok:false,at:now(),code:h?"crash":"network"};throw h?this.err("crash","Köprü açık ama bu soruda hata verdi."):this.err("network","Yapay zekâ köprüsüne ulaşılamadı.")}await sleep(1500)}}}
   finally{clearTimeout(t)}
   let d=null;try{d=await r.json()}catch{}
+  if(d&&d.quota)try{rqSet(d.quota)}catch{}/* 7.4.6 günlük soru hakkı */
   if(!r.ok){this.last={ok:false,at:now(),code:(d&&d.error)||String(r.status)};throw this.err((d&&d.error)||"http_"+r.status,(d&&d.message)||"Yapay zekâ yanıt vermedi.")}
   this.last={ok:true,at:now()};
   if(d&&d.refusal)return{text:"",sources:[],refusal:true};
@@ -11221,4 +11222,24 @@ HOOKS.enter.push(()=>{try{const o=ctLS();if(o.run)setTimeout(()=>ctLoad().catch(
 IP.book7300='<path d="M5 4.5h10a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/><path d="M9 8h5"/>';
 try{const z=ACH.findIndex(a=>a[0]==="zirve"),e=["caliskan","Çalışkan","Okul Çantası'nda 10 odak oturumu bitir","#0D9488","book",x=>[((ctLS().foc)||{}).n||0,10]];ACH.splice(z<0?ACH.length:z,0,e);ACHM.caliskan=e}catch(e){console.warn("ct",e)}
 /*}@js:7300*/
+/*@js:7406{*/
+/* 7.4.6 Rota'nın günlük soru hakkı. Köprü her yanıtta quota={used,limit} döner (AI_CONFIG KV'de Türkiye günüyle sayılır, gece yarısı sıfırlanır,
+   yanıtı başarısız soru hakkı geri alır). Rota sohbetinde yazma kutusunun üstünde ".rq7406" satırı; bugün bilgi yoksa sohbet açılınca bir kez GET /quota.
+   Firebase'e hiçbir şey yazılmaz/okunmaz. LS kadraj_rq_<uid> = {d,used,limit}. */
+function rqDay(){return new Date(Date.now()+3*3600e3).toISOString().slice(0,10)}
+function rqGet(){const v=S.uid?LS.get("kadraj_rq_"+S.uid):null;return v&&v.d===rqDay()?v:null}
+function rqSet(q){if(!S.uid||!q)return;const used=Math.max(0,+q.used||0),limit=Math.max(1,+q.limit||60);LS.set("kadraj_rq_"+S.uid,{d:rqDay(),used,limit});rqPaint()}
+const RQ={asked:""};
+function rqIsRota(){return !!(S.route&&S.route.name==="chat"&&S.route.params&&S.route.params.key==="u:bot:rota")}
+function rqText(v){if(!v)return"Bugünkü soru hakkın yükleniyor…";const left=Math.max(0,v.limit-v.used);return left?`Bugün <b>${left}</b> / ${v.limit} soru hakkın kaldı`:`${v.limit} soru hakkın doldu, gece yarısı yenilenir`}
+function rqPaint(){if(!rqIsRota())return;if(!kAI.ready()){const o=$("#main .rq7406");if(o)o.remove();return}const bar=$("#replyBar");if(!bar)return;let el=$("#main .rq7406");
+ if(!el){el=document.createElement("div");el.className="rq7406";el.setAttribute("aria-live","polite");bar.parentNode.insertBefore(el,bar)}
+ const v=rqGet(),left=v?Math.max(0,v.limit-v.used):1;el.classList.toggle("low",!!v&&left<=5);el.classList.toggle("none",!!v&&!left);
+ const h=`<span class="rq-bar"><i style="width:${v?Math.round(100*left/v.limit):100}%"></i></span><span>${rqText(v)}</span>`;if(el._h!==h){el.innerHTML=h;el._h=h}}
+async function rqFetch(){if(rqGet()||!kAI.ready())return;const k=S.uid+"|"+rqDay();if(RQ.asked===k)return;RQ.asked=k;
+ try{const tok=await FB.auth.currentUser.getIdToken();const ac=new AbortController(),t=setTimeout(()=>ac.abort(),8000);
+  const r=await fetch(kAI.url()+"/quota",{headers:{Authorization:"Bearer "+tok},signal:ac.signal,cache:"no-store"});clearTimeout(t);const d=r.ok?await r.json():null;if(d&&d.quota)rqSet(d.quota)}catch{}}
+HOOKS.after.push(()=>{if(!rqIsRota())return;rqPaint();if(!rqGet())rqFetch()});
+/*}@js:7406*/
+
 boot();
