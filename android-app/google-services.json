@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "575068718085",
+    "project_id": "kadraj-6f1e0",
+    "storage_bucket": "kadraj-6f1e0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:575068718085:android:252a0f08ea28524f01c86c",
+        "android_client_info": {
+          "package_name": "io.github.kadrajsosyalmedya.kadrajapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "575068718085-2eve1fufui1o5mvs1c8tn42efvug78f8.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCQxLe7ziTGnDX6adGVZdIg019bU9n_gJk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "575068718085-2eve1fufui1o5mvs1c8tn42efvug78f8.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
