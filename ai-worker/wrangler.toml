@@ -11,11 +11,10 @@ keep_vars = true
 [ai]
 binding = "AI"
 
-# İsteğe bağlı: yönetici panelinden anahtar kaydetmek için Cloudflare'de AI_CONFIG adlı KV oluşturulup buraya bağlanır.
-# Gerekmez: anahtarı Worker › Settings › Variables and Secrets › GEMINI_API_KEY (Secret) olarak eklemek yeter.
-# [[kv_namespaces]]
-# binding = "AI_CONFIG"
-# id = "KV_NAMESPACE_ID"
+# Yönetici panelinden kaydedilen Gemini anahtarı bu KV'de durur (Cloudflare'de var). GEMINI_API_KEY Secret'ı varsa o önce gelir.
+[[kv_namespaces]]
+binding = "AI_CONFIG"
+id = "ced5b3da97f44405ab0aad9533bab43d"
 
 [vars]
 # İstersen Cloudflare panelinden değiştirebilirsin (Settings > Variables).
