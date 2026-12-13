@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=70603,APP_VER_RAW="7.6.3";
+const APP_V=70604,APP_VER_RAW="7.6.4";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -7033,7 +7033,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.c
 /* 5.1.5: kendine test bildirimi; köprü 5 sn bekleyip gönderir, bu arada Kadraj kapatılır (uygulama kapalıyken gelişi denenir) */
 async function ak5Test(b){if(!kAI.url())return toast("Önce köprü adresini kaydet.");if(S.mode!=="cloud")return toast("Test bildirimi yalnızca gerçek hesapta çalışır.");
  let d=null;try{d=await DB.get("push/"+S.uid)}catch{}
- const subs=d&&d.subs?Object.values(d.subs).filter(x=>x&&x.endpoint&&x.keys).slice(0,20).map(x=>({endpoint:x.endpoint,keys:{p256dh:x.keys.p256dh,auth:x.keys.auth}})):[];
+ const subs=k7604Subs(d);
  if(!subs.length)return dialog("Önce bildirimi aç","Ayarlar › Bildirimler › <b>Uygulama kapalıyken de bildir</b> anahtarını aç, izin ver, sonra tekrar dene.",[{label:"Tamam"}]);
  let tok="";try{tok=await FB.auth.currentUser.getIdToken()}catch{return toast("Oturum doğrulanamadı, yeniden giriş yap.")}
  b.disabled=true;try{const rq=await fetch(kAI.url().replace(/\/+$/,"")+"/push",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({subscriptions:subs,payload:{title:"Kadraj",body:"Test bildirimi: uygulama kapalıyken de geliyor.",kind:"nudge",key:"activity",tag:"kadraj-test"},delay:5})});
@@ -7525,7 +7525,7 @@ function tbPlan(cmd,q,mine){const typ=t=>Math.max(800,Math.min(3000,500+String(t
  if(cmd==="vazgeç")return[{type:2600},{stop:1}];
  if(cmd==="uzun")return[{type:2600},{say:TB_LONG}];
  if(cmd==="fotoğraf")return[{type:1600},{say:"Al sana bir fotoğraf:",img:tbPick(GALLERY)}];
- if(cmd==="bildirim")return[...say("Tamam. 5 saniye sonra yazacağım; şimdi sohbetten çık ya da Kadraj'ı arka plana al, bildirim gelsin."),{wait:5000},{type:1300},{say:"Bildirim testi: bu mesaj 5 saniye sonra geldi."}];
+ if(cmd==="bildirim"){const far=k7604Push();return[...say(far?"Tamam. 10 saniye sonra telefonuna gerçek bir bildirim gelecek. Hemen Kadraj'ı tamamen kapat, telefonu kilitle.":"Tamam. 5 saniye sonra yazacağım; şimdi sohbetten çık ya da Kadraj'ı arka plana al, bildirim gelsin."),{wait:far?10500:5000},{type:1300},{say:"Bildirim testi: bu mesaj "+(far?10:5)+" saniye sonra geldi."}]}
  if(mine.img)return say(tbPick(TB_SAY.img));if(mine.post)return say(tbPick(TB_SAY.post));
  const pool=/(^| )(selam|merhaba|sa|slm|hey|selamün aleyküm|günaydın|iyi akşamlar|iyi geceler)( |$)/.test(q)?"greet":/nasılsın|naber|ne haber|nasıl gidiyor/.test(q)?"how":/(^| )(test|deneme)/.test(q)?"test":/teşekkür|sağ ?ol|eyvallah|tşk/.test(q)?"thx":/fotoğraf|foto|resim/.test(q)?"photo":/(^| )ses|sesli/.test(q)?"voice":"any";
  if(pool==="photo")return[{type:1600},{say:"Fotoğraf mı? Al bakalım:",img:tbPick(GALLERY)}];
@@ -11337,5 +11337,17 @@ async function fcm7603(){try{if(!S.uid||S.guest||settings.notify===false||S.mode
 HOOKS.enter.push(()=>setTimeout(fcm7603,2500));
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S.uid&&KPN.p()&&!KP.isOn()){SS.del?SS.del("kadraj_fcm7603"):sessionStorage.removeItem("kadraj_fcm7603");setTimeout(fcm7603,800)}});
 /*}@js:7601*/
+
+/*@js:7604{*/
+/* 7.6.4: kendi cihazlarına köprüden gerçek (uygulama kapalıyken de gelen) bildirim. Test botunun "bildirim" komutu ve Yönetici › Test bildirimi kullanır.
+   Android uygulamasının FCM kayıtları da dahil (ak5Test önce yalnızca tarayıcı kayıtlarını alıyordu). */
+function k7604Subs(d){const lim=now()-60*24*H;return d&&d.subs?Object.values(d.subs).filter(x=>x&&(x.at||0)>lim&&(x.fcm||(x.endpoint&&x.keys))).slice(0,20).map(x=>x.fcm?{fcm:x.fcm}:{endpoint:x.endpoint,keys:{p256dh:x.keys.p256dh,auth:x.keys.auth}}):[]}
+function k7604Push(){try{if(S.mode!=="cloud"||!kAI.url()||!FB||!FB.auth||!FB.auth.currentUser)return false;
+ (async()=>{let d=null;try{d=await DB.get("push/"+S.uid)}catch{}const subs=k7604Subs(d);if(!subs.length){toast("Bu hesapta kapalıyken bildirim kaydı yok. Kadraj uygulamasını açıp bildirime izin ver.");return}
+  let tok="";try{tok=await FB.auth.currentUser.getIdToken()}catch{return}
+  try{const r=await fetch(kAI.url()+"/push",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({subscriptions:subs,payload:{title:"Test botu",body:"Bildirim testi: uygulama kapalıyken de geliyor.",kind:"msg",key:TB_KEY,tag:"m-testbot",at:now()},delay:10})});
+   if(!r.ok&&r.status!==202){let j=null;try{j=await r.json()}catch{}toast((j&&j.message)||"Bildirim gönderilemedi ("+r.status+").")}}catch{toast("Köprüye ulaşılamadı.")}})();
+ return true}catch{return false}}
+/*}@js:7604*/
 
 boot();
