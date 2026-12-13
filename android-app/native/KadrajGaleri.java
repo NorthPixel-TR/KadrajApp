@@ -244,7 +244,20 @@ public class KadrajGaleri extends Plugin {
 
     /* Uygulamanın yerel sürümü: Java tarafı değişince SURUM'u artır, index.html'deki APK_NATIVE da aynı sayı olsun.
        Sayfa küçükse "Güncelleme var" penceresi çıkar. */
-    static final int SURUM = 11;
+    static final int SURUM = 12;
+
+    /* 7.7.1: bildirim düğmeleri uygulama kapalıyken de çalışsın diye oturum bilgisi (yenileme jetonu, API anahtarı, uid, proje, köprü, ad,
+       görüldü ayarı) uygulamanın kendi ayarlarında saklanır; KadrajYanit Firestore'a ve köprüye doğrudan yazar. Boş çağrı oturumu siler (çıkış). */
+    @PluginMethod
+    public void oturum(PluginCall call) {
+        try {
+            android.content.SharedPreferences sp = getContext().getSharedPreferences("kadraj", 0);
+            String rt = call.getString("rt", "");
+            if (rt == null || rt.isEmpty()) sp.edit().remove("oturum").apply();
+            else sp.edit().putString("oturum", call.getData().toString()).apply();
+            call.resolve();
+        } catch (Exception e) { call.reject("oturum"); }
+    }
 
     @PluginMethod
     public void surum(PluginCall call) {
@@ -256,6 +269,7 @@ public class KadrajGaleri extends Plugin {
         r.put("paket", getContext().getPackageName());
         r.put("guncelle", true);
         r.put("oku", true);
+        r.put("oturum", true);
         try { r.put("ad", getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0).versionName); } catch (Exception e) { r.put("ad", ""); }
         call.resolve(r);
     }

@@ -220,7 +220,7 @@ export function validFcm(s) {
   return !!s && typeof s === "object" && typeof s.fcm === "string" && /^[\w:.-]{20,400}$/.test(s.fcm);
 }
 // Tek cihaza gönderir. Dönüş: {status, gone}. Bildirim Android'de kanal "kadraj"da, aynı sohbetten gelen bir öncekinin yerine (tag).
-export async function sendFcm(token, payloadObj, env, fetcher = fetch) {
+export async function sendFcm(token, payloadObj, env, fetcher = fetch, opts = {}) {
   const sa = fcmSa(env);
   const at = await fcmAccess(env, fetcher);
   const data = {};
@@ -236,8 +236,10 @@ export async function sendFcm(token, payloadObj, env, fetcher = fetch) {
         ttl: payloadObj.kind === "call" ? "60s" : "86400s",
         notification: { title: payloadObj.title, body: payloadObj.body, tag: payloadObj.tag || "kadraj", channel_id: "kadraj", icon: "ic_stat_kadraj", color: "#0C7A63", sound: "default", notification_priority: hi ? "PRIORITY_HIGH" : "PRIORITY_DEFAULT" },
       },
+      // 7.7.1: yeni uygulama (nv >= 12) bildirimi kendisi gösterir (Yanıtla, Kalp at, Görüldü düğmeleri); ona yalnızca veri gider.
     },
   };
+  if ((opts && +opts.nv) >= 12) delete msg.message.android.notification;
   let r;
   try {
     r = await fetcher("https://fcm.googleapis.com/v1/projects/" + encodeURIComponent(sa.project_id) + "/messages:send", { method: "POST", headers: { Authorization: "Bearer " + at, "Content-Type": "application/json" }, body: JSON.stringify(msg) });
@@ -267,7 +269,7 @@ export async function handlePush(body, uid, env, fetcher = fetch) {
       if (validFcm(s)) {
         if (!fcmSa(env)) return { i, status: 0, gone: false, error: "no_fcm" };
         try {
-          const r = await sendFcm(s.fcm, payload, env, fetcher);
+          const r = await sendFcm(s.fcm, payload, env, fetcher, { nv: s.nv });
           return { i, status: r.status, gone: r.gone, ok: r.status >= 200 && r.status < 300 };
         } catch (e) {
           return { i, status: 0, gone: false, error: String((e && e.message) || "error").slice(0, 40) };

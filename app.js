@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=70700,APP_VER_RAW="7.7.0";
+const APP_V=70701,APP_VER_RAW="7.7.1";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -5220,7 +5220,7 @@ const KP={cache:new Map(),denied:0,
   const list=[...new Set(uids||[])].filter(u=>u&&u!==S.uid&&!BOT[u]&&!String(u).startsWith("bot:")).slice(0,40);if(!list.length)return;
   const dead=new Set(this.dead());const subs=[];const lim=now()-60*24*H;
   for(const u of list){const d=await this.doc(u);if(!d||!d.subs)continue;const pr=d.prefs||{};if(pr.notify===false||(+pr.qm||0)>now()||(pref&&pr[pref]===false)||(payload&&payload.cid&&pr.mute&&pr.mute[payload.cid]))continue;
-   for(const s of Object.values(d.subs).slice(0,8)){if(!s||(s.at||0)<=lim)continue;if(s.fcm){if(!dead.has(s.fcm))subs.push({fcm:s.fcm});continue}if(s.endpoint&&s.keys&&!dead.has(s.endpoint))subs.push({endpoint:s.endpoint,keys:{p256dh:s.keys.p256dh,auth:s.keys.auth}})}}
+   for(const s of Object.values(d.subs).slice(0,8)){if(!s||(s.at||0)<=lim)continue;if(s.fcm){if(!dead.has(s.fcm))subs.push(s.nv?{fcm:s.fcm,nv:+s.nv||0}:{fcm:s.fcm});continue}if(s.endpoint&&s.keys&&!dead.has(s.endpoint))subs.push({endpoint:s.endpoint,keys:{p256dh:s.keys.p256dh,auth:s.keys.auth}})}}
   if(!subs.length)return;let tok="";try{tok=await FB.auth.currentUser.getIdToken()}catch{return}
   const body={...payload,at:payload.at||now()};const gone=[];
   for(let i=0;i<subs.length;i+=20){const part=subs.slice(i,i+20);let r=null;try{r=await fetch(kAI.url()+"/push",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({subscriptions:part,payload:body})})}catch{return}
@@ -8036,7 +8036,7 @@ HOOKS.after.push(r=>{if(r!=="settings"||S.guest)return;const m=$("#main");if(!m|
 /* 6.4.1 uygulama güncellemesi: APK'nın yerel sürümü (KadrajGaleri.surum, SURUM sabiti) APK_NATIVE'den küçükse ya da yöntem yoksa (eski APK)
    açılışta günde bir kez "Yeni sürüm var" penceresi (kadraj_apkask_<uid> = gün); İndir telefonun tarayıcısında APK_URL'yi açar (KadrajGaleri.ac).
    Ayarlar'daki #appInfo satırına da yazılır. Java tarafı değişince iki sayıyı birlikte artır. Site güncellemeleri APK'sız gelir, bunlar için gerekmez. */
-const APK_NATIVE=11;
+const APK_NATIVE=12;
 async function apkNative(){const G=kgal();if(!G)return null;try{if(typeof G.surum==="function"){const r=await G.surum();APK_PK=String(r&&r.paket||"");return r&&+r.surum||0}}catch{}return 0}
 /* 6.8.25: uygulamanın paket adı …kadrajapp oldu (eski …kadraj farklı imzalı kurulumlarda "paket çakışıyor" diyordu). Eski paketteki
    uygulamaya güncelleme penceresi yeni uygulamanın yanına kurulacağını ve eskisinin silinebileceğini söyler. */
@@ -9326,7 +9326,7 @@ const KPN={wired:false,fcm:null,last:"",lastAt:0,
   await P.register();return await t},
  async save(tok){const uid=S.uid;if(!uid||!tok)return false;const h="a"+hash32(tok,7)+hash32(tok,99);let d=null;try{d=await DB.get("push/"+uid)}catch{}
   const subs={};const lim=now()-60*24*H;for(const[k,v]of Object.entries((d&&d.subs)||{}))if(v&&(v.at||0)>lim&&v.fcm!==tok&&k!==h)subs[k]=v;
-  subs[h]={fcm:tok,at:now(),ua:"Kadraj Android"};LS.set("kadraj_push_h_"+uid,h);LS.set("kadraj_push_fcm_"+uid,tok);
+  subs[h]={fcm:tok,at:now(),ua:"Kadraj Android",...(KPN.nv?{nv:KPN.nv}:{})};LS.set("kadraj_push_h_"+uid,h);LS.set("kadraj_push_fcm_"+uid,tok);
   return write(()=>DB.set("push/"+uid,{uid,subs,prefs:KP.prefs(),at:now()}),{quiet:true})},
  async drop(){const uid=S.uid;const tok=LS.get("kadraj_push_fcm_"+uid,"");if(!uid)return;try{const d=await DB.get("push/"+uid);if(!d||!d.subs)return;const subs={};for(const[k,v]of Object.entries(d.subs))if(v&&!(tok&&v.fcm===tok))subs[k]=v;await DB.set("push/"+uid,{...d,subs,at:now()})}catch{}}};
 /* soğuk açılış: MainActivity'nin sakladığı hedef */
@@ -11341,7 +11341,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 /*@js:7604{*/
 /* 7.6.4: kendi cihazlarına köprüden gerçek (uygulama kapalıyken de gelen) bildirim. Test botunun "bildirim" komutu ve Yönetici › Test bildirimi kullanır.
    Android uygulamasının FCM kayıtları da dahil (ak5Test önce yalnızca tarayıcı kayıtlarını alıyordu). */
-function k7604Subs(d){const lim=now()-60*24*H;return d&&d.subs?Object.values(d.subs).filter(x=>x&&(x.at||0)>lim&&(x.fcm||(x.endpoint&&x.keys))).slice(0,20).map(x=>x.fcm?{fcm:x.fcm}:{endpoint:x.endpoint,keys:{p256dh:x.keys.p256dh,auth:x.keys.auth}}):[]}
+function k7604Subs(d){const lim=now()-60*24*H;return d&&d.subs?Object.values(d.subs).filter(x=>x&&(x.at||0)>lim&&(x.fcm||(x.endpoint&&x.keys))).slice(0,20).map(x=>x.fcm?(x.nv?{fcm:x.fcm,nv:+x.nv||0}:{fcm:x.fcm}):{endpoint:x.endpoint,keys:{p256dh:x.keys.p256dh,auth:x.keys.auth}}):[]}
 function k7604Push(){try{if(S.mode!=="cloud"||!kAI.url()||!FB||!FB.auth||!FB.auth.currentUser)return false;
  (async()=>{let d=null;try{d=await DB.get("push/"+S.uid)}catch{}const subs=k7604Subs(d);if(!subs.length){toast("Bu hesapta kapalıyken bildirim kaydı yok. Kadraj uygulamasını açıp bildirime izin ver.");return}
   let tok="";try{tok=await FB.auth.currentUser.getIdToken()}catch{return}
@@ -11373,5 +11373,18 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 {const f=ACT.wnGo;ACT.wnGo=(t,d)=>{if(d&&d.r==="yillik"){closeLayer("whatsnew");if(S.authed)ACT.yillik();return}return f(t,d)}}
 try{const z=ACH.findIndex(a=>a[0]==="zirve"),e=["yillikci","Yıllıkçı","Kadraj Yıllığı'nda 12 ünvanın hepsini seç","#4F46E5","star",x=>[ybLS().c||0,12]];ACH.splice(z<0?ACH.length:z,0,e);ACHM.yillikci=e}catch(e){console.warn("yb",e)}
 /*}@js:7700*/
+/*@js:7701{*/
+/* 7.7.1: bildirimde Yanıtla / Kalp at / Görüldü, uygulama kapalıyken de. Yeni uygulama (KadrajGaleri SURUM 12, surum().oturum) FCM'den yalnızca veri
+   alır ve bildirimi kendisi düğmeli gösterir (KadrajMesaj); bunun için abonelikte nv=12 (KPN.save) ve köprü notification bloğunu atar.
+   Düğmeler uygulama kapalıyken KadrajYanit'te Firestore REST ile yazar: oturum bilgisi (yenileme jetonu, API anahtarı, uid, proje, köprü adresi,
+   ad, görüldü ayarı) girişte ve uygulamaya dönünce KadrajGaleri.oturum ile uygulamanın kendi ayarlarına yazılır, çıkışta silinir. */
+async function k7701Sync(){try{const g=kgal();if(!g||!g.oturum||S.mode!=="cloud"||!S.uid||S.guest||!FB||!FB.auth)return;const u=FB.auth.currentUser;if(!u||u.uid!==S.uid)return;
+ const v=await g.surum().catch(()=>null);if(!v||!v.oturum)return;KPN.nv=+v.surum||0;
+ const m=me()||{};await g.oturum({rt:String(u.refreshToken||""),api:String((FB.cfg&&FB.cfg.apiKey)||EMBED_CFG.apiKey),uid:S.uid,proj:String((FB.cfg&&FB.cfg.projectId)||EMBED_CFG.projectId),kopru:kAI.url()||"",ad:String(m.name||m.username||"Kadraj"),rr:settings.readReceipts!==false,org:location.origin});
+ const fk="kadraj_push_nv_"+S.uid;if(KP.isOn()&&+LS.get(fk,0)!==KPN.nv){LS.set(fk,KPN.nv);KP.sync(true)}}catch(e){console.warn("k7701",e)}}
+HOOKS.enter.push(()=>setTimeout(k7701Sync,3500));
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(k7701Sync,1500)});
+{const f=endSession;endSession=function(...a){try{const g=kgal();if(g&&g.oturum)g.oturum({}).catch(()=>{})}catch{}return f.apply(this,a)}}
+/*}@js:7701*/
 
 boot();

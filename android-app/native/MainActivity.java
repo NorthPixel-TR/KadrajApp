@@ -12,6 +12,8 @@ import com.getcapacitor.BridgeActivity;
 
 /* Kadraj Android: Capacitor köprüsü + telefon galerisi eklentisi (KadrajGaleri). Site server.url ile açılır, güncellemeler kendiliğinden gelir. */
 public class MainActivity extends BridgeActivity {
+    /* 7.7.1: uygulama önde mi (KadrajMesaj önündeyken bildirim göstermez, KadrajYanit arka plandayken eylemi kendisi yapar) */
+    static volatile boolean onde = false;
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(KadrajGaleri.class);
@@ -34,12 +36,14 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onPause() {
         super.onPause();
+        onde = false;
         arkaPlan(true);
     }
 
     @Override
     public void onResume() {
         super.onResume();
+        onde = true;
         arkaPlan(false);
     }
 

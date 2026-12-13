@@ -3,7 +3,7 @@
 set -euo pipefail
 P=android/app/src/main/java/io/github/kadrajsosyalmedya/kadraj
 mkdir -p "$P"
-cp native/KadrajGaleri.java native/MainActivity.java native/KadrajYanit.java "$P/"
+cp native/KadrajGaleri.java native/MainActivity.java native/KadrajYanit.java native/KadrajMesaj.java "$P/"
 M=android/app/src/main/AndroidManifest.xml
 perl -0pi -e 's#</manifest>#    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />\n    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n</manifest>#' "$M"
 # 6.8.20 bildirimler: POST_NOTIFICATIONS izni, beyaz K bildirim simgesi, renk ve varsayılan kanal (FCM). google-services.json yoksa bildirim yok, derleme yine olur.
@@ -12,7 +12,8 @@ perl -0pi -e 's#</manifest>#    <uses-permission android:name="android.permissio
 perl -0pi -e 's#</manifest>#    <queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>\n</manifest>#' "$M"
 # 6.8.26 uygulama içinden güncelleme: APK kurma penceresini açma izni ve indirilen dosya için FileProvider'da cache-path.
 perl -0pi -e 's#</manifest>#    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n</manifest>#' "$M"
-perl -0pi -e 's#(<application[^>]*>)#$1\n        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="\@drawable/ic_stat_kadraj" />\n        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="\@color/kadraj_bildirim" />\n        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="kadraj" />\n        <receiver android:name=".KadrajYanit" android:exported="false" />#' "$M"
+perl -0pi -e 's#(<application[^>]*>)#$1\n        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="\@drawable/ic_stat_kadraj" />\n        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="\@color/kadraj_bildirim" />\n        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="kadraj" />\n        <receiver android:name=".KadrajYanit" android:exported="false" />\n        <service android:name="com.capacitorjs.plugins.pushnotifications.MessagingService" tools:node="remove" />\n        <service android:name=".KadrajMesaj" android:exported="false"><intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter></service>#' "$M"
+grep -q 'xmlns:tools' "$M" || perl -0pi -e 's#<manifest #<manifest xmlns:tools="http://schemas.android.com/tools" #' "$M"
 R=android/app/src/main/res
 mkdir -p "$R/drawable" "$R/values"
 # 6.9.0: bildirim simgesi Kadraj logosu (vizör köşeleri + K + nokta), Android bunu beyaz gösterir; büyük simge renkli logo (KadrajGaleri.goster).
@@ -44,6 +45,8 @@ G=android/app/build.gradle
 # Java paketi (namespace) aynı kalır, yalnızca applicationId değişir. FCM'de (google-services.json) bu ad kullanılır.
 sed -i 's/applicationId "io.github.kadrajsosyalmedya.kadraj"/applicationId "io.github.kadrajsosyalmedya.kadrajapp"/' "$G"
 grep -q 'applicationId "io.github.kadrajsosyalmedya.kadrajapp"' "$G"
+# 7.7.1: KadrajMesaj (FirebaseMessagingService) uygulamada derlensin diye firebase-messaging ve eklentinin kendisi app'e de eklenir
+grep -q "firebase-messaging" "$G" || perl -0pi -e 's#dependencies \{#dependencies {\n    implementation "com.google.firebase:firebase-messaging:23.3.1"\n    implementation project(":capacitor-push-notifications")#' "$G"
 sed -i "s/versionCode 1$/versionCode ${GITHUB_RUN_NUMBER:-1}/; s/versionName \"1.0\"/versionName \"${VER:-1.0}\"/" "$G"
 grep -n "applicationId\|versionCode\|versionName" "$G"
 grep -c READ_MEDIA_IMAGES "$M"

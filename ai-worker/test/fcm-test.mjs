@@ -39,6 +39,9 @@ ok(/grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer/.test(oauth
 const m=sends[0];ok(m.url==="https://fcm.googleapis.com/v1/projects/kadraj-6f1e0/messages:send"&&m.auth==="Bearer ya29.sahte","FCM v1 adresi ve yetki");
 const an=m.b.message.android;ok(m.b.message.token===TOK&&an.priority==="high"&&an.notification.title==="Ali"&&an.notification.body==="selam"&&an.notification.tag==="m-dm-1"&&an.notification.channel_id==="kadraj"&&an.notification.icon==="ic_stat_kadraj","Android bildirimi: başlık, metin, aynı sohbet etiketi, kanal, simge");
 const d=m.b.message.data;ok(d.key==="u:abc"&&d.cid==="dm-1"&&d.mid==="m1"&&d.sender==="u1"&&!("from" in d)&&Object.values(d).every(v=>typeof v==="string"),"data: dokununca açılacak yer (key) ve gönderen Worker'dan, hepsi metin");
+// 2b) yeni uygulama (nv 12): yalnızca veri, bildirimi uygulama kendisi gösterir
+{const n0=sends.length;r=await call("/push",{body:{subscriptions:[{fcm:TOK,nv:12}],payload:{title:"Ali",body:"selam",key:"u:abc",tag:"m-dm-1",kind:"msg",cid:"dm-1",mid:"m1"}}});
+const mm=sends[n0].b.message;ok(r.json.ok===true&&!mm.android.notification&&mm.android.priority==="high"&&mm.data.title==="Ali"&&mm.data.t==="kadraj","nv 12: notification bloğu yok, veri ve yüksek öncelik var");sends.splice(n0,1)}
 // 3) ikinci gönderim jetonu yeniden kullanır; karışık liste
 r=await call("/push",{body:{subscriptions:[{fcm:TOK},{fcm:"kisa"}],payload:{title:"B",body:"x",kind:"like",key:"post:p1"}}});
 ok(oauth.length===1,"erişim jetonu bellekte, yeniden alınmadı");
