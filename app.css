@@ -4936,4 +4936,52 @@ html.reduce-motion #intro .in-vf .in-ring{display:none}
 #main .rq7406 .rq-bar i{display:block;height:100%;background:var(--accent);border-radius:3px;transition:width .4s}
 #main .rq7406.low .rq-bar i{background:var(--sun)}
 #main .rq7406.none{color:var(--heart)}
+#top .chat-head .t div.rqh.low{color:var(--sun)}
+#top .chat-head .t div.rqh.none{color:var(--heart)}
 /*}@css:7406*/
+/*@css:7500{*/
+/* 7.5.0 karşılama ekranı kaymasın (sahibi: "giriş ekranında çubuk var, yukarı aşağı yapabiliyoruz"): ekranın boyuna sığar, resim alanı kalan yeri doldurur */
+#main>.auth.wel{height:100%;min-height:0;box-sizing:border-box}
+#main>.auth.wel .wel-art{flex:1 1 0;height:auto;min-height:8.5rem;max-height:25rem}
+#main>.auth.wel .np-from{margin-top:auto;padding-top:4px}
+#main:has(>.auth.wel){overscroll-behavior:none}
+#main>.auth:not(.wel){box-sizing:border-box}
+#main>.auth:not(.wel) .np-from{margin:auto auto 0;padding-top:6px}
+@media (max-height:800px){#main>.auth:not(.wel){gap:14px;padding-top:16px;padding-bottom:12px}}
+#msgs .k75-old{display:flex;align-items:center;justify-content:center;gap:8px;margin:10px auto 14px;padding:8px 14px;border:0;border-radius:999px;background:var(--surface-2);color:var(--muted);font:600 .82rem/1 var(--f-body);cursor:pointer}
+#msgs .k75-old svg{width:16px;height:16px;transform:rotate(90deg)}
+#msgs .k75-old small{font-weight:500;opacity:.8}
+/* Pusula (pusula.js) */
+[data-layer="pusula"] .sheet .body{padding:0;display:flex;flex-direction:column;min-height:0;flex:1}
+[data-layer="pusula"] .sheet{display:flex;flex-direction:column}
+.pu{display:flex;flex-direction:column;flex:1;min-height:0}
+.pu-hd{display:flex;align-items:center;gap:10px;padding:4px 12px 10px 16px;border-bottom:1px solid var(--line)}
+.pu-hd>div{flex:1;min-width:0;display:grid;line-height:1.2}.pu-hd small{color:var(--muted);font-size:.78rem}
+.pu-av{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft,var(--surface-2));color:var(--accent)}
+.pu-av svg{width:22px;height:22px}
+.pu-log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 14px 6px;display:flex;flex-direction:column;gap:10px}
+.pu-hi{margin:auto 8px;text-align:center;display:grid;justify-items:center;gap:6px;color:var(--muted);font-size:.9rem;line-height:1.45}
+.pu-hi b{color:var(--fg);font-size:1.05rem}.pu-big{width:64px;height:64px;color:var(--accent);animation:puIn .5s cubic-bezier(.2,.8,.2,1) both}.pu-big svg{width:100%;height:100%}
+@keyframes puIn{from{transform:rotate(-90deg) scale(.6);opacity:0}to{transform:none;opacity:1}}
+.pu-m{display:flex;gap:8px;align-items:flex-end;animation:msgin .25s ease both}
+.pu-m.me{justify-content:flex-end}
+.pu-m.me>span{max-width:80%;background:var(--accent);color:#fff;padding:8px 12px;border-radius:18px 18px 6px 18px;white-space:pre-wrap;overflow-wrap:anywhere}
+.pu-b{max-width:86%;display:grid;gap:8px;min-width:0}
+.pu-b>span{background:var(--surface-2);padding:8px 12px;border-radius:18px 18px 18px 6px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4}
+.pu-card{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:10px 12px;display:grid;gap:6px}
+.pu-card.dg{border-color:color-mix(in srgb,var(--heart) 45%,var(--line))}
+.pu-card b{font-size:.9rem;overflow-wrap:anywhere}.pu-card small{color:var(--muted);font-size:.78rem}
+.pu-bt{display:flex;gap:8px;flex-wrap:wrap}.pu-bt .btn{min-height:34px;padding:0 14px}
+.pu-red{background:var(--heart)!important;color:#fff!important}
+.pu-st{font-size:.82rem;color:var(--muted);display:flex;align-items:center;gap:6px}.pu-st svg{width:16px;height:16px}
+.pu-st.ok{color:var(--ok,#16a34a)}.pu-st.bad{color:var(--heart)}
+.pu-src{color:var(--muted);font-size:.74rem}
+.pu-ty{display:inline-flex!important;gap:4px;padding:12px 14px!important}.pu-ty i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:puDot 1s ease-in-out 6}
+.pu-ty i:nth-child(2){animation-delay:.15s}.pu-ty i:nth-child(3){animation-delay:.3s}
+@keyframes puDot{50%{transform:translateY(-4px);opacity:.5}}
+.pu-chips{display:flex;gap:6px;overflow-x:auto;padding:6px 14px;scrollbar-width:none}.pu-chips .chip{flex:none}
+.pu-f{display:flex;gap:8px;align-items:center;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.pu-f textarea{flex:1;min-width:0}
+.pu-go{background:var(--accent)!important;color:#fff!important;border-radius:50%}
+html.reduce-motion .pu-big,html.reduce-motion .pu-m,html.reduce-motion .pu-ty i{animation:none}
+/*}@css:7500*/

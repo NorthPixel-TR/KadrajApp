@@ -368,9 +368,19 @@ function geminiParts(content) {
   return parts;
 }
 
-async function askGemini(env, body, uid, cfg, fetcher = fetch) {
+// 7.5.0 Hız: her modelin düşünme ayarı sırayla denenir (Gemini 3: thinkingLevel minimal/low; 2.5 ve "-latest": bütçe 0),
+// çalışan ayar modele göre bellekte tutulur (THINK). Her deneme ilk yanıta kadar en çok GEM_WAIT ms bekler, sonra sıradaki modele geçer.
+// Daha önce: "-latest" 2.5 olunca "minimal" reddediliyor, ayarsız yeniden denenince uzun düşünüp 45-60 sn sürüyordu.
+const THINK = new Map();
+const GEM_WAIT = 20000;
+function thinkList(model) {
+  if (/gemini-3/.test(model)) return [{ thinkingLevel: "minimal" }, { thinkingLevel: "low" }, null];
+  if (/2\.5/.test(model)) return [{ thinkingBudget: 0 }, null];
+  return [{ thinkingBudget: 0 }, { thinkingLevel: "minimal" }, null];
+}
+async function geminiPrep(env, body, uid, fetcher) {
   const messages = cleanMessages(body.messages);
-  if (!messages) return { status: 400, data: { error: "bad_request", message: "İstek biçimi hatalı." } };
+  if (!messages) return null;
   let system = (typeof body.system === "string" ? body.system.slice(0, 20000) + "\n\n" : "") + "Her zaman Türkçe yanıt ver.";
   let sources = [];
   const q = env.TAVILY_API_KEY ? searchQuery(body, messages) : "";
@@ -385,41 +395,120 @@ async function askGemini(env, body, uid, cfg, fetcher = fetch) {
     } catch {}
   }
   const contents = messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: geminiParts(m.content) })).filter((m) => m.parts.length);
-  // Hız: düşünme en aza indirilir (2.5'te bütçe 0, 3.x ve -latest'te "minimal"). Model bu ayarı tanımazsa aynı model ayarsız bir kez daha denenir.
-  const mkReq = (think) => JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { maxOutputTokens: 2500, temperature: 0.7, ...(think ? { thinkingConfig: think } : {}) } });
+  return { system, sources, contents };
+}
+// Bir modeli düşünme ayarlarıyla dener. Dönüş: {response} (ok) ya da {fail: {status,data}, next: true|false}
+async function geminiOpen(model, cfg, prep, stream, fetcher, tries) {
+  const known = THINK.has(model) ? [THINK.get(model)] : thinkList(model);
+  let lastMsg = "";
+  for (const think of known) {
+    const req = JSON.stringify({ systemInstruction: { parts: [{ text: prep.system }] }, contents: prep.contents, generationConfig: { maxOutputTokens: 2500, temperature: 0.7, ...(think ? { thinkingConfig: think } : {}) } });
+    const ac = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const tm = ac ? setTimeout(() => ac.abort(), GEM_WAIT) : null;
+    const t0 = Date.now();
+    let response;
+    try {
+      response = await fetcher("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + (stream ? ":streamGenerateContent?alt=sse" : ":generateContent"), {
+        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": cfg.apiKey }, body: req, ...(ac ? { signal: ac.signal } : {}),
+      });
+    } catch (e) {
+      if (tm) clearTimeout(tm);
+      tries.push(model + ":" + (e && e.name === "AbortError" ? "timeout" : "net") + ":" + (Date.now() - t0));
+      return { fail: { status: 502, data: { error: e && e.name === "AbortError" ? "gemini_slow" : "api_connection", message: "Gemini yanıt vermedi." } }, next: true };
+    }
+    if (response.ok) {
+      tries.push(model + ":200:" + (Date.now() - t0));
+      THINK.set(model, think);
+      return { response, clear: () => tm && clearTimeout(tm), think };
+    }
+    if (tm) clearTimeout(tm);
+    let data = null;
+    try { data = await response.json(); } catch {}
+    const msg = String((data && data.error && data.error.message) || "").slice(0, 200);
+    lastMsg = msg;
+    tries.push(model + ":" + response.status + ":" + (Date.now() - t0));
+    if (response.status === 400 && think && /think/i.test(msg)) continue;
+    if (response.status === 404 || (response.status === 400 && /model|not found|not supported/i.test(msg))) return { fail: { status: 502, data: { error: "gemini_model", message: "Gemini modeli bulunamadı: " + model } }, next: true };
+    if (response.status === 429) return { fail: { status: 429, data: { error: "rate_limited", message: "Gemini kotası doldu ya da hizmet yoğun. Daha sonra tekrar dene." } }, next: true };
+    if (response.status === 400 || response.status === 401 || response.status === 403) return { fail: { status: 502, data: { error: "gemini_key", message: "Gemini API anahtarı geçersiz ya da izni yok" + (msg ? ": " + msg : ".") } }, next: false };
+    return { fail: { status: 502, data: { error: "gemini_api", message: "Gemini hata verdi (" + response.status + ")." } }, next: true };
+  }
+  return { fail: { status: 502, data: { error: "gemini_api", message: "Gemini düşünme ayarını kabul etmedi" + (lastMsg ? ": " + lastMsg : ".") } }, next: true };
+}
+function geminiText(data) {
+  const c = data && Array.isArray(data.candidates) ? data.candidates[0] : null;
+  const text = c && c.content && Array.isArray(c.content.parts) ? c.content.parts.filter((p) => !p.thought).map((p) => (typeof p.text === "string" ? p.text : "")).join("") : "";
+  return { text, safety: !!(c && c.finishReason === "SAFETY") };
+}
+
+async function askGemini(env, body, uid, cfg, fetcher = fetch) {
+  const prep = await geminiPrep(env, body, uid, fetcher);
+  if (!prep) return { status: 400, data: { error: "bad_request", message: "İstek biçimi hatalı." } };
+  const tries = [];
   let last = { status: 502, data: { error: "gemini_api", message: "Gemini yanıt vermedi." } };
   for (const model of cfg.models || [cfg.model]) {
-    let response, think = /gemini-2\.5/.test(model) ? { thinkingBudget: 0 } : { thinkingLevel: "minimal" };
-    let data = null, msg = "";
-    for (let tries = 0; tries < 2; tries++) {
-      try {
-        response = await fetcher("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
-          method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": cfg.apiKey }, body: mkReq(think),
-        });
-      } catch { response = null; break; }
-      data = null;
-      try { data = await response.json(); } catch {}
-      msg = String((data && data.error && data.error.message) || "").slice(0, 200);
-      if (response.status === 400 && think && /think/i.test(msg)) { think = null; continue; }
-      break;
-    }
-    if (!response) { last = { status: 502, data: { error: "api_connection", message: "Gemini hizmetine bağlanılamadı." } }; continue; }
-    if (!response.ok) {
-      if (response.status === 404 || (response.status === 400 && /model|not found|not supported/i.test(msg))) { last = { status: 502, data: { error: "gemini_model", message: "Gemini modeli bulunamadı: " + model } }; continue; }
-      if (response.status === 429) { last = { status: 429, data: { error: "rate_limited", message: "Gemini kotası doldu ya da hizmet yoğun. Daha sonra tekrar dene." } }; continue; }
-      if (response.status === 400 || response.status === 401 || response.status === 403) return { status: 502, data: { error: "gemini_key", message: "Gemini API anahtarı geçersiz ya da izni yok" + (msg ? ": " + msg : ".") } };
-      last = { status: 502, data: { error: "gemini_api", message: "Gemini hata verdi (" + response.status + ")." } };
-      continue;
-    }
-    const candidate = data && Array.isArray(data.candidates) ? data.candidates[0] : null;
-    if (candidate && candidate.finishReason === "SAFETY") return { status: 200, data: { text: "", sources, refusal: true, provider: "gemini", model } };
-    const text = candidate && candidate.content && Array.isArray(candidate.content.parts)
-      ? candidate.content.parts.filter((p) => !p.thought).map((p) => (typeof p.text === "string" ? p.text : "")).join("").trim()
-      : "";
+    const o = await geminiOpen(model, cfg, prep, false, fetcher, tries);
+    if (!o.response) { last = o.fail; if (!o.next) return { ...o.fail, data: { ...o.fail.data, tries } }; continue; }
+    let data = null;
+    try { data = await o.response.json(); } catch {}
+    o.clear();
+    const g = geminiText(data);
+    if (g.safety) return { status: 200, data: { text: "", sources: prep.sources, refusal: true, provider: "gemini", model, tries } };
+    const text = g.text.trim();
     if (!text) { last = { status: 502, data: { error: "gemini_empty", message: "Gemini boş yanıt verdi." } }; continue; }
-    return { status: 200, data: { text, sources, provider: "gemini", model, searched: !!sources.length } };
+    return { status: 200, data: { text, sources: prep.sources, provider: "gemini", model, searched: !!prep.sources.length, tries } };
   }
-  return last;
+  return { ...last, data: { ...last.data, tries } };
+}
+
+// 7.5.0 Akışlı yanıt: yazı geldikçe istemciye NDJSON satırları gider: {"d":"parça"} ... son satır {"done":{...}} ya da {"err":{...}}.
+// İlk yanıta kadar model sırası/geri düşme normal yoldaki gibi; akış başladıktan sonra model değişmez.
+async function askGeminiStream(env, body, uid, cfg, onEnd, fetcher = fetch) {
+  const prep = await geminiPrep(env, body, uid, fetcher);
+  if (!prep) return { status: 400, data: { error: "bad_request", message: "İstek biçimi hatalı." } };
+  const tries = [];
+  let last = { status: 502, data: { error: "gemini_api", message: "Gemini yanıt vermedi." } };
+  for (const model of cfg.models || [cfg.model]) {
+    const o = await geminiOpen(model, cfg, prep, true, fetcher, tries);
+    if (!o.response) { last = o.fail; if (!o.next) return { ...o.fail, data: { ...o.fail.data, tries } }; continue; }
+    o.clear();
+    const enc = new TextEncoder();
+    const t0 = Date.now();
+    const out = new ReadableStream({
+      async start(ctrl) {
+        const send = (obj) => ctrl.enqueue(enc.encode(JSON.stringify(obj) + "\n"));
+        let all = "", buf = "", safety = false, first = 0;
+        try {
+          const rd = o.response.body.getReader(), dec = new TextDecoder();
+          for (;;) {
+            const { value, done } = await rd.read();
+            if (done) break;
+            buf += dec.decode(value, { stream: true });
+            let k;
+            while ((k = buf.indexOf("\n")) >= 0) {
+              const line = buf.slice(0, k).trim();
+              buf = buf.slice(k + 1);
+              if (!line.startsWith("data:")) continue;
+              let j = null;
+              try { j = JSON.parse(line.slice(5)); } catch { continue; }
+              const g = geminiText(j);
+              if (g.safety) safety = true;
+              if (g.text) { if (!first) first = Date.now() - t0; all += g.text; send({ d: g.text }); }
+            }
+          }
+        } catch {}
+        const text = all.trim();
+        const fin = await onEnd(!!text || safety);
+        if (safety && !text) send({ done: { refusal: true, provider: "gemini", model, tries, ...fin } });
+        else if (!text) send({ err: { error: "gemini_empty", message: "Gemini boş yanıt verdi.", tries, ...fin } });
+        else send({ done: { provider: "gemini", model, sources: prep.sources, searched: !!prep.sources.length, tries, first, ...fin } });
+        try { console.log(JSON.stringify({ ev: "ask", stream: 1, model, tries, first, total: Date.now() - t0, len: text.length })); } catch {}
+        ctrl.close();
+      },
+    });
+    return { stream: out };
+  }
+  return { ...last, data: { ...last.data, tries } };
 }
 
 // Firestore kuralları admin/ai yazımını yalnızca yöneticiye açar; bu yazma denemesi sunucu ayarını da güvenli biçimde sınar.
@@ -712,12 +801,24 @@ export default {
       return json({ error: "bad_request", message: "İstek okunamadı." }, 400, origin);
     }
     try {
+      const t0 = Date.now();
+      if (gemini && body && body.stream === true) {
+        const sr = await askGeminiStream(env, body, uid, gemini, async (ok) => { if (!ok) quota.used = await quotaBack(uid, env, quota.used); return { quota }; });
+        if (sr.stream) return new Response(sr.stream, { status: 200, headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", ...cors(origin) } });
+        let r = sr;
+        if (env.AI) { try { const f = await askFree(env, body || {}, uid); if (f.status === 200) { f.data.geminiError = r.data.error; r = f; } } catch {} }
+        if (r.status !== 200) quota.used = await quotaBack(uid, env, quota.used);
+        if (r.data && typeof r.data === "object") r.data.quota = quota;
+        try { console.log(JSON.stringify({ ev: "ask", stream: 0, fb: 1, tries: sr.data && sr.data.tries, total: Date.now() - t0, status: r.status })); } catch {}
+        return json(r.data, r.status, origin);
+      }
       let r = gemini ? await askGemini(env, body || {}, uid, gemini) : env.ANTHROPIC_API_KEY ? await ask(env, body || {}) : await askFree(env, body || {}, uid);
       if (gemini && r.status !== 200 && env.AI) {
         try { const f = await askFree(env, body || {}, uid); if (f.status === 200) { f.data.geminiError = r.data.error; r = f; } } catch {}
       }
       if (r.status !== 200) quota.used = await quotaBack(uid, env, quota.used);
       if (r.data && typeof r.data === "object") r.data.quota = quota;
+      try { console.log(JSON.stringify({ ev: "ask", stream: 0, model: r.data && r.data.model, tries: r.data && r.data.tries, total: Date.now() - t0, status: r.status })); } catch {}
       return json(r.data, r.status, origin);
     } catch (e) {
       if (e instanceof Anthropic.AuthenticationError) return json({ error: "api_key", message: "API anahtarı geçersiz. Cloudflare'deki ANTHROPIC_API_KEY değerini kontrol et." }, 502, origin);
@@ -734,4 +835,4 @@ export default {
 };
 
 // Testler için (test/search-test.mjs); Worker yalnızca default dışa aktarımı kullanır.
-export { takeQuotaKV as _takeQuotaKV, quotaRead as _quotaRead, quotaBack as _quotaBack, askGemini as _askGemini, getGeminiConfig as _getGeminiConfig, askFree as _askFree, searchQuery as _searchQuery, drawImage as _drawImage, imageBlocked as _imageBlocked };
+export { askGeminiStream as _askGeminiStream, takeQuotaKV as _takeQuotaKV, quotaRead as _quotaRead, quotaBack as _quotaBack, askGemini as _askGemini, getGeminiConfig as _getGeminiConfig, askFree as _askFree, searchQuery as _searchQuery, drawImage as _drawImage, imageBlocked as _imageBlocked };

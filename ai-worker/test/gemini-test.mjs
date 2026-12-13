@@ -1,5 +1,5 @@
 // 4.4.4 Gemini: anahtar Secret'tan/KV'den, model sırası, bilinmeyen model atlanır, anahtar hatası, boş yanıt, düşünce parçası atlanır
-import { _askGemini, _getGeminiConfig } from "../src/index.js";
+import { _askGemini, _getGeminiConfig, _askGeminiStream } from "../src/index.js";
 let ok = true;
 const t = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) ok = false; };
 const body = { system: "Sen Rota'sın.", messages: [{ role: "user", content: "merhaba" }] };
@@ -26,11 +26,34 @@ let sent = null;
 await _askGemini({}, { system: "S", messages: [{ role: "user", content: "a" }, { role: "assistant", content: "b" }, { role: "user", content: "c" }] }, "u1", c1, async (u, o) => { sent = JSON.parse(o.body); return { ok: true, status: 200, json: async () => ok200("x")[1] }; });
 t(sent && sent.contents.map((x) => x.role).join(",") === "user,model,user" && /Türkçe/.test(sent.systemInstruction.parts[0].text), "rol çevirisi ve sistem mesajı");
 const bodies = [];
-r = await _askGemini({}, body, "u1", c1, async (u, o) => { const m = u.split("/models/")[1].split(":")[0]; const b = JSON.parse(o.body); bodies.push([m, b.generationConfig.thinkingConfig || null]);
-  if (m === "gemini-flash-latest" && b.generationConfig.thinkingConfig) return { ok: false, status: 400, json: async () => ({ error: { message: "thinking_level is not supported" } }) };
+const g3 = { apiKey: "k", models: ["gemini-3-flash-x"] };
+r = await _askGemini({}, body, "u1", g3, async (u, o) => { const b = JSON.parse(o.body); bodies.push(b.generationConfig.thinkingConfig || null);
+  if (b.generationConfig.thinkingConfig && b.generationConfig.thinkingConfig.thinkingLevel === "minimal") return { ok: false, status: 400, json: async () => ({ error: { message: "thinking_level minimal is not supported" } }) };
   return { ok: true, status: 200, json: async () => ok200("hızlı")[1] }; });
-t(bodies[0][1] && bodies[0][1].thinkingLevel === "minimal" && bodies[1][1] === null && r.data.text === "hızlı" && r.data.model === "gemini-flash-latest", "düşünme en aza iner; model tanımazsa ayarsız yeniden denenir (anahtar hatası sanılmaz)");
+t(bodies[0].thinkingLevel === "minimal" && bodies[1].thinkingLevel === "low" && r.data.text === "hızlı", "Gemini 3: minimal reddedilirse low denenir (anahtar hatası sanılmaz)");
 bodies.length = 0;
-await _askGemini({}, body, "u1", { apiKey: "k", models: ["gemini-2.5-flash"] }, async (u, o) => { bodies.push(JSON.parse(o.body).generationConfig.thinkingConfig); return { ok: true, status: 200, json: async () => ok200("x")[1] }; });
+await _askGemini({}, body, "u1", g3, async (u, o) => { bodies.push(JSON.parse(o.body).generationConfig.thinkingConfig); return { ok: true, status: 200, json: async () => ok200("x")[1] }; });
+t(bodies.length === 1 && bodies[0].thinkingLevel === "low", "çalışan ayar hatırlanır, ikinci soruda tek istek");
+bodies.length = 0;
+await _askGemini({}, body, "u1", { apiKey: "k", models: ["gemini-2.5-flash-y"] }, async (u, o) => { bodies.push(JSON.parse(o.body).generationConfig.thinkingConfig); return { ok: true, status: 200, json: async () => ok200("x")[1] }; });
 t(bodies[0] && bodies[0].thinkingBudget === 0, "2.5'te düşünme bütçesi 0");
+bodies.length = 0;
+await _askGemini({}, body, "u1", { apiKey: "k", models: ["gemini-flash-latest-z"] }, async (u, o) => { bodies.push(JSON.parse(o.body).generationConfig.thinkingConfig); return { ok: true, status: 200, json: async () => ok200("x")[1] }; });
+t(bodies[0] && bodies[0].thinkingBudget === 0, "-latest'te önce bütçe 0 (eskiden reddedilip uzun düşünüyordu)");
+// yavaş model: zaman aşımında sıradaki
+r = await _askGemini({}, body, "u1", { apiKey: "k", models: ["slow-m", "fast-m"] }, async (u, o) => { if (u.includes("slow-m")) { const e = new Error("x"); e.name = "AbortError"; throw e; } return { ok: true, status: 200, json: async () => ok200("çabuk")[1] }; });
+t(r.data.text === "çabuk" && r.data.model === "fast-m" && /slow-m:timeout/.test(r.data.tries.join(",")), "zaman aşımında sıradaki modele geçer");
+// akış
+const sse = (chunks) => new ReadableStream({ start(c) { const e = new TextEncoder(); for (const x of chunks) c.enqueue(e.encode("data: " + JSON.stringify({ candidates: [{ content: { parts: [{ text: x }] } }] }) + "\r\n\r\n")); c.close(); } });
+let ended = null;
+const sr = await _askGeminiStream({}, body, "u1", { apiKey: "k", models: ["st-m"] }, async (okk) => { ended = okk; return { quota: { used: 3, limit: 60 } }; }, async (u, o) => { t(u.includes(":streamGenerateContent?alt=sse"), "akış adresi"); return { ok: true, status: 200, body: sse(["Mer", "haba ", "Bilal!"]) }; });
+const txt = await new Response(sr.stream).text();
+const lines = txt.trim().split("\n").map((x) => JSON.parse(x));
+t(lines.filter((x) => x.d).map((x) => x.d).join("") === "Merhaba Bilal!" && lines.at(-1).done && lines.at(-1).done.quota.used === 3 && ended === true, "akışta parçalar ve son satır (kota)");
+ended = null;
+const sr2 = await _askGeminiStream({}, body, "u1", { apiKey: "k", models: ["st-m2"] }, async (okk) => { ended = okk; return {}; }, async () => ({ ok: true, status: 200, body: sse([]) }));
+const l2 = (await new Response(sr2.stream).text()).trim().split("\n").map((x) => JSON.parse(x));
+t(l2.at(-1).err && ended === false, "boş akışta hata satırı ve hak geri");
+const sr3 = await _askGeminiStream({}, body, "u1", { apiKey: "k", models: ["st-m3"] }, async () => ({}), async () => ({ ok: false, status: 429, json: async () => ({}) }));
+t(!sr3.stream && sr3.status === 429, "akış başlamadan hata olursa normal yanıt (geri düşme için)");
 console.log(ok ? "hepsi geçti" : "HATA");
