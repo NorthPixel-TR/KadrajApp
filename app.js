@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=70602,APP_VER_RAW="7.6.2";
+const APP_V=70603,APP_VER_RAW="7.6.3";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -11326,6 +11326,16 @@ function np7601(){try{if(!S.uid||S.guest||kgal()||settings.notify===false)return
  SS.set("kadraj_np7601",1);
  dialog("Bildirimleri aç","Arkadaşın mesaj atınca, beğenince ya da yorum yapınca Kadraj kapalıyken de haberin olsun.",[{label:"İzin ver",fn:async()=>{if(await KP.enable())toast("Bildirimler açık")}},{label:"Şimdi değil"}])}catch(e){}}
 HOOKS.enter.push(()=>setTimeout(np7601,1500));
+
+/* 7.6.3: Android uygulamasında kapalıyken bildirim (FCM) kaydı kendiliğinden yapılır (önce yalnızca Ayarlar'dan açılınca yapılıyordu). */
+async function fcm7603(){try{if(!S.uid||S.guest||settings.notify===false||S.mode!=="cloud")return;if(!KPN.p())return;
+ if(KP.isOn()){KP.sync();return}
+ if(SS.get("kadraj_fcm7603"))return;SS.set("kadraj_fcm7603",1);
+ if(!KP.can()||!await KPN.check())return;
+ if(await KPN.perm(false)==="denied")return;
+ await KP.enable()}catch(e){console.warn("fcm7603",e)}}
+HOOKS.enter.push(()=>setTimeout(fcm7603,2500));
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S.uid&&KPN.p()&&!KP.isOn()){SS.del?SS.del("kadraj_fcm7603"):sessionStorage.removeItem("kadraj_fcm7603");setTimeout(fcm7603,800)}});
 /*}@js:7601*/
 
 boot();
