@@ -1,7 +1,7 @@
 /* Pusula (7.5.0): Kadraj'ın kurucusuna özel yapay zekâ yardımcısı. Sahibi: "bana yardımcı yapay zekâ ekle, ismini bul, bana özel;
    şunu yap dediğimde yapsın, şu hesabı sil dediğimde silsin".
    - Yalnızca kurucu (k724Own) açabilir; işlem yapmadan önce yönetici izni admin/k724 yazılarak denetlenir (pEnsure, 7.0.25 ile aynı).
-   - Model (köprü kAI.ask, Rota'nın günlük soru hakkından düşer) yalnızca ÖNERİR: {"say","do":[eylem]} JSON'u verir. Her eylem sohbette
+   - Model (7.5.1: köprüde kendi kapısı kAI.pusula → POST /pusula: kendi Gemini anahtarı, kendi günlük hakkı; yoksa Cloudflare Workers AI; Rota'nın 60 hakkından düşmez) yalnızca ÖNERİR: {"say","do":[eylem]} JSON'u verir. Her eylem sohbette
      bir kart olur; kurucu "Yap"a basmadan hiçbir şey olmaz. Geri alınamayan işlemler kırmızı düğmeli.
    - Köprü yoksa ya da yanıt vermezse yerel çözücü (pLocal) basit komutları anlar: "ayse hesabını sil", "can'ı 1 gün sustur", "duyuru: …".
    - Modele yalnızca kullanıcı adı, ad ve uygulamadaki basit sayılar gider (e-posta yok, Kadraj'da e-posta tutulmaz).
@@ -122,11 +122,12 @@ const CHIPS=["Kim çevrimiçi?","Bugün neler oldu?","Duyuru: ","Birini sustur",
 function paint(){const L=$("#overlay [data-layer=\"pusula\"] .pu-log");if(!L)return;
  L.innerHTML=(PU.log.length?"":`<div class="pu-hi"><span class="pu-big">${MARK}</span><b>Merhaba, ben Pusula.</b><span>Kadraj'ı yönetmende sana yardım ederim. Ne yapmamı istediğini yaz; her işlemden önce sana sorarım.</span></div>`)+PU.log.map(row).join("")+(PU.busy?`<div class="pu-m"><span class="pu-av">${MARK}</span><div class="pu-b"><span class="pu-ty"><i></i><i></i><i></i></span></div></div>`:"");
  L.scrollTop=L.scrollHeight}
+function paintHd(){const e=$("#puSub");if(!e)return;const q=typeof puQuota==="function"?puQuota():null;const pv=PU.prov==="gemini"?"Gemini":PU.prov?"Cloudflare":"";e.textContent=["Sana özel",pv,q?`bugün ${q.used} / ${q.limit} soru`:""].filter(Boolean).join(" · ")}
 function open(){if(!k724Own())return toast("Pusula yalnızca kurucuya açık");load();PU.open=true;
- const l=sheet("pusula","",`<div class="pu"><div class="pu-hd"><span class="pu-av">${MARK}</span><div><b>Pusula</b><small>Sana özel yönetim yardımcısı</small></div><button type="button" class="ib plain" id="puClr" aria-label="Sohbeti temizle">${I("trash")}</button><button type="button" class="ib plain" data-act="close" aria-label="Kapat">${I("close")}</button></div>
+ const l=sheet("pusula","",`<div class="pu"><div class="pu-hd"><span class="pu-av">${MARK}</span><div><b>Pusula</b><small id="puSub">Sana özel yönetim yardımcısı</small></div><button type="button" class="ib plain" id="puClr" aria-label="Sohbeti temizle">${I("trash")}</button><button type="button" class="ib plain" data-act="close" aria-label="Kapat">${I("close")}</button></div>
   <div class="pu-log" aria-live="polite"></div><div class="pu-chips">${CHIPS.map(c=>`<button type="button" class="chip" data-puc="${esc(c)}">${esc(c.replace(/: $/,""))}</button>`).join("")}</div>
   <form class="pu-f" id="puF"><textarea class="in k1l" id="puIn" rows="1" maxlength="500" placeholder="Pusula'ya yaz… (ör. ayse'yi 1 gün sustur)" aria-label="Pusula'ya yaz"></textarea><button class="ib pu-go" aria-label="Gönder">${I("send")}</button></form></div>`,{tall:true,onClose:()=>{PU.open=false}});
- paint();const f=$("#puF",l),inp=$("#puIn",l);
+ paint();paintHd();const f=$("#puF",l),inp=$("#puIn",l);
  f.onsubmit=e=>{e.preventDefault();const t=inp.value.trim();if(!t||PU.busy)return;inp.value="";ask(t)};
  $("#puClr",l).onclick=()=>{PU.log=[];save();paint()};
  l.addEventListener("click",e=>{const c=e.target.closest("[data-puc]");if(c){const v=c.dataset.puc;if(/: $/.test(v)){inp.value=v;inp.focus()}else ask(v);return}
@@ -138,7 +139,7 @@ async function doAct(x){const A=ACTS[x.a];x.st="run";paint();
  save();paint()}
 async function ask(t){PU.log.push({r:"me",t});PU.busy=true;save();paint();let out=null,src="ai";
  try{if(kAI.ready()){const hist=PU.log.slice(-9,-1).map(e=>({role:e.r==="me"?"user":"assistant",content:e.r==="me"?e.t:JSON.stringify({say:e.t||"",do:(e.acts||[]).map(a=>({a:a.a,u:a.un,durum:a.st}))})}));
-   const r=await kAI.ask({system:SYS+"\n\n"+pCtx(),messages:[...hist,{role:"user",content:t}],timeout:45000});out=pJson(r&&r.text);if(!out&&r&&r.text)out={say:String(r.text).slice(0,800),do:[]}}}catch(e){out=null}
+   const r=await (kAI.pusula?kAI.pusula.bind(kAI):kAI.ask.bind(kAI))({system:SYS+"\n\n"+pCtx(),messages:[...hist,{role:"user",content:t}],timeout:45000});PU.prov=r&&r.provider;paintHd();out=pJson(r&&r.text);if(!out&&r&&r.text)out={say:String(r.text).slice(0,800),do:[]}}}catch(e){out=null}
  if(!out||(!out.say&&!(out.do||[]).length)){const l=pLocal(t);if(l){out=l;src="yerel"}else out={say:kAI.ready()?"Şu an yanıt veremedim, biraz sonra yeniden dener misin?":"Yapay zekâ köprüsü kapalı. Basit komutları yine anlarım: “ayse'yi 1 gün sustur”, “can hesabını sil”, “duyuru: yarın bakım var”.",do:[]}}
  const acts=[],notes=[];for(const d of (Array.isArray(out.do)?out.do:[]).slice(0,6)){const r=pPrep(d);if(r.x)acts.push(r.x);else notes.push(r.err)}
  PU.log.push({r:"pu",t:[String(out.say||"").slice(0,1200),...notes].filter(Boolean).join("\n"),acts,src:src==="yerel"?"yerel":""});PU.busy=false;save();if(PU.open)paint()}

@@ -121,6 +121,42 @@ async function quotaBack(uid, env, used) {
   return used - 1;
 }
 
+// 7.5.1 Pusula: kurucu denetimi (admin/k724'e kişinin kendi jetonuyla yazabiliyorsa kurucudur; kurallar yalnızca sahibine izin verir), 10 dk bellekte.
+const pusulaOk = new Map();
+async function pusulaOwner(uid, token, env, fetcher = fetch) {
+  const c = pusulaOk.get(uid);
+  if (c && Date.now() - c < 600e3) return true;
+  const project = env.FIREBASE_PROJECT || "kadraj-6f1e0";
+  try {
+    const r = await fetcher("https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(project) + "/databases/(default)/documents/admin/k724?updateMask.fieldPaths=pusulaAt", {
+      method: "PATCH", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({ fields: { pusulaAt: { timestampValue: new Date().toISOString() } } }),
+    });
+    if (r.ok) { pusulaOk.set(uid, Date.now()); return true; }
+  } catch {}
+  return false;
+}
+function puLimit(env) { return Math.max(1, parseInt(env.PUSULA_DAILY_LIMIT || "200", 10) || 200); }
+async function takePusulaQuota(uid, env) {
+  const t = Date.now(), limit = puLimit(env), key = "pq:" + trDay() + ":" + uid;
+  let u = usage.get("pb:" + uid) || { recent: [] };
+  u.recent = u.recent.filter((x) => t - x < 600e3);
+  let used = 0;
+  if (env.AI_CONFIG && typeof env.AI_CONFIG.get === "function") { try { used = parseInt(await env.AI_CONFIG.get(key), 10) || 0; } catch {} }
+  else { const m = usage.get("pd:" + uid); used = m && m.day === trDay() ? m.n : 0; }
+  if (used >= limit || u.recent.length >= 40) return { ok: false, used, limit, burst: used < limit };
+  u.recent.push(t); usage.set("pb:" + uid, u);
+  if (env.AI_CONFIG && typeof env.AI_CONFIG.put === "function") { try { await env.AI_CONFIG.put(key, String(used + 1), { expirationTtl: 172800 }); } catch {} }
+  else usage.set("pd:" + uid, { day: trDay(), n: used + 1 });
+  return { ok: true, used: used + 1, limit };
+}
+async function pusulaBack(uid, env, used) {
+  if (used < 1) return used;
+  if (env.AI_CONFIG && typeof env.AI_CONFIG.put === "function") { try { await env.AI_CONFIG.put("pq:" + trDay() + ":" + uid, String(used - 1), { expirationTtl: 172800 }); } catch { return used; } }
+  else usage.set("pd:" + uid, { day: trDay(), n: used - 1 });
+  return used - 1;
+}
+
 // 5.1 bildirimler: kişi başına 10 dakikada en fazla 80, günde en fazla PUSH_DAILY_LIMIT (varsayılan 600) gönderim isteği.
 const pushUsage = new Map();
 function takePushQuota(uid, env) {
@@ -343,11 +379,13 @@ async function askFree(env, body, uid, fetcher = fetch) {
 // Hiçbir zaman Firestore'a ya da istemciye geri gönderilmez. Model sırası: GEMINI_MODEL (ya da KV'deki model) → gemini-flash-latest →
 // gemini-2.5-flash → gemini-2.5-flash-lite; adı tanınmayan (404/400) model atlanır. Hepsi olmazsa /ask ücretsiz modele (Workers AI) düşer.
 const GEMINI_FALLBACKS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
-async function getGeminiConfig(env) {
-  let apiKey = String(env.GEMINI_API_KEY || "").trim(), model = "";
+async function getGeminiConfig(env, slot) {
+  // 7.5.1: slot "pusula" = Pusula'nın ayrı anahtarı (Secret PUSULA_GEMINI_KEY ya da KV "gemini-pusula"); Rota'nınkine hiç bakmaz.
+  const pu = slot === "pusula";
+  let apiKey = String((pu ? env.PUSULA_GEMINI_KEY : env.GEMINI_API_KEY) || "").trim(), model = "";
   if (!apiKey && env.AI_CONFIG && typeof env.AI_CONFIG.get === "function") {
     try {
-      const raw = await env.AI_CONFIG.get("gemini");
+      const raw = await env.AI_CONFIG.get(pu ? "gemini-pusula" : "gemini");
       const cfg = raw ? JSON.parse(raw) : null;
       if (cfg && typeof cfg.apiKey === "string") { apiKey = cfg.apiKey.trim(); model = String(cfg.model || ""); }
     } catch {}
@@ -688,7 +726,7 @@ export default {
       const free = !env.ANTHROPIC_API_KEY && !!env.AI;
       const provider = gemini ? "gemini" : env.ANTHROPIC_API_KEY ? "claude" : free ? "free" : "none";
       const model = gemini ? gemini.model : env.ANTHROPIC_API_KEY ? String(env.MODEL || "claude-opus-5-5") : free ? String(env.FREE_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast") : "";
-      return json({ ok: true, name: "kadraj-ai", provider, model, key: !!(gemini || env.ANTHROPIC_API_KEY || env.AI), push: !!(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY), fcm: !!fcmSa(env), search: !!(env.ANTHROPIC_API_KEY || env.TAVILY_API_KEY), image: !!env.AI }, 200, origin);
+      return json({ ok: true, name: "kadraj-ai", provider, model, key: !!(gemini || env.ANTHROPIC_API_KEY || env.AI), push: !!(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY), fcm: !!fcmSa(env), search: !!(env.ANTHROPIC_API_KEY || env.TAVILY_API_KEY), image: !!env.AI, pusula: !!(await getGeminiConfig(env, "pusula")) }, 200, origin);
     }
     // 5.1: Web Push açık anahtarı (tarayıcı aboneliği için applicationServerKey)
     if (req.method === "GET" && url.pathname === "/vapid") {
@@ -763,16 +801,40 @@ export default {
       let isAdmin = false;
       try { isAdmin = await verifyAdminForGemini(token, env); } catch {}
       if (!isAdmin) return json({ error: "admin_required", message: "Bu ayarı yalnızca yönetici değiştirebilir." }, 403, origin);
+      const slotKey = config && config.slot === "pusula" ? "gemini-pusula" : "gemini";
       if (config && config.clear === true) {
-        await env.AI_CONFIG.delete("gemini");
+        await env.AI_CONFIG.delete(slotKey);
         return json({ ok: true, provider: "cleared" }, 200, origin);
       }
       const apiKey = String((config && config.apiKey) || "").trim();
       if (apiKey.length < 20 || apiKey.length > 200) return json({ error: "bad_key", message: "Gemini API anahtarı geçersiz görünüyor." }, 400, origin);
-      await env.AI_CONFIG.put("gemini", JSON.stringify({ apiKey }));
-      return json({ ok: true, provider: "gemini", model: (await getGeminiConfig(env) || {}).model || "" }, 200, origin);
+      await env.AI_CONFIG.put(slotKey, JSON.stringify({ apiKey }));
+      return json({ ok: true, provider: "gemini", slot: slotKey === "gemini" ? "rota" : "pusula", model: (await getGeminiConfig(env, slotKey === "gemini" ? "" : "pusula") || {}).model || "" }, 200, origin);
     }
 
+    // 7.5.1 Pusula: yalnızca kurucu (admin/k724'e yazabilen) kullanır. Kendi Gemini anahtarı, kendi günlük hakkı (Rota'nın 60'ından düşmez).
+    // Anahtar yoksa ya da yanıt vermezse Workers AI; Rota'nın anahtarına asla geçmez.
+    if (req.method === "POST" && url.pathname === "/pusula") {
+      if (!origin) return json({ error: "origin" }, 403, origin);
+      const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+      let puid;
+      try { puid = await verifyFirebase(token, env); } catch { return json({ error: "auth", message: "Kadraj'a giriş yapmış olman gerekiyor." }, 401, origin); }
+      if (!(await pusulaOwner(puid, token, env))) return json({ error: "owner_only", message: "Pusula yalnızca kurucuya açık." }, 403, origin);
+      const qt = await takePusulaQuota(puid, env);
+      const quota = { used: qt.used, limit: qt.limit };
+      if (!qt.ok) return json({ error: "rate_limited", message: qt.burst ? "Çok hızlı soruyorsun, biraz bekle." : "Pusula'nın bugünkü " + qt.limit + " soru hakkı doldu, gece yarısı yenilenir.", quota }, 429, origin);
+      let body;
+      try { body = await req.json(); } catch { return json({ error: "bad_request", message: "İstek okunamadı." }, 400, origin); }
+      body = { system: body && body.system, messages: body && body.messages };
+      const t0 = Date.now();
+      const cfg = await getGeminiConfig(env, "pusula");
+      let r = cfg ? await askGemini(env, body, puid, cfg) : { status: 503, data: { error: "no_pusula_key" } };
+      if (r.status !== 200 && env.AI) { try { const f = await askFree(env, body, puid); if (f.status === 200) { f.data.geminiError = r.data && r.data.error; r = f; } } catch {} }
+      if (r.status !== 200) quota.used = await pusulaBack(puid, env, quota.used);
+      if (r.data && typeof r.data === "object") r.data.quota = quota;
+      try { console.log(JSON.stringify({ ev: "pusula", model: r.data && r.data.model, tries: r.data && r.data.tries, total: Date.now() - t0, status: r.status })); } catch {}
+      return json(r.data, r.status, origin);
+    }
     if (req.method === "GET" && url.pathname === "/quota") {
       if (!origin) return json({ error: "origin" }, 403, origin);
       let quid;
@@ -835,4 +897,4 @@ export default {
 };
 
 // Testler için (test/search-test.mjs); Worker yalnızca default dışa aktarımı kullanır.
-export { askGeminiStream as _askGeminiStream, takeQuotaKV as _takeQuotaKV, quotaRead as _quotaRead, quotaBack as _quotaBack, askGemini as _askGemini, getGeminiConfig as _getGeminiConfig, askFree as _askFree, searchQuery as _searchQuery, drawImage as _drawImage, imageBlocked as _imageBlocked };
+export { pusulaOwner as _pusulaOwner, takePusulaQuota as _takePusulaQuota, getGeminiConfig as _getGeminiConfigSlot, askGeminiStream as _askGeminiStream, takeQuotaKV as _takeQuotaKV, quotaRead as _quotaRead, quotaBack as _quotaBack, askGemini as _askGemini, getGeminiConfig as _getGeminiConfig, askFree as _askFree, searchQuery as _searchQuery, drawImage as _drawImage, imageBlocked as _imageBlocked };

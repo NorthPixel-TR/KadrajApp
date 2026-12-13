@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=70500,APP_VER_RAW="7.5.0";
+const APP_V=70501,APP_VER_RAW="7.5.1";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -11268,7 +11268,36 @@ ACT.pusula=()=>{if(!k724Own())return toast("Pusula yalnızca kurucuya açık");p
 HOOKS.after.push(r=>{try{if(!k724Own())return;const m=$("#main");if(!m)return;
  if(r==="settings"){const box=m.querySelector("#k724S");if(box&&!box.querySelector('[data-act="pusula"]'))box.insertAdjacentHTML("beforeend",`<button class="srow" type="button" data-act="pusula"><span class="sic" style="--c:#4F46E5">${I("pusula")}</span><span class="t">Pusula<small>Sana özel yapay zekâ yardımcısı</small></span>${I("next")}</button>`)}
  if(r==="profile"&&(!S.route.params.uid||S.route.params.uid===S.uid)){const bt=m.querySelector(".prof .btns");if(bt&&!bt.querySelector('[data-act="pusula"]')){const b=document.createElement("button");b.className="btn sec k70-ib k724";b.dataset.act="pusula";b.setAttribute("aria-label","Pusula");b.innerHTML=I("pusula");bt.appendChild(b)}}}catch(e){console.warn("pusula",e)}});
-try{ADM_EXTRA.push({id:"pusula",title:"Pusula",desc:"Sana özel yapay zekâ yardımcısı: yaz, o hazırlasın",icon:"pusula",order:1,count:()=>({t:"Aç",c:"on"}),html:()=>`<p class="adm5-note">“ayse'yi 1 gün sustur”, “can hesabını sil”, “duyuru: yarın bakım var” gibi yaz. Pusula işlemi hazırlar, sen “Yap” demeden hiçbir şey olmaz.</p><button type="button" class="btn block" data-act="pusula">${I("pusula")}Pusula'yı aç</button>`})}catch(e){}
+/* 7.5.1 Pusula'nın kendi yapay zekâsı: köprüde POST /pusula (yalnızca kurucu, kendi Gemini anahtarı "gemini-pusula", kendi günlük hakkı pq:, Rota'nın 60'ından düşmez;
+   anahtar yoksa ya da yanıt vermezse Cloudflare Workers AI, Rota'nın anahtarına asla geçmez). Anahtar Yönetici › Pusula'daki kutudan kaydedilir (/ai-config/gemini slot:"pusula"). */
+kAI.pusula=async function({system,messages,timeout=60000}={}){if(!this.ready())throw this.err("off","Yapay zekâ bağlantısı kurulmamış.");
+ let tok="";try{tok=await FB.auth.currentUser.getIdToken()}catch{throw this.err("auth","Oturum doğrulanamadı.")}
+ const ac=new AbortController(),t=setTimeout(()=>ac.abort(),timeout);let r,d=null;
+ try{r=await fetch(this.url()+"/pusula",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({system,messages}),signal:ac.signal})}
+ catch(e){throw e&&e.name==="AbortError"?this.err("timeout","Yanıt çok uzun sürdü."):this.err("network","Köprüye ulaşılamadı.")}finally{clearTimeout(t)}
+ try{d=await r.json()}catch{}if(d&&d.quota)try{LS.set("kadraj_puq_"+S.uid,{d:rqDay(),...d.quota})}catch{}
+ if(!r.ok)throw this.err((d&&d.error)||"http_"+r.status,(d&&d.message)||"Pusula yanıt vermedi.");
+ return{text:String((d&&d.text)||""),provider:(d&&d.provider)||"",model:(d&&d.model)||"",geminiError:(d&&d.geminiError)||"",quota:d&&d.quota}};
+function puQuota(){const v=S.uid?LS.get("kadraj_puq_"+S.uid):null;return v&&v.d===rqDay()?v:null}
+function puAdmHtml(){return`<p class="adm5-note">“ayse'yi 1 gün sustur”, “can hesabını sil”, “duyuru: yarın bakım var” gibi yaz. Pusula işlemi hazırlar, sen “Yap” demeden hiçbir şey olmaz.</p><button type="button" class="btn block" data-act="pusula">${I("pusula")}Pusula'yı aç</button>
+ <p class="adm5-note" style="margin-top:14px"><b>Pusula'nın kendi Gemini anahtarı</b> (Rota'nınkinden ayrı; Rota'nın 60 soru hakkından düşmez). aistudio.google.com/apikey › Create API key › <b>yeni projede</b> oluştur, buraya yapıştır. Anahtar Cloudflare'de saklanır, Kadraj'a yazılmaz.</p>
+ <div class="field"><input class="in" id="puGK" placeholder="Pusula'nın Gemini API anahtarı" autocomplete="off" spellcheck="false"></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="puGS">Kaydet ve sına</button><button type="button" class="btn sm sec" id="puGT">Sına</button><button type="button" class="btn sm sec" id="puGX">Kaldır</button></div>
+ <p class="adm5-note" id="puGM" aria-live="polite">Durum okunuyor…</p>`}
+async function puAdmState(){const m=$("#puGM");if(!m)return;if(!kAI.url()){m.textContent="Yapay zekâ köprüsü kapalı.";return}
+ try{const r=await fetch(kAI.url()+"/health",{cache:"no-store"});const h=await r.json();const q=puQuota();
+  m.textContent=(h.pusula?"Pusula'nın kendi Gemini anahtarı kayıtlı.":"Pusula'nın anahtarı yok; şimdilik Cloudflare'in ücretsiz yapay zekâsını kullanıyor.")+(q?` Bugün ${q.used} / ${q.limit} soru.`:"")}catch{m.textContent="Köprüye ulaşılamadı."}}
+function puAdmWire(el){const k=$("#puGK",el),m=$("#puGM",el);if(!k)return;puAdmState();
+ const send=async payload=>{const tok=await FB.auth.currentUser.getIdToken();const r=await fetch(kAI.url()+"/ai-config/gemini",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({...payload,slot:"pusula"})});let d=null;try{d=await r.json()}catch{}if(!r.ok)throw new Error((d&&d.message)||"Kaydedilemedi ("+r.status+")")};
+ const test=async()=>{m.textContent="Sınanıyor…";const r=await kAI.pusula({messages:[{role:"user",content:"Reply only with OK."}],timeout:45000});
+  const GE={gemini_key:"anahtar geçersiz ya da izni yok",gemini_model:"model bulunamadı",rate_limited:"Gemini kotası dolu",gemini_empty:"boş yanıt",no_pusula_key:"anahtar kayıtlı değil"};
+  m.textContent=r.provider==="gemini"?`Sınama başarılı: Pusula Gemini (${r.model||"flash"}) ile çalışıyor.`:`Gemini yanıt vermedi (${GE[r.geminiError]||r.geminiError||"bilinmiyor"}); Pusula şimdilik Cloudflare'in ücretsiz yapay zekâsıyla çalışıyor.`};
+ const busy=async(b,f)=>{if(!kAI.ready())return m.textContent="Yapay zekâ köprüsü hazır değil.";b.disabled=true;try{await f()}catch(e){m.textContent=e&&e.message?e.message:"Olmadı."}finally{b.disabled=false}};
+ const bs=$("#puGS",el),bt=$("#puGT",el),bx=$("#puGX",el);
+ bs.onclick=()=>busy(bs,async()=>{const v=k.value.trim();if(v.length<20)return m.textContent="Anahtarı yapıştır.";m.textContent="Kaydediliyor…";await send({apiKey:v});k.value="";await test()});
+ bt.onclick=()=>busy(bt,test);
+ bx.onclick=()=>{if(!confirm("Pusula'nın Gemini anahtarı kaldırılsın mı?"))return;busy(bx,async()=>{await send({clear:true});m.textContent="Kaldırıldı. Pusula Cloudflare'in ücretsiz yapay zekâsını kullanacak."})}}
+try{ADM_EXTRA.push({id:"pusula",title:"Pusula",desc:"Sana özel yapay zekâ yardımcısı ve kendi Gemini anahtarı",icon:"pusula",order:1,count:()=>({t:"Aç",c:"on"}),html:puAdmHtml,wire:puAdmWire})}catch(e){}
 /*}@js:7500*/
 
 boot();

@@ -58,18 +58,27 @@ const W=+process.argv[2]||390;let ok=0,bad=0;const chk=(c,n,x)=>{if(c){ok++;cons
  await send(K51_FIX="bilolotr hesabını sil");
  chk(await p.evaluate(()=>!document.querySelectorAll(".pu-card .pu-bt").length&&/Kendi hesabına/.test(document.querySelector(".pu-log").textContent)),"kendi hesabını silmeye izin vermez");
  /* yapay zekâ yolu: köprü JSON önerir */
- await p.evaluate(()=>{kAI.ready=()=>true;kAI.ask=async o=>{window.__puSys=o.system;return{text:'Tamam! {"say":"Duyuruyu hazırladım, onaylarsan yayınlarım.","do":[{"a":"duyuru","metin":"Yarın 10:00 bakım var"},{"a":"sustur","u":"bilinmeyenkisi"}]}'}}});
+ await p.evaluate(()=>{kAI.ready=()=>true;window.__rotaAsk=0;kAI.ask=async()=>{window.__rotaAsk++;return{text:"{}"}};kAI.pusula=async o=>{window.__puSys=o.system;LS.set("kadraj_puq_"+S.uid,{d:rqDay(),used:7,limit:200});return{provider:"gemini",model:"gemini-flash-latest",text:'Tamam! {"say":"Duyuruyu hazırladım, onaylarsan yayınlarım.","do":[{"a":"duyuru","metin":"Yarın 10:00 bakım var"},{"a":"sustur","u":"bilinmeyenkisi"}]}'}}});
  await send("yarın bakım olacak diye duyuru yap");
  const ai=await p.evaluate(()=>({say:/Duyuruyu hazırladım/.test(document.querySelector(".pu-log").textContent),card:/Yarın 10:00 bakım var/.test([...document.querySelectorAll(".pu-card b")].pop().textContent),
   nf:/bulamadım/.test(document.querySelector(".pu-log").textContent),ctx:/@ayse/.test(window.__puSys)&&!/@/.test("")&&/Kullanıcılar:/.test(window.__puSys),mail:/@[a-z0-9.]+\.(com|net)/i.test(window.__puSys)}));
- chk(ai.say&&ai.card,"yapay zekâ önerisi kart olur",ai);chk(ai.nf,"bilinmeyen kişi için kart yerine açıklama",ai);chk(ai.ctx&&!ai.mail,"modele kullanıcı adları gider, e-posta gitmez",ai);
+ chk(ai.say&&ai.card,"yapay zekâ önerisi kart olur",ai);
+ chk(await p.evaluate(()=>window.__rotaAsk===0&&/Gemini · bugün 7 \/ 200 soru/.test(document.getElementById("puSub").textContent)),"Pusula kendi kapısını kullanır (Rota'nın hakkı değil), başlıkta kendi hakkı");chk(ai.nf,"bilinmeyen kişi için kart yerine açıklama",ai);chk(ai.ctx&&!ai.mail,"modele kullanıcı adları gider, e-posta gitmez",ai);
  await p.click('[data-puy]');await p.waitForTimeout(1200);chk(await p.evaluate(()=>!!(S.adm&&S.adm.duyuru&&S.adm.duyuru.text==="Yarın 10:00 bakım var")),"Yap: duyuru yayında");
- await p.evaluate(()=>{kAI.ask=async()=>{throw new Error("ağ")}});await send("duyuruyu kaldır");
+ await p.evaluate(()=>{kAI.pusula=async()=>{throw new Error("ağ")}});await send("duyuruyu kaldır");
  chk(await p.evaluate(()=>/Duyuruyu kaldır/.test([...document.querySelectorAll(".pu-card b")].pop().textContent)&&!!document.querySelector(".pu-src")),"köprü hata verirse yerel çözücü devreye girer");
  const keep=await p.evaluate(async()=>{closeLayer("pusula");await new Promise(r=>setTimeout(r,500));ACT.pusula();await new Promise(r=>setTimeout(r,700));return document.querySelectorAll('#overlay [data-layer="pusula"] .pu-m').length});
  chk(keep>=10,"geçmiş kapatıp açınca kalır",keep);
  const fit=await p.evaluate(()=>{const l=document.querySelector('#overlay [data-layer="pusula"] .sheet');const r=l.getBoundingClientRect();const f=document.querySelector(".pu-f").getBoundingClientRect();return{w:document.documentElement.scrollWidth<=innerWidth,f:f.bottom<=innerHeight+1,r:r.right<=innerWidth+1}});
  chk(fit.w&&fit.f&&fit.r,"Pusula ekrana sığar",fit);
  await p.screenshot({path:`/tmp/claude-0/s/213978481960/scratchpad/pu-${W}.png`});
+ /* Yönetici › Pusula: anahtar kutusu, kaydetme isteği slot:pusula */
+ const adm=await p.evaluate(async()=>{closeAll();S.admin=true;FB={auth:{currentUser:{getIdToken:async()=>"t"}}};kAI.pusula=async()=>({provider:"gemini",model:"gemini-flash-latest",text:"OK"});kAI.url=()=>"https://kopru.test";window.__cfg=[];window.fetch=async(u,o)=>{if(/\/health$/.test(u))return new Response(JSON.stringify({ok:true,pusula:false}),{status:200});if(/ai-config\/gemini/.test(u)){window.__cfg.push(JSON.parse(o.body));return new Response("{\"ok\":true}",{status:200})}return new Response("{}",{status:404})};
+  go("admin");await new Promise(r=>setTimeout(r,600));try{admAccGo("pusula")}catch(e){}await new Promise(r=>setTimeout(r,600));const k=document.getElementById("puGK");if(!k)return{box:false};
+  const st=document.getElementById("puGM").textContent;k.value="AIzaSyTEST-pusula-anahtari-1234567890";document.getElementById("puGS").click();await new Promise(r=>setTimeout(r,800));
+  return{box:true,st,cfg:window.__cfg[0],msg:document.getElementById("puGM").textContent,cleared:k.value===""}});
+ chk(adm.box&&/anahtarı yok/.test(adm.st),"Yönetici › Pusula'da anahtar kutusu ve durum",adm);
+ chk(adm.cfg&&adm.cfg.slot==="pusula"&&adm.cfg.apiKey.startsWith("AIza")&&adm.cleared,"anahtar Pusula yuvasına kaydedilir, kutu boşalır",adm);
+ chk(/Sınama başarılı/.test(adm.msg||""),"kaydettikten sonra sınar",adm);
  chk(errors.length===0,"sayfa hatası yok",errors);
  console.log(`\n${ok}/${ok+bad}`);await b.close();process.exit(bad?1:0)})();

@@ -1,0 +1,22 @@
+// 7.5.1 Pusula: ayrı Gemini anahtarı (Rota'nınkine bakmaz), ayrı günlük hak, yalnızca kurucu
+import { _getGeminiConfigSlot as cfg, _takePusulaQuota, _takeQuotaKV, _quotaRead, _pusulaOwner } from "../src/index.js";
+let ok = true;
+const t = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) ok = false; };
+const store = new Map([["gemini", JSON.stringify({ apiKey: "ROTA-ANAHTARI-xxxxxxxxxxxxxxxx" })]]);
+const kv = { get: async (k) => store.get(k) ?? null, put: async (k, v) => { store.set(k, v); }, delete: async (k) => { store.delete(k); } };
+const env = { AI_CONFIG: kv, PUSULA_DAILY_LIMIT: "2" };
+t((await cfg(env, "pusula")) === null, "Pusula anahtarı yokken Rota'nınkini almaz");
+t((await cfg(env)).apiKey.startsWith("ROTA"), "Rota kendi anahtarını alır");
+store.set("gemini-pusula", JSON.stringify({ apiKey: "PUSULA-ANAHTARI-xxxxxxxxxxxxx" }));
+t((await cfg(env, "pusula")).apiKey.startsWith("PUSULA") && (await cfg(env)).apiKey.startsWith("ROTA"), "iki anahtar ayrı");
+t((await cfg({ PUSULA_GEMINI_KEY: "GIZLI-xxxxxxxxxxxxxxxxxxxx" }, "pusula")).apiKey.startsWith("GIZLI"), "Cloudflare Secret PUSULA_GEMINI_KEY de olur");
+let a = await _takePusulaQuota("u1", env), b = await _takePusulaQuota("u1", env), c = await _takePusulaQuota("u1", env);
+t(a.ok && b.ok && !c.ok && c.limit === 2, "Pusula'nın kendi günlük sınırı");
+t((await _quotaRead("u1", env)).used === 0, "Rota'nın 60 hakkından düşmez");
+t([...store.keys()].some(k => k.startsWith("pq:")), "ayrı sayaç (pq:)");
+let calls = 0;
+const f = (status) => async (url, o) => { calls++; t(/admin\/k724\?updateMask/.test(url) && o.method === "PATCH", "kurucu denetimi admin/k724 yazmasıyla"); return { ok: status === 200 }; };
+t(!(await _pusulaOwner("x1", "tok", env, f(403))), "kurucu değilse reddedilir");
+t(await _pusulaOwner("o1", "tok", env, f(200)), "kurucu kabul edilir");
+const n = calls; await _pusulaOwner("o1", "tok", env, f(200)); t(calls === n, "kurucu 10 dk hatırlanır");
+console.log(ok ? "hepsi geçti" : "HATA");
