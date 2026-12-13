@@ -758,11 +758,12 @@ export default {
       // 5.1.5: "delay" (1-10 sn) verilirse yanıt hemen döner, gönderim beklenip arka planda yapılır (test bildirimi: uygulamayı kapatmaya zaman kalsın).
       const delay = Math.min(10, Math.max(0, Math.floor(Number(pb && pb.delay) || 0)));
       if (delay && ctx && typeof ctx.waitUntil === "function") {
-        ctx.waitUntil(new Promise((res) => setTimeout(res, delay * 1000)).then(() => handlePush(pb || {}, puid, env)).catch(() => {}));
+        ctx.waitUntil(new Promise((res) => setTimeout(res, delay * 1000)).then(() => handlePush(pb || {}, puid, env)).then((r) => console.log(JSON.stringify({ ev: "push_late", uid: puid, st: r.status, res: (r.data && r.data.results) || r.data }))).catch((e) => console.log(JSON.stringify({ ev: "push_late_err", uid: puid, e: String((e && e.message) || e) }))));
         return json({ ok: true, queued: true, delay }, 202, origin);
       }
       try {
         const r = await handlePush(pb || {}, puid, env);
+        console.log(JSON.stringify({ ev: "push", uid: puid, st: r.status, res: (r.data && r.data.results) || r.data }));
         return json(r.data, r.status, origin);
       } catch (e) {
         return json({ error: "push", message: "Bildirim gönderilemedi (" + String((e && e.message) || "") + ")." }, 500, origin);
