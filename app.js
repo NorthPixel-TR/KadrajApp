@@ -337,7 +337,7 @@ function vChats(){const all=chatList();const list=all.filter(c=>c.key!=="u:bot:r
 /* 7.5.0 sohbet penceresi: S.mw={key,from} — from (zaman) ve sonrası çizilir; kayan değil, sabit çapa (yeni mesaj gelince eskisi düşmez) */
 const MW_N=60;
 function mwCut(key,msgs,atBottom){let w=S.mw;if(!w||w.key!==key)w=S.mw={key,from:null};const n=msgs.length;
- if(w.from===null){if(n>MW_N)w.from=msgs[n-MW_N].at;else return{cut:0}}
+ if(w.from===null){if(n>MW_N)w.from=atBottom?msgs[n-MW_N].at:msgs[0].at;else return{cut:0}}/* hunt: yukarıda okurken 60 aşılınca en üstteki mesajlar düşmesin */
  else if(w.from>0&&atBottom&&!w.keep){let c=0;for(const m of msgs)if(m.at<w.from)c++;else break;if(n-c>MW_N*2)w.from=msgs[n-MW_N].at}
  if(!(w.from>0))return{cut:0};let c=0;for(const m of msgs){if(m.at<w.from)c++;else break}return{cut:c}}
 function renderMsgs(){const box=$("#msgs");if(!box||S.route.name!=="chat")return;const key=S.route.params.key;applyWp(box,key);const k=keyInfo(key);const atBottom=box._pin!==false&&box.scrollHeight-box.scrollTop-box.clientHeight<90;
