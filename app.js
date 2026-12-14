@@ -10947,7 +10947,7 @@ const HMT={now:()=>Date.now()},HM0=Date.UTC(2026,0,5)-3*H,WK=7*24*H;
 function hmNow(t){t=t==null?HMT.now():t;const w=Math.floor((t-HM0)/WK),x=HM[((w*11)%HM.length+HM.length)%HM.length],start=HM0+w*WK,end=start+WK;
  return{w,tag:x[0],ad:x[1],ds:x[2],c:x[3],g:x[4],start,end,left:Math.max(0,Math.ceil((end-t)/(24*H)))}}
 const hmHas=(p,tag)=>!!p&&new RegExp("#"+tag.toLocaleLowerCase("tr")+"(?![\\p{L}\\p{N}_])","u").test(String(p.caption||"").toLocaleLowerCase("tr"));
-function hmEntries(h){h=h||hmNow();return allPosts().filter(p=>p&&!p.bot&&p.at>=h.start&&p.at<h.end&&canSee(p)&&hmHas(p,h.tag)).sort((a,b)=>b.at-a.at)}
+function hmEntries(h){h=h||hmNow();return allPosts().filter(p=>p&&!p.bot&&p.at>=h.start&&p.at<h.end&&canSee(p)&&!capLocked(p)&&hmHas(p,h.tag)).sort((a,b)=>b.at-a.at)}
 function hmHtml(){const h=hmNow(),L=hmEntries(h),mine=L.some(p=>p.uid===S.uid);
  const th=L.slice(0,5).map(p=>{let s="";try{s=typeof postThumb==="function"?postThumb(p):""}catch(e){}return`<button class="hm-th" data-open="${esc(p.id)}" aria-label="Paylaşımı aç">${s?`<img src="${esc(s)}" alt="" loading="lazy" decoding="async">`:""}</button>`}).join("");
  return`<div class="hmc" style="--hc:${h.c}"><div class="hm-top">${achIcon(h.g,h.c)}<div class="t"><small>Haftanın meydan okuması · ${h.left<=1?"son gün":h.left+" gün kaldı"}</small><b>${esc(h.ad)}</b><span>${esc(h.ds)}</span></div></div>
