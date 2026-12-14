@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=70900,APP_VER_RAW="7.9.0";
+const APP_V=70901,APP_VER_RAW="7.9.1";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -10876,8 +10876,8 @@ try{kAfter("albAdd",()=>achFlag("album"))}catch(e){}
    Düzenle ekranında "Profil teması" satırı → pthSheet önizlemeli seçici, seçince hemen kaydeder. */
 const PTH=[["erciyes","Erciyes"],["gece","Gece"],["deniz","Deniz"],["lale","Lale bahçesi"],["istanbul","İstanbul"],["uzay","Uzay"],["kar","Kar"],["piksel","Piksel"]];
 const PTHM=Object.fromEntries(PTH),PTHC={};
-function pthOf(uid){const v=(P(uid)||{}).pth;return typeof v==="string"&&PTHM[v]?v:""}
-function pthSvg(id){if(PTHC[id])return PTHC[id];const W=160,H=40,L={},ord=[];let rs=7;for(const ch of id)rs=(rs*31+ch.charCodeAt(0))%2147483647;
+function pthOf(uid){const v=(P(uid)||{}).pth;if(v==="yozgat")return String((P(uid)||{}).username||"").toLowerCase()===K51_OWNER?v:"";return typeof v==="string"&&PTHM[v]?v:""}
+function pthSvg(id){if(id==="yozgat")return yzSvg(yzPhase());if(PTHC[id])return PTHC[id];const W=160,H=40,L={},ord=[];let rs=7;for(const ch of id)rs=(rs*31+ch.charCodeAt(0))%2147483647;
  const R=()=>{rs=(rs*1103515245+12345)%2147483648;return rs/2147483648};
  const put=(l,x,y,c)=>{x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=W||y>=H)return;let g=L[l];if(!g){g=L[l]=[];ord.push(l)}(g[y]||(g[y]=[]))[x]=c};
  const rect=(l,x,y,w,h,c)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)put(l,x+i,y+j,c)};
@@ -10913,11 +10913,11 @@ function pthSvg(id){if(PTHC[id])return PTHC[id];const W=160,H=40,L={},ord=[];let
   out+=`<g class="pl-${l}">`+Object.entries(P2).map(([c,d])=>`<path fill="${c}" d="${d.join("")}"/>`).join("")+`</g>`}
  return PTHC[id]=out+`</svg>`}
 function pthPaint(){if(S.route.name!=="profile")return;const uid=(S.route.params&&S.route.params.uid)||S.uid;const pr=$("#main .prof");if(!pr)return;const id=pthOf(uid);let el=pr.querySelector(":scope>.pth");
- if(!id){if(el)el.remove();pr.classList.remove("pth-on");return}if(el&&el.dataset.pth===id)return;if(el)el.remove();
- pr.insertAdjacentHTML("afterbegin",`<div class="pth pth-${id}" data-pth="${id}" aria-hidden="true">${pthSvg(id)}</div>`);pr.classList.add("pth-on")}
-function pthSet(id){if(!S.uid||(id&&!PTHM[id]))return Promise.resolve(false);return write(()=>DB.update("profiles/"+S.uid,{pth:id||""})).then(ok=>{if(ok){toast(id?"Profil teması: "+PTHM[id]:"Profil teması kaldırıldı");pthEditPaint()}return ok})}
+ if(!id){if(el)el.remove();pr.classList.remove("pth-on");return}const key=id==="yozgat"?id+":"+yzPhase():id;if(el&&el.dataset.k===key)return;if(el)el.remove();
+ pr.insertAdjacentHTML("afterbegin",`<div class="pth pth-${id}" data-pth="${id}" data-k="${key}" aria-hidden="true">${pthSvg(id)}</div>`);pr.classList.add("pth-on");if(id==="yozgat")yzRun()}
+function pthSet(id){if(!S.uid||(id&&!PTHM[id])||(id==="yozgat"&&!k724Own()))return Promise.resolve(false);return write(()=>DB.update("profiles/"+S.uid,{pth:id||""})).then(ok=>{if(ok){toast(id?"Profil teması: "+PTHM[id]:"Profil teması kaldırıldı");pthEditPaint()}return ok})}
 function pthSheet(){if(!guard())return;const cur=pthOf(S.uid);
- sheet("pth","Profil teması",`<p class="muted pth-p">Profilinin üstünde görünen piksel sahne. Herkes görür.</p><div class="pth-grid">${PTH.map(([k,n])=>`<button type="button" class="pth-t${cur===k?" on":""}" data-pthp="${k}"><span class="pth-pv">${pthSvg(k)}</span><span>${esc(n)}</span></button>`).join("")}<button type="button" class="pth-t pth-none${cur?"":" on"}" data-pthp=""><span class="pth-pv"></span><span>Temasız</span></button></div>`,{tall:true});
+ sheet("pth","Profil teması",`<p class="muted pth-p">Profilinin üstünde görünen piksel sahne. Herkes görür.</p><div class="pth-grid">${(k724Own()?[["yozgat","Yozgat Saat Kulesi · sana özel"]]:[]).concat(PTH).map(([k,n])=>`<button type="button" class="pth-t${cur===k?" on":""}" data-pthp="${k}"><span class="pth-pv">${pthSvg(k)}</span><span>${esc(n)}</span></button>`).join("")}<button type="button" class="pth-t pth-none${cur?"":" on"}" data-pthp=""><span class="pth-pv"></span><span>Temasız</span></button></div>`,{tall:true});
  const l=document.querySelector('#overlay [data-layer="pth"]');if(l)l.addEventListener("click",e=>{const b=e.target.closest("[data-pthp]");if(!b)return;closeLayer("pth");pthSet(b.dataset.pthp)})}
 function pthEditPaint(){if(S.route.name!=="edit")return;const f=$("#editForm");if(!f)return;const id=pthOf(S.uid);let r=f.querySelector(".pth-row");
  const h=`<button type="button" class="pth-row" data-act="pthPick"><span class="pth-mini">${id?pthSvg(id):""}</span><span><b>Profil teması</b><small class="muted">${id?esc(PTHM[id]):"Seçilmedi"}</small></span>${I("next")}</button>`;
@@ -11521,4 +11521,91 @@ function plSheet(key){let k;try{k=keyInfo(key)}catch{return}if(k.type!=="dm"&&k.
    const nm=(me().name||me().username||"").trim();sendMessage(key,{text:`${nm} ortak listeye ekledi: ${m.t}`,sys:"pl"}).catch(()=>{})},"Ortak listeye şarkı ekle")};
  paint();l._plPaint=paint}
 /*}@js:7809*/
+/*@js:7910{*/
+/* 7.9.1 Yozgat Saat Kulesi profil teması (yalnızca kurucuya, K51_OWNER; sahibinin isteği ve gönderdiği fotoğraflar).
+   pthOf (7121) "yozgat"ı yalnızca kullanıcı adı K51_OWNER olan profilde kabul eder, seçici yalnızca k724Own()'da gösterir.
+   yzPhase(): Türkiye saatiyle (UTC+3) Yozgat'ın (39,82 K, 34,81 D) o günkü gerçek gün doğumu/batımı (yzSun, yaklaşık güneş formülü)
+   → "gun" | "aksam" (batımdan sonra / doğumdan önce 40 dk) | "gece". yzSvg(faz): 240x72 piksel sahne: Cumhuriyet Meydanı, kumtaşı kule
+   (kat silmeleri, balkon korkuluğu, bayrak, saat kadranı, fener, yeşil kubbe), iki yanda bayraklı binalar, arkada çamlık tepe; gece kule
+   altın gibi parlar (radyal ışıma), pencereler ve sokak lambaları yanar, arabalar ışık izi bırakır. Bulutlar ve arabalar her çizimde rastgele
+   (hız, yükseklik, renk), CSS ile sürekli akar (sahibi istedi; yalnızca profil şeridindeyken, hareket azaltılmışsa durur). Saat kadranının
+   akrep/yelkovanı gerçek Türkiye saatini gösterir: yzRun 30 sn'de bir kollar ve faz değişince pthPaint; sahne sayfadan kalkınca durur. */
+PTHM.yozgat="Yozgat Saat Kulesi";
+let YZT=0,YZN=0;
+function yzNow(){return new Date(Date.now()+3*H)}
+function yzSun(d){const y0=Date.UTC(d.getUTCFullYear(),0,0),n=Math.floor((d-y0)/864e5),B=2*Math.PI*(n-81)/364,eot=9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B);
+ const dec=23.44*Math.sin(2*Math.PI*(284+n)/365)*Math.PI/180,lat=39.82*Math.PI/180,ha=Math.acos(Math.max(-1,Math.min(1,(Math.sin(-0.833*Math.PI/180)-Math.sin(lat)*Math.sin(dec))/(Math.cos(lat)*Math.cos(dec)))))*180/Math.PI;
+ const noon=12*60+(45-34.81)*4-eot;return{up:noon-ha*4,down:noon+ha*4}}
+function yzMin(){const d=yzNow();return d.getUTCHours()*60+d.getUTCMinutes()+d.getUTCSeconds()/60}
+function yzPhase(){const m=yzMin(),s=yzSun(yzNow());if(m>=s.up&&m<s.down)return"gun";if((m>=s.down&&m<s.down+40)||(m>=s.up-40&&m<s.up))return"aksam";return"gece"}
+function yzHands(){const d=yzNow(),h=d.getUTCHours()%12,mi=d.getUTCMinutes();return{h:(h+mi/60)*30,m:mi*6}}
+function yzRun(){clearInterval(YZT);const tick=()=>{const svs=document.querySelectorAll("svg.yz");if(!svs.length){clearInterval(YZT);YZT=0;return}
+ const a=yzHands();svs.forEach(sv=>{const c=sv.dataset.c.split(",");sv.querySelectorAll(".yz-hh").forEach(l=>l.setAttribute("transform",`rotate(${a.h} ${c[0]} ${c[1]})`));sv.querySelectorAll(".yz-mh").forEach(l=>l.setAttribute("transform",`rotate(${a.m} ${c[0]} ${c[1]})`))});
+ const el=document.querySelector("#main .prof>.pth-yozgat");if(el&&el.dataset.k!=="yozgat:"+yzPhase())pthPaint()};YZT=setInterval(tick,30000);tick()}
+function yzSvg(ph){const W=240,H=80,L={},ord=[],uid="yz"+(++YZN),night=ph==="gece",dusk=ph==="aksam",rnd=Math.random;let rs=1234567;const R=()=>{rs=(rs*1103515245+12345)%2147483648;return rs/2147483648};
+ const put=(l,x,y,c)=>{x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=W||y>=H)return;let g=L[l];if(!g){g=L[l]=[];ord.push(l)}(g[y]||(g[y]=[]))[x]=c};
+ const rect=(l,x,y,w,h,c)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)put(l,x+i,y+j,c)};
+ const disc=(l,cx,cy,r,c)=>{for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(x*x+y*y<=r*r+r*.8)put(l,cx+x,cy+y,c)};
+ const GY=70,cx=120,T=GY+7;
+ /* gökyüzü */
+ const sky=night?["#050A24","#0A1438","#122052","#1C2E6A"]:dusk?["#25295E","#4E3A82","#9A4E8C","#E5766A","#FFB070"]:["#1F6FD8","#3487E6","#55A2F0","#7DBCF7","#A6D3FB"];
+ for(let y=0;y<GY;y++){const k=y/GY*sky.length,i=Math.floor(k),f=k-i;for(let x=0;x<W;x++){const d=f>.72&&i<sky.length-1&&(x+y)%2===0;put("b",x,y,sky[Math.min(sky.length-1,d?i+1:i)])}}
+ if(night){for(let i=0;i<55;i++)put(R()<.4?"tw":"b",R()*W,R()*34,R()<.2?"#FFE9A8":"#FFFFFF");disc("b",200,9,4,"#FFF3C4");disc("b",202,8,3,sky[0])}
+ else if(dusk){const m=yzMin(),s=yzSun(yzNow()),am=m<12*60;disc("b",am?36:206,40,6,"#FFC46B")}
+ else{const m=yzMin(),s=yzSun(yzNow()),f=Math.max(0,Math.min(1,(m-s.up)/(s.down-s.up)));disc("b",14+f*212,24-Math.sin(f*Math.PI)*16,4,"#FFE58A");disc("b",172,12,2,"#E8F2FF")}
+ /* çamlık tepe */
+ const hill=night?"#0C1628":dusk?"#3B2E5C":"#4F8A46",hill2=night?"#0A1220":dusk?"#2E2450":"#3E7438";
+ for(let x=0;x<W;x++){const h=16+Math.sin(x/19)*4+Math.sin(x/7.3)*1.5;for(let y=GY-h;y<GY;y++)put("b",x,y,y<GY-h+2&&x%3===0?hill2:hill)}
+ for(let i=0;i<22;i++){const x=R()*W,y=GY-16+Math.sin(x/19)*-4+R()*3;rect("b",x,y,2,1,night?(R()<.7?"#FFD27A":"#2A3350"):dusk?"#E9D6C8":"#F1EEE6");if(!night)put("b",x,y-1,"#B5523E")}
+ /* binalar */
+ const bf=night?"#2B3150":dusk?"#B9A7B8":"#F1EEE8",bs=night?"#1E2340":dusk?"#9B8AA0":"#D9D4CB",wn=()=>night?(R()<.55?"#FFD77A":"#141A33"):dusk?(R()<.3?"#FFD99A":"#5D6A8E"):"#7E9CC4";
+ const blds=[[0,22,26],[22,20,32],[42,26,22],[180,24,24],[204,18,34],[222,18,28]];
+ for(const [x0,w,h] of blds){const t=GY-h;rect("b",x0,t,w,h,bf);rect("b",x0+w-2,t,2,h,bs);rect("b",x0,t,w,1,bs);
+  for(let y=t+3;y<GY-3;y+=4)for(let x=x0+2;x<x0+w-3;x+=4)rect("b",x,y,2,2,wn());
+  if(x0===22||x0===204){const fx=x0+w/2-2;rect("b",fx,t+3,5,11,"#E30A17");put("b",fx+2,t+7,"#FFFFFF");put("b",fx+1,t+8,"#FFFFFF");put("b",fx+2,t+9,"#FFFFFF")}}
+ /* kaldırım, göbek, yol */
+ rect("b",0,GY,W,2,night?"#2A2F45":"#B9B6B0");rect("b",0,GY+2,W,H-GY-2,night?"#171B2C":"#5B5F66");
+ for(let x=2;x<W;x+=10)rect("b",x,GY+6,5,1,night?"#5A5F78":"#E9E9E9");
+ for(let y=GY-3;y<=GY+1;y++){const w=y===GY-3?30:y===GY+1?36:40;rect("b",cx-w/2,y,w,1,night?"#262B42":"#7A7F87")}rect("b",cx-15,GY-4,30,1,night?"#1F5A3A":"#4E8F4A");
+ for(const lx of [72,166]){rect("b",lx,GY-14,1,13,night?"#3A3F58":"#4A4E55");rect("b",lx-1,GY-15,3,1,night?"#FFE29A":"#4A4E55")}
+ /* kule */
+ const st=night?["#FFD98A","#FFB547","#E2862B","#A9581A"]:dusk?["#E9B886","#CF9A66","#A97446","#73502F"]:["#E2BE84","#CBA068","#A47A45","#6E5030"];
+ const body=(y,h,w)=>{const x0=cx-Math.floor(w/2);rect("tw0",x0,y,w,h,st[1]);rect("tw0",x0,y,1,h,st[0]);rect("tw0",x0+w-2,y,2,h,st[2])};
+ const corn=(y,w)=>{const x0=cx-Math.floor(w/2);rect("tw0",x0,y,w,1,st[0]);rect("tw0",x0,y+1,w,1,st[3])};
+ body(GY-8,6,16);corn(GY-9,18);body(GY-27,18,10);
+ for(const y of [GY-21,GY-14])corn(y,12);
+ for(const y of [GY-25,GY-18,GY-12]){rect("tw0",cx-1,y,2,3,night?"#FFF0C2":"#3A2C20");put("tw0",cx-1,y,st[1]);}
+ corn(T-36,16);/* balkon */rect("tw0",cx-8,T-35,16,1,st[3]);
+ body(T-46,10,10);rect("tw1",cx-8,T-40,16,1,"#2A2A2E");for(let x=cx-8;x<=cx+7;x+=2)rect("tw1",x,T-40,1,5,"#2A2A2E");
+ rect("tw1",cx+6,T-39,5,4,"#E30A17");put("tw1",cx+8,T-38,"#FFFFFF");put("tw1",cx+8,T-37,"#FFFFFF");
+ corn(T-48,14);body(T-55,7,10);corn(T-57,14);
+ /* fener */const ln=night?"#FFF1BE":"#2E2A2A";body(T-62,5,10);rect("tw0",cx-3,T-61,2,3,ln);rect("tw0",cx+1,T-61,2,3,ln);rect("tw0",cx-6,T-63,12,1,night?"#3E8F82":"#4A3A2A");
+ /* kubbe */const dm=night?["#9BF0DD","#5FCBB6","#2F8E7E"]:["#8D9C86","#66745F","#46523F"];
+ [[2,68],[4,67],[6,66],[8,65],[8,64]].forEach(([w,dy])=>{const y=T-dy,x0=cx-w/2;rect("tw0",x0,y,w,1,dm[1]);put("tw0",x0,y,dm[0]);put("tw0",x0+w-1,y,dm[2])});
+ rect("tw0",cx-1,T-69,2,1,dm[2]);rect("tw0",cx,T-71,1,2,night?"#FFE9A8":"#3A3A3A");
+ /* piksel → path */
+ const C={x:cx,y:T-51.5};let px="";
+ for(const l of ord){const g=L[l],P2={};for(let y=0;y<H;y++){const row=g[y];if(!row)continue;let x=0;while(x<W){const c=row[x];if(!c){x++;continue}let n=1;while(x+n<W&&row[x+n]===c)n++;(P2[c]||(P2[c]=[])).push(`M${x} ${y}h${n}v1h-${n}z`);x+=n}}
+  px+=`<g class="yz-${l}">`+Object.entries(P2).map(([c,d])=>`<path fill="${c}" d="${d.join("")}"/>`).join("")+`</g>`}
+ /* bulutlar */
+ let cl="";const cc=night?["#2A3560","#33406E"]:dusk?["#F7C3B5","#E79AA0"]:["#FFFFFF","#E3EEF8"];
+ for(let i=0;i<5;i++){const y=3+rnd()*22,w=12+Math.round(rnd()*14),x0=Math.round(rnd()*W),dur=(45+rnd()*70).toFixed(1),op=night?.55:.95;
+  const parts=`<rect x="0" y="2" width="${w}" height="3" fill="${cc[1]}"/><rect x="2" y="0" width="${w-6}" height="3" fill="${cc[0]}"/><rect x="${Math.round(w/3)}" y="-2" width="${Math.round(w/3)}" height="2" fill="${cc[0]}"/>`;
+  cl+=`<g class="yz-cl" style="--a:${-x0-w-4}px;--b:${W-x0+4}px;animation-duration:${dur}s;animation-delay:-${(rnd()*dur).toFixed(1)}s"><g transform="translate(${x0} ${y.toFixed(0)})" opacity="${op}">${parts}</g></g>`}
+ /* arabalar */
+ let car="";const cols=["#E53935","#FFFFFF","#1E88E5","#FDD835","#212121","#9E9E9E","#43A047","#FB8C00"];
+ for(let i=0;i<6;i++){const r=i%2===0,y=r?GY+3:GY+7,x0=Math.round(rnd()*W),dur=(5+rnd()*7).toFixed(1),c=cols[Math.floor(rnd()*cols.length)];
+  const f=r?7:0,b=r?0:7;
+  let g=`<rect x="0" y="1" width="8" height="2" fill="${c}"/><rect x="2" y="0" width="4" height="1" fill="${night?"#3A4466":"#9FC4E8"}"/><rect x="1" y="3" width="1" height="1" fill="#111"/><rect x="6" y="3" width="1" height="1" fill="#111"/>`;
+  if(night)g=`<rect x="${r?-26:8}" y="1.5" width="26" height="1" fill="url(#${uid}t${r?"r":"l"})"/>`+g+`<rect x="${f}" y="1" width="1" height="1" fill="#FFF6C8"/><rect x="${b}" y="1" width="1" height="1" fill="#FF3B3B"/>`;
+  car+=`<g class="yz-car" style="--a:${r?-x0-36:W-x0+36}px;--b:${r?W-x0+36:-x0-36}px;animation-duration:${dur}s;animation-delay:-${(rnd()*dur).toFixed(1)}s"><g transform="translate(${x0} ${y})">${g}</g></g>`}
+ const glow=night?`<ellipse cx="${cx}" cy="${GY-30}" rx="34" ry="40" fill="url(#${uid}g)"/>`:"";
+ const defs=`<defs><radialGradient id="${uid}g"><stop offset="0" stop-color="#FFB347" stop-opacity=".55"/><stop offset="1" stop-color="#FFB347" stop-opacity="0"/></radialGradient>
+<linearGradient id="${uid}tr"><stop offset="0" stop-color="#FFC56B" stop-opacity="0"/><stop offset="1" stop-color="#FFE7A8" stop-opacity=".9"/></linearGradient>
+<linearGradient id="${uid}tl"><stop offset="0" stop-color="#FF6A5A" stop-opacity=".9"/><stop offset="1" stop-color="#FF6A5A" stop-opacity="0"/></linearGradient></defs>`;
+ const a=yzHands(),clock=`<g class="yz-clk" shape-rendering="geometricPrecision"><circle cx="${C.x}" cy="${C.y}" r="3.1" fill="${night?"#FFF8DC":"#F4F1E8"}" stroke="${st[3]}" stroke-width=".7"/><line class="yz-hh" x1="${C.x}" y1="${C.y}" x2="${C.x}" y2="${C.y-1.7}" stroke="#222" stroke-width=".6" stroke-linecap="round" transform="rotate(${a.h} ${C.x} ${C.y})"/><line class="yz-mh" x1="${C.x}" y1="${C.y}" x2="${C.x}" y2="${C.y-2.6}" stroke="#222" stroke-width=".45" stroke-linecap="round" transform="rotate(${a.m} ${C.x} ${C.y})"/></g>`;
+ /* sıralama: gök/tepe/binalar, bulutlar, ışıma, kule, saat, arabalar */
+ const parts=px.split(`<g class="yz-tw0">`);const base=parts[0],tower=parts.length>1?`<g class="yz-tw0">`+parts[1]:"";
+ return`<svg class="yz yz-${ph}" data-c="${C.x},${C.y}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges" aria-hidden="true">${defs}${base}${cl}${glow}${tower}${clock}${car}</svg>`}
+/*}@js:7910*/
 boot();

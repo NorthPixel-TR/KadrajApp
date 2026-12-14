@@ -5028,3 +5028,15 @@ body:has(#acil) #overlay [data-layer="acz"]{display:none}
 .pl-it .it-pl{min-width:0}.pl-it .pl-by{font-size:.74rem;color:var(--muted)}
 .pl-it .pl-x{background:none;border:0;padding:0;color:var(--heart);font:inherit;cursor:pointer}
 /*}@css:7809*/
+/*@css:7910{*/
+#main .prof>.pth-yozgat{height:clamp(110px,34vw,190px)}
+#main .prof>.pth-yozgat::after{height:30%}
+.yz .yz-cl{animation:yzMove linear infinite}
+.yz .yz-car{animation:yzMove linear infinite}
+.yz-gece .yz-tw{animation:yzTw 2.6s ease-in-out infinite}
+.yz-gece .yz-tw0{filter:drop-shadow(0 0 1.2px #FFB347)}
+@keyframes yzMove{from{transform:translateX(var(--a))}to{transform:translateX(var(--b))}}
+@keyframes yzTw{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.yz .yz-cl,.yz .yz-car,.yz .yz-tw{animation:none!important}}
+:root.reduce-motion .yz .yz-cl,:root.reduce-motion .yz .yz-car,:root.reduce-motion .yz .yz-tw{animation:none!important}
+/*}@css:7910*/
