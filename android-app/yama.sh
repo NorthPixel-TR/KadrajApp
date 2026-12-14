@@ -16,17 +16,18 @@ perl -0pi -e 's#(<application[^>]*>)#$1\n        <meta-data android:name="com.go
 grep -q 'xmlns:tools' "$M" || perl -0pi -e 's#<manifest #<manifest xmlns:tools="http://schemas.android.com/tools" #' "$M"
 R=android/app/src/main/res
 mkdir -p "$R/drawable" "$R/values"
-# 6.9.0: bildirim simgesi Kadraj logosu (vizör köşeleri + K + nokta), Android bunu beyaz gösterir; büyük simge renkli logo (KadrajGaleri.goster).
+# 7.8.4: bildirim simgesi gerçek logo gibi (yuvarlak çerçeve + k + nokta). 6.9.0: bildirim simgesi Kadraj logosu (vizör köşeleri + K + nokta), Android bunu beyaz gösterir; büyük simge renkli logo (KadrajGaleri.goster).
 cat > "$R/drawable/ic_stat_kadraj.xml" <<'XML'
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" android:pathData="M8,5.2v13.6M8,14.6L16,8M11.3,11.9L16.8,18.8" />
-    <path android:fillColor="#FFFFFFFF" android:pathData="M16,5.75a2.25,2.25 0 1,1 0,4.5a2.25,2.25 0 1,1 0,-4.5z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.7" android:fillColor="#00000000" android:pathData="M7.2,2.2h9.6a5,5 0 0,1 5,5v9.6a5,5 0 0,1 -5,5h-9.6a5,5 0 0,1 -5,-5v-9.6a5,5 0 0,1 5,-5z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" android:pathData="M8.4,6.6v10.8M8.4,14L14.6,8.6M11,11.8L15.4,17.2" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M15.3,5.9a2.2,2.2 0 1,1 0,4.4a2.2,2.2 0 1,1 0,-4.4z" />
 </vector>
 XML
 cat > "$R/values/kadraj_bildirim.xml" <<'XML'
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="kadraj_bildirim">#0C7A63</color>
+    <color name="kadraj_bildirim">#4F46E5</color>
 </resources>
 XML
 if [ -f google-services.json ]; then cp google-services.json android/app/google-services.json; echo "google-services.json eklendi (bildirimler açık)"; else echo "UYARI: google-services.json yok, bildirimler kapalı derlenir"; fi

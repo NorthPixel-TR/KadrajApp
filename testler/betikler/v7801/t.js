@@ -20,9 +20,9 @@ const AV="data:image/jpeg;base64,"+Buffer.from("x".repeat(60)).toString("base64"
  await p.evaluate(()=>{knChime("msg")});ok(await p.evaluate(()=>__s)===1,"900 ms içinde ikinci ses yok");
  await p.evaluate(()=>{KN.lastSnd=0;settings.msgSound=false;knChime("msg")});ok(await p.evaluate(()=>__s)===1,"Bildirim sesi kapalıyken çalmaz");
  await p.evaluate(()=>{KN.lastSnd=0;KLN.on=false;settings.msgSound=true;knChime("msg")});ok(await p.evaluate(()=>__s)===1,"tarayıcıda eski ses yolu (sesCal çağrılmaz)");
- ok(await p.evaluate(()=>APK_NATIVE===15),"APK_NATIVE 14");
+ ok(await p.evaluate(()=>APK_NATIVE===16),"APK_NATIVE 14");
  const j=fs.readFileSync('/home/user/kadrajapp/android-app/native/KadrajGaleri.java','utf8');
- ok(/SURUM = 15/.test(j)&&/KANAL = "kadraj_m"/.test(j)&&/setSound\(null, null\)/.test(j)&&/if \(!sessiz\) ses\(c\)/.test(j),"Java: SURUM 13, sessiz kanal, sesi uygulama çalar");
+ ok(/SURUM = 16/.test(j)&&/KANAL = "kadraj_m"/.test(j)&&/setSound\(null, null\)/.test(j)&&/if \(!sessiz\) ses\(c\)/.test(j),"Java: SURUM 13, sessiz kanal, sesi uygulama çalar");
 ok(/"Beğen"/.test(j)&&!/"Görüldü", eylemPi/.test(j)&&j.indexOf("\"Beğen\"")<j.indexOf("\"Yanıtla\", eylemPi"),"Java: Instagram gibi Beğen, Yanıtla; Görüldü yok");
  ok(errors.length===0,"sayfa hatası yok "+errors.slice(0,2).join(" | "));
  console.log(`\n${pass}/${pass+fail}`);await b.close();process.exit(fail?1:0)})();
