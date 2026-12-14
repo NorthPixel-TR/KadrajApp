@@ -21,6 +21,7 @@ public class KadrajMesaj extends MessagingService {
             JSObject o = new JSObject();
             for (Map.Entry<String, String> e : d.entrySet()) o.put(e.getKey(), e.getValue());
             if (!o.has("from") && d.get("sender") != null) o.put("from", d.get("sender"));
+            o.put("ag", true); /* gönderenin profil fotoğrafını gerekirse Firestore'dan oku (bu servis arka plan iş parçacığında) */
             KadrajGaleri.goster(getApplicationContext(), o);
         } catch (Exception e) { }
     }

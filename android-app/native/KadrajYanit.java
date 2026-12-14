@@ -194,6 +194,25 @@ public class KadrajYanit extends BroadcastReceiver {
         }
     }
 
+    /* 7.8.1: bildirimin büyük simgesi için gönderenin profil fotoğrafı (profiles/{uid}.avatar, yalnızca bu alan). Oturum yoksa boş. */
+    static String profilFoto(Context c, String uid) {
+        try {
+            String ot = c.getSharedPreferences("kadraj", 0).getString("oturum", "");
+            if (ot == null || ot.isEmpty()) return "";
+            JSONObject o = new JSONObject(ot);
+            boolean ben = BITIS.get() == null;
+            if (ben) BITIS.set(System.currentTimeMillis() + 8000);
+            try {
+            String tok = jeton(c, o);
+            if (tok == null) return "";
+            JSONObject j = istek("GET", "https://firestore.googleapis.com/v1/projects/" + o.optString("proj", "kadraj-6f1e0") + "/databases/(default)/documents/profiles/" + uid + "?mask.fieldPaths=avatar", tok, null, null);
+            JSONObject f = j == null ? null : j.optJSONObject("fields");
+            JSONObject a = f == null ? null : f.optJSONObject("avatar");
+            return a == null ? "" : a.optString("stringValue", "");
+            } finally { if (ben) BITIS.remove(); }
+        } catch (Exception e) { return ""; }
+    }
+
     /* Yenileme jetonuyla kimlik jetonu (55 dk saklanır). */
     private static String jeton(Context c, JSONObject ot) throws Exception {
         android.content.SharedPreferences sp = c.getSharedPreferences("kadraj", 0);

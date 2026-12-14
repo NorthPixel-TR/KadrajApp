@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=70800,APP_VER_RAW="7.8.0";
+const APP_V=70801,APP_VER_RAW="7.8.1";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -8041,7 +8041,7 @@ HOOKS.after.push(r=>{if(r!=="settings"||S.guest)return;const m=$("#main");if(!m|
 /* 6.4.1 uygulama güncellemesi: APK'nın yerel sürümü (KadrajGaleri.surum, SURUM sabiti) APK_NATIVE'den küçükse ya da yöntem yoksa (eski APK)
    açılışta günde bir kez "Yeni sürüm var" penceresi (kadraj_apkask_<uid> = gün); İndir telefonun tarayıcısında APK_URL'yi açar (KadrajGaleri.ac).
    Ayarlar'daki #appInfo satırına da yazılır. Java tarafı değişince iki sayıyı birlikte artır. Site güncellemeleri APK'sız gelir, bunlar için gerekmez. */
-const APK_NATIVE=12;
+const APK_NATIVE=13;
 async function apkNative(){const G=kgal();if(!G)return null;try{if(typeof G.surum==="function"){const r=await G.surum();APK_PK=String(r&&r.paket||"");return r&&+r.surum||0}}catch{}return 0}
 /* 6.8.25: uygulamanın paket adı …kadrajapp oldu (eski …kadraj farklı imzalı kurulumlarda "paket çakışıyor" diyordu). Eski paketteki
    uygulamaya güncelleme penceresi yeni uygulamanın yanına kurulacağını ve eskisinin silinebileceğini söyler. */
@@ -9421,7 +9421,7 @@ async function klnAsk1(silent){try{const x=await KLN.p.bildirimIzin({sor:true});
 {const f=askNotif;askNotif=function(silent){return KLN.on?klnAsk(silent):f.apply(this,arguments)}}
 {const f=sysNote;sysNote=function(title,body,tag,o={}){if(!KLN.on)return f.apply(this,arguments);
  try{if(!settings.notify||KLN.perm!=="granted")return;if(typeof quietOn==="function"&&quietOn())return;if(document.visibilityState==="visible"&&!(o&&o.force))return;
-  const x=o||{};KLN.p.bildirim({title:String(title||"Kadraj").slice(0,80),body:String(body||"").slice(0,300),tag:String(tag||"kadraj").slice(0,80),key:String(x.key||""),kind:String(x.kind||""),mid:String(x.mid||""),cid:String(x.cid||""),from:String(x.from||""),at:String(+x.at||"")}).catch(()=>{})}catch{}}}
+  const x=o||{};KLN.p.bildirim({title:String(title||"Kadraj").slice(0,80),body:String(body||"").slice(0,300),tag:String(tag||"kadraj").slice(0,80),key:String(x.key||""),kind:String(x.kind||""),mid:String(x.mid||""),cid:String(x.cid||""),from:String(x.from||""),at:String(+x.at||""),av:k781Av(x)}).catch(()=>{})}catch{}}}
 {const f=clearChatNotes;clearChatNotes=function(cid){if(KLN.on&&cid)try{KLN.p.bildirimSil({tag:"m-"+cid}).catch(()=>{})}catch{}return f.apply(this,arguments)}}
 /* açılışta: eklenti varsa yerel bildirimi aç; izin bir kez sorulur (Android 13+) */
 klnCheck().then(ok=>{if(!ok)return;const ask=()=>{if(!S.uid||S.guest||settings.notify===false||KLN.perm==="granted")return;if(LS.get("kadraj_kln_ask_"+S.uid))return;setTimeout(()=>{if(KLN.asked||KLN.perm==="granted")return;LS.set("kadraj_kln_ask_"+S.uid,1);klnAsk(true)},6000)};
@@ -11397,4 +11397,16 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 {const f=endSession;endSession=function(...a){try{const g=kgal();if(g&&g.oturum)g.oturum({}).catch(()=>{})}catch{}return f.apply(this,a)}}
 /*}@js:7701*/
 
+/*@js:7801{*/
+/* 7.8.1 (sahibi: "bildirim hatalı, atanın profili görünsün, bildirim sesi gelmiyor"). Android uygulamasında (KadrajGaleri SURUM 13):
+   bildirimin büyük simgesi gönderenin yuvarlak profil fotoğrafı (yerel bildirimde sayfa `av` ile verir; uygulama kapalıyken gelen FCM
+   bildiriminde uygulama profiles/{uid}.avatar'ı kendisi okur, cache/av'de 12 saat saklar). Ses artık kanaldan değil uygulamadan
+   (RingtoneManager, telefon sessizde/rahatsız etmede çalmaz): kanal "kadraj_m" sessiz + titreşimli, böylece kanal sesi kapalı gelen
+   telefonlarda da ses gelir. Uygulama açıkken sayfadaki bildirim kartının sesi de telefonun bildirim sesi (KadrajGaleri.sesCal). */
+function k781Av(x){try{let u=x&&x.from||"";const k=String(x&&x.key||"");if(!u&&k.startsWith("u:"))u=k.slice(2);const p=u&&S.profiles&&S.profiles[u];const a=p&&p.avatar;
+ return typeof a==="string"&&/^data:image\/(png|jpe?g|webp);base64,/.test(a)&&a.length<400000?a:""}catch{return""}}
+{const f=knChime;knChime=function(kind,force){try{if(typeof KLN!=="undefined"&&KLN.on&&KLN.p&&typeof KLN.p.sesCal==="function"){
+ if(!force&&(settings.msgSound===false||!settings.notify))return;if(!force&&now()-KN.lastSnd<900)return;if(typeof CALL!=="undefined"&&CALL)return;if(typeof REC!=="undefined"&&REC)return;
+ KN.lastSnd=now();KLN.p.sesCal().catch(()=>{});return}}catch{}return f.apply(this,arguments)}}
+/*}@js:7801*/
 boot();

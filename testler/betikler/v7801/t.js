@@ -1,0 +1,27 @@
+// 7.8.1 bildirim: yerel bildirimde gönderenin fotoğrafı (av), uygulamada bildirim sesi telefonun sesinden (sesCal), Java derleme denetimi
+const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
+const HTML='/home/user/kadrajapp/index.html',BASE='http://kadraj.test/';let pass=0,fail=0;const ok=(c,m)=>{console.log((c?"OK  ":"FAIL")+" "+m);c?pass++:fail++};
+const AV="data:image/jpeg;base64,"+Buffer.from("x".repeat(60)).toString("base64");
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:800}});const errors=[];const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
+ await p.route('**/*',r=>{const u=r.request().url();if(u.startsWith(BASE)){const q=decodeURIComponent(new URL(u).pathname);if(q==='/'||q==='/index.html')return r.fulfill({body:fs.readFileSync(HTML),contentType:'text/html; charset=utf-8'});const f=path.join(path.dirname(HTML),q);if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({body:fs.readFileSync(f)});return r.fulfill({status:404,body:''})}if(u.startsWith('data:')||u.startsWith('blob:'))return r.continue();return r.abort()});
+ await p.goto(BASE+'index.html');await p.waitForTimeout(1200);
+ await p.evaluate(async av=>{if(S.mode!=="local"||!DB)await bootLocal();const T=Date.now();for(const [uid,name,un,a] of [["u1","Bilal Kara","bilal",null],["u2","Ayşe Yılmaz","ayse",av],["u3","Can","can","data:image/svg+xml;utf8,<svg/>"]])await DB.set("profiles/"+uid,{uid,username:un,name,bio:"",avatar:a,following:{},botFollowers:{},private:false,createdAt:T});S.uid="u1";await enterApp(false)},AV);
+ await p.waitForTimeout(300);
+ await p.evaluate(()=>{window.__b=[];window.__s=0;KLN.on=true;KLN.perm="granted";KLN.p={bildirim:async o=>{__b.push(o)},bildirimSil:async()=>{},sesCal:async()=>{__s++}};settings.notify=true;settings.msgSound=true;
+  Object.defineProperty(document,"visibilityState",{configurable:true,get:()=>"hidden"})});
+ await p.evaluate(()=>{sysNote("Ayşe","selam","m-dm1",{key:"u:u2",kind:"msg",cid:"dm1"});sysNote("Ayşe","beğendi","l-1",{from:"u2"});sysNote("Can","selam","m-dm2",{key:"u:u3",kind:"msg"});sysNote("Kadraj","x","k")});
+ const bs=await p.evaluate(()=>__b);
+ ok(bs.length===4,"4 bildirim gitti ("+bs.length+")");
+ ok(bs[0]&&bs[0].av===AV,"DM bildiriminde gönderenin fotoğrafı (key u:)");
+ ok(bs[1]&&bs[1].av===AV,"beğeni bildiriminde gönderenin fotoğrafı (from)");
+ ok(bs[2]&&bs[2].av==="","SVG avatar gönderilmez");
+ ok(bs[3]&&bs[3].av==="","gönderensiz bildirimde fotoğraf yok");
+ await p.evaluate(()=>{KN.lastSnd=0;knChime("msg")});ok(await p.evaluate(()=>__s)===1,"uygulamada bildirim sesi telefonun sesiyle (sesCal)");
+ await p.evaluate(()=>{knChime("msg")});ok(await p.evaluate(()=>__s)===1,"900 ms içinde ikinci ses yok");
+ await p.evaluate(()=>{KN.lastSnd=0;settings.msgSound=false;knChime("msg")});ok(await p.evaluate(()=>__s)===1,"Bildirim sesi kapalıyken çalmaz");
+ await p.evaluate(()=>{KN.lastSnd=0;KLN.on=false;settings.msgSound=true;knChime("msg")});ok(await p.evaluate(()=>__s)===1,"tarayıcıda eski ses yolu (sesCal çağrılmaz)");
+ ok(await p.evaluate(()=>APK_NATIVE===13),"APK_NATIVE 13");
+ const j=fs.readFileSync('/home/user/kadrajapp/android-app/native/KadrajGaleri.java','utf8');
+ ok(/SURUM = 13/.test(j)&&/KANAL = "kadraj_m"/.test(j)&&/setSound\(null, null\)/.test(j)&&/if \(!sessiz\) ses\(c\)/.test(j),"Java: SURUM 13, sessiz kanal, sesi uygulama çalar");
+ ok(errors.length===0,"sayfa hatası yok "+errors.slice(0,2).join(" | "));
+ console.log(`\n${pass}/${pass+fail}`);await b.close();process.exit(fail?1:0)})();

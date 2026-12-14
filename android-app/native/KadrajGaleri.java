@@ -244,7 +244,7 @@ public class KadrajGaleri extends Plugin {
 
     /* Uygulamanın yerel sürümü: Java tarafı değişince SURUM'u artır, index.html'deki APK_NATIVE da aynı sayı olsun.
        Sayfa küçükse "Güncelleme var" penceresi çıkar. */
-    static final int SURUM = 12;
+    static final int SURUM = 13;
 
     /* 7.7.1: bildirim düğmeleri uygulama kapalıyken de çalışsın diye oturum bilgisi (yenileme jetonu, API anahtarı, uid, proje, köprü, ad,
        görüldü ayarı) uygulamanın kendi ayarlarında saklanır; KadrajYanit Firestore'a ve köprüye doğrudan yazar. Boş çağrı oturumu siler (çıkış). */
@@ -318,14 +318,84 @@ public class KadrajGaleri extends Plugin {
         call.resolve(r);
     }
 
+    /* 7.8.1: kanal "kadraj_m" sessiz (yalnızca titreşim); ses goster içinde RingtoneManager ile çalınır. Böylece kanalın sesi
+       telefonda (ör. Xiaomi'de yeni uygulamalar için varsayılan) kapalı olsa da bildirim sesi gelir; telefon sessizdeyken çalmaz. */
+    static final String KANAL = "kadraj_m";
     static void kanal(android.content.Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
         android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
-        if (nm == null || nm.getNotificationChannel("kadraj") != null) return;
-        android.app.NotificationChannel ch = new android.app.NotificationChannel("kadraj", "Kadraj", android.app.NotificationManager.IMPORTANCE_HIGH);
+        if (nm == null || nm.getNotificationChannel(KANAL) != null) return;
+        android.app.NotificationChannel ch = new android.app.NotificationChannel(KANAL, "Mesajlar ve bildirimler", android.app.NotificationManager.IMPORTANCE_HIGH);
         ch.setDescription("Mesajlar, beğeniler, yorumlar ve takipler");
         ch.enableVibration(true);
+        ch.setVibrationPattern(new long[] { 0, 180, 90, 180 });
+        ch.setSound(null, null);
+        ch.setShowBadge(true);
         nm.createNotificationChannel(ch);
+    }
+
+    private static long sonSes = 0;
+    static void ses(android.content.Context c) {
+        try {
+            long t = System.currentTimeMillis();
+            if (t - sonSes < 1500) return;
+            android.media.AudioManager am = (android.media.AudioManager) c.getSystemService(android.content.Context.AUDIO_SERVICE);
+            if (am != null && am.getRingerMode() != android.media.AudioManager.RINGER_MODE_NORMAL) return;
+            if (Build.VERSION.SDK_INT >= 23) {
+                android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
+                if (nm != null && nm.getCurrentInterruptionFilter() > android.app.NotificationManager.INTERRUPTION_FILTER_ALL) return;
+            }
+            Uri u = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION);
+            if (u == null) return;
+            android.media.Ringtone r = android.media.RingtoneManager.getRingtone(c.getApplicationContext(), u);
+            if (r == null) return;
+            if (Build.VERSION.SDK_INT >= 21) r.setAudioAttributes(new android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_COMMUNICATION_INSTANT)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+            sonSes = t;
+            r.play();
+        } catch (Exception e) { }
+    }
+
+    /* Sayfadaki bildirim kartı (uygulama açıkken) için telefonun bildirim sesi */
+    @PluginMethod
+    public void sesCal(PluginCall call) { ses(getContext()); call.resolve(); }
+
+    /* ---- gönderenin profil fotoğrafı (bildirimin büyük simgesi) ---- */
+    static Bitmap yuvarla(Bitmap b) {
+        if (b == null) return null;
+        int n = 192;
+        Bitmap out = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas cv = new android.graphics.Canvas(out);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.FILTER_BITMAP_FLAG);
+        cv.drawCircle(n / 2f, n / 2f, n / 2f, p);
+        p.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN));
+        int w = b.getWidth(), h = b.getHeight(), k = Math.min(w, h);
+        cv.drawBitmap(b, new android.graphics.Rect((w - k) / 2, (h - k) / 2, (w - k) / 2 + k, (h - k) / 2 + k), new android.graphics.Rect(0, 0, n, n), p);
+        return out;
+    }
+    static Bitmap veriResim(String av) {
+        try {
+            if (av == null || !av.startsWith("data:image/") || av.startsWith("data:image/svg")) return null;
+            int i = av.indexOf(";base64,");
+            if (i < 0) return null;
+            byte[] by = Base64.decode(av.substring(i + 8), Base64.DEFAULT);
+            return BitmapFactory.decodeByteArray(by, 0, by.length);
+        } catch (Throwable e) { return null; }
+    }
+    /* Önbellek: cache/av/<uid>.png (12 saat). ag=true ise yoksa Firestore'dan profilin avatar alanını okur (yalnızca arka plan iş parçacığında). */
+    static Bitmap avatar(android.content.Context c, String uid, String av, boolean ag) {
+        try {
+            if (uid == null || !uid.matches("[A-Za-z0-9_-]{1,64}")) uid = "";
+            java.io.File dir = new java.io.File(c.getCacheDir(), "av"); dir.mkdirs();
+            java.io.File f = uid.isEmpty() ? null : new java.io.File(dir, uid + ".png");
+            Bitmap b = yuvarla(veriResim(av));
+            if (b == null && f != null && f.exists() && System.currentTimeMillis() - f.lastModified() < 12L * 3600 * 1000) return BitmapFactory.decodeFile(f.getPath());
+            if (b == null && ag && f != null) b = yuvarla(veriResim(KadrajYanit.profilFoto(c, uid)));
+            if (b == null && f != null && f.exists()) return BitmapFactory.decodeFile(f.getPath());
+            if (b != null && f != null) try (java.io.FileOutputStream os = new java.io.FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, os); }
+            return b;
+        } catch (Throwable e) { return null; }
     }
 
     @PluginMethod
@@ -333,7 +403,7 @@ public class KadrajGaleri extends Plugin {
         try {
             if (!bildirimAcik()) { call.reject("izin"); return; }
             JSObject o = new JSObject();
-            for (String k : new String[] { "title", "body", "tag", "key", "kind", "mid", "cid", "from", "at" }) o.put(k, call.getString(k, ""));
+            for (String k : new String[] { "title", "body", "tag", "key", "kind", "mid", "cid", "from", "at", "av" }) o.put(k, call.getString(k, ""));
             o.put("sessiz", call.getBoolean("sessiz", false));
             goster(getContext(), o);
             call.resolve();
@@ -360,19 +430,30 @@ public class KadrajGaleri extends Plugin {
             android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
         int ic = c.getResources().getIdentifier("ic_stat_kadraj", "drawable", c.getPackageName());
         if (ic == 0) ic = c.getApplicationInfo().icon;
-        androidx.core.app.NotificationCompat.Builder b = new androidx.core.app.NotificationCompat.Builder(c, "kadraj")
+        androidx.core.app.NotificationCompat.Builder b = new androidx.core.app.NotificationCompat.Builder(c, KANAL)
             .setSmallIcon(ic)
-            .setColor(0xFF0C7A63)
+            .setColor(0xFF4F46E5)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(new androidx.core.app.NotificationCompat.BigTextStyle().bigText(body))
             .setCategory(androidx.core.app.NotificationCompat.CATEGORY_MESSAGE)
             .setAutoCancel(true)
             .setContentIntent(pi);
+        Bitmap kim = null;
+        String fr = o.optString("from", "");
+        if (fr.isEmpty() && key.startsWith("u:")) fr = key.substring(2);
+        if (!sessiz) kim = avatar(c, fr, o.optString("av", ""), o.optBoolean("ag", false));
+        else if (!fr.isEmpty()) kim = avatar(c, fr, "", false);
+        if (kim == null && sessiz) {
+            String k2 = key.startsWith("u:") ? key.substring(2) : "";
+            if (!k2.isEmpty()) kim = avatar(c, k2, "", false);
+        }
         try {
-            int li = c.getResources().getIdentifier("ic_launcher", "mipmap", c.getPackageName());
-            android.graphics.Bitmap bm = li != 0 ? BitmapFactory.decodeResource(c.getResources(), li) : null;
-            if (bm != null) b.setLargeIcon(bm);
+            if (kim == null) {
+                int li = c.getResources().getIdentifier("ic_launcher", "mipmap", c.getPackageName());
+                kim = li != 0 ? BitmapFactory.decodeResource(c.getResources(), li) : null;
+            }
+            if (kim != null) b.setLargeIcon(kim);
         } catch (Exception e) { }
         if (sessiz) b.setOnlyAlertOnce(true).setSilent(true).setPriority(androidx.core.app.NotificationCompat.PRIORITY_LOW);
         else b.setPriority(androidx.core.app.NotificationCompat.PRIORITY_HIGH).setDefaults(androidx.core.app.NotificationCompat.DEFAULT_ALL);
@@ -383,6 +464,7 @@ public class KadrajGaleri extends Plugin {
             b.addAction(new androidx.core.app.NotificationCompat.Action.Builder(0, "Görüldü", eylemPi(c, o, "seen", false)).build());
         }
         androidx.core.app.NotificationManagerCompat.from(c).notify(tag, 1, b.build());
+        if (!sessiz) ses(c);
     }
 
     private static android.app.PendingIntent eylemPi(android.content.Context c, JSObject o, String act, boolean yazi) {
