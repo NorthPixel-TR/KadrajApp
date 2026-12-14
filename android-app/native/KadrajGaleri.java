@@ -244,7 +244,7 @@ public class KadrajGaleri extends Plugin {
 
     /* Uygulamanın yerel sürümü: Java tarafı değişince SURUM'u artır, index.html'deki APK_NATIVE da aynı sayı olsun.
        Sayfa küçükse "Güncelleme var" penceresi çıkar. */
-    static final int SURUM = 13;
+    static final int SURUM = 14;
 
     /* 7.7.1: bildirim düğmeleri uygulama kapalıyken de çalışsın diye oturum bilgisi (yenileme jetonu, API anahtarı, uid, proje, köprü, ad,
        görüldü ayarı) uygulamanın kendi ayarlarında saklanır; KadrajYanit Firestore'a ve köprüye doğrudan yazar. Boş çağrı oturumu siler (çıkış). */
@@ -451,9 +451,10 @@ public class KadrajGaleri extends Plugin {
         try {
             if (kim == null) {
                 int li = c.getResources().getIdentifier("ic_launcher", "mipmap", c.getPackageName());
-                kim = li != 0 ? BitmapFactory.decodeResource(c.getResources(), li) : null;
+                kim = li != 0 ? yuvarla(BitmapFactory.decodeResource(c.getResources(), li)) : null;
             }
-            if (kim != null) b.setLargeIcon(kim);
+            if (!fr.isEmpty()) konusma(c, b, fr, key, title, body, kim);
+            else if (kim != null) b.setLargeIcon(kim);
         } catch (Exception e) { }
         if (sessiz) b.setOnlyAlertOnce(true).setSilent(true).setPriority(androidx.core.app.NotificationCompat.PRIORITY_LOW);
         else b.setPriority(androidx.core.app.NotificationCompat.PRIORITY_HIGH).setDefaults(androidx.core.app.NotificationCompat.DEFAULT_ALL);
@@ -465,6 +466,28 @@ public class KadrajGaleri extends Plugin {
         }
         androidx.core.app.NotificationManagerCompat.from(c).notify(tag, 1, b.build());
         if (!sessiz) ses(c);
+    }
+
+    /* 7.8.2: WhatsApp gibi konuşma bildirimi: gönderenin fotoğrafı solda (MessagingStyle + kişi + uzun ömürlü kısayol; Android 11+ konuşma bölümünde). */
+    static void konusma(android.content.Context c, androidx.core.app.NotificationCompat.Builder b, String fr, String key, String title, String body, Bitmap kim) {
+        androidx.core.graphics.drawable.IconCompat ico = kim != null ? androidx.core.graphics.drawable.IconCompat.createWithBitmap(kim) : null;
+        androidx.core.app.Person.Builder pb = new androidx.core.app.Person.Builder().setName(title).setKey(fr).setImportant(true);
+        if (ico != null) pb.setIcon(ico);
+        androidx.core.app.Person p = pb.build();
+        String sid = ("k-" + (key.isEmpty() ? fr : key)).replaceAll("[^A-Za-z0-9_:.-]", "");
+        try {
+            android.content.Intent si = new android.content.Intent(c, MainActivity.class).setAction(android.content.Intent.ACTION_VIEW);
+            if (!key.isEmpty()) si.putExtra("key", key);
+            androidx.core.content.pm.ShortcutInfoCompat.Builder sb = new androidx.core.content.pm.ShortcutInfoCompat.Builder(c, sid)
+                .setShortLabel(title.isEmpty() ? "Kadraj" : title).setIntent(si).setLongLived(true).setPerson(p);
+            if (ico != null) sb.setIcon(ico);
+            androidx.core.content.pm.ShortcutManagerCompat.pushDynamicShortcut(c, sb.build());
+            b.setShortcutId(sid);
+        } catch (Exception e) { }
+        androidx.core.app.Person ben = new androidx.core.app.Person.Builder().setName("Sen").build();
+        androidx.core.app.NotificationCompat.MessagingStyle ms = new androidx.core.app.NotificationCompat.MessagingStyle(ben);
+        ms.addMessage(body, System.currentTimeMillis(), p);
+        b.setStyle(ms);
     }
 
     private static android.app.PendingIntent eylemPi(android.content.Context c, JSObject o, String act, boolean yazi) {
