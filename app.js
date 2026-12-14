@@ -680,7 +680,7 @@ document.addEventListener("click",async e=>{const t=e.target.closest("button,[da
  if(a==="newgroup")return openNewGroup();
  if(a==="invite"){closeAll();return go("invite")}
  if(a==="shareinvite"){try{await navigator.share({title:"Kadraj",text:inviteText()})}catch{}return}
- if(a==="resetcfg")return dialog(S.mode==="cloud"?"Firebase bağlantısı değişsin mi?":"Firebase kurulsun mu?",S.mode==="cloud"?"Kurulum ekranına döneceksin. Mevcut hesaplar ve paylaşımlar eski projede kalır.":"Kurulum ekranına gideceksin.",[{label:"Devam et",cls:"",fn:async()=>{if(FB){try{await FB.A.signOut(FB.auth)}catch{}}LS.del("kadraj_fb_cfg");LS.del("kadraj_demo");location.reload()}},{label:"Vazgeç"}]);
+ if(a==="resetcfg")return dialog(S.mode==="cloud"?"Firebase bağlantısı değişsin mi?":"Firebase kurulsun mu?",S.mode==="cloud"?"Kurulum ekranına döneceksin. Mevcut hesaplar ve paylaşımlar eski projede kalır.":"Kurulum ekranına gideceksin.",[{label:"Devam et",cls:"",fn:async()=>{if(FB){try{await FB.A.signOut(FB.auth)}catch{}}LS.del("kadraj_fb_cfg");LS.del("kadraj_demo");SS.del("kadraj_demo_now");location.reload()}},{label:"Vazgeç"}]);
  if(a==="copyinvite")return copyText(inviteText(),"Davet mesajı kopyalandı");
  if(a==="logout")return logout();
  if(a==="delacct")return confirmDelete();
@@ -2322,8 +2322,8 @@ function showSetup(msg){const cur=LS.get("kadraj_fb_cfg");authShell(`<div>${bran
  <div class="err" id="cfgErr"></div><button class="btn block" id="cfgGo">Bağlan</button>
  <div class="divider">ya da</div><button class="btn line block" id="demoGo">Kurulumsuz dene (sadece bu cihaz)</button>`);
  $("#cpRules").onclick=()=>copyText(RULES,"Kurallar kopyalandı");
- $("#cfgGo").onclick=()=>{const c=parseCfg($("#cfgIn").value);if(!c)return $("#cfgErr").textContent="Kod okunamadı. Kopyaladığın metinde apiKey, projectId ve appId satırları olmalı.";LS.set("kadraj_fb_cfg",c);LS.del("kadraj_demo");location.reload()};
- $("#demoGo").onclick=()=>{LS.set("kadraj_demo",1);location.reload()}}
+ $("#cfgGo").onclick=()=>{const c=parseCfg($("#cfgIn").value);if(!c)return $("#cfgErr").textContent="Kod okunamadı. Kopyaladığın metinde apiKey, projectId ve appId satırları olmalı.";LS.set("kadraj_fb_cfg",c);LS.del("kadraj_demo");SS.del("kadraj_demo_now");location.reload()};
+ $("#demoGo").onclick=()=>{LS.set("kadraj_demo",1);SS.set("kadraj_demo_now","1");location.reload()}}
 const authErr=e=>{const c=(e&&e.code)||"";const map={"auth/email-already-in-use":"Bu e-postayla zaten hesap var. Giriş yapmayı dene.","auth/invalid-email":"E-posta adresi geçerli görünmüyor.","auth/missing-email":"E-posta adresini yaz.","auth/weak-password":"Şifre en az 6 karakter olmalı.","auth/missing-password":"Şifreni yaz.","auth/invalid-credential":"E-posta ya da şifre yanlış.","auth/invalid-login-credentials":"E-posta ya da şifre yanlış.","auth/wrong-password":"Şifre yanlış.","auth/user-not-found":"Bu e-postayla hesap yok. Önce hesap oluştur.","auth/too-many-requests":"Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar dene.","auth/network-request-failed":"İnternet bağlantısı yok gibi görünüyor.","auth/operation-not-allowed":"Firebase'de E-posta/Şifre girişi açık değil. Kurulumun 2. adımını yap.","auth/configuration-not-found":"Firebase'de Authentication açılmamış. Kurulumun 2. adımını yap.","auth/requires-recent-login":"Güvenlik için çıkış yapıp tekrar gir, sonra yeniden dene.","permission-denied":"Veritabanı kuralları izin vermiyor. Kurulumun 4. adımındaki kuralları yapıştırıp Yayınla'ya bas."};
  if(map[c])return map[c];if(/api-key/i.test(c))return"Firebase kodu hatalı görünüyor. Ayarlar > Firebase bağlantısını değiştir'den kodu yeniden yapıştır.";return"Bir sorun oldu: "+((e&&e.message)||c)};
 async function setPersist(on){const{A,auth}=FB;try{await A.setPersistence(auth,on?A.browserLocalPersistence:A.browserSessionPersistence)}catch{}LS.set("kadraj_fb_remember",!!on)}
@@ -2378,9 +2378,11 @@ function withTimeout(p,ms){return Promise.race([p,new Promise(r=>setTimeout(()=>
 function wireRoom(room){room.onPeers(({peers})=>{const on=new Set(),ty={};for(const p of peers){const pr=p.presence||{};if(!pr.uid||p.isMe)continue;on.add(pr.uid);if(pr.typing)ty[pr.uid]=pr.typing}S.online=on;S.typing=ty;/* 7.5.0: kimse girip çıkmadıysa ve yazan değişmediyse her kalp atışında sayfayı yeniden çizme (en çok dakikada bir) */const sig=[...on].sort().join()+"|"+JSON.stringify(ty);if(sig===S._peerSig&&Date.now()-(S._peerAt||0)<60e3)return;S._peerSig=sig;S._peerAt=Date.now();scheduleRefresh()});
  room.on("nudge",msg=>{const d=msg.data||{};if(d.to===S.uid&&S.authed&&d.from){vib([80,60,80]);toast(`@${P(d.from).username} seni dürttü`,d.from,"u:"+d.from);sysNote("Dürtme",`@${P(d.from).username} seni dürttü`,"nudge",{key:"u:"+d.from,icon:P(d.from).avatar})}})}
 async function boot(){verCleanUrl();runHooks("boot");
- let hc=readHashCfg();if(hc&&hc.projectId!==EMBED_CFG.projectId&&(LS.get("kadraj_fb_cfg")||{}).projectId!==hc.projectId){let ok=false;try{ok=confirm(`Bu bağlantı Kadraj'ı başka bir sunucuya (${hc.projectId||"bilinmiyor"}) bağlamak istiyor. Hesabın ve mesajların o sunucuda saklanır. Yalnızca güvendiğin birinden geldiyse devam et.`)}catch{}if(!ok){hc=null;try{history.replaceState(null,"",location.pathname+location.search)}catch{}}}if(hc){LS.set("kadraj_fb_cfg",hc);LS.del("kadraj_demo");try{history.replaceState(null,"",location.pathname+location.search)}catch{}}
+ let hc=readHashCfg();if(hc&&hc.projectId!==EMBED_CFG.projectId&&(LS.get("kadraj_fb_cfg")||{}).projectId!==hc.projectId){let ok=false;try{ok=confirm(`Bu bağlantı Kadraj'ı başka bir sunucuya (${hc.projectId||"bilinmiyor"}) bağlamak istiyor. Hesabın ve mesajların o sunucuda saklanır. Yalnızca güvendiğin birinden geldiyse devam et.`)}catch{}if(!ok){hc=null;try{history.replaceState(null,"",location.pathname+location.search)}catch{}}}if(hc){LS.set("kadraj_fb_cfg",hc);LS.del("kadraj_demo");SS.del("kadraj_demo_now");try{history.replaceState(null,"",location.pathname+location.search)}catch{}}
  const cfg=LS.get("kadraj_fb_cfg")||EMBED_CFG;
  if(!cfg){if(LS.get("kadraj_demo"))return bootLocal();return showSetup()}
+ /* Hunt: kurulum ekranındaki "Kurulumsuz dene" gömülü yapılandırma (EMBED_CFG) varken hiç çalışmıyordu (yeniden yüklenince yine Firebase denenip aynı ekrana dönülüyordu). Bu oturumda demo açılır; bir sonraki açılışta yine Firebase denenir. */
+ if(SS.get("kadraj_demo_now"))return bootLocal();
  const m=$("#splashMsg");if(m)m.textContent="Sunucuya bağlanılıyor…";
  try{await withTimeout(loadFirebase(cfg),20000);if(!FB)throw new Error("zaman aşımı")}catch(e){console.warn(e);if(await acTry("fb"))return;return showSetup("Firebase'e bağlanılamadı. İnternetini kontrol et ya da kodu yeniden yapıştır. ("+((e&&e.message)||e)+")")}
  await accBoot();S.mode="cloud";DB=FirebaseDB();const room=FsRoom();S.caps.room=room;wireRoom(room);
@@ -8075,7 +8077,7 @@ const SG=[
  {k:"uygulama",t:"Uygulama",ic:"gear",s:["Uygulama ve depolama","Satranç","Gelişmiş"],d:"Depolama, satranç, gelişmiş",x:["appInfo","appEntry"]},
  {k:"yardim",t:"Yardım ve hakkında",ic:"info",s:["Yardım","Hakkında"],d:"Yardım, sürüm, hakkında"}];
 let SG_OPEN="";
-function sgBuild(){const m=$("#main");if(!m||m.querySelector(".sg"))return;const secs={};for(const x of $$(".sxs",m)){const h=x.querySelector(".sxh");if(h)secs[h.textContent.trim()]=x}
+function sgBuild(){const m=$("#main");if(!m)return;if(m.querySelector(".sg")){sgAdopt(m);return}const secs={};for(const x of $$(".sxs",m)){const h=x.querySelector(".sxh");if(h)secs[h.textContent.trim()]=x}
  const anchor=m.querySelector(".setprof")||m.querySelector(".setq");if(!anchor)return;let prev=anchor;
  for(const g of SG){const els=[...g.s.map(t=>secs[t]),...(g.x||[]).map(id=>document.getElementById(id))].filter(e=>e&&m.contains(e));if(!els.length)continue;
   const w=document.createElement("section");w.className="sg"+(SG_OPEN===g.k?" open":"");w.dataset.g=g.k;w.dataset.n=els.filter(e=>e.classList.contains("sxs")).length;
@@ -8084,6 +8086,8 @@ function sgBuild(){const m=$("#main");if(!m||m.querySelector(".sg"))return;const
   w.firstChild.onclick=()=>{const op=!w.classList.contains("open");for(const o of $$(".sg.open",m)){o.classList.remove("open");o.firstChild.setAttribute("aria-expanded","false")}
    SG_OPEN=op?g.k:"";if(op){w.classList.add("open");w.firstChild.setAttribute("aria-expanded","true");requestAnimationFrame(()=>w.scrollIntoView({block:"nearest",behavior:kbReduce()?"auto":"smooth"}))}vib(6)}}
  const out=secs["Oturum"];if(out&&prev!==anchor)prev.after(out)}
+/* Gruplar kurulduktan sonra eklenen kutuları (SG.x) kendi grubuna taşır; yoksa grupların dışında, sürüm yazısının altında kalıp aramada süzülmüyorlardı. */
+function sgAdopt(m){for(const g of SG){const w=m.querySelector(`.sg[data-g="${g.k}"] .sg-b`);if(!w)continue;for(const id of g.x||[]){const e=document.getElementById(id);if(e&&m.contains(e)&&!e.closest(".sg")){e.style.margin="";w.appendChild(e)}}}}
 HOOKS.after.push(r=>{if(r==="settings")try{sgBuild();if(S.setQ)kbFilterSettings()}catch(e){console.warn("sg",e)}});
 {const f=kbFilterSettings;kbFilterSettings=function(...a){const r=f.apply(this,a);try{const m=$("#main");const q=!!(S.setQ||"").trim();if(m)m.classList.toggle("sgq",q);
  const ws=kbFold(S.setQ||"").split(/\s+/).filter(Boolean);let hit=false;
@@ -8107,7 +8111,7 @@ HOOKS.after.push(()=>{if(S.authed||S.mode==="local")try{mypSub()}catch{}});
 function postsSub(){const lim=Math.min(POST_MAX,S.postLim||(S.postLim=POST_STEP));const old=POSTS_UN;let first=true;try{mypSub()}catch{}
  POSTS_UN=DB.watchCol("posts",docs=>{const m={};for(const d of docs)m[d.id]=d;notifyNewPosts(m);POSTS_WIN=m;S.posts={...(MYP_UID===S.uid?MYP:{}),...m};S.postsEnd=docs.length<lim;
   if(first){first=false;if(old)try{old()}catch{}}scheduleRefresh()},{orderBy:["at","desc"],limit:lim})}
-function postsGrow(to){const cur=S.postLim||POST_STEP;if(S.postsEnd||cur>=POST_MAX||!S.authed&&S.mode!=="local")return;const n=Math.min(POST_MAX,to||cur+POST_STEP);if(n<=cur)return;S.postLim=n;postsSub()}
+function postsGrow(to){const cur=S.postLim||POST_STEP;if(!DB||S.postsEnd||cur>=POST_MAX||!S.authed&&S.mode!=="local")return;const n=Math.min(POST_MAX,to||cur+POST_STEP);if(n<=cur)return;S.postLim=n;postsSub()}
 HOOKS.after.push(r=>{if(["post","reels","profile","activity","people"].includes(r)||(r==="explore"&&(S.q||S.srMode)))postsGrow(POST_MAX)});
 document.addEventListener("scroll",e=>{const m=e.target;if(!m||m.id!=="main")return;const r=S.route.name;if(r!=="feed"&&r!=="explore")return;
  if(m.scrollTop+m.clientHeight>m.scrollHeight-1500&&(!S._pgT||now()-S._pgT>1500)){S._pgT=now();postsGrow()}},{capture:true,passive:true});
@@ -9678,7 +9682,7 @@ HOOKS.after.push(r=>{try{if(r!=="profile"||S.route.params.uid!==S.uid||S.mode!==
  document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('#dock [data-tab="profile"]');if(b&&b._k69){e.preventDefault();e.stopPropagation();b._k69=0}},true)}
 
 /* ================= Ayarlar › Kadraj'a özel ================= */
-SG.splice(2,0,{k:"k69",t:"Kadraj'a özel",ic:"spark",s:["Kadraj'a özel"],d:"Clawd, animasyonlar, sohbet balonu, çift dokunma, hesaplar, çıkartmalar"});
+SG.splice(2,0,{k:"k69",t:"Kadraj'a özel",ic:"spark",s:["Kadraj'a özel"],d:"Animasyonlar, sohbet balonu, çift dokunma, hesaplar, çıkartmalar"});
 {const f=vSettings;vSettings=function(...a){let h=f.apply(this,a);try{
  h=h.replace(/<label class="srow [^"]*" data-k="[^"]*">(?:(?!<\/label>).)*data-set="reduceMotion"(?:(?!<\/label>).)*<\/label>/s,"");
  const ic=(n,c)=>`<span class="sic" style="--c:${c}">${I(n)}</span>`;const seg=(lbl,ics,c,key,opts,cur,kw)=>`<div class="srow sblk" data-k="${esc(kbFold(lbl+" "+kw+" "+opts.map(o=>o[1]).join(" ")))}"><div class="sbh">${ic(ics,c)}<span class="t">${lbl}</span></div><div class="seg" role="group" aria-label="${esc(lbl)}">${opts.map(([v,n])=>`<button type="button" data-k69s="${key}" data-v="${v}" aria-pressed="${cur===v}">${n}</button>`).join("")}</div></div>`;
@@ -10635,7 +10639,7 @@ try{ADM_EXTRA.push({id:"marsi",title:"İstiklal Marşı",desc:"Pazartesi töreni
   <div class="muted" style="font-size:.84rem">Bugün: ${t?(n-t>80000?"okundu ("+f(t)+")":"saat "+f(t)+" için ayarlı"):au?"kendiliğinden "+f(au)+(n-au>80000?" (okundu)":""):"henüz ayarlanmadı"} · Şu an ${(S.online?S.online.size:0)+1} kişi açık</div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input class="in" type="time" id="imTm" style="width:8.5rem" aria-label="Tören saati" ${on?"":"disabled"}><button class="btn sm" type="button" id="imSetB" ${on?"":"disabled"}>Bugün bu saatte</button></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" type="button" id="imNowB" ${on?"":"disabled"}>1 dakika sonra başlat</button><button class="btn sec sm" type="button" id="imOffB" ${on&&t?"":"disabled"}>İptal et</button><button class="btn sec sm" type="button" id="imPrevB">Önizle (yalnızca bende)</button></div>
-  <div class="muted" style="font-size:.8rem">Marş sesi için depoya <code>ses/istiklal.mp3</code> dosyası eklenirse törende çalar; yoksa sözler sessiz gösterilir.</div></div>`},
+  <div class="muted" style="font-size:.8rem">Törende <code>ses/istiklal.mp3</code> kaydı çalar; kayıt yüklenemezse sözler telefonun sesiyle okunur.</div></div>`},
  wire:el=>{const q=x=>el.querySelector(x),re=()=>{try{render(false)}catch(e){}};
   const set=async t=>{if(await admSet("marsi",{t})){try{admLog&&admLog("İstiklal Marşı: "+(t?imTR(t).toISOString().slice(11,16):"iptal"))}catch(e){}IM.run=0;toast(t?"Tören ayarlandı":"Tören iptal edildi");setTimeout(()=>{imCheck();re()},400)}};
   if(q("#imNowB"))q("#imNowB").onclick=()=>set(imNow()+65000);
@@ -10712,6 +10716,9 @@ ACT.k719soz=()=>imLoad().then(()=>MARSI.lyrics()).catch(()=>toast("Sözler açı
 HOOKS.after.push(r=>{if(r!=="settings")return;try{const m=$("#main");if(!m||m.querySelector("#k719M"))return;const d=document.createElement("div");d.className="box";d.id="k719M";d.style.margin="12px 0";
  d.innerHTML=`<button class="srow" type="button" data-act="k719im"><span class="sic" style="--c:#E30A17">${I("flag")}</span><span class="t">İstiklal Marşı'nı dinle<small>Sözleriyle, sesli okunur, arkada müzik çalar</small></span>${I("next","chev")}</button><button class="srow" type="button" data-act="k719soz"><span class="sic" style="--c:#E30A17">${I("type")}</span><span class="t">İstiklal Marşı sözleri<small>10 kıtanın hepsi</small></span>${I("next","chev")}</button>`;
  const k=m.querySelector("#k715N")||m.querySelector("#k714I")||m.querySelector("#k718C");if(k)k.before(d);else m.appendChild(d)}catch(e){}});
+/* Hunt: İstiklal Marşı, NorthPixel, uygulama simgesi ve önbellek kutuları da gruplarına (Yardım ve hakkında, Uygulama) girer, aramada süzülür. */
+try{for(const [k,ids] of [["yardim",["k719M","k715N"]],["uygulama",["k714I","k718C"]]]){const g=SG.find(x=>x.k===k);if(g)g.x=[...(g.x||[]),...ids]}}catch(e){console.warn(e)}
+HOOKS.after.push(r=>{if(r!=="settings")return;try{sgBuild();if(S.setQ)kbFilterSettings()}catch(e){console.warn("sg",e)}});
 /*}@js:719*/
 /*@js:7112{*/
 /* 7.1.12 Canlı Bilgi Yarışması (yol haritası). Bütün oyun yarisma.js'te (window.YARISMA, başındaki yorum ayrıntılı; ilk kullanımda yüklenir).
