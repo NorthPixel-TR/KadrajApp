@@ -3955,7 +3955,7 @@ html.reduce-motion #main[class*="k69-in-"],html.reduce-motion #top[class*="k69-i
 .k69-onl button{display:grid;justify-items:center;gap:3px;flex:none;font-size:.7rem;color:var(--muted)}
 .k69-h4{margin:12px 0 6px;font-size:.9rem}
 .k69-vr{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
-.k69-vr span{display:grid;flex:1;min-width:0}.k69-vr small{color:var(--muted);font-size:.72rem}
+.k69-vr>span:not(.av){display:grid;flex:1;min-width:0}.k69-vr>.av{flex:0 0 auto}.k69-vr small{color:var(--muted);font-size:.72rem}
 .k69-vr em{font-style:normal;font-size:.76rem;color:var(--muted);text-align:right}
 .k69-rr{margin-left:auto;font-weight:800;color:var(--accent)}
 .k69-oz{padding:4px 14px 14px;display:grid;gap:10px}
