@@ -363,7 +363,7 @@ function renderMsgs(){const box=$("#msgs");if(!box||S.route.name!=="chat")return
    if(m.reply)body+=`<button class="quote" data-jump="${esc(m.reply.mid)}">${esc(P(m.reply.from).username)}: ${esc(m.reply.text||"")}</button>`;
    if(m.audio)body+=audHtml(m);
    if(m.call)body+=`<button class="callmsg" data-call="${esc(mine?(keyInfo(key).uid||""):m.from)}" data-v="${m.call.video?1:0}">${I(m.call.video?"video":"phone")}<span>${esc(callLabel(m.call,mine))}</span></button>`;
-   if(m.post){const p0=postById(m.post);const p=p0&&canSee(p0)?p0:null;body+=p?`<button class="mp" data-open="${esc(p.id)}">${postThumb(p)?`<img src="${esc(postThumb(p))}" alt="">`:`<div class="note" style="margin:0;min-height:6rem;font-size:.85rem;border-radius:0;background:${p.kind==="poll"?"#4F46E5":NOTE_BG[p.bg||0]}">${esc(p.text||p.question||"")}</div>`}<span>@${esc(P(p.uid).username)}</span></button>`:"<i>Paylaşım kaldırılmış</i>"}
+   if(m.post){const p0=postById(m.post);const p=p0&&canSee(p0)?p0:null;body+=p&&capLocked(p)?`<button class="mp" data-open="${esc(p.id)}"><div class="note" style="margin:0;min-height:6rem;font-size:.85rem;border-radius:0;background:${NOTE_BG[0]}">Zaman kapsülü · ${esc(capDate(p.cap))}</div><span>@${esc(P(p.uid).username)}</span></button>`:p?`<button class="mp" data-open="${esc(p.id)}">${postThumb(p)?`<img src="${esc(postThumb(p))}" alt="">`:`<div class="note" style="margin:0;min-height:6rem;font-size:.85rem;border-radius:0;background:${p.kind==="poll"?"#4F46E5":NOTE_BG[p.bg||0]}">${esc(p.text||p.question||"")}</div>`}<span>@${esc(P(p.uid).username)}</span></button>`:"<i>Paylaşım kaldırılmış</i>"}
    if(m.game)body+=gameMsgHtml(m);
    if(m.once)body+=onceHtml(m);else if(m.img)body+=`<img class="att" src="${esc(m.img)}" alt="Fotoğraf" data-view="1">`;
    if(m.gif)body+=gifHtml(m.gif);if(m.stk)body+=stkHtml(m.stk);
@@ -3611,7 +3611,7 @@ richText=function(t){try{const s=String(t??"").replace(/[\u0001\u0002]/g,"");con
 function srTagsOf(p){const s=[p.caption,p.text].filter(x=>typeof x==="string").join(" ");const out=new Set();for(const m of s.matchAll(SR_TAG))out.add(srLow(m[1]));return[...out]}
 const srBanned=u=>{try{return isBanned(u)}catch{return false}};
 /* görünür paylaşımlar ve etiket dizini: allPosts (Çocuk Modu) + canSee */
-function srCtx(){const posts=allPosts().filter(p=>canSee(p)&&!srBanned(p.uid));const idx=new Map();
+function srCtx(){const posts=allPosts().filter(p=>canSee(p)&&!srBanned(p.uid)&&!capLocked(p));const idx=new Map();
  for(const p of posts)for(const t of srTagsOf(p)){let e=idx.get(t);if(!e)idx.set(t,e={t,f:srFold(t),n:0,at:0,ps:[]});e.n++;e.at=Math.max(e.at,p.at||0);e.ps.push(p)}
  return{posts,idx}}
 function srPeopleAll(){return[...new Set([...BOTS.map(b=>b.uid),...Object.keys(S.profiles)])].filter(u=>!P(u).missing&&!srBanned(u))}
@@ -7958,7 +7958,7 @@ HOOKS.after.push(r=>{if(r==="chats")nmPaint()});
  {id:"amoled",label:"Simsiyah",dark:1,bg:"#000",bub:"#262626",c:"#A3A3A3",ink:"#fff"}]}}
 /* paylaşımı hikâyende paylaş */
 function shRR(x,X,Y,W,H,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+H,r);x.arcTo(X+W,Y+H,X,Y+H,r);x.arcTo(X,Y+H,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath()}
-async function shStory(pid){if(!guard())return;if(!S.admin&&typeof k51Flag==="function"&&k51Flag("storyOff"))return toast("Yönetici hikâye paylaşımını bir süreliğine kapattı.");const p=postById(pid);if(!p||!canSee(p))return;
+async function shStory(pid){if(!guard())return;if(!S.admin&&typeof k51Flag==="function"&&k51Flag("storyOff"))return toast("Yönetici hikâye paylaşımını bir süreliğine kapattı.");const p=postById(pid);if(!p||!canSee(p)||capLocked(p))return;
  const cv=document.createElement("canvas");cv.width=720;cv.height=1280;const x=cv.getContext("2d");const font=getComputedStyle(document.body).fontFamily||"sans-serif";const un="@"+P(p.uid).username;
  const card=(X,Y,W,H)=>{x.save();x.shadowColor="rgba(0,0,0,.35)";x.shadowBlur=40;x.shadowOffsetY=14;x.fillStyle="#fff";shRR(x,X,Y,W,H,30);x.fill();x.restore()};
  const foot=(X,Y,W)=>{x.fillStyle="#111";x.font=`700 30px ${font}`;x.textBaseline="middle";x.fillText(un.length>26?un.slice(0,25)+"…":un,X+28,Y);x.fillStyle="#0C7A63";x.font=`800 24px ${font}`;x.textAlign="right";x.fillText("kadraj",X+W-28,Y);x.textAlign="left"};
@@ -7972,7 +7972,7 @@ async function shStory(pid){if(!guard())return;if(!S.admin&&typeof k51Flag==="fu
   x.fillStyle="#fff";x.textAlign="center";x.textBaseline="middle";x.font=`800 44px ${font}`;L.forEach((t,i)=>x.fillText(t,360,Y+12+(H-12)/2+(i-(L.length-1)/2)*58));x.textAlign="left";foot(X,Y+H+42,W)}
  else return;closeAll();S.cmp={kind:"story",filter:0,ar:"1/1",slides:[],fx:"zoom",music:"lofi",text:"",bg:0,options:["",""],mode:"slides",img:cv,src:null};drawComposer()}
 {const f=openShare;openShare=function(pid,...a){const r=f.call(this,pid,...a);try{const p=postById(pid);const l=$('#overlay [data-layer="share"]');const box=l&&l.querySelector(".box");
- if(p&&box&&(p.kind==="photo"||p.kind==="note")&&!S.guest){const d=document.createElement("div");d.className="box sh-st";d.innerHTML=`<button class="row" type="button" style="width:100%">${I("add")}<div class="t"><b>Hikâyende paylaş</b><div class="s">Paylaşım hikâyende kart olarak görünür</div></div>${I("next")}</button>`;d.firstChild.onclick=()=>shStory(pid);box.before(d)}}catch(e){console.warn(e)}return r}}
+ if(p&&box&&(p.kind==="photo"||p.kind==="note")&&!S.guest&&!capLocked(p)){const d=document.createElement("div");d.className="box sh-st";d.innerHTML=`<button class="row" type="button" style="width:100%">${I("add")}<div class="t"><b>Hikâyende paylaş</b><div class="s">Paylaşım hikâyende kart olarak görünür</div></div>${I("next")}</button>`;d.firstChild.onclick=()=>shStory(pid);box.before(d)}}catch(e){console.warn(e)}return r}}
 /* 6.3.1: sahibi "cephe ve satranç görünmeyen bir yerde olsun" dedi: Keşfet'teki Oyunlar kartı kalktı, Ayarlar'da #k63G satırı (gmHub); sohbette + › Oyunlar duruyor.
    Keşfet'te yerine okul sayacı (okulHtml): sıradaki tatil, okulun kapanması (MEB 2026-2027: 25 Haziran 2027) ve LGS (MEB henüz açıklamadı, tahmini 12 Haziran 2027).
    Kart .chesscard sınıfını taşır (Clawd'ın Keşfet odası). Yeni yılda OKUL_* tarihlerini güncelle. */
@@ -8383,7 +8383,7 @@ function chatInfo(key){key=key||(S.route.params&&S.route.params.key);if(!key)ret
   const row=(id,ic,col,t,sub,extra)=>`<button class="ci-row" data-ci="${id}"><span class="ic" style="background:${col}">${I(ic)}</span><span class="t"><b>${t}</b>${sub?`<small>${sub}</small>`:""}</span>${extra||I("next")}</button>`;
   const rows=`<div class="ci-list">${row("theme","palette","linear-gradient(135deg,#7c3aed,#ec4899)","Tema","Sohbet rengi ve duvar kağıdı: "+esc(th))}${row("nick","type","#0C7A63","Takma adlar",nicks?nicks+" takma ad":"Bu sohbette kime ne denileceğini seç")}${dm?row("priv","lock","#1d4ed8","Gizlilik ve güvenlik",iBlocked(uid)?"Engelledin":"Engelle, görüldü bilgisi"):""}${dm?row("group","add","#d97706","Grup sohbeti oluştur","@"+esc(p.username)+" ile birlikte"):row("album","image","#ea580c","Ortak albüm",albSub(k.cid))}</div>`;
   const hid=(S.hidden&&S.hidden.msgs)||{};const msgs=(S.msgs||[]).filter(m=>m&&!m.del&&!m.sys&&!(m.id&&hid[m.id]));
-  const media=msgs.filter(m=>!m.once&&(m.img||m.video)).reverse(),posts=msgs.filter(m=>m.post&&postById(m.post)&&canSee(postById(m.post))).reverse();
+  const media=msgs.filter(m=>!m.once&&(m.img||m.video)).reverse(),posts=msgs.filter(m=>m.post&&postById(m.post)&&canSee(postById(m.post))&&!capLocked(postById(m.post))).reverse();
   const links=[];for(const m of msgs.slice().reverse())for(const u of String(m.text||"").match(/https?:\/\/[^\s<>"']+/gi)||[])if(links.length<60)links.push({u,m});
   const tabs=`<div class="ci-tabs" role="tablist">${[["media","image","Medya",media.length],["posts","grid","Paylaşımlar",posts.length],["links","link","Bağlantılar",links.length]].map(([id,ic,lb,n])=>`<button data-cit="${id}" aria-pressed="${tab===id}">${I(ic)}${lb}${n?` (${n})`:""}</button>`).join("")}</div>`;
   let body="";
