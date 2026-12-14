@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=70806,APP_VER_RAW="7.8.6";
+const APP_V=70807,APP_VER_RAW="7.8.7";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -11434,4 +11434,25 @@ function acForce(){const uid=S.uid;if(ACZ.on||S.mode!=="cloud"||!uid||S.guest)re
   ACZ.done=true;closeLayer("acz");
   if(r==="tamam"){toast("Supabase yedeği hazır");scheduleRefresh()}else toast(AC_ST[r]||AC_ST.hata)}}
 /*}@js:7805*/
+/*@js:7807{*/
+/* 7.8.7 Zorunlu uygulama güncellemesi (sahibi: "güncellemeyi es geçiyorlar, zorunlu yap").
+   Telefondaki Kadraj uygulamasının kabuğu (KadrajGaleri.surum) APK_NATIVE'den eskiyse açılıştan 3 sn sonra tam ekran,
+   kapanmayan "Kadraj'ı güncelle" ekranı (openLayer("apkz"), kapatma yok, _guard Esc/geri'yi yutar, kaldırılırsa onClose yeniden açar).
+   Düğme apkOpen (uygulama içinden indir + Android'in Güncelle penceresi; eski pakette tarayıcıdan indir), altta "Tarayıcıdan indir".
+   apkOpen'ın pencereleri (izin, hata) bu ekranın üstünde görünür (CSS: apkz'den sonra gelen katmanlar daha üstte).
+   Tarayıcıda (uygulama değil) hiçbir şey yapmaz. Güncellenip yeniden açılınca sürüm tutar, ekran çıkmaz. */
+const APZ={on:false};
+async function apkForce(){if(APZ.on)return;let v=null;try{v=await apkNative()}catch{}if(v==null||v>=APK_NATIVE||APZ.on)return;APZ.on=true;
+ const old=apkOldPk();
+ const l=openLayer("apkz",`<div class="acz apkz" role="dialog" aria-modal="true" aria-label="Kadraj'ı güncelle"><div class="acz-c">
+  <div class="acz-ic">${I("rotate")}</div><h3>Kadraj'ı güncelle</h3>
+  <p>Telefonundaki Kadraj uygulaması eski (sürüm ${+v||1}, yenisi ${APK_NATIVE}). Bildirimler, ses ve yeni özellikler için güncellemen gerekiyor. ${esc(apkMsg())}</p>
+  <button class="btn block" id="apzGo">${old?"İndir":"Güncelle"}</button>
+  <button class="acz-out" id="apzBr">Olmuyor mu? Tarayıcıdan indir</button></div></div>`,{noScrim:true,onClose:()=>{APZ.on=false;setTimeout(apkForce,60)}});
+ l._guard=()=>true;
+ $("#apzGo",l).onclick=()=>apkOpen();$("#apzBr",l).onclick=()=>apkBrowser()}
+{const f=apkCheck;apkCheck=async function(force){if(APZ.on)return true;return f.apply(this,arguments)}}
+HOOKS.enter.push(()=>{setTimeout(()=>{apkForce().catch(()=>{})},3000)});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.uid)setTimeout(()=>{apkForce().catch(()=>{})},1500)});
+/*}@js:7807*/
 boot();

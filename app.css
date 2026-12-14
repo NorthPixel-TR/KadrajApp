@@ -5002,3 +5002,8 @@ body:has(#acil) #overlay [data-layer="acz"]{display:none}
 .acz form{display:grid;gap:10px}.acz .acz-e{margin:0;min-height:1.2em;color:var(--heart);font-size:.9rem}
 .acz-out{margin-top:18px;background:none;border:0;color:var(--muted);font:inherit;font-size:.85rem;text-decoration:underline;cursor:pointer}
 /*}@css:7805*/
+
+/*@css:7807{*/
+#overlay [data-layer="apkz"]{z-index:2147483100}
+#overlay [data-layer="apkz"]~.layer{z-index:2147483200}
+/*}@css:7807*/
