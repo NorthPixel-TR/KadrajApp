@@ -11079,7 +11079,7 @@ function kfxPlay(k){if(settings.fx72===false||(typeof kbReduce==="function"&&kbR
  else return false;
  document.body.appendChild(h);setTimeout(()=>h.remove(),3700);return true}
 kAfter("renderMsgs",function(){try{if(!Array.isArray(S.msgs)||S.route.name!=="chat")return;const t=now();const hid=(S.hidden&&S.hidden.msgs)||{};
- for(const m of S.msgs.slice(-3)){if(!m||!m.id||FX_SEEN.has(m.id))continue;FX_SEEN.add(m.id);if(!m.text||m.del||hid[m.id]||t-(+m.at||0)>15000)continue;
+ for(const m of S.msgs.slice(-3)){if(!m||!m.id||FX_SEEN.has(m.id)||(+m.at||0)>t)continue;/* hunt: zamanlanmış mesajın efekti vakti gelince */FX_SEEN.add(m.id);if(!m.text||m.del||hid[m.id]||t-(+m.at||0)>15000)continue;
   if(typeof GC_RE!=="undefined"&&GC_RE.test(m.text))continue;const k=kfxKind(m.text);if(k){kfxPlay(k);break}}}catch(e){console.warn("kfx",e)}});
 /*}@js:7126*/
 /*@js:7129{*/
