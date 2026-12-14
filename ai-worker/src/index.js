@@ -585,6 +585,43 @@ function imageBlocked(text, child) {
   if (child && hit(KID_STEM, KID_WORD)) return true;
   return false;
 }
+
+// 7.10: Whisper ile Türkçe yazıya çevirme. Sessizlikte modelin uydurduğu kalıplar (STT_JUNK) boş sayılır.
+const sttUsage = new Map();
+function takeSttQuota(uid, env) {
+  const day = new Date().toISOString().slice(0, 10);
+  const lim = Math.max(0, parseInt(env.STT_DAILY_LIMIT || "40", 10) || 0);
+  let u = sttUsage.get(uid);
+  if (!u || u.day !== day) u = { day, n: 0, recent: [] };
+  const t = Date.now();
+  u.recent = u.recent.filter((x) => t - x < 600e3);
+  if (u.n >= lim || u.recent.length >= 15) { sttUsage.set(uid, u); return false; }
+  u.n++; u.recent.push(t); sttUsage.set(uid, u); return true;
+}
+function sttBack(uid) { const u = sttUsage.get(uid); if (u && u.n > 0) { u.n--; u.recent.pop(); } }
+const STT_JUNK = [/^altyaz[ıi](\s|$|[.:])/iu, /[İi]zledi[ğg]iniz i[çc]in te[şs]ekk[üu]r/iu, /abone olmay[ıi] unutmay[ıi]n/iu, /^m\.?\s?k\.?$/iu, /thanks for watching/iu, /^[\s.,!?…-]*$/u];
+export function sttClean(t) {
+  let s = String(t || "").replace(/\s+/g, " ").trim();
+  if (!s) return "";
+  const parts = s.split(/(?<=[.!?])\s+/).filter((p) => !STT_JUNK.some((re) => re.test(p.trim())));
+  s = parts.join(" ").trim();
+  return STT_JUNK.some((re) => re.test(s)) ? "" : s.slice(0, 4000);
+}
+async function transcribe(env, body, uid) {
+  const b64 = typeof body.audio === "string" ? body.audio.replace(/^data:[^,]*,/, "") : "";
+  if (!b64 || b64.length < 200) return { status: 400, data: { error: "bad_audio", message: "Ses okunamadı." } };
+  if (b64.length > 4_000_000) return { status: 413, data: { error: "too_big", message: "Ses çok uzun." } };
+  if (!/^[A-Za-z0-9+/=]+$/.test(b64.slice(0, 4000))) return { status: 400, data: { error: "bad_audio", message: "Ses okunamadı." } };
+  if (!takeSttQuota(uid, env)) return { status: 429, data: { error: "rate_limited", message: "Bugünlük yazıya çevirme hakkın doldu, yarın yine dene." } };
+  try {
+    const r = await env.AI.run(String(env.STT_MODEL || "@cf/openai/whisper-large-v3-turbo"), { audio: b64, language: "tr" });
+    const text = sttClean(r && r.text);
+    return { status: 200, data: { text, empty: !text } };
+  } catch (e) {
+    sttBack(uid);
+    return { status: 502, data: { error: "stt_failed", message: "Ses yazıya çevrilemedi, birazdan tekrar dene." } };
+  }
+}
 const imageUsage = new Map();
 function takeImageQuota(uid, env) {
   const day = new Date().toISOString().slice(0, 10);
@@ -726,7 +763,7 @@ export default {
       const free = !env.ANTHROPIC_API_KEY && !!env.AI;
       const provider = gemini ? "gemini" : env.ANTHROPIC_API_KEY ? "claude" : free ? "free" : "none";
       const model = gemini ? gemini.model : env.ANTHROPIC_API_KEY ? String(env.MODEL || "claude-opus-5-5") : free ? String(env.FREE_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast") : "";
-      return json({ ok: true, name: "kadraj-ai", provider, model, key: !!(gemini || env.ANTHROPIC_API_KEY || env.AI), push: !!(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY), fcm: !!fcmSa(env), search: !!(env.ANTHROPIC_API_KEY || env.TAVILY_API_KEY), image: !!env.AI, pusula: !!(await getGeminiConfig(env, "pusula")) }, 200, origin);
+      return json({ ok: true, name: "kadraj-ai", provider, model, key: !!(gemini || env.ANTHROPIC_API_KEY || env.AI), push: !!(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY), fcm: !!fcmSa(env), search: !!(env.ANTHROPIC_API_KEY || env.TAVILY_API_KEY), image: !!env.AI, stt: !!env.AI, pusula: !!(await getGeminiConfig(env, "pusula")) }, 200, origin);
     }
     // 5.1: Web Push açık anahtarı (tarayıcı aboneliği için applicationServerKey)
     if (req.method === "GET" && url.pathname === "/vapid") {
@@ -791,6 +828,26 @@ export default {
       } catch {
         return json({ error: "image_failed", message: "Resim çizilemedi, birazdan tekrar dene." }, 502, origin);
       }
+    }
+    // 7.10: sesli mesajı yazıya çevir (Workers AI Whisper, ücretsiz kota; kişi başı günde STT_DAILY_LIMIT)
+    if (req.method === "POST" && url.pathname === "/stt") {
+      if (!origin) return json({ error: "origin", message: "Bu adres yalnızca Kadraj'dan kullanılabilir." }, 403, origin);
+      if (!env.AI) return json({ error: "no_stt", message: "Köprüde Workers AI bağlantısı yok." }, 501, origin);
+      let suid;
+      try {
+        suid = await verifyFirebase((req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), env);
+      } catch {
+        return json({ error: "auth", message: "Kadraj'a giriş yapmış olman gerekiyor." }, 401, origin);
+      }
+      let sb;
+      try {
+        sb = await req.json();
+      } catch {
+        return json({ error: "bad_request", message: "İstek okunamadı." }, 400, origin);
+      }
+      const r = await transcribe(env, sb || {}, suid);
+      console.log(JSON.stringify({ ev: "stt", uid: suid, st: r.status, n: r.data && r.data.text ? r.data.text.length : 0 }));
+      return json(r.data, r.status, origin);
     }
     if (req.method === "POST" && url.pathname === "/ai-config/gemini") {
       if (!origin) return json({ error: "origin", message: "Bu adres yalnızca Kadraj'dan kullanılabilir." }, 403, origin);
@@ -898,4 +955,4 @@ export default {
 };
 
 // Testler için (test/search-test.mjs); Worker yalnızca default dışa aktarımı kullanır.
-export { pusulaOwner as _pusulaOwner, takePusulaQuota as _takePusulaQuota, getGeminiConfig as _getGeminiConfigSlot, askGeminiStream as _askGeminiStream, takeQuotaKV as _takeQuotaKV, quotaRead as _quotaRead, quotaBack as _quotaBack, askGemini as _askGemini, getGeminiConfig as _getGeminiConfig, askFree as _askFree, searchQuery as _searchQuery, drawImage as _drawImage, imageBlocked as _imageBlocked };
+export { pusulaOwner as _pusulaOwner, takePusulaQuota as _takePusulaQuota, getGeminiConfig as _getGeminiConfigSlot, askGeminiStream as _askGeminiStream, takeQuotaKV as _takeQuotaKV, quotaRead as _quotaRead, quotaBack as _quotaBack, askGemini as _askGemini, getGeminiConfig as _getGeminiConfig, askFree as _askFree, searchQuery as _searchQuery, drawImage as _drawImage, imageBlocked as _imageBlocked, transcribe as _transcribe };
