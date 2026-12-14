@@ -1,7 +1,8 @@
 /* Kadraj Vampir Köylü (7.6.0). İlk kullanımda yüklenir (app.js bölge 7600: vkLoad/vkGo, Oyunlar penceresi data-gm="vk",
    sohbette + › Oyunlar "vk" → KOY.invite(key), davet mesajı m.vk = oda kodu → "Köye katıl" [data-vkjoin]).
    window.KOY = {open(), join(kod), invite(key), _t}. Kadraj'ın genel adlarını doğrudan kullanır (openLayer, closeLayer, esc, I, toast, LS, S, DB, write, dialog, copyText, sendMessage, cleanText).
-   Oyun: herkes gizli bir rol alır (Vampir, Doktor, Gözcü, Köylü). Gece vampirler birini ısırır, doktor birini korur, gözcü birine bakar;
+   Oyun: herkes gizli bir rol alır (Vampir, Doktor, Gözcü, Köylü; 7.8.0'dan beri 6+ kişide Avcı, 8+ kişide Muhtar).
+   Avcı her gece birine nişan alır (s.hm); ısırılır ya da sürgün edilirse nişanlısı da gider (s.ak, dd.by "a"). Muhtar'ın gündüz oyu iki sayılır (voteCount). Gece vampirler birini ısırır, doktor birini korur, gözcü birine bakar;
    sabah ısırılan (korunmadıysa) ruh olur. Gündüz herkes konuşur ve oy verir; en çok oy alan köyden sürgün edilir, rolü açılır.
    Bütün vampirler giderse köy, vampirler diğerleriyle eşit sayıya ulaşırsa vampirler kazanır. Ruhlar herkesin rolünü görür.
    İki kip:
@@ -18,17 +19,19 @@ let TR=9000,TN=30000,TM=6500,TD=75000,TX=7000;/* rol, gece, sabah, gündüz, sü
 const RO={v:["Vampir","#DC2626","Her gece bir kişiyi ısır. Gündüz kendini belli etme. Vampirler diğerleriyle eşit sayıya ulaşınca kazanır."],
  d:["Doktor","#16A34A","Her gece birini koru, kendini de koruyabilirsin. Vampir o kişiyi seçerse kurtulur."],
  g:["Gözcü","#2563EB","Her gece birine bak, vampir mi değil mi öğren. Bildiğini gündüz akıllıca kullan."],
- k:["Köylü","#B45309","Gündüz konuş, şüphelendiğine oy ver. Bütün vampirler sürgün edilirse köy kazanır."]};
-const DI={v:"Vampirdi",d:"Doktordu",g:"Gözcüydü",k:"Köylüydü"},DIN={v:"Vampirdin",d:"Doktordun",g:"Gözcüydün",k:"Köylüydün"};
-const RK="vdgk",BOTN=["Rota","Muhtar","Çoban Ali","Değirmenci","Ebe Nine","Bekçi","Kâhya","Ressam","Demirci"];
+ k:["Köylü","#B45309","Gündüz konuş, şüphelendiğine oy ver. Bütün vampirler sürgün edilirse köy kazanır."],
+ a:["Avcı","#0F766E","Her gece birine nişan al. Isırılırsan ya da sürgün edilirsen son okunla nişan aldığın kişiyi de götürürsün."],
+ m:["Muhtar","#7C3AED","Köyün sözü dinlenen kişisi. Gündüz oylamasında senin oyun iki sayılır. Oy verince sayılardan anlaşılabilirsin, zamanını iyi seç."]};
+const DI={v:"Vampirdi",d:"Doktordu",g:"Gözcüydü",k:"Köylüydü",a:"Avcıydı",m:"Muhtardı"},DIN={v:"Vampirdin",d:"Doktordun",g:"Gözcüydün",k:"Köylüydün",a:"Avcıydın",m:"Muhtardın"};
+const RK="vdgkam",BOTN=["Rota","Muhtar","Çoban Ali","Değirmenci","Ebe Nine","Bekçi","Kâhya","Ressam","Demirci"];
 const rnd=n=>Math.floor(Math.random()*n),shuf=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a},pick=a=>a[rnd(a.length)];
 const fnv=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
 const rp=c=>"games/vk-"+c,isBot=u=>/^bot:/.test(u||""),myNm=()=>{const p=(S.profiles||{})[S.uid]||{};return String(p.name||p.username||"Oyuncu").slice(0,20)};
 const stK=()=>"kadraj_vk_"+(S.uid||"x"),st=()=>LS.get(stK(),{})||{};
 /* rol ve seçim karıştırma */
-const rEnc=(sd,u,r)=>{const k=fnv(sd+":"+u);return((RK.indexOf(r)+k)%4)+4*((k>>>5)%997)},rDec=(sd,u,x)=>{const k=fnv(sd+":"+u);return RK[(((+x||0)%4)-(k%4)+8)%4]};
+const RL=RK.length,rEnc=(sd,u,r)=>{const k=fnv(sd+":"+u);return((RK.indexOf(r)+k)%RL)+RL*((k>>>5)%997)},rDec=(sd,u,x)=>{const k=fnv(sd+":"+u);return RK[(((+x||0)%RL)-(k%RL)+RL*2)%RL]};
 const aEnc=(sd,u,n,i)=>(i+fnv(sd+":a:"+u+":"+n))%10007,aDec=(sd,u,n,x)=>(((+x||0)-fnv(sd+":a:"+u+":"+n))%10007+10007*2)%10007;
-function deal(n){const v=n<=6?1:n<=9?2:3,a=[];for(let i=0;i<v;i++)a.push("v");a.push("d");if(n>=5)a.push("g");while(a.length<n)a.push("k");return shuf(a)}
+function deal(n){const v=n<=6?1:n<=9?2:3,a=[];for(let i=0;i<v;i++)a.push("v");a.push("d");if(n>=5)a.push("g");if(n>=6)a.push("a");if(n>=8)a.push("m");while(a.length<n)a.push("k");return shuf(a)}
 /* ---------- piksel çizim ---------- */
 function pix(rows,col,s){let h="";rows.forEach((r,y)=>{for(let x=0;x<r.length;x++){const c=col[r[x]];if(c)h+=`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${c}"/>`}});return`<svg viewBox="0 0 ${rows[0].length} ${rows.length}" width="${s}" height="${s}" shape-rendering="crispEdges" aria-hidden="true">${h}</svg>`}
 const ICON={v:[["..aaaaa..",".aaaaaaa.","aabbbbbaa","abcbbbcba","abbbbbbba","abbebebba",".abbbbba.","aaaaaaaaa","aa.aaa.aa"],{a:"#7F1D1D",b:"#E5E7EB",c:"#DC2626",e:"#fff"}],
@@ -36,6 +39,8 @@ const ICON={v:[["..aaaaa..",".aaaaaaa.","aabbbbbaa","abcbbbcba","abbbbbbba","abb
  g:[[".........","..aaaaa..",".abbbbba.","abbcccbba","abbcdcbba","abbcccbba",".abbbbba.","..aaaaa..","........."],{a:"#1E3A8A",b:"#EFF6FF",c:"#2563EB",d:"#0B1030"}],
 
  k:[["...aaa...","..aaaaa..","aaaaaaaaa","..bbbbb..","..bcbcb..","..bbbbb..","..bdddb..","...bbb...",".eeeeeee."],{a:"#CA8A04",b:"#FCD9B6",c:"#1F2937",d:"#B45309",e:"#92400E"}],
+ a:[["......aa.",".....abba","....a.b.a","...a..b..","aaccccccd","...a..b..","....a.b.a",".....abba","......aa."],{a:"#0F766E",b:"#99F6E4",c:"#78350F",d:"#F59E0B"}],
+ m:[["..aaaaa..","..aaaaa..","aaaaaaaaa","..bbbbb..","..bcbcb..","..bbbbb..","..bdddb..","..eeeee..",".eefffee."],{a:"#4C1D95",b:"#FCD9B6",c:"#1F2937",d:"#B45309",e:"#7C3AED",f:"#FDE68A"}],
  x:[["..aaaaa..",".abbbbba.","abcbbbcba","abbbbbbba","abbbbbbba","abbbbbbba","abbbbbbba","ab.b.b.ba","a.a.a.a.a"],{a:"#CBD5E1",b:"#F8FAFC",c:"#334155"}]};
 const icon=(r,s)=>pix(ICON[r][0],ICON[r][1],s||64);
 function scene(night){/* 80x26 piksellik köy */let h=`<svg class="vk-sc" viewBox="0 0 80 26" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges" aria-hidden="true"><defs><linearGradient id="vkSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${night?"#0B1030":"#38BDF8"}"/><stop offset="1" stop-color="${night?"#26306B":"#BAE6FD"}"/></linearGradient></defs><rect width="80" height="26" fill="url(#vkSky)"/>`;
@@ -163,25 +168,25 @@ function lobby(d){const me=S.uid,host=d.host===me,ps=players(d);R.shown="lobby";
 function title(){return R&&R.solo?"Vampir Köylü · Botlarla":"Vampir Köylü"}
 function roleView(d,s){const me=S.uid||"me",r=roleOf(d,s,me),mates=r==="v"?(s.al||[]).filter(u=>u!==me&&roleOf(d,s,u)==="v"):[];
  shell(title(),`${scene(1)}${bar()}<div class="vk-card vk-flip" style="--c:${RO[r][1]}">${icon(r,84)}<small>Senin rolün</small><h2>${RO[r][0]}</h2><p>${esc(RO[r][2])}</p>${mates.length?`<p><b>Diğer vampir${mates.length>1?"ler":""}:</b> ${mates.map(u=>esc(nmOf(d,u))).join(", ")}</p>`:""}</div><p class="vk-st">Rolünü kimseye söyleme. Gece birazdan çöküyor…</p>`,{ph:"Roller dağıtıldı"});barGo(TR)}
-const NQ={v:"Bu gece kimi ısıracaksın?",d:"Bu gece kimi koruyacaksın?",g:"Bu gece kime bakacaksın?",k:"Kimden şüpheleniyorsun?"};
+const NQ={v:"Bu gece kimi ısıracaksın?",d:"Bu gece kimi koruyacaksın?",g:"Bu gece kime bakacaksın?",k:"Kimden şüpheleniyorsun?",a:"Bu gece kime nişan alacaksın?",m:"Kimden şüpheleniyorsun?"};
 function nightTargets(d,s,me,r){return(s.al||[]).filter(u=>r==="d"?true:r==="v"?roleOf(d,s,u)!=="v":u!==me)}
 function night(d,s){const me=S.uid||"me",r=roleOf(d,s,me),al=alive(s,me);
- shell(title(),`${scene(1)}${bar()}<p class="vk-q">${al?NQ[r]:"Ruh olarak izliyorsun"}</p><p class="vk-st" id="vkMsg">${al?(r==="k"?"Köylülerin gece işi yok, ama tahmin et ve uyu.":r==="v"?"Diğer vampirlerle aynı kişiyi seçin.":"Seçimini yap."):"Herkesin rolünü görebilirsin."}</p><div class="vk-pl" id="vkPl"></div>`,{ph:s.n+". gece"});barGo(TN);nightPaint(d,s)}
+ shell(title(),`${scene(1)}${bar()}<p class="vk-q">${al?NQ[r]:"Ruh olarak izliyorsun"}</p><p class="vk-st" id="vkMsg">${al?(r==="k"||r==="m"?"Gece işin yok, ama tahmin et ve uyu.":r==="a"?"Düşersen nişan aldığın kişi de seninle gider.":r==="v"?"Diğer vampirlerle aynı kişiyi seçin.":"Seçimini yap."):"Herkesin rolünü görebilirsin."}</p><div class="vk-pl" id="vkPl"></div>`,{ph:s.n+". gece"});barGo(TN);nightPaint(d,s)}
 function nightPaint(d,s){const el=L&&L.querySelector("#vkPl");if(!el)return;const me=S.uid||"me",r=roleOf(d,s,me),al=alive(s,me),ac=d.ac||{};
  const mine=ac[me]&&ac[me].g===s.g&&ac[me].n===s.n?aDec(s.sd,me,s.n,ac[me].t):null,seats=d.seats||[],sel=mine!=null?seats[mine]:R.pick;
  const tg=al?nightTargets(d,s,me,r):[];const vp={};if(al&&r==="v")for(const u of s.al||[]){if(roleOf(d,s,u)!=="v"||u===me)continue;const a=ac[u];if(a&&a.g===s.g&&a.n===s.n){const t=seats[aDec(s.sd,u,s.n,a.t)];if(t)(vp[t]=vp[t]||[]).push(nmOf(d,u))}}
  el.innerHTML=(d.seats||[]).filter(u=>alive(s,u)||!al).map(u=>{const ok=tg.includes(u),rr=(!al||(r==="v"&&roleOf(d,s,u)==="v"))?roleOf(d,s,u):null,dead=!alive(s,u);
   return`<button type="button" class="vk-p${sel===u?" sel":""}${dead?" dead":""}" data-vk="p:${esc(u)}" ${ok&&mine==null?"":"disabled"}>${avs(d,u)}<b>${esc(nmOf(d,u))}${u===me?" (sen)":""}</b>${vp[u]?`<small>${esc(vp[u].join(", "))}</small>`:""}${rr?`<span class="vk-r" style="--c:${RO[rr][1]}">${RO[rr][0]}</span>`:""}</button>`}).join("");
- const m=L.querySelector("#vkMsg");if(m&&al&&mine!=null){const t=seats[mine];m.textContent=r==="g"?`${nmOf(d,t)} ${roleOf(d,s,t)==="v"?"bir VAMPİR!":"vampir değil."} Bunu gündüz kullan.`:r==="v"?`${nmOf(d,t)} seçildi. Sabahı bekle…`:r==="d"?`${nmOf(d,t)} bu gece korunuyor.`:"Tahminin alındı. İyi uykular…";if(r==="g")R.bk.me=R.bk.me||{},R.bk.me[t]=roleOf(d,s,t)}}
+ const m=L.querySelector("#vkMsg");if(m&&al&&mine!=null){const t=seats[mine];m.textContent=r==="g"?`${nmOf(d,t)} ${roleOf(d,s,t)==="v"?"bir VAMPİR!":"vampir değil."} Bunu gündüz kullan.`:r==="v"?`${nmOf(d,t)} seçildi. Sabahı bekle…`:r==="d"?`${nmOf(d,t)} bu gece korunuyor.`:r==="a"?`Nişan ${nmOf(d,t)} üstünde.`:"Tahminin alındı. İyi uykular…";if(r==="g")R.bk.me=R.bk.me||{},R.bk.me[t]=roleOf(d,s,t)}}
 function choose(u){if(!R||!R.d||R.d.st!=="play")return;const d=R.d,s=stOf(d),me=S.uid||"me";if(!s)return;
  if(s.ph==="gece"){if(!alive(s,me))return;const r=roleOf(d,s,me);if(!nightTargets(d,s,me,r).includes(u))return;const i=(d.seats||[]).indexOf(u);if(i<0)return;const ac=(d.ac||{})[me];if(ac&&ac.g===s.g&&ac.n===s.n)return;
   R.pick=u;try{vib&&vib(12)}catch(e){}put({ac:{[me]:{g:s.g,n:s.n,t:aEnc(s.sd,me,s.n,i)}}})}
  else if(s.ph==="gun"){if(!alive(s,me)||!alive(s,u)||u===me)return;const o=(d.oy||{})[me];if(o&&o.g===s.g&&o.d===s.n&&o.t===u)return;try{vib&&vib(12)}catch(e){}put({oy:{[me]:{g:s.g,d:s.n,t:u}}})}}
 function deathLine(d,s,u,how){const r=(s.dd[u]||{}).r||roleOf(d,s,u);return`<b>${esc(nmOf(d,u))}</b> ${how}. O bir <b style="color:${RO[r][1]}">${DI[r]}</b>.`}
 function morning(d,s){const me=S.uid||"me";
- shell(title(),`${scene(0)}${bar()}<div class="vk-res">${s.kill?`${s.kill===me?"Bu gece ısırıldın":"Köy yasta"}<small>${deathLine(d,s,s.kill,"bu gece ısırıldı")}</small>`:`Günaydın köy!<small>${s.saved?"Vampirler birine saldırdı ama doktor onu kurtardı.":"Bu gece kimse ısırılmadı."}</small>`}</div>
- ${s.kill===me?`<p class="vk-st">Artık bir ruhsun: herkesin rolünü görebilir, konuşmaları izleyebilirsin.</p>`:`<p class="vk-st">Birazdan herkes meydanda toplanacak.</p>`}`,{day:1,ph:s.n+". sabah"});barGo(TM)}
-function voteCount(d,s){const oy=d.oy||{},c={};for(const u of s.al||[]){const o=oy[u];if(o&&o.g===s.g&&o.d===s.n&&alive(s,o.t)&&o.t!==u)c[o.t]=(c[o.t]||0)+1}return c}
+ shell(title(),`${scene(0)}${bar()}<div class="vk-res">${s.kill?`${s.kill===me?"Bu gece ısırıldın":"Köy yasta"}<small>${deathLine(d,s,s.kill,"bu gece ısırıldı")}</small>`:`Günaydın köy!<small>${s.saved?"Vampirler birine saldırdı ama doktor onu kurtardı.":"Bu gece kimse ısırılmadı."}</small>`}</div>${s.kill&&s.ak?`<div class="vk-res">Avcının son oku<small>${deathLine(d,s,s.ak,"avcının okuyla gitti")}</small></div>`:""}
+ ${s.kill===me||s.ak===me?`<p class="vk-st">Artık bir ruhsun: herkesin rolünü görebilir, konuşmaları izleyebilirsin.</p>`:`<p class="vk-st">Birazdan herkes meydanda toplanacak.</p>`}`,{day:1,ph:s.n+". sabah"});barGo(TM)}
+function voteCount(d,s){const oy=d.oy||{},c={};for(const u of s.al||[]){const o=oy[u];if(o&&o.g===s.g&&o.d===s.n&&alive(s,o.t)&&o.t!==u)c[o.t]=(c[o.t]||0)+(roleOf(d,s,u)==="m"?2:1)}return c}
 function day(d,s){const me=S.uid||"me",al=alive(s,me);
  shell(title(),`${scene(0)}${bar()}<p class="vk-q">${al?"Vampir kim? Konuşun ve oy verin.":"Ruh olarak izliyorsun"}</p><div class="vk-log" id="vkLog"></div>
  ${al?`<div class="vk-say"><textarea id="vkSay" class="k1l" rows="1" maxlength="80" placeholder="Bir şey söyle…" autocomplete="off"></textarea><button class="vk-btn" type="button" data-vk="say">Söyle</button></div>`:""}
@@ -193,7 +198,7 @@ function dayPaint(d,s){const el=L&&L.querySelector("#vkPl");if(!el)return;const 
 function say(){if(!R||!R.d)return;const d=R.d,s=stOf(d),me=S.uid||"me",t=L&&L.querySelector("#vkSay");if(!s||s.ph!=="gun"||!alive(s,me)||!t)return;let v=String(t.value||"").replace(/\s+/g," ").trim().slice(0,80);if(!v)return;
  const n=Date.now();if(R.lastSay&&n-R.lastSay<1500)return toast("Biraz yavaş, herkes okuyabilsin.");R.lastSay=n;if(typeof cleanText==="function")v=cleanText(v);t.value="";put({sy:{[me]:{g:s.g,d:s.n,t:v,at:n}}})}
 function exile(d,s){const me=S.uid||"me",c=s.vc||{},top=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,3);
- shell(title(),`${scene(0)}${bar()}<div class="vk-res">${s.ex?(s.ex===me?"Köy seni sürgün etti":"Köy kararını verdi")+`<small>${deathLine(d,s,s.ex,"köyden sürgün edildi")}</small>`:`Kimse sürgün edilmedi<small>${s.tie?"Oylar eşit çıktı.":"Yeterli oy verilmedi."}</small>`}</div>
+ shell(title(),`${scene(0)}${bar()}<div class="vk-res">${s.ex?(s.ex===me?"Köy seni sürgün etti":"Köy kararını verdi")+`<small>${deathLine(d,s,s.ex,"köyden sürgün edildi")}</small>`:`Kimse sürgün edilmedi<small>${s.tie?"Oylar eşit çıktı.":"Yeterli oy verilmedi."}</small>`}</div>${s.ex&&s.ak?`<div class="vk-res">Avcının son oku<small>${deathLine(d,s,s.ak,"avcının okuyla gitti")}</small></div>`:""}
  ${top.length?`<p class="vk-st">${top.map(([u,k])=>esc(nmOf(d,u))+": "+k+" oy").join(" · ")}</p>`:""}<p class="vk-st">Güneş batıyor…</p>`,{day:1,ph:s.n+". gün"});barGo(TX)}
 function over(d,s){const me=S.uid||"me",r=roleOf(d,s,me),vt=s.win==="v",won=vt?r==="v":r!=="v";
  if(R.saved!==s.g){R.saved=s.g;const o=st();o.games=(o.games||0)+1;if(won){o.wins=(o.wins||0)+1;if(r==="v")o.vw=(o.vw||0)+1}LS.set(stK(),o);try{typeof achCheck==="function"&&setTimeout(()=>achCheck(1),800)}catch(e){}}
@@ -219,15 +224,17 @@ function hostTick(d,s){if(d.st!=="play"||!R)return;const hk=s.g+":"+s.ph+":"+s.n
  if(s.ph==="gun")botsHear(d,s)}
 const cur=()=>R&&R.d&&stOf(R.d);
 function toPhase(s,ph){const c=cur();if(!c||c.g!==s.g||c.ph!==s.ph||c.n!==s.n)return;put({s:JSON.stringify(Object.assign({},c,{ph})),at:Date.now()})}
-function endNight(g,n){const d=R&&R.d,s=cur();if(!s||s.g!==g||s.n!==n||s.ph!=="gece"||d.st!=="play")return;R.ne=null;const ac=d.ac||{},seats=d.seats||[],tg={};let prot=null;
- for(const u of s.al||[]){const a=ac[u];if(!a||a.g!==g||a.n!==n)continue;const t=seats[aDec(s.sd,u,n,a.t)];if(!t||!alive(s,t))continue;const r=roleOf(d,s,u);if(r==="v"&&roleOf(d,s,t)!=="v")tg[t]=(tg[t]||0)+1;else if(r==="d")prot=t}
+function endNight(g,n){const d=R&&R.d,s=cur();if(!s||s.g!==g||s.n!==n||s.ph!=="gece"||d.st!=="play")return;R.ne=null;const ac=d.ac||{},seats=d.seats||[],tg={};let prot=null,hm=s.hm&&alive(s,s.hm)?s.hm:null;
+ for(const u of s.al||[]){const a=ac[u];if(!a||a.g!==g||a.n!==n)continue;const t=seats[aDec(s.sd,u,n,a.t)];if(!t||!alive(s,t))continue;const r=roleOf(d,s,u);if(r==="v"&&roleOf(d,s,t)!=="v")tg[t]=(tg[t]||0)+1;else if(r==="d")prot=t;else if(r==="a")hm=t}
  const mx=Math.max(0,...Object.values(tg)),cand=Object.keys(tg).filter(u=>tg[u]===mx);let kill=cand.length?pick(cand):null,saved=0;if(kill&&kill===prot){kill=null;saved=1}
- const al=(s.al||[]).filter(u=>u!==kill),dd=Object.assign({},s.dd);if(kill)dd[kill]={r:roleOf(d,s,kill),n,by:"v"};const win=winOf(d,s,al);
- put({...(win?{st:"over"}:{}),s:JSON.stringify(Object.assign({},s,{ph:win?"son":"sabah",al,dd,kill,saved,ex:null,tie:0,vc:{},win})),at:Date.now()})}
+ let al=(s.al||[]).filter(u=>u!==kill);const dd=Object.assign({},s.dd);if(kill)dd[kill]={r:roleOf(d,s,kill),n,by:"v"};
+ const ak=kill&&roleOf(d,s,kill)==="a"&&hm&&hm!==kill&&al.includes(hm)?hm:null;if(ak){al=al.filter(u=>u!==ak);dd[ak]={r:roleOf(d,s,ak),n,by:"a"}}const win=winOf(d,s,al);
+ put({...(win?{st:"over"}:{}),s:JSON.stringify(Object.assign({},s,{ph:win?"son":"sabah",al,dd,kill,saved,ak,hm,ex:null,tie:0,vc:{},win})),at:Date.now()})}
 function endDay(g,n){const d=R&&R.d,s=cur();if(!s||s.g!==g||s.n!==n||s.ph!=="gun"||d.st!=="play")return;const c=voteCount(d,s),e=Object.entries(c).sort((a,b)=>b[1]-a[1]);
  let ex=null,tie=0;if(e.length&&(e.length===1||e[0][1]>e[1][1]))ex=e[0][0];else if(e.length)tie=1;
- const al=(s.al||[]).filter(u=>u!==ex),dd=Object.assign({},s.dd);if(ex)dd[ex]={r:roleOf(d,s,ex),n,by:"o"};const win=winOf(d,s,al);
- put({...(win?{st:"over"}:{}),s:JSON.stringify(Object.assign({},s,{ph:win?"son":"surgun",al,dd,ex,tie,vc:c,win})),at:Date.now()})}
+ let al=(s.al||[]).filter(u=>u!==ex);const dd=Object.assign({},s.dd);if(ex)dd[ex]={r:roleOf(d,s,ex),n,by:"o"};
+ const ak=ex&&roleOf(d,s,ex)==="a"&&s.hm&&s.hm!==ex&&al.includes(s.hm)?s.hm:null;if(ak){al=al.filter(u=>u!==ak);dd[ak]={r:roleOf(d,s,ak),n,by:"a"}}const win=winOf(d,s,al);
+ put({...(win?{st:"over"}:{}),s:JSON.stringify(Object.assign({},s,{ph:win?"son":"surgun",al,dd,ex,ak,tie,vc:c,win})),at:Date.now()})}
 /* ---------- botlar (kurucuda) ---------- */
 function botsNight(d,s){const seats=d.seats||[];for(const u of s.al||[]){if(!isBot(u))continue;const r=roleOf(d,s,u);
   after(TN*(.06+Math.random()*(R.solo?.12:.3)),()=>{const D=R.d,c=cur();if(!c||c.g!==s.g||c.n!==s.n||c.ph!=="gece")return;const a=(D.ac||{})[u];if(a&&a.g===s.g&&a.n===s.n)return;let t;
@@ -251,5 +258,5 @@ function botsDay(d,s){const bots=(s.al||[]).filter(isBot),sc=R.solo?.55:1;let fi
   after(TD*(.2+Math.random()*.3)*sc,()=>botVote(u))}}
 function botsHear(d,s){/* biri "X vampir" deyince köylü botlar bir kez daha düşünür */const n=R.log.filter(m=>m.d===s.n).length;if(R.heard===s.g+":"+s.n+":"+n)return;R.heard=s.g+":"+s.n+":"+n;
  const last=R.log[R.log.length-1];if(!last||last.d!==s.n||isBot(last.u)||!/vampir/i.test(last.t))return;for(const u of(s.al||[]).filter(isBot)){if(roleOf(d,s,u)==="v")continue;after(1500+rnd(4000),()=>{if(Math.random()<.6)botVote(u)})}}
-window.KOY={open(){css();menu()},join(c){css();if(!L||!L.isConnected)menu();join(c)},invite,_t:{deal,rEnc,rDec,aEnc,aDec,winOf,R:()=>R,RO,set(o){if(o.TR)TR=o.TR;if(o.TN)TN=o.TN;if(o.TM)TM=o.TM;if(o.TD)TD=o.TD;if(o.TX)TX=o.TX}}};
+window.KOY={open(){css();menu()},join(c){css();if(!L||!L.isConnected)menu();join(c)},invite,_t:{deal,rEnc,rDec,aEnc,aDec,winOf,voteCount,endNight,endDay,R:()=>R,RO,set(o){if(o.TR)TR=o.TR;if(o.TN)TN=o.TN;if(o.TM)TM=o.TM;if(o.TD)TD=o.TD;if(o.TX)TX=o.TX}}};
 })();
