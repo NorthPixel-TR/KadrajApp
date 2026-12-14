@@ -61,7 +61,7 @@ r = await _drawImage(mkEnv({ en: "" }), { prompt: "kırmızı balon" }, "u7");
 ok(r.status === 200 && calls[1].o.prompt === "kırmızı balon", "çeviri boşsa asıl metin kullanılır");
 
 // uç noktalar
-const req = (path, init = {}) => new Request("https://k.workers.dev" + path, { ...init, headers: { Origin: "https://kadrajsosyalmedya.github.io", ...(init.headers || {}) } });
+const req = (path, init = {}) => new Request("https://k.workers.dev" + path, { ...init, headers: { Origin: "https://northpixel-tr.github.io", ...(init.headers || {}) } });
 let res = await worker.fetch(req("/health"), { AI: {} });
 let j = await res.json();
 ok(j.image === true, "/health image:true (Workers AI var)");

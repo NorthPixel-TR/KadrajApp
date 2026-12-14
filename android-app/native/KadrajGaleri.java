@@ -333,7 +333,7 @@ public class KadrajGaleri extends Plugin {
         try {
             if (!bildirimAcik()) { call.reject("izin"); return; }
             JSObject o = new JSObject();
-            for (String k : new String[] { "title", "body", "tag", "key", "kind", "mid", "cid", "from" }) o.put(k, call.getString(k, ""));
+            for (String k : new String[] { "title", "body", "tag", "key", "kind", "mid", "cid", "from", "at" }) o.put(k, call.getString(k, ""));
             o.put("sessiz", call.getBoolean("sessiz", false));
             goster(getContext(), o);
             call.resolve();
@@ -390,7 +390,9 @@ public class KadrajGaleri extends Plugin {
         it.setAction(c.getPackageName() + ".EYLEM." + act);
         it.putExtra("act", act);
         for (String k : new String[] { "title", "body", "tag", "key", "kind", "mid", "cid", "from" }) it.putExtra(k, o.optString(k, ""));
-        int fl = android.app.PendingIntent.FLAG_UPDATE_CURRENT | (yazi && Build.VERSION.SDK_INT >= 31 ? android.app.PendingIntent.FLAG_MUTABLE : android.app.PendingIntent.FLAG_IMMUTABLE);
+        it.putExtra("mat", o.optString("at", "")); /* mesajın zamanı: Görüldü saati telefon saati gerideyse de mesajdan sonra olsun */
+        /* Yanıtla (RemoteInput) değiştirilebilir PendingIntent ister; Android 11 ve öncesinde FLAG_IMMUTABLE verilirse yazılan yanıt gelmez */
+        int fl = android.app.PendingIntent.FLAG_UPDATE_CURRENT | (yazi ? (Build.VERSION.SDK_INT >= 31 ? android.app.PendingIntent.FLAG_MUTABLE : 0) : android.app.PendingIntent.FLAG_IMMUTABLE);
         return android.app.PendingIntent.getBroadcast(c, (o.optString("tag", "") + act).hashCode(), it, fl);
     }
 
@@ -406,6 +408,13 @@ public class KadrajGaleri extends Plugin {
             a.put(d);
             sp.edit().putString("eylem", a.toString()).apply();
         } catch (Exception e) { }
+    }
+
+    /* Etkinlik kapanınca eski eklenti örneği tutulmasın: yoksa sonraki bildirim eylemi ölü sayfaya iletilip kaybolurdu (saklanmalı). */
+    @Override
+    protected void handleOnDestroy() {
+        if (ben == this) ben = null;
+        super.handleOnDestroy();
     }
 
     @Override

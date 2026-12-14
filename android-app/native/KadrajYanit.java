@@ -19,6 +19,14 @@ import org.json.JSONObject;
    mesajı + karşı tarafa köprüden bildirim; kalp: likes/reacts; görüldü: reads). Olmazsa eskisi gibi saklanır, Kadraj açılınca gönderilir. */
 public class KadrajYanit extends BroadcastReceiver {
     static final String YAZI = "kadraj_yanit";
+    /* iş parçacığı başına son tarih (ms); istek zaman aşımları buna göre kısalır, geçtiyse istek atılmaz */
+    static final ThreadLocal<Long> BITIS = new ThreadLocal<>();
+    private static int kalan() {
+        Long b = BITIS.get();
+        if (b == null) return 15000;
+        long r = b - System.currentTimeMillis();
+        return r < 1000 ? 0 : (int) Math.min(15000, r);
+    }
 
     @Override
     public void onReceive(Context c, Intent it) {
@@ -27,7 +35,9 @@ public class KadrajYanit extends BroadcastReceiver {
             if (act == null) return;
             JSObject d = new JSObject();
             d.put("action", act);
-            for (String k : new String[] { "title", "body", "tag", "key", "kind", "mid", "cid", "from" }) d.put(k, it.getStringExtra(k) == null ? "" : it.getStringExtra(k));
+            for (String k : new String[] { "title", "body", "tag", "key", "kind", "mid", "cid", "from", "mat" }) d.put(k, it.getStringExtra(k) == null ? "" : it.getStringExtra(k));
+            /* gönderen bilinmiyorsa (DM) anahtardan: u:<uid> */
+            if (d.getString("from").isEmpty() && d.getString("key").startsWith("u:")) d.put("from", d.getString("key").substring(2));
             d.put("at", System.currentTimeMillis());
             String text = "";
             Bundle ri = androidx.core.app.RemoteInput.getResultsFromIntent(it);
@@ -49,6 +59,8 @@ public class KadrajYanit extends BroadcastReceiver {
             final Context ac = c.getApplicationContext();
             new Thread(() -> {
                 boolean ok = false;
+                /* goAsync süresi sınırlı (arka plan yayınında ~60 sn, sonra sistem öldürür): bütün ağ işleri 40 sn içinde bitsin */
+                BITIS.set(System.currentTimeMillis() + 40000);
                 try { ok = yap(ac, new JSONObject(ot), d); } catch (Exception e) { }
                 try {
                     if (!ok) KadrajGaleri.eylem(ac, d);
@@ -85,8 +97,12 @@ public class KadrajYanit extends BroadcastReceiver {
         long t = System.currentTimeMillis();
         String mid = d.getString("mid");
         if ("seen".equals(act)) {
+            /* sayfadaki knSeen gibi: görüldü zamanı mesajdan sonra (telefon saati gerideyse de görüldü sayılsın) */
+            long mat = 0;
+            try { mat = Long.parseLong(d.getString("mat").trim()); } catch (Exception e) { }
+            long ts = Math.max(t, mat + 1);
             JSONObject f = new JSONObject();
-            f.put("reads", map(new JSONObject().put(uid, num(t))));
+            f.put("reads", map(new JSONObject().put(uid, num(ts))));
             f.put("noSeen", map(new JSONObject().put(uid, new JSONObject().put("booleanValue", !ot.optBoolean("rr", true)))));
             return istek("PATCH", db + "chats/" + cid + "?updateMask.fieldPaths=reads." + uid + "&updateMask.fieldPaths=noSeen." + uid, tok, new JSONObject().put("fields", f), null) != null;
         }
@@ -109,7 +125,11 @@ public class KadrajYanit extends BroadcastReceiver {
             String ob = d.getString("body");
             f.put("reply", map(new JSONObject().put("mid", str(mid)).put("from", str(d.getString("from"))).put("text", str(ob.length() > 80 ? ob.substring(0, 80) : ob))));
         }
-        if (istek("POST", db + "chats/" + cid + "/msgs?documentId=" + nm, tok, new JSONObject().put("fields", f), null) == null) return false;
+        if (istek("POST", db + "chats/" + cid + "/msgs?documentId=" + nm, tok, new JSONObject().put("fields", f), null) == null) {
+            /* yanıt gelmediyse mesaj yine de yazılmış olabilir: varsa ikinci kez (sayfadan) gönderilmesin */
+            JSONObject x = istek("GET", db + "chats/" + cid + "/msgs/" + nm, tok, null, null);
+            if (x == null || x.optJSONObject("fields") == null) return false;
+        }
         JSONObject l = new JSONObject();
         l.put("last", map(new JSONObject().put("text", str(text.length() > 120 ? text.substring(0, 120) : text)).put("from", str(uid)).put("at", num(t))));
         l.put("updatedAt", num(t));
@@ -166,7 +186,12 @@ public class KadrajYanit extends BroadcastReceiver {
             }
         }
         if (subs.length() == 0) return;
-        istek("POST", kopru + "/push", tok, new JSONObject().put("subscriptions", subs).put("payload", pl), ot.optString("org", "https://northpixel-tr.github.io"));
+        /* köprü bir istekte en çok 20 abonelik kabul eder (fazlası 400 too_many); sayfadaki KP.send gibi 20'şer */
+        for (int i = 0; i < subs.length(); i += 20) {
+            JSONArray part = new JSONArray();
+            for (int j = i; j < subs.length() && j < i + 20; j++) part.put(subs.get(j));
+            istek("POST", kopru + "/push", tok, new JSONObject().put("subscriptions", part).put("payload", pl), ot.optString("org", "https://northpixel-tr.github.io"));
+        }
     }
 
     /* Yenileme jetonuyla kimlik jetonu (55 dk saklanır). */
@@ -175,8 +200,10 @@ public class KadrajYanit extends BroadcastReceiver {
         String id = sp.getString("idtok", ""); long exp = sp.getLong("idexp", 0);
         if (!id.isEmpty() && exp > System.currentTimeMillis() && ot.optString("uid").equals(sp.getString("iduid", ""))) return id;
         URL u = new URL("https://securetoken.googleapis.com/v1/token?key=" + URLEncoder.encode(ot.optString("api", ""), "UTF-8"));
+        int km = kalan();
+        if (km <= 0) return null;
         HttpURLConnection h = (HttpURLConnection) u.openConnection();
-        h.setRequestMethod("POST"); h.setDoOutput(true); h.setConnectTimeout(12000); h.setReadTimeout(15000);
+        h.setRequestMethod("POST"); h.setDoOutput(true); h.setConnectTimeout(Math.min(12000, km)); h.setReadTimeout(km);
         h.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
         h.setRequestProperty("Referer", ot.optString("org", "https://northpixel-tr.github.io") + "/");
         try (OutputStream os = h.getOutputStream()) { os.write(("grant_type=refresh_token&refresh_token=" + URLEncoder.encode(ot.optString("rt", ""), "UTF-8")).getBytes("UTF-8")); }
@@ -190,9 +217,11 @@ public class KadrajYanit extends BroadcastReceiver {
 
     private static JSONObject istek(String m, String url, String tok, JSONObject body, String origin) {
         try {
+            int km = kalan();
+            if (km <= 0) return null;
             HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
             if ("PATCH".equals(m)) { h.setRequestMethod("POST"); h.setRequestProperty("X-HTTP-Method-Override", "PATCH"); } else h.setRequestMethod(m);
-            h.setConnectTimeout(12000); h.setReadTimeout(15000);
+            h.setConnectTimeout(Math.min(12000, km)); h.setReadTimeout(km);
             h.setRequestProperty("Authorization", "Bearer " + tok);
             if (origin != null) h.setRequestProperty("Origin", origin);
             if (body != null) {

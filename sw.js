@@ -9,6 +9,8 @@ self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.
 self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;const u=new URL(r.url);if(u.origin!==location.origin)return;
  /* Orbit (yedek/) Kadraj'dan bağımsız: service worker ona hiç karışmaz. */
  if(u.pathname.includes("/yedek/"))return;
+ /* Android uygulaması (kadraj.apk, ~MB) önbelleğe yazılmasın; tarayıcı kendisi indirir */
+ if(/\.apk$/i.test(u.pathname))return;
  /* 5.7.4: hazır fotoğraflar (img/, reels/*.jpg) hiç değişmez: önce önbellekten. Videolara (mp4) karışılmaz, tarayıcı parça parça (Range) kendisi indirir. */
  if(/\/(img|reels)\/[^/]+\.mp4$/i.test(u.pathname))return;
  if(/\/(img|reels)\/[^/]+\.(jpe?g|png|webp)$/i.test(u.pathname)){e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>{if(res&&res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(r,cp)).catch(()=>{})}return res})));return}

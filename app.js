@@ -9324,7 +9324,7 @@ const KPN={wired:false,fcm:null,last:"",lastAt:0,
   try{await P.createChannel({id:"kadraj",name:"Kadraj",description:"Mesajlar, beğeniler ve aramalar",importance:4,visibility:1,vibration:true,lights:true,lightColor:"#0C7A63"})}catch{}
   const t=new Promise((ok,no)=>{this._ok=ok;this._no=no;setTimeout(()=>no(new Error("Bildirim kaydı zaman aşımına uğradı.")),20000)});
   await P.register();return await t},
- async save(tok){const uid=S.uid;if(!uid||!tok)return false;const h="a"+hash32(tok,7)+hash32(tok,99);let d=null;try{d=await DB.get("push/"+uid)}catch{}
+ async save(tok){const uid=S.uid;if(!uid||!tok)return false;/* 7.7.1: nv (uygulama sürümü) k7701Sync gelmeden kaydedilirse köprü düğmesiz bildirim yollardı */if(!KPN.nv){try{const v=await kgal().surum();KPN.nv=+(v&&v.surum)||0}catch{}}const h="a"+hash32(tok,7)+hash32(tok,99);let d=null;try{d=await DB.get("push/"+uid)}catch{}
   const subs={};const lim=now()-60*24*H;for(const[k,v]of Object.entries((d&&d.subs)||{}))if(v&&(v.at||0)>lim&&v.fcm!==tok&&k!==h)subs[k]=v;
   subs[h]={fcm:tok,at:now(),ua:"Kadraj Android",...(KPN.nv?{nv:KPN.nv}:{})};LS.set("kadraj_push_h_"+uid,h);LS.set("kadraj_push_fcm_"+uid,tok);
   return write(()=>DB.set("push/"+uid,{uid,subs,prefs:KP.prefs(),at:now()}),{quiet:true})},
@@ -9414,7 +9414,7 @@ async function klnAsk1(silent){try{const x=await KLN.p.bildirimIzin({sor:true});
 {const f=askNotif;askNotif=function(silent){return KLN.on?klnAsk(silent):f.apply(this,arguments)}}
 {const f=sysNote;sysNote=function(title,body,tag,o={}){if(!KLN.on)return f.apply(this,arguments);
  try{if(!settings.notify||KLN.perm!=="granted")return;if(typeof quietOn==="function"&&quietOn())return;if(document.visibilityState==="visible"&&!(o&&o.force))return;
-  const x=o||{};KLN.p.bildirim({title:String(title||"Kadraj").slice(0,80),body:String(body||"").slice(0,300),tag:String(tag||"kadraj").slice(0,80),key:String(x.key||""),kind:String(x.kind||""),mid:String(x.mid||""),cid:String(x.cid||""),from:String(x.from||"")}).catch(()=>{})}catch{}}}
+  const x=o||{};KLN.p.bildirim({title:String(title||"Kadraj").slice(0,80),body:String(body||"").slice(0,300),tag:String(tag||"kadraj").slice(0,80),key:String(x.key||""),kind:String(x.kind||""),mid:String(x.mid||""),cid:String(x.cid||""),from:String(x.from||""),at:String(+x.at||"")}).catch(()=>{})}catch{}}}
 {const f=clearChatNotes;clearChatNotes=function(cid){if(KLN.on&&cid)try{KLN.p.bildirimSil({tag:"m-"+cid}).catch(()=>{})}catch{}return f.apply(this,arguments)}}
 /* açılışta: eklenti varsa yerel bildirimi aç; izin bir kez sorulur (Android 13+) */
 klnCheck().then(ok=>{if(!ok)return;const ask=()=>{if(!S.uid||S.guest||settings.notify===false||KLN.perm==="granted")return;if(LS.get("kadraj_kln_ask_"+S.uid))return;setTimeout(()=>{if(KLN.asked||KLN.perm==="granted")return;LS.set("kadraj_kln_ask_"+S.uid,1);klnAsk(true)},6000)};
