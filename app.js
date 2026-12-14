@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=70807,APP_VER_RAW="7.8.7";
+const APP_V=70808,APP_VER_RAW="7.8.8";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -11455,4 +11455,38 @@ async function apkForce(){if(APZ.on)return;let v=null;try{v=await apkNative()}ca
 HOOKS.enter.push(()=>{setTimeout(()=>{apkForce().catch(()=>{})},3000)});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.uid)setTimeout(()=>{apkForce().catch(()=>{})},1500)});
 /*}@js:7807*/
+/*@js:7808{*/
+/* 7.8.8 Tarayıcı kapısı (sahibi: "tarayıcı versiyonunu kapat, 5 basamaklı şifre, bilmeyenler girmesin, APK zorunlu").
+   Android uygulaması (UA "KadrajApp" ya da Capacitor) ve kum havuzu çerçeveleri (arşiv, Kadraj testi: window.top!==window) ile
+   file:/localhost (testler) kapıya takılmaz. Diğer her tarayıcıda boot'tan önce tam ekran #webGate: "Android uygulamasını indir" (APK_URL)
+   ve 5 basamaklı kod. Kodun kendisi kodda yok: sha256("kadraj-web:"+kod) WEB_GATE_H ile karşılaştırılır; doğruysa cihazda
+   kadraj_web_ok = karma (kod değişirse eski cihazlar yeniden sorulur). Kapı açıkken html.k-live (35 sn açılış emniyeti kartı çıkmasın).
+   Gerçek güvenlik değil (istemci denetimi); arkadaşları uygulamaya yönlendirmek için. Kodu değiştirmek: yeni karmayı WEB_GATE_H'ye yaz. */
+const WEB_GATE_H="fd060d16b59fba2da3f12e56fe86c34b16efbb4dfb400df995e78819cbd399b8";
+function webGateNeed(){try{if(/KadrajApp/.test(navigator.userAgent))return false;const C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform())return false;
+ if(window.top!==window)return false;if(location.protocol==="file:"||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))return false;
+ return LS.get("kadraj_web_ok","")!==WEB_GATE_H}catch{return false}}
+function sha256js(str){const K=[],H=[];let n=2;const P=x=>{for(let f=2;f*f<=x;f++)if(x%f===0)return false;return true},fr=x=>(x-Math.floor(x))*4294967296|0;
+ for(let i=0;i<64;n++)if(P(n)){if(i<8)H[i]=fr(Math.pow(n,1/2));K[i++]=fr(Math.pow(n,1/3))}
+ const b=new TextEncoder().encode(str),l=b.length,m=new Uint8Array(((l+9+63)>>6)<<6);m.set(b);m[l]=128;const dv=new DataView(m.buffer);dv.setUint32(m.length-4,l*8);dv.setUint32(m.length-8,Math.floor(l/536870912));
+ const r=(x,y)=>x>>>y|x<<32-y,w=new Array(64);
+ for(let o=0;o<m.length;o+=64){for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);for(let i=16;i<64;i++){const a=w[i-15],c=w[i-2];w[i]=w[i-16]+(r(a,7)^r(a,18)^a>>>3)+w[i-7]+(r(c,17)^r(c,19)^c>>>10)|0}
+  let[a,bb,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const t1=h+(r(e,6)^r(e,11)^r(e,25))+(e&f^~e&g)+K[i]+w[i]|0,t2=(r(a,2)^r(a,13)^r(a,22))+(a&bb^a&c^bb&c)|0;h=g;g=f;f=e;e=d+t1|0;d=c;c=bb;bb=a;a=t1+t2|0}
+  H[0]=H[0]+a|0;H[1]=H[1]+bb|0;H[2]=H[2]+c|0;H[3]=H[3]+d|0;H[4]=H[4]+e|0;H[5]=H[5]+f|0;H[6]=H[6]+g|0;H[7]=H[7]+h|0}
+ return H.map(x=>(x>>>0).toString(16).padStart(8,"0")).join("")}
+async function webGateHash(k){const s="kadraj-web:"+k;try{if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}}catch{}return sha256js(s)}
+function webGate(go){document.documentElement.classList.add("k-live");const g=document.createElement("div");g.id="webGate";g.setAttribute("role","dialog");g.setAttribute("aria-modal","true");
+ g.innerHTML=`<div class="wg-c"><div class="wg-mk">${typeof VF==="string"?VF:""}</div><h2>Kadraj artık uygulamada</h2>
+  <p>Kadraj'ı Android uygulamasından kullan. Bildirimler, ses ve bütün özellikler orada.</p>
+  <a class="btn block" id="wgApk" href="${esc(APK_URL)}">Android uygulamasını indir</a>
+  <p class="wg-s">İndirdiğin dosyayı aç ve kur. "Bilinmeyen kaynaklar" sorulursa izin ver.</p>
+  <form id="wgF"><label for="wgK">Tarayıcıdan girme kodu</label><input class="in" id="wgK" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" placeholder="5 basamaklı kod"><button class="btn ghost block" id="wgGo">Gir</button><p class="wg-e" id="wgE" role="status"></p></form></div>`;
+ document.body.appendChild(g);const i=g.querySelector("#wgK"),e=g.querySelector("#wgE");
+ i.oninput=()=>{i.value=i.value.replace(/\D/g,"").slice(0,5);e.textContent=""};
+ g.querySelector("#wgF").onsubmit=async ev=>{ev.preventDefault();const k=i.value;if(k.length!==5){e.textContent="Kod 5 basamaklı.";return}
+  const h=await webGateHash(k);
+  if(h!==WEB_GATE_H){e.textContent="Kod yanlış.";i.value="";i.focus();return}
+  LS.set("kadraj_web_ok",h);g.remove();go()}}
+{const f=boot;boot=function(){if(webGateNeed())return webGate(()=>f.apply(this,arguments));return f.apply(this,arguments)}}
+/*}@js:7808*/
 boot();
