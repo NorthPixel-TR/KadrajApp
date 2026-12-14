@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=70804,APP_VER_RAW="7.8.4";
+const APP_V=70805,APP_VER_RAW="7.8.5";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -11409,4 +11409,29 @@ function k781Av(x){try{let u=x&&x.from||"";const k=String(x&&x.key||"");if(!u&&k
  if(!force&&(settings.msgSound===false||!settings.notify))return;if(!force&&now()-KN.lastSnd<900)return;if(typeof CALL!=="undefined"&&CALL)return;if(typeof REC!=="undefined"&&REC)return;
  KN.lastSnd=now();KLN.p.sesCal().catch(()=>{});return}}catch{}return f.apply(this,arguments)}}
 /*}@js:7801*/
+/*@js:7805{*/
+/* 7.8.5 Zorunlu Supabase yedeği (sahibi: "arkadaşlarım üşeniyor, çarpı olmasın, zorunlu olsun").
+   acPrep sarıldı: sonuç "sifre" ise (yedek gerçekten şifre istiyorsa) acForce tam ekran kapanmayan pencereyi açar.
+   Kapatma düğmesi yok; Esc/geri (_guard) kapatmaz; closeAll gibi bir şey kaldırırsa onClose yeniden açar.
+   Çıkış yalnızca: şifreyi doğru yazıp hazırlamak, ya da "Çıkış yap" (şifresini unutan giriş ekranından sıfırlar).
+   Sorun Supabase'teyse (hata, onay, farkli, cakisma, yok) kişi suçlu değil: pencere kapanır, bir kez uyarı. */
+const ACZ={on:false,done:false};
+{const f=acPrep;acPrep=async function(pw){const r=await f.apply(this,arguments);try{if(r==="sifre"&&!pw)acForce()}catch(e){acLog(e)}return r}}
+function acForce(){const uid=S.uid;if(ACZ.on||S.mode!=="cloud"||!uid||S.guest)return;ACZ.on=true;ACZ.done=false;closeLayer("acil");
+ const l=openLayer("acz",`<div class="acz" role="dialog" aria-modal="true" aria-label="Supabase yedeği"><div class="acz-c">
+  <div class="acz-ic">${I("lock")}</div><h3>Supabase yedeğini hazırla</h3>
+  <p>Firebase bir gün bozulursa Kadraj Supabase ile devam eder, sohbetlerin kesilmez. Bunun için Kadraj şifreni bir kez yazman gerekiyor. Şifren hiçbir yere kaydedilmez.</p>
+  <form id="aczF"><input class="in" id="aczPw" type="password" autocomplete="current-password" placeholder="Kadraj şifren"><button class="btn block" id="aczGo">Hazırla</button><p class="acz-e" id="aczE" role="status"></p></form>
+  <button class="acz-out" id="aczOut">Şifreni unuttun mu? Çıkış yap, giriş ekranından yenile</button></div></div>`,{noScrim:true,onClose:()=>{ACZ.on=false;if(!ACZ.done&&S.uid===uid&&S.mode==="cloud")setTimeout(acForce,60)}});
+ l._guard=()=>true;
+ const f=$("#aczF",l),er=$("#aczE",l),b=$("#aczGo",l);setTimeout(()=>{const i=$("#aczPw",l);if(i)i.focus()},300);
+ $("#aczOut",l).onclick=()=>{ACZ.done=true;closeLayer("acz");logout()};
+ f.onsubmit=async e=>{e.preventDefault();const pw=$("#aczPw",l).value;if(!pw){er.textContent="Şifreni yaz.";return}b.disabled=true;er.textContent="Hazırlanıyor…";
+  try{if(FB&&FB.A&&FB.auth&&FB.auth.currentUser&&FB.A.EmailAuthProvider)await FB.A.reauthenticateWithCredential(FB.auth.currentUser,FB.A.EmailAuthProvider.credential(S.email,pw))}
+  catch(ex){b.disabled=false;er.textContent=/wrong-password|invalid-credential|invalid-login/.test((ex&&ex.code)||"")?"Şifre yanlış, yeniden dene.":"Şifre doğrulanamadı. İnternetini kontrol et.";return}
+  const r=await acPrep(pw).catch(x=>{acLog(x);return"hata"});LS.set("kadraj_acil_st_"+uid,r);b.disabled=false;
+  if(r==="sifre"){er.textContent="Olmadı, yeniden dene.";return}
+  ACZ.done=true;closeLayer("acz");
+  if(r==="tamam"){toast("Supabase yedeği hazır");scheduleRefresh()}else toast(AC_ST[r]||AC_ST.hata)}}
+/*}@js:7805*/
 boot();

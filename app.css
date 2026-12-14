@@ -4990,3 +4990,15 @@ html.reduce-motion .pu-big,html.reduce-motion .pu-m,html.reduce-motion .pu-ty i{
 #main .pdk .pdk-i.yb-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8}
 .yolc .yl-mini.yb-mini{display:grid;place-items:center;background:linear-gradient(135deg,#1E1B4B,#4F46E5 65%,#FF8A4C);color:#fff}.yolc .yl-mini.yb-mini svg{width:26px;height:26px}
 /*}@css:7700*/
+
+/*@css:7805{*/
+#overlay [data-layer="acz"]{z-index:2147483000}
+body:has(#acil) #overlay [data-layer="acz"]{display:none}
+.acz{position:fixed;inset:0;pointer-events:auto;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px 16px;overflow:auto}
+.acz-c{width:100%;max-width:380px;text-align:center}
+.acz-ic{width:64px;height:64px;margin:0 auto 14px;border-radius:20px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.acz-ic svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8}
+.acz h3{margin:0 0 8px;font-size:1.25rem}.acz p{color:var(--muted);line-height:1.5;margin:0 0 18px}
+.acz form{display:grid;gap:10px}.acz .acz-e{margin:0;min-height:1.2em;color:var(--heart);font-size:.9rem}
+.acz-out{margin-top:18px;background:none;border:0;color:var(--muted);font:inherit;font-size:.85rem;text-decoration:underline;cursor:pointer}
+/*}@css:7805*/
