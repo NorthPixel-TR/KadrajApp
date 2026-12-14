@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=70704,APP_VER_RAW="7.7.4";
+const APP_V=70705,APP_VER_RAW="7.7.5";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -7672,7 +7672,7 @@ renderMsgs=function(...a){const k=pinKey();if(!k)return renderMsgsSch61.apply(th
 /* 6.1.3: Android Chrome tek satırlık <input>'larda klavyenin üstüne şifre/kart/adres şeridini (beyaz şerit) koyuyor, <textarea>'da koymuyor (sohbet kutusu
    zaten textarea). Not, hikâye yanıtı, sohbette ara ve Keşfet araması tek satırlık textarea (.k1l): Enter yeni satır açmaz, formdaysa gönderir
    (data-k1own olanın kendi Enter işleyicisi var), yapıştırılan satır sonları boşluk olur. */
-document.addEventListener("keydown",e=>{const t=e.target;if(!t||!t.classList||!t.classList.contains("k1l")||e.key!=="Enter"||e.isComposing)return;e.preventDefault();if(!t.dataset.k1own&&t.form){try{t.form.requestSubmit()}catch{t.form.dispatchEvent(new Event("submit",{cancelable:true}))}}},true);
+document.addEventListener("keydown",e=>{const t=e.target;if(!t||!t.classList||!t.classList.contains("k1l")||e.key!=="Enter"||e.isComposing)return;e.preventDefault();if(!t.dataset.k1own&&t.form){try{t.form.requestSubmit()}catch{t.form.dispatchEvent(new Event("submit",{cancelable:true}))}}else if(!t.dataset.k1own&&t.parentElement){const b=t.parentElement.querySelector("button:not([disabled])");if(b&&/^(on|qz|vk)Code$/.test(t.id||""))b.click()}},true);
 document.addEventListener("input",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("k1l")&&/[\r\n]/.test(t.value)){const p=t.selectionStart;t.value=t.value.replace(/[\r\n]+/g," ");try{t.setSelectionRange(p,p)}catch{}}},true);
 /* 6.1.5: not kutusunda Chrome'un beyaz şeridi (eski yazı önerisi + şifre/kart/adres) textarea'da da çıkıyordu (sahibinin telefonu, yalnızca not). Not kutusu artık
    contenteditable (kCE): Chrome bunu form alanı saymaz, öneri ve şerit koymaz. el.value okunur/yazılır (textContent), en fazla max karakter, Enter yeni satır
