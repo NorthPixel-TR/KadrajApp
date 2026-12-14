@@ -1309,9 +1309,10 @@ function openNote(){if(!guard())return;const cur=noteOf(S.uid);
  $("#nGo",l).onclick=async()=>{const v=kidClean(inp.value.trim());if(!v)return toast("Önce notunu yaz.");if(await save({text:v,at:now()}))toast("Notun paylaşıldı")};
  const d=$("#nDel",l);if(d)d.onclick=async()=>{if(await save({text:"",at:0}))toast("Not silindi")}}
 function viewNote(uid){const n=noteOf(uid);const p=P(uid);if(!n)return openChat("u:"+uid);
- const l=sheet("vnote","",`<div class="form"><div class="note-prev"><div class="nb big">${esc(n)}</div>${avatar(uid,76,{click:false,ring:false})}<b>${esc(p.name)}</b><span class="muted" style="font-size:.85rem">${esc(seenText(uid))} · not ${ago(S.profiles[uid].note.at)} önce</span></div>
+ const l=sheet("vnote","",`<div class="form"><div class="note-prev"><div class="nb big">${esc(n)}</div>${avatar(uid,76,{click:false,ring:false})}<b>${esc(p.name)}</b><span class="muted" style="font-size:.85rem">${esc(seenText(uid))} · not ${(a=>a==="şimdi"?"az önce":a+" önce")(ago(S.profiles[uid].note.at))}</span></div>
  <form class="composer" id="vnF" style="border:1px solid var(--line);border-radius:18px"><textarea id="vnIn" rows="1" placeholder="${esc(p.username)} kişisine yanıt ver…" maxlength="400"></textarea><button class="send" aria-label="Gönder">${I("send")}</button></form>
  <div class="adm-row"><button class="btn sec sm" data-msg="${esc(uid)}">${I("chat")}Mesaj</button>${S.online.has(uid)?`<button class="btn sec sm" data-nudge="${esc(uid)}">${I("hand")}Dürt</button>`:""}</div></div>`);
+ $("#vnIn",l).addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&settings.enterSend!==false){e.preventDefault();$("#vnF",l).requestSubmit()}});/* hunt: Enter yanıtı göndersin (sohbet kutusu gibi) */
  $("#vnF",l).onsubmit=async e=>{e.preventDefault();const v=$("#vnIn",l).value.trim();if(!v)return;closeLayer("vnote");if(!guard())return;if(await sendMessage("u:"+uid,{text:v,reply:{mid:"",from:uid,text:"Not: "+n}}))toast("Yanıtın gönderildi",uid)}}
 /* mesaj kutusunun yanındaki + */
 function plusMenu(){const k=keyInfo(S.route.params.key);const opts=[["image","Fotoğraf","Galeri, kamera ya da çizim","pph"]];
