@@ -244,7 +244,7 @@ public class KadrajGaleri extends Plugin {
 
     /* Uygulamanın yerel sürümü: Java tarafı değişince SURUM'u artır, index.html'deki APK_NATIVE da aynı sayı olsun.
        Sayfa küçükse "Güncelleme var" penceresi çıkar. */
-    static final int SURUM = 14;
+    static final int SURUM = 15;
 
     /* 7.7.1: bildirim düğmeleri uygulama kapalıyken de çalışsın diye oturum bilgisi (yenileme jetonu, API anahtarı, uid, proje, köprü, ad,
        görüldü ayarı) uygulamanın kendi ayarlarında saklanır; KadrajYanit Firestore'a ve köprüye doğrudan yazar. Boş çağrı oturumu siler (çıkış). */
@@ -460,9 +460,8 @@ public class KadrajGaleri extends Plugin {
         else b.setPriority(androidx.core.app.NotificationCompat.PRIORITY_HIGH).setDefaults(androidx.core.app.NotificationCompat.DEFAULT_ALL);
         if (!sessiz && "msg".equals(o.optString("kind", "")) && (key.startsWith("u:") || key.startsWith("g:") || key.equals("meydan"))) {
             androidx.core.app.RemoteInput ri = new androidx.core.app.RemoteInput.Builder(KadrajYanit.YAZI).setLabel("Yanıt yaz").build();
+            b.addAction(new androidx.core.app.NotificationCompat.Action.Builder(0, "Beğen", eylemPi(c, o, "heart", false)).build());
             b.addAction(new androidx.core.app.NotificationCompat.Action.Builder(0, "Yanıtla", eylemPi(c, o, "reply", true)).addRemoteInput(ri).setAllowGeneratedReplies(false).build());
-            b.addAction(new androidx.core.app.NotificationCompat.Action.Builder(0, "Kalp at", eylemPi(c, o, "heart", false)).build());
-            b.addAction(new androidx.core.app.NotificationCompat.Action.Builder(0, "Görüldü", eylemPi(c, o, "seen", false)).build());
         }
         androidx.core.app.NotificationManagerCompat.from(c).notify(tag, 1, b.build());
         if (!sessiz) ses(c);
