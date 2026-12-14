@@ -9824,7 +9824,7 @@ kAfter("plusMenu",function(r,...a){try{const x=$('#overlay [data-layer="plus"] #
 {const f=vChats;vChats=function(...a){let h=f.apply(this,a);try{h=h.replace(/<div class="quick">[\s\S]*?<\/div>/,"").replace("<span>Sohbetler</span>","<span>Mesajlar</span>");
  h=`<div class="k70l"><div class="search k70-sr"><textarea class="in k1l" rows="1" id="k70Q" placeholder="Ara" aria-label="Sohbetlerde ve kişilerde ara" maxlength="40">${esc(K70.q)}</textarea></div>${h}<div class="k70-ppl" hidden></div><div class="empty k70-none" hidden><b>Sonuç yok</b>Başka bir ad dene.</div></div>`}catch(e){console.warn("k70l",e)}return h}}
 const k70Fold=s=>String(s||"").toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ı/g,"i");
-function k70Filter(){const root=$("#main .k70l");if(!root)return;const q=k70Fold(K70.q.trim());root.classList.toggle("k70-q",!!q);let n=0;
+function k70Filter(){const root=$("#main .k70l");if(!root)return;const q=k70Fold(K70.q.trim().replace(/^@+/,""));/* hunt: "@kullanıcıadı" yazınca da bulsun */root.classList.toggle("k70-q",!!q);let n=0;
  for(const r of root.querySelectorAll("[data-crow],[data-chat=\"meydan\"]")){const key=r.dataset.crow||"meydan";let hay=r.querySelector(".t>div:first-child,b")?.textContent||"";
   if(key.startsWith("u:")){const p=P(key.slice(2));hay+=" "+(p.username||"")+" "+(p.name||"")}
   const ok=!q||k70Fold(hay).includes(q);r.hidden=!ok;if(ok&&q)n++}
