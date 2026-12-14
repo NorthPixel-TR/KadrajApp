@@ -215,7 +215,7 @@ const ICO={bulb:'<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="27" r=
 function css(){if(document.getElementById("qzCss"))return;const s=document.createElement("style");s.id="qzCss";s.textContent=CSS;document.head.appendChild(s)}
 function shell(title,body,top){const h=`<div class="qz${L&&L.isConnected?" qz-re":""}" role="dialog" aria-label="${esc(title)}"><div class="qz-h"><button type="button" data-qz="${top?"x":"menu"}" aria-label="Geri">${I("back")}</button><h1>${esc(title)}</h1></div><div class="qz-b" id="qzB">${body}</div></div>`;
  if(!L||!L.isConnected){L=openLayer("yarisma",h,{noScrim:true,onClose:()=>{leave();L=null}});
-  L._guard=()=>{if(R&&R.d&&R.d.st==="play"){dialog("Yarışmadan çıkılsın mı?",R.solo?"Bu yarışma yarıda kalır.":"Odadan çıkarsın, puanın kalır ama yarışamazsın.",[{label:"Vazgeç",cls:"sec"},{label:"Çık",cls:"danger",fn:()=>menu()}]);return true}if(R){menu();return true}return false};
+  L._guard=()=>{if(R&&R.d&&R.d.st==="play"){dialog("Yarışmadan çıkılsın mı?",R.solo?"Bu yarışma yarıda kalır.":R.d.host===(S.uid||"me")?"Kurucu sensin, çıkarsan oda herkes için kapanır.":"Odadan çıkarsın, puanın kalır ama yarışamazsın.",[{label:"Vazgeç",cls:"sec"},{label:"Çık",cls:"danger",fn:()=>menu()}]);return true}if(R){menu();return true}return false};
   L.addEventListener("click",onClick)}else L.innerHTML=h}
 function onClick(e){const b=e.target.closest("[data-qz]");if(!b||b.disabled)return;const a=b.dataset.qz;
  if(a==="x")return closeLayer("yarisma");if(a==="menu"){if(L._guard())return;return closeLayer("yarisma")}

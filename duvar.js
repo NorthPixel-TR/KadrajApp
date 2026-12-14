@@ -58,13 +58,13 @@ function open(){css();if(L&&L.isConnected)return;const w=wk();cur={x:20,y:20};
  cv.addEventListener("pointerdown",e=>{const p=at(e);clearTimeout(lp);lp=setTimeout(()=>{const c=cell(D,p.x,p.y);const who=L&&L.querySelector("#pdWho");if(who)who.textContent=c?((P(c.u)||{}).name||"Biri")+" koydu":"Bu kare boş"},450)});
  cv.addEventListener("pointerup",e=>{clearTimeout(lp);cur=at(e);curPaint()});cv.addEventListener("pointercancel",()=>clearTimeout(lp));
  curPaint();goBtn();tick=setInterval(goBtn,500);draw();
- un=DB.watchDoc(path(w),d=>{if(!L)return;if(!d){D={pd:1,w,p:{}};draw();write(()=>DB.set(path(w),{pd:1,w,p:{}}),{quiet:true});return}D=d;draw()})}
+ un=DB.watchDoc(path(w),d=>{if(!L)return;if(!d){D={pd:1,w,p:{}};draw();/* önbellekten gelen "yok" (çevrimdışı) duvarı silmesin: sunucuda gerçekten yoksa kur */DB.get(path(w)).then(x=>{if(!x)return write(()=>DB.set(path(w),{pd:1,w,p:{}}),{quiet:true})}).catch(()=>{});return}D=d;draw()})}
 function onClick(e){const t=e.target;if(t.closest('[data-pd="x"]'))return closeLayer("duvar");
  const c=t.closest("[data-pdc]");if(c){col=+c.dataset.pdc;for(const b of L.querySelectorAll("[data-pdc]"))b.classList.toggle("on",b===c);goBtn();return}
  if(t.closest('[data-pd="z"]')){zoom=zoom===1?2:1;L.querySelector(".pd").classList.toggle("z2",zoom===2);t.closest("button").textContent=zoom===2?"1x":"2x";
   if(zoom===2){const w=L.querySelector("#pdW");requestAnimationFrame(()=>{w.scrollLeft=cur.x/N*w.scrollWidth-w.clientWidth/2;w.scrollTop=cur.y/N*w.scrollHeight-w.clientHeight/2})}return}
  if(t.closest('[data-pd="old"]'))return old();if(t.closest("#pdGo"))return place()}
-async function place(){if(!L||!D||!guard())return;const last=+LS.get(lastK(),0)||0;if(Date.now()-last<CDT)return;const k=cur.x+"_"+cur.y,v=col+"|"+S.uid,w=wk();
+async function place(){if(!L||!D||!guard())return;const last=+LS.get(lastK(),0)||0;if(Date.now()-last<CDT)return;const k=cur.x+"_"+cur.y,v=col+"|"+S.uid,w=wk();if(D.w!=null&&D.w!==w){/* duvar açıkken pazartesi oldu: eski haftanın pikselleri yeni duvara yazılmasın */toast("Yeni hafta başladı, yeni duvar için yeniden aç.");return closeLayer("duvar")}
  const prev=D.p&&D.p[k];if(prev===v)return toast("Bu kare zaten bu renk.");
  LS.set(lastK(),Date.now());D.p=Object.assign({},D.p,{[k]:v});draw();goBtn();vib(8);
  let ok=await write(()=>DB.update(path(w),{p:{[k]:v}}),{quiet:true});if(!ok)ok=await write(()=>DB.set(path(w),{pd:1,w,p:Object.assign({},D.p)}));

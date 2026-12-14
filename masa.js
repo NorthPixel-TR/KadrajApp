@@ -37,7 +37,7 @@ const CSS=`.ms{position:absolute;inset:0;margin:0 auto;max-width:560px;backgroun
 @media (prefers-reduced-motion:reduce){.ms,.ms-end,.ok-t,.cd{animation:none;transition:none}}`;
 function css(){if(document.getElementById("msCss"))return;const s=document.createElement("style");s.id="msCss";s.textContent=CSS;document.head.appendChild(s)}
 function shell(title,body,menu){const h=`<div class="ms" role="dialog" aria-label="${esc(title)}"><div class="ms-h"><button type="button" data-ms="${menu?"x":"menu"}" aria-label="Geri">${I("back")}</button><h1>${esc(title)}</h1>${menu?"":`<button type="button" data-ms="new" aria-label="Yeni oyun">${I("rotate")}</button>`}</div><div class="ms-b" id="msB">${body}</div></div>`;
- if(!L||!L.isConnected){L=openLayer("masa",h,{noScrim:true,onClose:()=>{onLeave();run++;G=null;L=null}});L._guard=()=>{if(G&&!G.over&&G.moved){dialog("Oyundan çıkılsın mı?","Bu el yarıda kalır.",[{label:"Vazgeç",cls:"sec"},{label:"Çık",cls:"danger",fn:()=>{G=null;menu_()}}]);return true}if(G){G=null;menu_();return true}return false};
+ if(!L||!L.isConnected){L=openLayer("masa",h,{noScrim:true,onClose:()=>{onLeave();run++;G=null;L=null}});L._guard=()=>{if(G&&!G.over&&(G.moved||G.on)){dialog("Oyundan çıkılsın mı?",G.on?(G.host?"Kurucu sensin, çıkarsan oda herkes için kapanır.":"Yerine bot oynar."):"Bu el yarıda kalır.",[{label:"Vazgeç",cls:"sec"},{label:"Çık",cls:"danger",fn:()=>{G=null;menu_()}}]);return true}if(G){G=null;menu_();return true}return false};
   L.addEventListener("click",e=>{const b=e.target.closest("[data-ms]");if(!b)return;const a=b.dataset.ms;if(a==="x")return closeLayer("masa");if(a==="menu"){if(L._guard())return;return menu_()}if(a==="new"){if(G&&G.on)return onNew();return G&&start(G.k)}if(a==="on:renk")return onMenu("renk");if(a==="on:okey")return onMenu("okey");if(a==="on:make")return onMake();if(a==="on:join")return onJoin();if(a==="on:go")return onStart();if(a==="on:copy")return onCopy();if(a.startsWith("g:"))return start(a.slice(2))})}
  else L.querySelector(".ms").outerHTML=h.replace('<div class="ms"','<div class="ms ms-re"');return L.querySelector("#msB")}
 function menu_(){onLeave();run++;G=null;const o=st(),w=k=>o[k]?` · ${o[k]} galibiyet`:"";
@@ -110,7 +110,7 @@ async function okBots(){if(G&&G.on&&!G.host)return;if(G&&G._bt)return;const my=r
   let took=false;if(top){const cur=okScore(h,ok);const pk=okPick(h.concat([top]),ok);const after=okScore(h.concat([top]).filter((_,k)=>k!==pk.i),ok);if(pk.win||after>cur+6){h.push(prev.pop());took=true}}
   if(!took){const t=G.stock.pop();if(!t)return okTie();h.push(t)}
   const pk=okPick(h,ok),t=h.splice(pk.i,1)[0];G.dis[i].push(t);if(pk.win){G.win=i;okDraw();end(G.names[i]+" bitirdi","Bu eli "+G.names[i]+" kazandı.","okey",false);if(G.on)onPush();return}
-  G.turn=(i+1)%4;if(G.turn===G.me){G.drew=false;G.msg="Sıra sende: ortadan çek ya da sana atılanı al."}if(G.on)onPush();okDraw()}}finally{if(G)G._bt=0}}
+  G.turn=(i+1)%4;if(G.turn===G.me){G.drew=false;G.msg="Sıra sende: ortadan çek ya da sana atılanı al."}if(G.on)onPush();okDraw()}}finally{if(G&&my===run)G._bt=0}}
 
 /* ================= DÖRTRENK ================= */
 /* kart: {c:0-3|4 (joker), v:"0".."9"|"A" atla|"Y" yön|"+2"|"R" renk seç|"+4"} */
@@ -141,7 +141,7 @@ function drAfter(){if(G&&G.on){onPush();if(G.host)drBots();return}drBots()}
 async function drBots(){if(G&&G.on&&!G.host)return;if(G&&G._bt)return;const my=run;if(G)G._bt=1;try{while(G&&G.k==="renk"&&!G.over&&!G.human[G.turn]){await wait(700);if(my!==run||!G||G.over||G.human[G.turn])return;const i=G.turn,h=G.hands[i],top=G.pile[G.pile.length-1];
   let idx=h.findIndex(k=>k.c!==4&&drCan(k,top,G.col)&&isNaN(+k.v));if(idx<0)idx=h.findIndex(k=>k.c!==4&&drCan(k,top,G.col));if(idx<0)idx=h.findIndex(k=>k.c===4);
   if(idx<0){drTake(i,1);const n=h[h.length-1];if(n&&drCan(n,top,G.col))idx=h.length-1}
-  if(idx<0){G.turn=(G.turn+G.dir+4)%4;if(G.turn===G.me)G.msg="Sıra sende."}else{const cnt=[0,0,0,0];for(const k of h)if(k.c<4)cnt[k.c]++;if(drPlay(i,idx,cnt.indexOf(Math.max(...cnt)))){if(G.on)onPush();return}}if(G.on)onPush();drDraw()}}finally{if(G)G._bt=0}}
+  if(idx<0){G.turn=(G.turn+G.dir+4)%4;if(G.turn===G.me)G.msg="Sıra sende."}else{const cnt=[0,0,0,0];for(const k of h)if(k.c<4)cnt[k.c]++;if(drPlay(i,idx,cnt.indexOf(Math.max(...cnt)))){if(G.on)onPush();return}}if(G.on)onPush();drDraw()}}finally{if(G&&my===run)G._bt=0}}
 
 /* ================= PİŞTİ ================= */
 const PTS=["♠︎","♥︎","♦︎","♣︎"],PTR=["A","2","3","4","5","6","7","8","9","10","J","Q","K"];

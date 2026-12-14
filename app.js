@@ -11175,7 +11175,7 @@ function gkPaint(){const l=document.querySelector('[data-layer="gunkelime"]');if
  const end=l.querySelector("#gkEnd");if(gkDone())end.innerHTML=gkEndHtml();else end.innerHTML=gkFriends()}
 function gkMsg(t){const m=document.querySelector("#gkMsg");if(!m)return;m.textContent=t;m.classList.remove("on");void m.offsetWidth;m.classList.add("on")}
 function gkKey(e){if(!GK||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&/^(INPUT|TEXTAREA)$/.test(t.tagName))return;
- if(e.key==="Enter"){e.preventDefault();gkPress("enter")}else if(e.key==="Backspace"){e.preventDefault();gkPress("del")}else{const c=String(e.key).toLocaleLowerCase("tr");if(c.length===1&&/[a-zçğıöşüi]/.test(c)){e.preventDefault();gkPress(c)}}}
+ if(e.key==="Enter"){e.preventDefault();gkPress("enter")}else if(e.key==="Backspace"){e.preventDefault();gkPress("del")}else{const c=String(e.key).toLocaleLowerCase("tr");if(c.length===1&&/[a-zçğıöşüi]/.test(c)&&!"qwx".includes(c)){e.preventDefault();gkPress(c)}}}
 function gkClick(e){const t=e.target;if(t.closest('[data-gk="x"]'))return closeLayer("gunkelime");const k=t.closest("[data-gkk]");if(k)return gkPress(k.dataset.gkk);
  if(t.closest('[data-gk="share"]'))return gkShareSheet()}
 function gkPress(k){if(!GK||gkDone())return;const n=Array.from(GK.cur).length;

@@ -84,7 +84,7 @@ const CSS=`.vk{position:absolute;inset:0;margin:0 auto;max-width:560px;backgroun
 function css(){if(document.getElementById("vkCss"))return;const s=document.createElement("style");s.id="vkCss";s.textContent=CSS;document.head.appendChild(s)}
 function shell(title,body,o={}){const h=`<div class="vk${o.day?" day":""}${L&&L.isConnected?" vk-re":""}" role="dialog" aria-label="${esc(title)}"><div class="vk-h"><button type="button" data-vk="${o.top?"x":"menu"}" aria-label="Geri">${I("back")}</button><h1>${esc(title)}</h1>${o.ph?`<span class="vk-ph">${esc(o.ph)}</span>`:""}</div><div class="vk-b" id="vkB">${body}</div></div>`;
  if(!L||!L.isConnected){L=openLayer("koy",h,{noScrim:true,onClose:()=>{leave();L=null}});
-  L._guard=()=>{if(R&&R.d&&R.d.st==="play"){dialog("Oyundan çıkılsın mı?",R.solo?"Bu oyun yarıda kalır.":"Köyden ayrılırsın, oyun sensiz sürer.",[{label:"Vazgeç",cls:"sec"},{label:"Çık",cls:"danger",fn:()=>menu()}]);return true}if(R){menu();return true}return false};
+  L._guard=()=>{if(R&&R.d&&R.d.st==="play"){dialog("Oyundan çıkılsın mı?",R.solo?"Bu oyun yarıda kalır.":R.d.host===(S.uid||"me")?"Köyü sen kurdun, çıkarsan köy herkes için dağılır.":"Köyden ayrılırsın, oyun sensiz sürer.",[{label:"Vazgeç",cls:"sec"},{label:"Çık",cls:"danger",fn:()=>menu()}]);return true}if(R){menu();return true}return false};
   L.addEventListener("click",onClick);L.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target&&e.target.id==="vkSay"){e.preventDefault();say()}if(e.key==="Enter"&&e.target&&e.target.id==="vkCode"){e.preventDefault();join()}})}
  else L.innerHTML=h}
 function onClick(e){const b=e.target.closest("[data-vk]");if(!b||b.disabled)return;const a=b.dataset.vk;
