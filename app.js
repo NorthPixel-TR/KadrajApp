@@ -7164,8 +7164,8 @@ renderMsgs=function(...a){const b0=$("#msgs");const g0=glBefore(b0);const was=!!
    sorunun kendisiyle internet araması, anlaşılır hata yanıtı. Eskileri rotaJoinOld / rotaInRoomOld. */
 rotaJoin=async function(key,k){S.botTyping="bot:rota@"+key;renderMsgs();let reply=null,err=null;
  const place=k.type==="dm"?`iki arkadaşın (${me().name} ve ${P(k.uid).name}) özel sohbeti`:k.type==="meydan"?"Meydan (herkese açık ortak sohbet)":"bir grup sohbeti";
- const mine=[...(S.msgs||[])].reverse().find(m=>m.from===S.uid);const rq=mine&&mine.reply&&mine.reply.from==="bot:rota"?`\n(${me().name}, senin "${String(mine.reply.text||"").slice(0,120)}" mesajına yanıt verdi.)`:"";const q=String((mine&&mine.text)||"").replace(/@rota(\.rehber)?\b/ig,"").trim().slice(0,400);
- try{const sample=S.caps.sample;if(sample){const tr=(S.msgs||[]).slice(-14).map(m=>`${P(m.from).name}: ${m.text||"[paylaşım]"}`).join("\n");
+ const vis=(S.msgs||[]).filter(m=>m&&!(m.sch&&m.at>now()));/* hunt: zamanı gelmemiş mesajlar Rota'ya gitmesin */const mine=[...vis].reverse().find(m=>m.from===S.uid);const rq=mine&&mine.reply&&mine.reply.from==="bot:rota"?`\n(${me().name}, senin "${String(mine.reply.text||"").slice(0,120)}" mesajına yanıt verdi.)`:"";const q=String((mine&&mine.text)||"").replace(/@rota(\.rehber)?\b/ig,"").trim().slice(0,400);
+ try{const sample=S.caps.sample;if(sample){const tr=vis.slice(-14).map(m=>`${P(m.from).name}: ${m.text||"[paylaşım]"}`).join("\n");
   const r=await sample(`${ROTA_SYS}\n\nŞu an ${place} içindesin; ${me().name} ${rq?"senin mesajına yanıt verdi":"seni @rota diye sohbete çağırdı"}. Konuşma:\n${tr}${rq}\n\nRota olarak konuşmaya uygun, kısa (1-4 cümle) bir yanıt ver. Sadece yanıt metnini yaz.`,{cache:false,modelTier:"quick",...(q?{search:q}:{})});reply=(r&&r.text||"").trim()}}catch(e){err=e;console.warn(e)}
  if(!reply)reply=err&&err.code==="rate_limited"?"Bugün çok konuştuk, biraz dinleneyim. Birazdan yine çağır.":err?"Şu an bağlanamadım, birazdan yine dene.":fallbackRota(q);
  S.botTyping=null;try{if(chatKey===k.cid)await rtTypewrite(key,reply)}catch(e){console.warn(e)}S.stream=null;
