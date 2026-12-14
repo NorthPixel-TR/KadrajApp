@@ -110,7 +110,7 @@ async function okBots(){if(G&&G.on&&!G.host)return;if(G&&G._bt)return;const my=r
   let took=false;if(top){const cur=okScore(h,ok);const pk=okPick(h.concat([top]),ok);const after=okScore(h.concat([top]).filter((_,k)=>k!==pk.i),ok);if(pk.win||after>cur+6){h.push(prev.pop());took=true}}
   if(!took){const t=G.stock.pop();if(!t)return okTie();h.push(t)}
   const pk=okPick(h,ok),t=h.splice(pk.i,1)[0];G.dis[i].push(t);if(pk.win){G.win=i;okDraw();end(G.names[i]+" bitirdi","Bu eli "+G.names[i]+" kazandı.","okey",false);if(G.on)onPush();return}
-  G.turn=(i+1)%4;if(G.turn===G.me){G.drew=false;G.msg="Sıra sende: ortadan çek ya da sana atılanı al."}if(G.on)onPush();okDraw()}}finally{if(G)G._bt=0}}
+  G.turn=(i+1)%4;if(G.turn===G.me){G.drew=false;G.msg="Sıra sende: ortadan çek ya da sana atılanı al."}if(G.on)onPush();okDraw()}}finally{if(G&&my===run)G._bt=0}}
 
 /* ================= DÖRTRENK ================= */
 /* kart: {c:0-3|4 (joker), v:"0".."9"|"A" atla|"Y" yön|"+2"|"R" renk seç|"+4"} */
@@ -141,7 +141,7 @@ function drAfter(){if(G&&G.on){onPush();if(G.host)drBots();return}drBots()}
 async function drBots(){if(G&&G.on&&!G.host)return;if(G&&G._bt)return;const my=run;if(G)G._bt=1;try{while(G&&G.k==="renk"&&!G.over&&!G.human[G.turn]){await wait(700);if(my!==run||!G||G.over||G.human[G.turn])return;const i=G.turn,h=G.hands[i],top=G.pile[G.pile.length-1];
   let idx=h.findIndex(k=>k.c!==4&&drCan(k,top,G.col)&&isNaN(+k.v));if(idx<0)idx=h.findIndex(k=>k.c!==4&&drCan(k,top,G.col));if(idx<0)idx=h.findIndex(k=>k.c===4);
   if(idx<0){drTake(i,1);const n=h[h.length-1];if(n&&drCan(n,top,G.col))idx=h.length-1}
-  if(idx<0){G.turn=(G.turn+G.dir+4)%4;if(G.turn===G.me)G.msg="Sıra sende."}else{const cnt=[0,0,0,0];for(const k of h)if(k.c<4)cnt[k.c]++;if(drPlay(i,idx,cnt.indexOf(Math.max(...cnt)))){if(G.on)onPush();return}}if(G.on)onPush();drDraw()}}finally{if(G)G._bt=0}}
+  if(idx<0){G.turn=(G.turn+G.dir+4)%4;if(G.turn===G.me)G.msg="Sıra sende."}else{const cnt=[0,0,0,0];for(const k of h)if(k.c<4)cnt[k.c]++;if(drPlay(i,idx,cnt.indexOf(Math.max(...cnt)))){if(G.on)onPush();return}}if(G.on)onPush();drDraw()}}finally{if(G&&my===run)G._bt=0}}
 
 /* ================= PİŞTİ ================= */
 const PTS=["♠︎","♥︎","♦︎","♣︎"],PTR=["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
