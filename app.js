@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=80307,APP_VER_RAW="8.3.7";
+const APP_V=80308,APP_VER_RAW="8.3.8";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -2218,6 +2218,7 @@ const APP_GUIDE=`Kadraj bir sosyal uygulamadır (Firebase üzerinde çalışır,
 - 4.5 Bolkar: Rota her yerde. Sohbette bir mesaja basılı tut › Rota'ya sor: Açıkla, Çevir (Türkçe ↔ İngilizce) ya da Yanıt öner (üç öneri, dokununca yazma kutusuna gelir). Çok okunmamış mesajlı bir sohbete girince yazma kutusunun üstünde "N yeni mesaj · Rota özetlesin" çıkar, dokununca kaçırdıklarını özetler. Rota sohbetinde mikrofona dokunup sesli soru sorulur. Bunlar Rota'nın günlük soru hakkından sayılır.
 - 4.6 Aladağlar: Hikâyeye yeni çıkartmalar. Hikâye eklerken Çıkartma ekle › Kaydırıcı: soru ve simge seç; izleyenler simgeyi kaydırıp bırakır (0-100), sonra ortalamayı görür; sen kimin kaç verdiğini görürsün. Çıkartma ekle › Sıra sende: bir soru koy (Örn. Bugün ne dinliyorsun?); arkadaşların Katıl'a basıp kendi fotoğraflarıyla aynı soruya katılır, çıkartmada kaç kişinin katıldığı yazar, dokununca katılanların hikâyeleri açılır. Hikâyendeki Soru çıkartmasına gelen yanıt mesajına basılı tut › Hikâyende paylaş: soru ve yanıt kart olarak hikâyene gelir (yanıtlayanın adı yazmaz).
 - 4.7 Ilgaz: Fotoğraf paylaşırken filtrelerin altında Ayarla (Parlaklık, Kontrast, Doygunluk, Sıcaklık, Solukluk), Otomatik (Kadraj fotoğrafa bakıp kendisi düzeltir), Sıfırla; önizlemeye basılı tutunca orijinal görünür; çoklu fotoğrafta ayar hepsine uygulanır. Yıldızlı mesajlar: mesaja basılı tut › Yıldızla; Sohbet ayrıntıları › Yıldızlı mesajlar (o sohbet) ve Ayarlar › Bildirimler ve sohbet › Yıldızlı mesajlar (hepsi), dokununca mesaja gider; yalnızca bu cihazda saklanır.
+- 4.7.8: Grup sohbetinde Rota bazen kimse çağırmadan muhabbete katılıp kısa bir espri yapar (canlı muhabbette, en fazla 12 dakikada bir). Kapatmak için grubun adına dokun › Rota araya girsin.
 - 4.4 Hasandağı: Rota fotoğrafa bakar: Rota sohbetinde yazma kutusunun solundaki fotoğraf düğmesine bas, fotoğraf seç, istersen soruyu da yaz, gönder; Rota fotoğrafı görüp cevap verir (ödev sorusu, nesne, yazı, yorum).
 - 4.36.2: Video hikâye (hikâye eklerken video seç, en çok 60 saniye, sesiyle oynar). Sesli mesajın altında Yazıya çevir (yapay zekâ Türkçe yazar, sohbetteki herkes görür). Gelince haber ver: birebir sohbette başlığa dokun (Ayrıntılar) › Gelince haber ver; arkadaşın Kadraj'ı açınca bildirim gelir, uygulaman kapalı olsa da.
 - 4.36 Munzur: Sohbette Ortak liste. Sohbetin başlığına dokun (Ayrıntılar) › Ortak liste: herkes şarkı ekler (en çok 30), Hepsini çal ile sırayla 30 saniyelik önizlemeler çalar, ekleyen ya da grup kurucusu kaldırır.
@@ -8414,7 +8415,7 @@ function chatInfo(key){key=key||(S.route.params&&S.route.params.key);if(!key)ret
    :`<div class="ci-top"><span class="av" style="--s:92px"><img src="${esc(groupAv(c,k.cid))}" alt=""></span><div class="nm">${esc(c.name||"Grup")}</div><div class="sub">${(c.members||[]).length} üye</div></div>`;
   const acts=`<div class="ci-acts">${dm?`<button data-ci="prof"><span>${I("users")}</span>Profil</button>`:`<button data-ci="members"><span>${I("users")}</span>Üyeler</button>`}<button data-ci="search"><span>${I("search")}</span>Ara</button><button data-ci="mute" class="${muted?"on":""}"><span>${I(muted?"mute":"bell")}</span>${muted?"Sesi aç":"Sessize al"}</button><button data-ci="more"><span>${I("more")}</span>Seçenekler</button></div>`;
   const row=(id,ic,col,t,sub,extra)=>`<button class="ci-row" data-ci="${id}"><span class="ic" style="background:${col}">${I(ic)}</span><span class="t"><b>${t}</b>${sub?`<small>${sub}</small>`:""}</span>${extra||I("next")}</button>`;
-  const rows=`<div class="ci-list">${row("theme","palette","linear-gradient(135deg,#7c3aed,#ec4899)","Tema","Sohbet rengi ve duvar kağıdı: "+esc(th))}${row("nick","type","#0C7A63","Takma adlar",nicks?nicks+" takma ad":"Bu sohbette kime ne denileceğini seç")}${dm?row("priv","lock","#1d4ed8","Gizlilik ve güvenlik",iBlocked(uid)?"Engelledin":"Engelle, görüldü bilgisi"):""}${dm&&!iBlocked(uid)?row("gel","bell","linear-gradient(135deg,#16a34a,#0891b2)","Gelince haber ver",gelOn(uid)?"Açık. @"+esc(p.username)+" Kadraj'ı açınca bildirim gelir":"Kadraj'ı açınca sana bildirim gelsin",`<span class="gel-sw${gelOn(uid)?" on":""}" aria-hidden="true"><i></i></span>`):""}${row("pl","music","linear-gradient(135deg,#db2777,#f59e0b)","Ortak liste",plCount(c)?plCount(c)+" şarkı":"Birlikte dinleyeceğiniz şarkılar")}${row("star","star","linear-gradient(135deg,#f59e0b,#eab308)","Yıldızlı mesajlar",starOf(key).length?starOf(key).length+" mesaj":"Basılı tut › Yıldızla")}${dm?row("group","add","#d97706","Grup sohbeti oluştur","@"+esc(p.username)+" ile birlikte"):row("album","image","#ea580c","Ortak albüm",albSub(k.cid))}</div>`;
+  const rows=`<div class="ci-list">${row("theme","palette","linear-gradient(135deg,#7c3aed,#ec4899)","Tema","Sohbet rengi ve duvar kağıdı: "+esc(th))}${row("nick","type","#0C7A63","Takma adlar",nicks?nicks+" takma ad":"Bu sohbette kime ne denileceğini seç")}${dm?row("priv","lock","#1d4ed8","Gizlilik ve güvenlik",iBlocked(uid)?"Engelledin":"Engelle, görüldü bilgisi"):""}${dm&&!iBlocked(uid)?row("gel","bell","linear-gradient(135deg,#16a34a,#0891b2)","Gelince haber ver",gelOn(uid)?"Açık. @"+esc(p.username)+" Kadraj'ı açınca bildirim gelir":"Kadraj'ı açınca sana bildirim gelsin",`<span class="gel-sw${gelOn(uid)?" on":""}" aria-hidden="true"><i></i></span>`):""}${row("pl","music","linear-gradient(135deg,#db2777,#f59e0b)","Ortak liste",plCount(c)?plCount(c)+" şarkı":"Birlikte dinleyeceğiniz şarkılar")}${!dm?row("rpop","spark","linear-gradient(135deg,#4F46E5,#7c3aed)","Rota araya girsin",c.rotaOff?"Kapalı. Rota yalnızca @rota yazınca gelir":"Açık. Rota ara sıra sohbete kendiliğinden katılır",`<span class="gel-sw${c.rotaOff?"":" on"}" aria-hidden="true"><i></i></span>`):""}${row("star","star","linear-gradient(135deg,#f59e0b,#eab308)","Yıldızlı mesajlar",starOf(key).length?starOf(key).length+" mesaj":"Basılı tut › Yıldızla")}${dm?row("group","add","#d97706","Grup sohbeti oluştur","@"+esc(p.username)+" ile birlikte"):row("album","image","#ea580c","Ortak albüm",albSub(k.cid))}</div>`;
   const hid=(S.hidden&&S.hidden.msgs)||{};const hc=((S.hidden&&S.hidden.chats)||{})[k.cid]||0;const msgs=(S.msgs||[]).filter(m=>m&&!m.del&&!m.sys&&!(m.id&&hid[m.id])&&!(hc&&m.at<=hc)&&!(m.sch&&m.at>now()&&m.from!==S.uid));
   const media=msgs.filter(m=>!m.once&&(m.img||m.video)).reverse(),posts=msgs.filter(m=>m.post&&postById(m.post)&&canSee(postById(m.post))&&!capLocked(postById(m.post))).reverse();
   const links=[];for(const m of msgs.slice().reverse())for(const u of String(m.text||"").match(/https?:\/\/[^\s<>"']+/gi)||[])if(links.length<60)links.push({u,m});
@@ -8439,6 +8440,7 @@ function ciAct(a,key,k,paint){const c=S.chats[k.cid]||{};
  if(a==="pl")return plSheet(key);
  if(a==="star"){closeLayer("cinfo");return starSheet(key)}
  if(a==="gel")return gelSet(k.uid,!gelOn(k.uid)).then(()=>paint());
+ if(a==="rpop"){if(!guard())return;const off=c.rotaOff?0:1;S.chats[k.cid]={...c,rotaOff:off};return write(()=>DB.update("chats/"+k.cid,{rotaOff:off})).then(ok=>{if(!ok)S.chats[k.cid]=c;else{const nm=(me().name||me().username||"").trim();sendMessage(key,{text:`${nm} ${off?"Rota'nın araya girmesini kapattı":"Rota'nın araya girmesini açtı"}`,sys:"rpop"}).catch(()=>{})}paint()})}
  if(a==="mute"){const on=!chatMuted(k.cid);chatMuteSet(k.cid,on);vib(12);toast(on?"Sohbet sessize alındı: bildirim gelmez":"Sohbetin sesi açıldı");return paint()}
  if(a==="more"){closeLayer("cinfo");return chatRowMenu(key)}
  if(a==="theme")return wallpaperMenu(key);
@@ -11992,4 +11994,36 @@ HOOKS.after.push(()=>{if(rqIsRota()){ht84Paint();setTimeout(ht84Paint,0)}else cl
 {const f=renderTop;renderTop=function(){const r=f.apply(this,arguments);if(rqIsRota())ht84Paint();return r}}
 /*}@js:8304*/
 
+/*@js:8308{*/
+/* 8.3.8 Rota araya girer (sahibi: "grupta Rota çağırmadan da bazen kendiliğinden araya girip espri yapsın, kapatılabilsin").
+   Yalnızca grup sohbetinde, mesajı gönderen kişinin cihazında karar verilir (her mesaj tek cihazda bir kez; iki kişi aynı anda tetiklemez çünkü
+   bekleme Rota'nın son mesajına bakar). Koşullar: grupta chats.rotaOff yok, köprü hazır, mesaj yazı (@rota değil, Rota'ya yanıt değil),
+   son 5 dakikada en az 4 insan mesajı (canlı muhabbet), Rota'nın son mesajından beri en az RPOP_GAP (12 dk) ve 5 insan mesajı,
+   şans RPOP_P, cihaz başına günde en çok RPOP_DAY. 2-5 sn bekler, yazıyor gösterir, kısa espri/yorum yazar; köprü hata verirse hiçbir şey yazmaz.
+   Soru hakkı tetikleyen kişiden düşer. Ayar: Sohbet ayrıntıları › Rota araya girsin (chats.rotaOff, sys:"rpop" notu). */
+const RPOP_GAP=12*60e3,RPOP_P=.3,RPOP_DAY=8;let RPOP_BUSY=0;
+function rpopOk(k,payload){try{if(!k||k.type!=="group"||!S.uid||S.mode!=="cloud"&&!window.__rpopTest)return false;const c=S.chats[k.cid]||{};if(c.rotaOff)return false;
+ if(!(typeof kAI!=="undefined"&&kAI.ready&&kAI.ready())||!S.caps.sample)return false;
+ const tx=String((payload&&payload.text)||"").trim();if(tx.length<2||/@rota\b/i.test(tx)||(payload.reply&&payload.reply.from==="bot:rota")||payload.sch||payload.sys)return false;
+ if(RPOP_BUSY||(S.botTyping&&String(S.botTyping).startsWith("bot:rota")))return false;
+ const t=now(),vis=(S.msgs||[]).filter(m=>m&&!m.sys&&!(m.sch&&m.at>t));let lastR=-1;for(let i=vis.length-1;i>=0;i--)if(vis[i].from==="bot:rota"){lastR=i;break}
+ if(lastR>=0&&(t-(vis[lastR].at||0)<RPOP_GAP||vis.length-1-lastR<5))return false;
+ if(vis.filter(m=>m.from!=="bot:rota"&&t-(m.at||0)<5*60e3).length<4)return false;
+ const d=new Date(t+3*3600e3).toISOString().slice(0,10),lk="kadraj_rpop_"+S.uid,st=LS.get(lk)||{};if(st.d===d&&(st.n||0)>=RPOP_DAY)return false;
+ if(Math.random()>=(window.__rpopP!=null?window.__rpopP:RPOP_P))return false;LS.set(lk,{d,n:(st.d===d?st.n||0:0)+1});return true}catch(e){return false}}
+async function rotaPop(key,k){RPOP_BUSY=1;try{await new Promise(r=>setTimeout(r,window.__rpopWait!=null?window.__rpopWait:2000+Math.random()*3000));
+ const c=S.chats[k.cid]||{};if(c.rotaOff)return;const t=now(),vis=(S.msgs||[]).filter(m=>m&&!m.sys&&!(m.sch&&m.at>t));
+ const tr=vis.slice(-14).map(m=>`${m.from==="bot:rota"?"Rota":P(m.from).name}: ${m.text||"[fotoğraf/paylaşım]"}`).join("\n");if(!tr)return;
+ if(chatKey===k.cid){S.botTyping="bot:rota@"+key;renderMsgs()}let reply="";
+ try{const r=await S.caps.sample(`${ROTA_SYS}\n\nŞu an "${c.name||"grup"}" adlı arkadaş grubunun sohbetindesin. Kimse seni çağırmadı; muhabbete kendiliğinden, bir arkadaş gibi araya giriyorsun. Konuşma:\n${tr}\n\nSon konuşulana uygun tek bir kısa mesaj yaz (en çok 1-2 cümle): yerinde bir espri, takılma ya da eğlenceli bir yorum. Kimseyi kırma, kimsenin özelini ifşa etme, konuyu değiştirme, soru-cevap gibi açıklama yapma, "araya giriyorum" deme. Sadece mesaj metnini yaz.`,{cache:false,modelTier:"quick"});reply=String((r&&r.text)||"").trim().replace(/^Rota:\s*/i,"")}catch(e){console.warn(e)}
+ if(S.botTyping==="bot:rota@"+key)S.botTyping=null;
+ if(!reply||(S.chats[k.cid]||{}).rotaOff){if(chatKey===k.cid)renderMsgs();return}
+ reply=reply.slice(0,400);try{if(chatKey===k.cid)await rtTypewrite(key,reply)}catch(e){}S.stream=null;
+ const at=now(),mid=at.toString(36)+"rota",msg={from:"bot:rota",text:reply,at,pop:1};if(chatKey===k.cid)S.msgs=[...S.msgs,{id:mid,...msg}];renderMsgs();
+ await write(()=>DB.set(`chats/${k.cid}/msgs/${mid}`,msg),{quiet:true});
+ await write(()=>DB.update("chats/"+k.cid,{last:{text:reply.slice(0,80),from:"bot:rota",at},updatedAt:at}),{quiet:true})}
+ finally{RPOP_BUSY=0;if(S.botTyping==="bot:rota@"+key){S.botTyping=null;try{renderMsgs()}catch(e){}}}}
+{const f=sendMessage;sendMessage=async function(key,payload,...rest){const r=await f.call(this,key,payload,...rest);
+ try{if(r===true){const k=keyInfo(key);if(rpopOk(k,payload||{}))rotaPop(key,k)}}catch(e){console.warn(e)}return r}}
+/*}@js:8308*/
 boot();
