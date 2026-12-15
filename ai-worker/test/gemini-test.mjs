@@ -40,9 +40,9 @@ t(bodies[0] && bodies[0].thinkingBudget === 0, "2.5'te düşünme bütçesi 0");
 bodies.length = 0;
 await _askGemini({}, body, "u1", { apiKey: "k", models: ["gemini-flash-latest-z"] }, async (u, o) => { bodies.push(JSON.parse(o.body).generationConfig.thinkingConfig); return { ok: true, status: 200, json: async () => ok200("x")[1] }; });
 t(bodies[0] && bodies[0].thinkingBudget === 0, "-latest'te önce bütçe 0 (eskiden reddedilip uzun düşünüyordu)");
-// yavaş model: zaman aşımında sıradaki
+// yavaş model: zaman aşımında öteki Gemini modelleri denenmez (hepsi yavaştır), hemen hızlı yedeğe düşülür
 r = await _askGemini({}, body, "u1", { apiKey: "k", models: ["slow-m", "fast-m"] }, async (u, o) => { if (u.includes("slow-m")) { const e = new Error("x"); e.name = "AbortError"; throw e; } return { ok: true, status: 200, json: async () => ok200("çabuk")[1] }; });
-t(r.data.text === "çabuk" && r.data.model === "fast-m" && /slow-m:timeout/.test(r.data.tries.join(",")), "zaman aşımında sıradaki modele geçer");
+t(r.status !== 200 && r.data.error === "gemini_slow" && r.data.tries.length === 1 && /slow-m:timeout/.test(r.data.tries[0]), "zaman aşımında beklemeden yedeğe düşer");
 // akış
 const sse = (chunks) => new ReadableStream({ start(c) { const e = new TextEncoder(); for (const x of chunks) c.enqueue(e.encode("data: " + JSON.stringify({ candidates: [{ content: { parts: [{ text: x }] } }] }) + "\r\n\r\n")); c.close(); } });
 let ended = null;

@@ -448,7 +448,7 @@ function geminiParts(content) {
 // çalışan ayar modele göre bellekte tutulur (THINK). Her deneme ilk yanıta kadar en çok GEM_WAIT ms bekler, sonra sıradaki modele geçer.
 // Daha önce: "-latest" 2.5 olunca "minimal" reddediliyor, ayarsız yeniden denenince uzun düşünüp 45-60 sn sürüyordu.
 const THINK = new Map();
-const GEM_WAIT = 15000;
+const GEM_WAIT = 9000;
 function thinkList(model) {
   if (/gemini-3/.test(model)) return [{ thinkingLevel: "minimal" }, { thinkingLevel: "low" }, null];
   if (/2\.5/.test(model)) return [{ thinkingBudget: 0 }, null];
@@ -502,7 +502,7 @@ async function geminiOpen(model, cfg, prep, stream, fetcher, tries) {
     try { data = await response.json(); } catch {}
     const msg = String((data && data.error && data.error.message) || "").slice(0, 200);
     lastMsg = msg;
-    tries.push(model + ":" + response.status + ":" + (Date.now() - t0));
+    tries.push(model + ":" + response.status + ":" + (Date.now() - t0) + (response.status === 400 ? ":" + msg.slice(0, 90) : ""));
     if (response.status === 400 && think && /think/i.test(msg)) continue;
     if (response.status === 404 || (response.status === 400 && /model|not found|not supported/i.test(msg))) return { fail: { status: 502, data: { error: "gemini_model", message: "Gemini modeli bulunamadı: " + model } }, next: true };
     if (response.status === 429) return { fail: { status: 429, data: { error: "rate_limited", message: "Gemini kotası doldu ya da hizmet yoğun. Daha sonra tekrar dene." } }, next: true };
@@ -524,7 +524,7 @@ async function askGemini(env, body, uid, cfg, fetcher = fetch) {
   let last = { status: 502, data: { error: "gemini_api", message: "Gemini yanıt vermedi." } };
   for (const model of cfg.models || [cfg.model]) {
     const o = await geminiOpen(model, cfg, prep, false, fetcher, tries);
-    if (!o.response) { last = o.fail; if (!o.next) return { ...o.fail, data: { ...o.fail.data, tries } }; continue; }
+    if (!o.response) { last = o.fail; if (!o.next || o.fail.data.error === "gemini_slow") return { ...o.fail, data: { ...o.fail.data, tries } }; continue; }
     let data = null;
     try { data = await o.response.json(); } catch {}
     o.clear();
@@ -546,7 +546,7 @@ async function askGeminiStream(env, body, uid, cfg, onEnd, fetcher = fetch) {
   let last = { status: 502, data: { error: "gemini_api", message: "Gemini yanıt vermedi." } };
   for (const model of cfg.models || [cfg.model]) {
     const o = await geminiOpen(model, cfg, prep, true, fetcher, tries);
-    if (!o.response) { last = o.fail; if (!o.next) return { ...o.fail, data: { ...o.fail.data, tries } }; continue; }
+    if (!o.response) { last = o.fail; if (!o.next || o.fail.data.error === "gemini_slow") return { ...o.fail, data: { ...o.fail.data, tries } }; continue; }
     o.clear();
     const enc = new TextEncoder();
     const t0 = Date.now();
