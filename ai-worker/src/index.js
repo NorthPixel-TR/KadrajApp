@@ -319,7 +319,7 @@ async function askFree(env, body, uid, fetcher = fetch) {
   const messages = cleanMessages(body.messages);
   if (!messages) return { status: 400, data: { error: "bad_request", message: "İstek biçimi hatalı." } };
   const model = String(env.FREE_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast");
-  let sys = (typeof body.system === "string" ? body.system.slice(0, 20000) + "\n\n" : "") + "Her zaman Türkçe yanıt ver.";
+  let sys = (typeof body.system === "string" ? body.system.slice(0, 20000) + "\n\n" : "") + "Her zaman Türkçe yanıt ver. Kimliğin: Rota, Kadraj'ın yardımcısı; şu an Cloudflare üzerinde çalışan açık kaynak bir yedek model kullanıyorsun (Gemini o an yanıt veremedi). Model sorulursa bunu söyle, GPT-4, Azure ya da başka bir ad uydurma.";
   let sources = [];
   const q = env.TAVILY_API_KEY ? searchQuery(body, messages) : "";
   if (q && takeSearchQuota(uid || "?", env)) {
@@ -392,8 +392,46 @@ async function getGeminiConfig(env, slot) {
   }
   if (!apiKey) return null;
   const first = String(env.GEMINI_MODEL || "").trim() || (model && model !== "gemini-3.8-flash" ? model : "");
-  const models = [...new Set([first, ...GEMINI_FALLBACKS].filter(Boolean))];
+  let models = [...new Set([first, ...GEMINI_FALLBACKS].filter(Boolean))];
+  // 15 Aralık 2026: gemini-2.5-flash/-lite 404 veriyordu (Google kaldırmış), yedek hiç çalışmıyordu. Artık anahtarın gerçekten
+  // kullanabildiği modeller Google'dan listelenir (bellekte 6 saat, KV "gem-list" 12 saat) ve sıra ona göre kurulur.
+  try { const av = await geminiAvail(env, apiKey, pu ? "p" : "r"); if (av && av.length) models = pickGemModels(av, first); } catch {}
   return { apiKey, model: models[0], models };
+}
+const GEM_AV = new Map();
+async function geminiAvail(env, apiKey, slot) {
+  if (env.GEM_LIST === "off") return null;
+  const k = "gem-list-" + slot, m = GEM_AV.get(k);
+  if (m && Date.now() - m.at < 6 * 3600e3) return m.list;
+  if (env.AI_CONFIG && typeof env.AI_CONFIG.get === "function") {
+    try { const raw = await env.AI_CONFIG.get(k); const j = raw ? JSON.parse(raw) : null; if (j && Array.isArray(j.list) && Date.now() - j.at < 12 * 3600e3) { GEM_AV.set(k, j); return j.list; } } catch {}
+  }
+  const ac = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const tm = ac ? setTimeout(() => ac.abort(), 4000) : null;
+  try {
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": apiKey }, ...(ac ? { signal: ac.signal } : {}) });
+    if (!r.ok) return null;
+    const d = await r.json();
+    const list = (d.models || []).filter((x) => x && Array.isArray(x.supportedGenerationMethods) && x.supportedGenerationMethods.includes("generateContent")).map((x) => String(x.name || "").replace(/^models\//, "")).filter(Boolean);
+    if (!list.length) return null;
+    const j = { at: Date.now(), list };
+    GEM_AV.set(k, j);
+    try { console.log(JSON.stringify({ ev: "gem-list", slot, list: pickGemModels(list, ""), all: list.length })); } catch {}
+    if (env.AI_CONFIG && typeof env.AI_CONFIG.put === "function") { try { await env.AI_CONFIG.put(k, JSON.stringify(j), { expirationTtl: 86400 }); } catch {} }
+    return list;
+  } catch { return null; } finally { if (tm) clearTimeout(tm); }
+}
+// Yazı üreten "flash" modelleri sıralar: istenen model (varsa) → gemini-flash-latest → sürümü en yüksek kararlı flash → önizleme flash → lite.
+export function pickGemModels(list, first) {
+  const ok = list.filter((n) => /flash/.test(n) && !/image|tts|audio|live|embed|vision|thinking|8b|computer|robotics|native/.test(n));
+  const ver = (n) => { const v = /gemini-(\d+(?:\.\d+)?)/.exec(n); return v ? +v[1] : 0; };
+  const score = (n) => (/latest/.test(n) ? 1000 : 0) + ver(n) * 10 - (/preview|exp/.test(n) ? 5 : 0) - (/lite/.test(n) ? 500 : 0) - (/-\d{3,}$|-\d{2}-\d{2}/.test(n) ? 1 : 0);
+  const sorted = ok.sort((a, b) => score(b) - score(a));
+  const out = [];
+  if (first && list.includes(first)) out.push(first);
+  for (const n of sorted) if (!out.includes(n)) out.push(n);
+  const main = out.filter((n) => !/lite/.test(n)).slice(0, 3), lite = out.filter((n) => /lite/.test(n)).slice(0, 1);
+  return [...new Set([...main, ...lite])];
 }
 
 function geminiParts(content) {
@@ -410,7 +448,7 @@ function geminiParts(content) {
 // çalışan ayar modele göre bellekte tutulur (THINK). Her deneme ilk yanıta kadar en çok GEM_WAIT ms bekler, sonra sıradaki modele geçer.
 // Daha önce: "-latest" 2.5 olunca "minimal" reddediliyor, ayarsız yeniden denenince uzun düşünüp 45-60 sn sürüyordu.
 const THINK = new Map();
-const GEM_WAIT = 20000;
+const GEM_WAIT = 15000;
 function thinkList(model) {
   if (/gemini-3/.test(model)) return [{ thinkingLevel: "minimal" }, { thinkingLevel: "low" }, null];
   if (/2\.5/.test(model)) return [{ thinkingBudget: 0 }, null];
@@ -440,7 +478,7 @@ async function geminiOpen(model, cfg, prep, stream, fetcher, tries) {
   const known = THINK.has(model) ? [THINK.get(model)] : thinkList(model);
   let lastMsg = "";
   for (const think of known) {
-    const req = JSON.stringify({ systemInstruction: { parts: [{ text: prep.system }] }, contents: prep.contents, generationConfig: { maxOutputTokens: 2500, temperature: 0.7, ...(think ? { thinkingConfig: think } : {}) } });
+    const req = JSON.stringify({ systemInstruction: { parts: [{ text: prep.system + "\n\nKimliğin: Rota, Kadraj'ın yardımcısı. Arkada Google'ın Gemini modeli (" + model + ") çalışıyor; hangi model olduğun sorulursa bunu söyle, başka şirket ya da model adı uydurma." }] }, contents: prep.contents, generationConfig: { maxOutputTokens: 2500, temperature: 0.7, ...(think ? { thinkingConfig: think } : {}) } });
     const ac = typeof AbortController !== "undefined" ? new AbortController() : null;
     const tm = ac ? setTimeout(() => ac.abort(), GEM_WAIT) : null;
     const t0 = Date.now();
