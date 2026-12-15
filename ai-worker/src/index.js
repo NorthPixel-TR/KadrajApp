@@ -108,9 +108,9 @@ async function takeQuotaKV(uid, env) {
   if (!env.AI_CONFIG || typeof env.AI_CONFIG.put !== "function") { const ok = takeQuota(uid, env); const q = await quotaRead(uid, env); return { ok, ...q }; }
   const t = Date.now(), limit = qLimit(env);
   let u = usage.get("b:" + uid) || { recent: [] };
-  u.recent = u.recent.filter((x) => t - x < 600e3);
+  u.recent = u.recent.filter((x) => t - x < 60e3);
   const { used } = await quotaRead(uid, env);
-  if (used >= limit || u.recent.length >= 20) return { ok: false, used, limit, burst: used < limit };
+  if (used >= limit || u.recent.length >= 10) return { ok: false, used, limit, burst: used < limit };
   u.recent.push(t); usage.set("b:" + uid, u);
   try { await env.AI_CONFIG.put("q:" + trDay() + ":" + uid, String(used + 1), { expirationTtl: 172800 }); } catch {}
   return { ok: true, used: used + 1, limit };
@@ -1031,7 +1031,7 @@ export default {
     }
     const qt = await takeQuotaKV(uid, env);
     const quota = { used: qt.used, limit: qt.limit };
-    if (!qt.ok) return json(qt.burst ? { error: "rate_limited", message: "Çok hızlı soruyorsun, birkaç dakika sonra tekrar dene.", quota } : { error: "rate_limited", message: "Bugünkü " + qt.limit + " soru hakkın doldu, gece yarısı yenilenir.", quota }, 429, origin);
+    if (!qt.ok) return json(qt.burst ? { error: "rate_limited", message: "Çok hızlı soruyorsun, bir dakika sonra tekrar dene.", quota } : { error: "rate_limited", message: "Bugünkü " + qt.limit + " soru hakkın doldu, gece yarısı yenilenir.", quota }, 429, origin);
 
     let body;
     try {
