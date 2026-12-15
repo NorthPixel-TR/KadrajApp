@@ -315,11 +315,58 @@ function outText(r) {
   if (!t && Array.isArray(r.choices)) t = r.choices[0]?.message?.content || "";
   return String(t || "").trim();
 }
-async function askFree(env, body, uid, fetcher = fetch) {
+// 15 Aralık 2026 Groq: sahibi "Gemini çok yavaş, hızlı AI" dedi. Groq (OpenAI uyumlu, çok hızlı) anahtarı Secret GROQ_API_KEY ya da
+// KV "groq" (Yönetici › Yapay zekâ › Groq kutusu, /ai-config/groq). Varsa /ask önce Groq'u dener (toplam GROQ_TOTAL), olmazsa eski yol (Gemini → Workers AI).
+const GROQ_MODELS = ["openai/gpt-oss-120b", "moonshotai/kimi-k2-instruct-0905", "llama-3.3-70b-versatile"];
+const GROQ_TOTAL = 8000;
+async function getGroqConfig(env) {
+  let apiKey = String(env.GROQ_API_KEY || "").trim(), model = "";
+  if (!apiKey && env.AI_CONFIG && typeof env.AI_CONFIG.get === "function") {
+    try { const raw = await env.AI_CONFIG.get("groq"); const c = raw ? JSON.parse(raw) : null; if (c && typeof c.apiKey === "string") { apiKey = c.apiKey.trim(); model = String(c.model || ""); } } catch {}
+  }
+  if (!apiKey) return null;
+  const first = String(env.GROQ_MODEL || "").trim() || model;
+  return { apiKey, models: [...new Set([first, ...GROQ_MODELS].filter(Boolean))] };
+}
+async function groqRun(cfg, msgs, tries, fetcher = fetch) {
+  const dl = Date.now() + GROQ_TOTAL;
+  let last = null;
+  for (const m of cfg.models) {
+    if (gemBusy("groq:" + m)) { tries.push(m + ":busy"); continue; }
+    const left = dl - Date.now();
+    if (left < 1200) { tries.push(m + ":budget"); break; }
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), left);
+    const t0 = Date.now();
+    try {
+      const body = { model: m, messages: msgs, max_completion_tokens: 2500, temperature: 0.6 };
+      if (/gpt-oss/.test(m)) body.reasoning_effort = "low";
+      const r = await fetcher("https://api.groq.com/openai/v1/chat/completions", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + cfg.apiKey }, body: JSON.stringify(body), signal: ac.signal });
+      const d = await r.json().catch(() => null);
+      if (!r.ok) {
+        tries.push(m + ":" + r.status + ":" + (Date.now() - t0) + (d && d.error && d.error.message ? ": " + String(d.error.message).slice(0, 80) : ""));
+        if (r.status === 401 || r.status === 403) { last = "groq_key"; break; }
+        if (r.status === 429 || r.status >= 500) BUSY.set("groq:" + m, Date.now() + GEM_BUSY_MS);
+        last = r.status === 429 ? "rate_limited" : "groq_api";
+        continue;
+      }
+      const text = String((d && d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || "").trim();
+      tries.push(m + ":200:" + (Date.now() - t0));
+      if (text) return { text, model: m };
+      last = "groq_empty";
+    } catch (e) {
+      tries.push(m + ":" + (e && e.name === "AbortError" ? "timeout" : "net") + ":" + (Date.now() - t0));
+      if (e && e.name === "AbortError") BUSY.set("groq:" + m, Date.now() + GEM_BUSY_MS);
+      last = "groq_slow";
+    } finally { clearTimeout(tm); }
+  }
+  return { error: last || "groq_slow" };
+}
+async function askFree(env, body, uid, fetcher = fetch, opt = {}) {
   const messages = cleanMessages(body.messages);
   if (!messages) return { status: 400, data: { error: "bad_request", message: "İstek biçimi hatalı." } };
   const model = String(env.FREE_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast");
-  let sys = (typeof body.system === "string" ? body.system.slice(0, 20000) + "\n\n" : "") + "Her zaman Türkçe yanıt ver. Kimliğin: Rota, Kadraj'ın yardımcısı; şu an Cloudflare üzerinde çalışan açık kaynak bir yedek model kullanıyorsun (Gemini o an yanıt veremedi). Model sorulursa bunu söyle, GPT-4, Azure ya da başka bir ad uydurma.";
+  const groq = opt.groq || null;
+  let sys = (typeof body.system === "string" ? body.system.slice(0, 20000) + "\n\n" : "") + "Her zaman Türkçe yanıt ver. Kimliğin: Rota, Kadraj'ın yardımcısı; " + (groq ? "şu an Groq üzerinde çalışan açık kaynak bir model (OpenAI gpt-oss, Kimi K2 ya da Llama) kullanıyorsun." : "şu an Cloudflare üzerinde çalışan açık kaynak bir yedek model kullanıyorsun (Gemini o an yanıt veremedi).") + " Model sorulursa bunu söyle, GPT-4, Azure ya da başka bir ad uydurma.";
   let sources = [];
   const q = env.TAVILY_API_KEY ? searchQuery(body, messages) : "";
   if (q && takeSearchQuota(uid || "?", env)) {
@@ -346,6 +393,12 @@ async function askFree(env, body, uid, fetcher = fetch) {
     }
   }
   const msgs = [{ role: "system", content: sys }, ...messages.map((m) => ({ role: m.role, content: flatText(m.content) }))];
+  if (groq) {
+    const tries = [];
+    const g = await groqRun(groq, msgs, tries, fetcher);
+    if (g.text) return { status: 200, data: { text: g.text, sources, model: g.model, provider: "groq", searched: !!sources.length, tries, ...(img ? { saw } : {}) } };
+    return { status: 502, data: { error: g.error, message: "Groq yanıt vermedi.", tries } };
+  }
   // 6.1.1: sahibi "Rota çok kısa ve az zeki" dedi. Önce daha zeki gpt-oss-120b (SMART_MODEL; Workers AI'da Responses API biçimi, düşük akıl yürütme),
   // olmazsa FREE_MODEL (Llama 3.3 70B), o da olmazsa daha az kota harcayan FALLBACK_MODEL denenir. SMART_MODEL="off" ilk adımı kapatır.
   const run = async (m) => {
@@ -810,9 +863,10 @@ export default {
     if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/health")) {
       const gemini = await getGeminiConfig(env);
       const free = !env.ANTHROPIC_API_KEY && !!env.AI;
-      const provider = gemini ? "gemini" : env.ANTHROPIC_API_KEY ? "claude" : free ? "free" : "none";
-      const model = gemini ? gemini.model : env.ANTHROPIC_API_KEY ? String(env.MODEL || "claude-opus-5-5") : free ? String(env.FREE_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast") : "";
-      return json({ ok: true, name: "kadraj-ai", provider, model, key: !!(gemini || env.ANTHROPIC_API_KEY || env.AI), push: !!(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY), fcm: !!fcmSa(env), search: !!(env.ANTHROPIC_API_KEY || env.TAVILY_API_KEY), image: !!env.AI, stt: !!env.AI, pusula: !!(await getGeminiConfig(env, "pusula")) }, 200, origin);
+      const groqH = await getGroqConfig(env);
+      const provider = groqH ? "groq" : gemini ? "gemini" : env.ANTHROPIC_API_KEY ? "claude" : free ? "free" : "none";
+      const model = groqH ? groqH.models[0] : gemini ? gemini.model : env.ANTHROPIC_API_KEY ? String(env.MODEL || "claude-opus-5-5") : free ? String(env.FREE_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast") : "";
+      return json({ ok: true, name: "kadraj-ai", provider, model, key: !!(gemini || env.ANTHROPIC_API_KEY || env.AI), push: !!(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY), fcm: !!fcmSa(env), search: !!(env.ANTHROPIC_API_KEY || env.TAVILY_API_KEY), image: !!env.AI, stt: !!env.AI, pusula: !!(await getGeminiConfig(env, "pusula")), groq: !!(await getGroqConfig(env)) }, 200, origin);
     }
     // 5.1: Web Push açık anahtarı (tarayıcı aboneliği için applicationServerKey)
     if (req.method === "GET" && url.pathname === "/vapid") {
@@ -898,6 +952,22 @@ export default {
       console.log(JSON.stringify({ ev: "stt", uid: suid, st: r.status, n: r.data && r.data.text ? r.data.text.length : 0 }));
       return json(r.data, r.status, origin);
     }
+    if (req.method === "POST" && url.pathname === "/ai-config/groq") {
+      if (!origin) return json({ error: "origin" }, 403, origin);
+      if (!env.AI_CONFIG || typeof env.AI_CONFIG.put !== "function") return json({ error: "no_config_store", message: "Köprüde AI_CONFIG deposu yok." }, 501, origin);
+      const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+      try { await verifyFirebase(token, env); } catch { return json({ error: "auth", message: "Kadraj'a giriş yapmış olman gerekiyor." }, 401, origin); }
+      let isAdmin = false;
+      try { isAdmin = await verifyAdminForGemini(token, env); } catch {}
+      if (!isAdmin) return json({ error: "admin_required", message: "Bu ayarı yalnızca yönetici değiştirebilir." }, 403, origin);
+      let c;
+      try { c = await req.json(); } catch { return json({ error: "bad_request", message: "İstek okunamadı." }, 400, origin); }
+      if (c && c.clear === true) { await env.AI_CONFIG.delete("groq"); return json({ ok: true, provider: "cleared" }, 200, origin); }
+      const apiKey = String((c && c.apiKey) || "").trim();
+      if (!/^gsk_[A-Za-z0-9]{20,120}$/.test(apiKey)) return json({ error: "bad_key", message: "Groq anahtarı gsk_ ile başlamalı." }, 400, origin);
+      await env.AI_CONFIG.put("groq", JSON.stringify({ apiKey }));
+      return json({ ok: true, provider: "groq" }, 200, origin);
+    }
     if (req.method === "POST" && url.pathname === "/ai-config/gemini") {
       if (!origin) return json({ error: "origin", message: "Bu adres yalnızca Kadraj'dan kullanılabilir." }, 403, origin);
       if (!env.AI_CONFIG || typeof env.AI_CONFIG.put !== "function") return json({ error: "no_config_store", message: env.GEMINI_API_KEY ? "Gemini anahtarı zaten Cloudflare'de (GEMINI_API_KEY) kayıtlı." : "Anahtarı Cloudflare'de Worker › Settings › Variables and Secrets bölümüne GEMINI_API_KEY adıyla Secret olarak ekle." }, 501, origin);
@@ -971,6 +1041,18 @@ export default {
     }
     try {
       const t0 = Date.now();
+      const groq = await getGroqConfig(env);
+      let groqErr = "";
+      if (groq) {
+        const g = await askFree(env, body || {}, uid, fetch, { groq });
+        if (g.status === 200) {
+          g.data.quota = quota;
+          try { console.log(JSON.stringify({ ev: "ask", groq: 1, model: g.data.model, tries: g.data.tries, total: Date.now() - t0, status: 200 })); } catch {}
+          return json(g.data, 200, origin);
+        }
+        groqErr = (g.data && g.data.error) || "groq";
+        try { console.log(JSON.stringify({ ev: "ask-groq-fail", err: groqErr, tries: g.data && g.data.tries, total: Date.now() - t0 })); } catch {}
+      }
       if (gemini && body && body.stream === true) {
         const sr = await askGeminiStream(env, body, uid, gemini, async (ok) => { if (!ok) quota.used = await quotaBack(uid, env, quota.used); return { quota }; });
         if (sr.stream) return new Response(sr.stream, { status: 200, headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", ...cors(origin) } });
@@ -1005,4 +1087,4 @@ export default {
 
 // Testler için (test/search-test.mjs); Worker yalnızca default dışa aktarımı kullanır.
 export const _gemBusyReset = () => BUSY.clear();
-export { pusulaOwner as _pusulaOwner, takePusulaQuota as _takePusulaQuota, getGeminiConfig as _getGeminiConfigSlot, askGeminiStream as _askGeminiStream, takeQuotaKV as _takeQuotaKV, quotaRead as _quotaRead, quotaBack as _quotaBack, askGemini as _askGemini, getGeminiConfig as _getGeminiConfig, askFree as _askFree, searchQuery as _searchQuery, drawImage as _drawImage, imageBlocked as _imageBlocked, transcribe as _transcribe };
+export { getGroqConfig as _getGroqConfig, pusulaOwner as _pusulaOwner, takePusulaQuota as _takePusulaQuota, getGeminiConfig as _getGeminiConfigSlot, askGeminiStream as _askGeminiStream, takeQuotaKV as _takeQuotaKV, quotaRead as _quotaRead, quotaBack as _quotaBack, askGemini as _askGemini, getGeminiConfig as _getGeminiConfig, askFree as _askFree, searchQuery as _searchQuery, drawImage as _drawImage, imageBlocked as _imageBlocked, transcribe as _transcribe };
