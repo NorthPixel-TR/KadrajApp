@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=80304,APP_VER_RAW="8.3.4";
+const APP_V=80305,APP_VER_RAW="8.3.5";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -2285,7 +2285,7 @@ async function sendToBot(uid,payload){const b=BOT[uid];const k=b.key;const path=
  if(!S.guest)DB.set(path,{msgs:botSlim(msgs),readAt:now()}).catch(()=>{});
  S.botTyping=uid;renderMsgs();let reply="";
  let aiErr=null;if(b.ai)try{kaiSync()}catch{}try{reply=await botReply(b,msgs)}catch(e){console.warn(e);aiErr=e}
- if(!reply){const cn=b.replies||BOT_CANNED[k]||["Merhaba!"];reply=b.ai?(aiErr&&aiErr.code==="rate_limited"?(/hızlı/i.test(aiErr.message||"")?"Yavaş yavaş, ısındım biraz 😅 Bir dakika soluklanayım, sonra devam edelim.":"Bugünlük soru hakkın doldu, gece yarısı yenilenir. Yarın kaldığımız yerden devam 👋"):rotaWhy(aiErr)+fallbackRota(payload.text||"")):cn[Math.floor(Math.random()*cn.length)]}
+ if(!reply){const cn=b.replies||BOT_CANNED[k]||["Merhaba!"];reply=b.ai?(aiErr&&aiErr.code==="rate_limited"?(/hızlı/i.test(aiErr.message||"")&&(typeof ht84Push!=="function"||ht84Push(true)||1)?"Yavaş yavaş, ısındım biraz 😅 Bir dakika soluklanayım, sonra devam edelim.":"Bugünlük soru hakkın doldu, gece yarısı yenilenir. Yarın kaldığımız yerden devam 👋"):rotaWhy(aiErr)+fallbackRota(payload.text||"")):cn[Math.floor(Math.random()*cn.length)]}
  S.botTyping=null;S.stream=null;
  msgs=[...(S.botchats[k]?.msgs||msgs),{from:uid,text:reply,at:now()}];const onScreen=S.route.name==="chat"&&S.route.params.key==="u:"+uid;S.botchats={...S.botchats,[k]:{msgs,readAt:onScreen?now():0}};
  if(!S.guest)DB.set(path,{msgs:botSlim(msgs.slice(-80)),readAt:onScreen?now():0}).catch(()=>{});
@@ -11967,4 +11967,29 @@ HOOKS.after.push(r=>{if(r!=="settings")return;try{const m=$("#main");if(!m||m.qu
  const n=starAll().length;d.innerHTML=`<button class="srow" type="button" data-act="k83star"><span class="sic" style="--c:#f59e0b">${I("star")}</span><span class="t">Yıldızlı mesajlar<small>${n?n+" mesaj, bütün sohbetlerden":"Mesaja basılı tut › Yıldızla"}</small></span>${I("next","chev")}</button>`;m.appendChild(d);if(m.querySelector(".sg"))sgAdopt(m)}catch(e){}});
 try{const g=SG.find(x=>x.k==="bildirim");if(g)g.x=[...(g.x||[]),"k83S"]}catch(e){}
 /*}@js:8300*/
+/*@js:8304{*/
+/* 8.3.4+ (ekranda 4.7.5) Rota ısı göstergesi: sahibi "hakkın yanına ısınma animasyonu, ısınıyor soğuyor derecede" dedi.
+   Köprünün hızlı soru sınırı dakikada 10 (takeQuotaKV). Cihaz son 60 sn'de Rota'ya sorulanları LS kadraj_heat_<uid>'de tutar;
+   her soru 60 sn'de doğrusal soğur, toplam/10 = ısı (0-1). Rota sohbetinin başlığında soru hakkının yanında termometre
+   (.ht84: dolgu yüksekliği ve renk maviden kırmızıya, derece = 20 + ısı*80) ve "Isınıyor / Soğuyor / Çok sıcak / Serin".
+   Isı varken 1 sn'de bir günceller, soğuyunca durur. Firebase'e yazmaz. */
+const HT84={n:10,win:60e3,tm:0};
+function ht84Key(){return"kadraj_heat_"+S.uid}
+function ht84List(){const t=now();const a=(S.uid&&LS.get(ht84Key()))||[];return Array.isArray(a)?a.filter(x=>typeof x==="number"&&t-x<HT84.win&&x<=t+5e3):[]}
+function ht84Push(full){if(!S.uid)return;let a=ht84List();const t=now();if(full){a=a.concat(Array(HT84.n).fill(t))}else a.push(t);LS.set(ht84Key(),a.slice(-30));ht84Paint()}
+function ht84Val(){const t=now();let s=0;for(const x of ht84List())s+=Math.max(0,1-(t-x)/HT84.win);return Math.min(1,s/HT84.n)}
+function ht84Lbl(v){if(v<=.02)return"Serin";if(v>=.85)return"Çok sıcak";const a=ht84List();return a.length&&now()-Math.max(...a)<6e3?"Isınıyor":"Soğuyor"}
+function ht84Html(){return`<span class="ht84" aria-hidden="true"><svg viewBox="0 0 14 30" width="12" height="26"><rect x="4" y="2" width="6" height="19" rx="3" class="ht84-g"/><rect x="5.5" y="4" width="3" height="16" rx="1.5" class="ht84-f"/><circle cx="7" cy="24" r="4.3" class="ht84-b"/></svg><span class="ht84-t"><b></b><i></i></span></span>`}
+function ht84Paint(){if(!rqIsRota()||!kAI.ready()){clearTimeout(HT84.tm);return}const h=$("#top .chat-head");if(!h)return;let el=h.querySelector(".ht84");if(!el){h.insertAdjacentHTML("beforeend",ht84Html());el=h.querySelector(".ht84")}
+ const v=ht84Val(),hue=Math.round(205-205*v),col=`hsl(${hue} 85% 52%)`,f=el.querySelector(".ht84-f"),fh=Math.max(1.5,16*v);
+ f.setAttribute("y",String(20-fh));f.setAttribute("height",String(fh));el.style.setProperty("--ht",col);const lb=ht84Lbl(v);
+ el.querySelector("b").textContent=Math.round(20+v*80)+"°";el.querySelector("i").textContent=lb;el.dataset.s=lb==="Isınıyor"?"up":lb==="Çok sıcak"?"hot":lb==="Soğuyor"?"down":"cool";
+ if(lb==="Isınıyor"&&el._lb!=="Isınıyor"&&!kbReduce()){el.classList.remove("ht84-p");void el.offsetWidth;el.classList.add("ht84-p")}el._lb=lb;
+ clearTimeout(HT84.tm);if(v>0)HT84.tm=setTimeout(ht84Paint,1000)}
+sendToBot=(f=>async function(uid,payload,...a){if(uid==="bot:rota"&&kAI.ready()&&payload&&(payload.text||payload.img))ht84Push(false);const r=await f.call(this,uid,payload,...a);return r})(sendToBot);
+{const f=rqSet;rqSet=function(q){const r=f.apply(this,arguments);ht84Paint();return r}}
+HOOKS.after.push(()=>{if(rqIsRota()){ht84Paint();setTimeout(ht84Paint,0)}else clearTimeout(HT84.tm)});
+{const f=renderTop;renderTop=function(){const r=f.apply(this,arguments);if(rqIsRota())ht84Paint();return r}}
+/*}@js:8304*/
+
 boot();
