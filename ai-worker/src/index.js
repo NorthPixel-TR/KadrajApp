@@ -449,8 +449,13 @@ function geminiParts(content) {
 // Daha önce: "-latest" 2.5 olunca "minimal" reddediliyor, ayarsız yeniden denenince uzun düşünüp 45-60 sn sürüyordu.
 const THINK = new Map();
 const GEM_WAIT = 9000;
+// 15 Aralık: Gemini'ye bütün denemeler için toplam en çok GEM_TOTAL ms; sonra hemen ücretsiz yedek model.
+// 503/429/zaman aşımı veren model GEM_BUSY_MS boyunca hiç denenmez (BUSY), böylece Gemini yoğunken yanıt ~1-2 sn'de yedekten gelir.
+const GEM_TOTAL = 6000, GEM_BUSY_MS = 3 * 60 * 1000;
+const BUSY = new Map();
+const gemBusy = (m) => (BUSY.get(m) || 0) > Date.now();
 function thinkList(model) {
-  if (/gemini-3/.test(model)) return [{ thinkingLevel: "minimal" }, { thinkingLevel: "low" }, null];
+  if (/gemini-3/.test(model)) return [{ thinkingLevel: "low" }, null];
   if (/2\.5/.test(model)) return [{ thinkingBudget: 0 }, null];
   return [{ thinkingBudget: 0 }, { thinkingLevel: "minimal" }, null];
 }
@@ -471,7 +476,7 @@ async function geminiPrep(env, body, uid, fetcher) {
     } catch {}
   }
   const contents = messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: geminiParts(m.content) })).filter((m) => m.parts.length);
-  return { system, sources, contents };
+  return { system, sources, contents, dl: Date.now() + GEM_TOTAL };
 }
 // Bir modeli düşünme ayarlarıyla dener. Dönüş: {response} (ok) ya da {fail: {status,data}, next: true|false}
 async function geminiOpen(model, cfg, prep, stream, fetcher, tries) {
@@ -479,8 +484,10 @@ async function geminiOpen(model, cfg, prep, stream, fetcher, tries) {
   let lastMsg = "";
   for (const think of known) {
     const req = JSON.stringify({ systemInstruction: { parts: [{ text: prep.system + "\n\nKimliğin: Rota, Kadraj'ın yardımcısı. Arkada Google'ın Gemini modeli (" + model + ") çalışıyor; hangi model olduğun sorulursa bunu söyle, başka şirket ya da model adı uydurma." }] }, contents: prep.contents, generationConfig: { maxOutputTokens: 2500, temperature: 0.7, ...(think ? { thinkingConfig: think } : {}) } });
+    const left = (prep.dl || Infinity) - Date.now();
+    if (left < 1200) { tries.push(model + ":budget"); return { fail: { status: 502, data: { error: "gemini_slow", message: "Gemini yanıt vermedi." } }, next: true }; }
     const ac = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const tm = ac ? setTimeout(() => ac.abort(), GEM_WAIT) : null;
+    const tm = ac ? setTimeout(() => ac.abort(), Math.min(GEM_WAIT, left)) : null;
     const t0 = Date.now();
     let response;
     try {
@@ -490,6 +497,7 @@ async function geminiOpen(model, cfg, prep, stream, fetcher, tries) {
     } catch (e) {
       if (tm) clearTimeout(tm);
       tries.push(model + ":" + (e && e.name === "AbortError" ? "timeout" : "net") + ":" + (Date.now() - t0));
+      if (e && e.name === "AbortError") BUSY.set(model, Date.now() + GEM_BUSY_MS);
       return { fail: { status: 502, data: { error: e && e.name === "AbortError" ? "gemini_slow" : "api_connection", message: "Gemini yanıt vermedi." } }, next: true };
     }
     if (response.ok) {
@@ -505,6 +513,7 @@ async function geminiOpen(model, cfg, prep, stream, fetcher, tries) {
     tries.push(model + ":" + response.status + ":" + (Date.now() - t0) + (response.status === 400 ? ":" + msg.slice(0, 90) : ""));
     if (response.status === 400 && think && /think/i.test(msg)) continue;
     if (response.status === 404 || (response.status === 400 && /model|not found|not supported/i.test(msg))) return { fail: { status: 502, data: { error: "gemini_model", message: "Gemini modeli bulunamadı: " + model } }, next: true };
+    if (response.status === 429 || response.status >= 500) BUSY.set(model, Date.now() + GEM_BUSY_MS);
     if (response.status === 429) return { fail: { status: 429, data: { error: "rate_limited", message: "Gemini kotası doldu ya da hizmet yoğun. Daha sonra tekrar dene." } }, next: true };
     if (response.status === 400 || response.status === 401 || response.status === 403) return { fail: { status: 502, data: { error: "gemini_key", message: "Gemini API anahtarı geçersiz ya da izni yok" + (msg ? ": " + msg : ".") } }, next: false };
     return { fail: { status: 502, data: { error: "gemini_api", message: "Gemini hata verdi (" + response.status + ")." } }, next: true };
@@ -523,6 +532,7 @@ async function askGemini(env, body, uid, cfg, fetcher = fetch) {
   const tries = [];
   let last = { status: 502, data: { error: "gemini_api", message: "Gemini yanıt vermedi." } };
   for (const model of cfg.models || [cfg.model]) {
+    if (gemBusy(model)) { tries.push(model + ":busy"); continue; }
     const o = await geminiOpen(model, cfg, prep, false, fetcher, tries);
     if (!o.response) { last = o.fail; if (!o.next || o.fail.data.error === "gemini_slow") return { ...o.fail, data: { ...o.fail.data, tries } }; continue; }
     let data = null;
@@ -545,6 +555,7 @@ async function askGeminiStream(env, body, uid, cfg, onEnd, fetcher = fetch) {
   const tries = [];
   let last = { status: 502, data: { error: "gemini_api", message: "Gemini yanıt vermedi." } };
   for (const model of cfg.models || [cfg.model]) {
+    if (gemBusy(model)) { tries.push(model + ":busy"); continue; }
     const o = await geminiOpen(model, cfg, prep, true, fetcher, tries);
     if (!o.response) { last = o.fail; if (!o.next || o.fail.data.error === "gemini_slow") return { ...o.fail, data: { ...o.fail.data, tries } }; continue; }
     o.clear();
@@ -993,4 +1004,5 @@ export default {
 };
 
 // Testler için (test/search-test.mjs); Worker yalnızca default dışa aktarımı kullanır.
+export const _gemBusyReset = () => BUSY.clear();
 export { pusulaOwner as _pusulaOwner, takePusulaQuota as _takePusulaQuota, getGeminiConfig as _getGeminiConfigSlot, askGeminiStream as _askGeminiStream, takeQuotaKV as _takeQuotaKV, quotaRead as _quotaRead, quotaBack as _quotaBack, askGemini as _askGemini, getGeminiConfig as _getGeminiConfig, askFree as _askFree, searchQuery as _searchQuery, drawImage as _drawImage, imageBlocked as _imageBlocked, transcribe as _transcribe };
