@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=80401,APP_VER_RAW="8.4.1";
+const APP_V=80402,APP_VER_RAW="8.4.2";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -12252,4 +12252,27 @@ HOOKS.enter.push(()=>{mrArm();setTimeout(mrTick,4e3)});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(mrTick,800)});
 /*}@js:8400*/
 
+/*@js:8410{*/
+/* 8.4.2 Hayalet not (sahibinin isteği): Kendine not'a çok nadir, kişinin kendi yazım tarzıyla, kendisinden gelmiş gibi ürkütücü kısa bir mesaj düşer.
+   Herkeste açık; kurucu Yönetici › Hayalet not'tan kişi kişi kapatır (admin/hayalet.off={uid:1}). En sık 4 günde bir, yalnızca 21.00-03.00 arası açılışta,
+   şans HN_P. Metin köprüden (kAI.ask, kişinin son kendi mesajları örnek), köprü yoksa/hata verirse HN_LOCAL. Cihaz kaydı LS kadraj_hn_<uid>. */
+const HN_GAP=4*24*H,HN_P=.3,HN_LOCAL=["kapıyı kilitledinmi","arkana bakma","odanda biri vardı az önce ben değildim","yarın gece 3 te uyanma","bu mesajı ben yazmadım","pencereden bakan kim","sesleri sen de duyuyon dimi","telefonu bırak hemen","sakın ışığı kapatma","geldim"];
+const hnOff=uid=>{const a=S.adm&&S.adm.hayalet;return!!(a&&a.off&&a.off[uid])};
+function hnMine(){const out=[];try{for(const l of Object.values(MSGC))for(const m of l)if(m&&m.from===S.uid&&m.text&&!m.sys&&m.text.length<120)out.push(m.text)}catch(e){}return out.slice(-15)}
+async function hnText(){if(!kAI.ready())return HN_LOCAL[Math.floor(Math.random()*HN_LOCAL.length)];
+ const ex=hnMine();const sys="Bir korku oyunu için tek bir kısa mesaj yazıyorsun. Mesaj, kişinin kendi kendine not sohbetine kendisinden gelmiş gibi düşecek ve onu hafifçe ürpertecek. Kurallar: Türkçe, en çok 12 kelime, kişinin yazım tarzıyla (küçük harf, noktalama yok ya da az, onun kısaltmaları ve yazım hataları), kan/şiddet/intihar yok, küfür yok, emoji yok, tırnak yok. Yalnızca mesajın kendisini yaz.";
+ const u=ex.length?"Kişinin kendi mesajlarından örnekler:\n"+ex.map(t=>"- "+t).join("\n")+"\nBu tarzda tek mesaj yaz.":"Türk bir ortaokul öğrencisinin hızlı ve özensiz yazım tarzıyla tek mesaj yaz.";
+ try{const r=await kAI.ask({system:sys,messages:[{role:"user",content:u}],timeout:20000});let t=String(r&&r.text||"").trim().split("\n")[0].replace(/^["'“”]+|["'“”]+$/g,"").slice(0,90);if(t&&cleanText(t)===t)return t}catch(e){}
+ return HN_LOCAL[Math.floor(Math.random()*HN_LOCAL.length)]}
+async function hnTry(force){try{if(S.mode!=="cloud"||!S.authed||S.guest||!S.uid||isChild(S.uid)||hnOff(S.uid))return false;
+ const K="kadraj_hn_"+S.uid,rec=LS.get(K,{at:0});if(!force){const h=new Date().getHours();if(h<21&&h>=3)return false;if(now()-(rec.at||0)<HN_GAP)return false;if(Math.random()>HN_P){LS.set(K,{at:now()-HN_GAP+6*H});return false}}
+ LS.set(K,{at:now()});const t=await hnText();if(!t)return false;await sendMessage(k84Self(),{text:t});return true}catch(e){return false}}
+HOOKS.enter.push(()=>setTimeout(()=>hnTry(false),25000));
+try{ADM_EXTRA.push({id:"hayalet",title:"Hayalet not",desc:"Kendine not'a nadir ürkütücü mesaj; kişi kişi kapat",icon:"eye",order:70,
+ count:()=>{const a=S.adm&&S.adm.hayalet,n=a&&a.off?Object.values(a.off).filter(Boolean).length:0;return n?{t:n+" kapalı",c:"hot"}:{t:"Herkeste açık",c:"dim"}},
+ html:()=>{const ps=Object.values(S.profiles||{}).filter(p=>p&&p.uid&&!String(p.uid).startsWith("bot:")).sort((a,b)=>String(a.username||"").localeCompare(String(b.username||"")));
+  return `<p class="muted" style="margin:0 0 10px">Kendine not'a en sık 4 günde bir, gece 21.00-03.00 arası, kişinin kendi yazım tarzıyla kısa ürkütücü bir mesaj düşer. Korkanı buradan kapat.</p><button type="button" class="btn" data-hn="me">Bana şimdi gönder</button><div style="margin-top:10px">${ps.map(p=>`<button type="button" class="opt" data-hn="${esc(p.uid)}">${esc("@"+(p.username||""))}<span style="margin-left:auto">${hnOff(p.uid)?"Kapalı":"Açık"}</span></button>`).join("")}</div>`},
+ wire:el=>{el.querySelectorAll("[data-hn]").forEach(b=>b.onclick=async()=>{const u=b.dataset.hn;if(u==="me"){b.disabled=true;toast((await hnTry(true))?"Kendine not'a bak.":"Gönderilemedi.");b.disabled=false;return}
+  const a=S.adm&&S.adm.hayalet,off={...(a&&a.off||{})};if(off[u])delete off[u];else off[u]=1;if(await admSet("hayalet",{off})){const s=b.querySelector("span");if(s)s.textContent=off[u]?"Kapalı":"Açık"}})}})}catch(e){}
+/*}@js:8410*/
 boot();
