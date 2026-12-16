@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=80405,APP_VER_RAW="8.4.5";
+const APP_V=80406,APP_VER_RAW="8.4.6";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -7135,7 +7135,7 @@ document.addEventListener("pointerdown",e=>{const btn=e.target.closest&&e.target
 HOOKS.after.push(()=>mnHide());
 /* DM'de @rota: Rota iki kişinin sohbetine katılır */
 async function rotaJoin(key,k){S.botTyping="bot:rota@"+key;renderMsgs();let reply=null;
- try{const sample=S.caps.sample;if(sample){/* 8.4.5: sohbet geçmişi gönderilmez, yalnızca çağıran mesaj (+ yanıtladığı Rota mesajı) */const lm=(S.msgs||[]).filter(m=>m.from===S.uid&&!m.del).slice(-1)[0]||{};const q=String(lm.text||"").replace(/@rota(\.rehber)?\b/ig,"").trim()||"selam";const rq=lm.reply&&lm.reply.from==="bot:rota"?`(Senin şu mesajına yanıt veriyor: "${lm.reply.text||""}")\n`:"";
+ try{const sample=S.caps.sample;if(sample){/* 8.4.5: sohbet geçmişi gönderilmez, yalnızca çağıran mesaj (+ yanıtladığı Rota mesajı) */const ms=S.msgs||[];let bi=-1;for(let i=ms.length-1;i>=0;i--)if(ms[i].from==="bot:rota"){bi=i;break}const mine=ms.slice(bi+1).filter(m=>m.from===S.uid&&!m.del&&m.text).slice(-5);const lm=mine[mine.length-1]||{};const q=mine.map(m=>String(m.text).replace(/@rota(\.rehber)?\b/ig,"").trim()).filter(Boolean).join("\n")||"selam";const rq=lm.reply&&lm.reply.from==="bot:rota"?`(Senin şu mesajına yanıt veriyor: "${lm.reply.text||""}")\n`:"";
   const r=await sample(`${ROTA_SYS}\n\n${me().name} seni bir sohbete çağırdı. Sohbetin geri kalanını göremezsin ve ondan bahsetme; yalnızca bu mesaja yanıt ver.\n${rq}${me().name}: ${q}\n\nRota olarak kısa (1-3 cümle) yanıt ver. Sadece yanıt metnini yaz.`,{cache:false,modelTier:"quick"});reply=(r&&r.text||"").trim()}}catch(e){console.warn(e)}
  if(!reply)reply=fallbackRota(((S.msgs||[]).slice(-1)[0]||{}).text||"");S.botTyping=null;
  const at=now();const mid=at.toString(36)+"rota";const msg={from:"bot:rota",text:reply,at};if(chatKey===k.cid){S.msgs=[...S.msgs,{id:mid,...msg}];renderMsgs()}
