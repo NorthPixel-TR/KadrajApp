@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=80311,APP_VER_RAW="8.3.11";
+const APP_V=80312,APP_VER_RAW="8.3.12";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -3173,9 +3173,9 @@ function vzFocusPlace(anim){const nav=$("#dock nav");const f=nav&&nav.querySelec
  const x=b.offsetLeft,w=b.offsetWidth,L=vzFocusPlace.last;
  if(f._at&&f._at.x===x&&f._at.w===w&&!f.classList.contains("off"))return;
  f.classList.remove("off");
- if(anim&&!f._at&&!kbReduce()){
-  if(L&&(L.x!==x||L.w!==w)){f.classList.add("nt");f.style.setProperty("--x",L.x+"px");f.style.setProperty("--w",L.w+"px");void f.offsetWidth;f.classList.remove("nt")}
-  if(!L||L.x!==x)f.classList.add("lock")}
+ /* 8.3.12: yeni çizilen nokta soldan kaymasın; önceki yerinden (yoksa doğrudan yerinden) başlar */
+ if(!f._at){const s=(anim&&L&&!kbReduce())?L:{x,w};f.classList.add("nt");f.style.setProperty("--x",s.x+"px");f.style.setProperty("--w",s.w+"px");void f.offsetWidth;f.classList.remove("nt");
+  if(anim&&!kbReduce()&&L&&L.x!==x)f.classList.add("lock")}
  f.style.setProperty("--x",x+"px");f.style.setProperty("--w",w+"px");f._at={x,w};vzFocusPlace.last={x,w}}
 /* deklanşöre basınca diyafram kapanıp açılır */
 function vzSnap(b){if(!vzOn()||kbReduce())return;b.classList.remove("snap");void b.offsetWidth;b.classList.add("snap");clearTimeout(b._sn);b._sn=setTimeout(()=>b.classList.remove("snap"),700)}
@@ -12059,4 +12059,33 @@ hwHit=function(t){t=String(t||"");if(!t.trim())return false;
  if(settings.hwBad!==false&&cleanText(t)!==t)return modAsk(t)===1;
  return false};
 /*}@js:8310*/
+/*@js:8312{*/
+/* 8.3.12 (sahibi: "alttaki nokta sürekli kayıyor, sohbete basınca sohbet yenileniyor ve nokta yine baştan geliyor; bunun yerine yukarıdan aşağı çekince yenilensin"):
+   - Açık olan sekmeye yeniden basınca sayfa yeniden çizilmez; yalnızca en üste kayar (Instagram gibi). document yakalama aşamasında, Ben'e çift dokunma (704) önce çalışır.
+   - Aşağı çekip yenile (PTR_ROUTES: Akış, Keşfet, profil, Bildirimler, Sohbetler): #main en üstteyken parmakla aşağı çek, #ptr halkası iner ve döner,
+     PTR_AT px'ten sonra bırakınca render(true). Pencere açıkken, yatay kaydırmada ve yazı kutusunda çalışmaz. */
+const PTR_ROUTES=new Set(["feed","explore","profile","activity","chats"]),PTR_AT=70;
+function ptrSameTab(n){const r=S.route;if(!r||r.name!==n||(S.stack&&S.stack.length))return false;if(n==="profile"&&r.params&&r.params.uid!==S.uid)return false;return true}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#dock button[data-tab]");if(!b)return;const n=b.dataset.tab;
+ if(n==="profile"&&S.guest)return;if(!ptrSameTab(n))return;e.preventDefault();e.stopPropagation();
+ const m=$("#main");if(m&&m.scrollTop>0)m.scrollTo({top:0,behavior:kbReduce()?"auto":"smooth"})},true);
+function ptrEl(){let p=$("#ptr");if(!p){p=document.createElement("div");p.id="ptr";p.setAttribute("aria-hidden","true");
+ p.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4.3h-4.3"/></svg>';document.body.appendChild(p)}
+ const t=$("#top");p.style.top=((t&&!t.hidden?t.getBoundingClientRect().bottom:0)+6)+"px";return p}
+const PTR={y0:0,x0:0,on:0,d:0,busy:0};
+function ptrOk(e){if(PTR.busy||!PTR_ROUTES.has(S.route&&S.route.name))return false;const m=$("#main");if(!m||m.scrollTop>0||!m.contains(e.target))return false;
+ const ov=$("#overlay");if(ov&&ov.children.length)return false;const fe=e.target.closest("input,textarea,[contenteditable]");if((fe&&fe===document.activeElement)||e.target.closest(".hrow,.stories,.notes"))return false;return true}
+document.addEventListener("touchstart",e=>{PTR.on=0;PTR.d=0;if(e.touches.length!==1||!ptrOk(e))return;PTR.on=1;PTR.y0=e.touches[0].clientY;PTR.x0=e.touches[0].clientX},{passive:true});
+document.addEventListener("touchmove",e=>{if(!PTR.on)return;const t=e.touches[0],dy=t.clientY-PTR.y0,dx=t.clientX-PTR.x0;
+ if(PTR.on===1){if(Math.abs(dy)<6&&Math.abs(dx)<6)return;if(dy<=0||Math.abs(dx)>Math.abs(dy)||$("#main").scrollTop>0){PTR.on=0;return}PTR.on=2}
+ if(e.cancelable)e.preventDefault();const d=Math.max(0,Math.min(110,dy*.5));PTR.d=d;const p=ptrEl();p.classList.remove("back","spin");
+ p.style.transform=`translateY(${d-44}px) rotate(${d*3.2}deg)`;p.style.opacity=Math.min(1,d/50);p.classList.toggle("go",d>=PTR_AT)},{passive:false});
+function ptrEnd(){if(PTR.on!==2){PTR.on=0;return}PTR.on=0;const p=ptrEl();
+ if(PTR.d<PTR_AT){p.classList.add("back");p.style.transform="translateY(-44px)";p.style.opacity=0;return}
+ PTR.busy=1;vib(10);p.classList.add("back","spin");p.style.transform="translateY(26px)";p.style.opacity=1;
+ setTimeout(()=>{try{render(true)}catch(e){console.warn("ptr",e)}
+  setTimeout(()=>{p.classList.remove("spin","go");p.style.transform="translateY(-44px)";p.style.opacity=0;PTR.busy=0},250)},650)}
+document.addEventListener("touchend",ptrEnd,{passive:true});document.addEventListener("touchcancel",ptrEnd,{passive:true});
+/*}@js:8312*/
+
 boot();
