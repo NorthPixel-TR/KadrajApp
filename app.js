@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=80402,APP_VER_RAW="8.4.2";
+const APP_V=80403,APP_VER_RAW="8.4.3";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -218,7 +218,7 @@ function FsRoom(){const{F}=FB;let state={typing:null},hb=null,docs=[],cb=null,po
  const push=()=>S.uid&&S.authed&&!S.guest&&document.visibilityState!=="hidden"?(KU.w++,kuW("presence","w"),F.setDoc(F.doc(FB.db,"presence/"+S.uid),{uid:S.uid,typing:state.typing||null,at:Date.now(),seen:Date.now(),hide:settings.showActive===false,v:APP_V,nv:+window.__knv||0}).catch(()=>{})):Promise.resolve();
  const fire=()=>{const vis=docs.filter(d=>!d.hide||d.uid===S.uid);S.lastSeen=Object.fromEntries(vis.map(d=>[d.uid,Math.max(d.seen||0,d.at||0)]));if(!cb)return;const lim=Date.now()-200e3;cb({peers:vis.filter(d=>d.at>lim).map(d=>({presence:{uid:d.uid,typing:d.typing},isMe:d.uid===S.uid}))})};
  setInterval(fire,30e3);
- const off=()=>{if(S.uid&&S.authed&&!S.guest)KU.w++,kuW("presence","w"),F.setDoc(F.doc(FB.db,"presence/"+S.uid),{uid:S.uid,typing:null,at:0,seen:Date.now()}).catch(()=>{})};
+ const off=()=>{if(S.uid&&S.authed&&!S.guest)KU.w++,kuW("presence","w"),F.setDoc(F.doc(FB.db,"presence/"+S.uid),{uid:S.uid,typing:null,at:0,seen:Date.now(),v:APP_V,nv:+window.__knv||0}).catch(()=>{})};
  addEventListener("pagehide",off);
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")push();else off()});
  return{
@@ -229,7 +229,7 @@ function FsRoom(){const{F}=FB;let state={typing:null},hb=null,docs=[],cb=null,po
    return()=>{u1();u2()}},
   async emit(topic,data){KU.w++;kuW("pokes","w");await F.addDoc(F.collection(FB.db,"pokes"),{...data,topic,at:Date.now()})},
   on(t,h){pokeH=h},
-  async leave(){if(hb){clearInterval(hb);hb=null}if(S.uid)await F.setDoc(F.doc(FB.db,"presence/"+S.uid),{uid:S.uid,typing:null,at:0,seen:Date.now()}).catch(()=>{})}}}
+  async leave(){if(hb){clearInterval(hb);hb=null}if(S.uid)await F.setDoc(F.doc(FB.db,"presence/"+S.uid),{uid:S.uid,typing:null,at:0,seen:Date.now(),v:APP_V,nv:+window.__knv||0}).catch(()=>{})}}}
 /* kurulum yardımcıları */
 function parseCfg(t){t=(t||"").trim();let o=null;try{o=JSON.parse(t)}catch{}if(!o||typeof o!=="object"){o={};for(const k of["apiKey","authDomain","projectId","storageBucket","messagingSenderId","appId"]){const m=t.match(new RegExp(k+"[\"']?\\s*[:=]\\s*[\"'`]([^\"'`]+)[\"'`]"));if(m)o[k]=m[1]}}
  if(!o.apiKey||!o.projectId||!o.appId)return null;return{apiKey:o.apiKey,authDomain:o.authDomain||o.projectId+".firebaseapp.com",projectId:o.projectId,storageBucket:o.storageBucket||"",messagingSenderId:o.messagingSenderId||"",appId:o.appId}}
