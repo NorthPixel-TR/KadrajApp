@@ -5170,3 +5170,16 @@ html,body{overscroll-behavior:none}
 @keyframes ptrSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#ptr.spin svg{animation:none}}
 /*}*/
+
+/*@css:8315{*/
+#main .hv83{display:flex;align-items:center;gap:7px;margin:6px 14px 2px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--fg);font:500 .8rem/1.2 var(--f-body);width:max-content;max-width:calc(100% - 28px);cursor:pointer}
+#main .hv83 svg{width:16px;height:16px;flex:0 0 auto;color:#0A84FF}
+#main .hv83[data-k="gunes"] svg{color:#FF9500}#main .hv83[data-k="acik"] svg{color:#AF52DE}
+#main .hv83 b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#main .hv83 .hv83-s{color:var(--muted);white-space:nowrap}
+.hv83c{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:15}
+.hv83g{position:fixed;left:0;right:0;top:0;height:42vh;pointer-events:none;z-index:15;background:radial-gradient(60% 70% at 85% 0,rgba(255,190,80,.32),rgba(255,190,80,0) 70%);animation:hv83g 5s ease forwards}
+@keyframes hv83g{0%{opacity:0}25%{opacity:1}70%{opacity:1}100%{opacity:0}}
+.hv83-p{margin:0 4px 10px;font-size:.85rem}.hv83-h{margin:14px 4px 6px;font:600 .85rem/1 var(--f-body);color:var(--muted)}
+.hv83-l .opt{display:flex;justify-content:space-between;align-items:center}.hv83-l .opt[hidden]{display:none}.hv83-q{width:100%;margin:0 0 8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--fg);font:inherit}.hv83-l .opt svg{color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.hv83g{display:none}}
+/*}@css:8315*/
