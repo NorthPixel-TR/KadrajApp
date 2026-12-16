@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=80312,APP_VER_RAW="8.3.12";
+const APP_V=80313,APP_VER_RAW="8.3.13";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -1116,9 +1116,9 @@ let botWatch={};function watchBotChats(){if(!S.uid)return;for(const b of BOTS){i
 function teardownUser(){S._chatsIn=0;userUnsub.forEach(f=>{try{f()}catch{}});userUnsub=[];botWatch={};stopChat();S.chats={};S.botchats={};S.saved={};S.games={};S.hidden={};CH=null}
 let chatUnsub=null,chatKey=null;
 function openChat(key){if(S.route.name==="chat"&&S.route.params.key===key)return;const k=keyInfo(key);if(k.type==="meydan"&&childBlockMeydan())return;if(k.type==="dm"&&!childGate(k.uid))return;go("chat",{key})}
-function startChat(key){const k=keyInfo(key);if(k.type==="bot"){stopChat();markBotRead(k.uid);return}if(chatKey===k.cid)return;stopChat();chatKey=k.cid;S.msgs=[];S.mw=null;/* hunt: sohbet yeniden açılınca pencere yine son 60 mesajdan başlasın */
+function startChat(key){const k=keyInfo(key);if(k.type==="bot"){stopChat();markBotRead(k.uid);return}if(chatKey===k.cid)return;stopChat();chatKey=k.cid;S.msgs=MSGC[k.cid]?MSGC[k.cid].slice():[];S.mw=null;/* 8.3.13: önbellekteki mesajlar hemen çizilir *//* hunt: sohbet yeniden açılınca pencere yine son 60 mesajdan başlasın */
  if(k.type==="meydan")LS.set("kadraj_meydan_"+S.uid,now());
- chatUnsub=DB.watchCol(`chats/${k.cid}/msgs`,docs=>{S.msgs=docs.sort((a,b)=>a.at-b.at);if(S.route.name==="chat")renderMsgs();if(k.type==="meydan")LS.set("kadraj_meydan_"+S.uid,now());else markRead(k.cid)},{orderBy:["at","desc"],limit:300})}
+ chatUnsub=DB.watchCol(`chats/${k.cid}/msgs`,docs=>{S.msgs=docs.sort((a,b)=>a.at-b.at);msgCache(k.cid,S.msgs);if(S.route.name==="chat")renderMsgs();if(k.type==="meydan")LS.set("kadraj_meydan_"+S.uid,now());else markRead(k.cid)},{orderBy:["at","desc"],limit:300})}
 function stopChat(){if(REC)stopRec(false);if(AUD&&PLAYING){AUD.pause();PLAYING=null}if(chatUnsub){try{chatUnsub()}catch{}}chatUnsub=null;chatKey=null}
 async function markRead(cid){const c=S.chats[cid];if(!c)return;if(document.visibilityState==="hidden")return;const lm=chatKey===cid&&S.msgs.length?S.msgs[S.msgs.length-1].at:0;const la=Math.max((c.last&&c.last.at)||0,lm);if(!la)return;if(((c.reads||{})[S.uid]||0)>=la)return;if(!S.canWrite||S.guest)return;const t=Math.max(now(),la+1);S.chats={...S.chats,[cid]:{...c,reads:{...(c.reads||{}),[S.uid]:t}}};const ns=settings.readReceipts===false;try{await DB.update("chats/"+cid,{reads:{[S.uid]:t},noSeen:{[S.uid]:ns}})}catch{}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S.route.name==="chat"&&chatKey&&chatKey!=="meydan")markRead(chatKey)});
@@ -12087,5 +12087,19 @@ function ptrEnd(){if(PTR.on!==2){PTR.on=0;return}PTR.on=0;const p=ptrEl();
   setTimeout(()=>{p.classList.remove("spin","go");p.style.transform="translateY(-44px)";p.style.opacity=0;PTR.busy=0},250)},650)}
 document.addEventListener("touchend",ptrEnd,{passive:true});document.addEventListener("touchcancel",ptrEnd,{passive:true});
 /*}@js:8312*/
+
+/*@js:8313{*/
+/* 8.3.13 (sahibi: "sohbete basınca geç açılıyor"; videoda başlık hemen, mesajlar ~1,1 sn sonra geliyordu: her açılışta mesajlar Firestore'dan yeniden bekleniyordu).
+   MSGC: sohbet başına son mesajlar bellekte (en çok MSGC_N sohbet); startChat (yerinde) önce bunları koyar, canlı dinleyici gelince yenisi yazılır.
+   msgPrefetch: Sohbetler listesi açılınca 1 sn sonra en yeni MSGP_N sohbetin son 60 mesajı bir kez okunur (tek seferlik dinleyici, ilk sonuçta kapanır; oturumda bir kez). */
+const MSGC={},MSGC_N=10,MSGP_N=4,MSGP={};
+function msgCache(cid,list){if(!cid||!list)return;delete MSGC[cid];MSGC[cid]=list;const ks=Object.keys(MSGC);while(ks.length>MSGC_N){const o=ks.shift();if(o!==chatKey)delete MSGC[o]}}
+function msgPrefetch(){if(!DB||!S.uid||S.route.name!=="chats")return;
+ const list=Object.entries(S.chats||{}).filter(([cid,c])=>c&&cid!=="meydan"&&!MSGC[cid]&&!MSGP[cid]&&Array.isArray(c.members)&&c.members.includes(S.uid)).sort((a,b)=>((b[1].updatedAt||0)-(a[1].updatedAt||0))).slice(0,MSGP_N);
+ for(const [cid] of list){MSGP[cid]=1;let u=null,done=false;const stop=()=>{done=true;if(u){try{u()}catch{}u=null}};
+  try{u=DB.watchCol(`chats/${cid}/msgs`,docs=>{if(done)return;if(docs&&docs.length&&!MSGC[cid])msgCache(cid,docs.slice().sort((a,b)=>a.at-b.at));if(docs&&docs.length)setTimeout(stop,0)},{orderBy:["at","desc"],limit:60,onError:stop})}catch(e){stop()}
+  if(done&&u)stop();setTimeout(stop,8000)}}
+HOOKS.after.push(r=>{if(r==="chats"&&!msgPrefetch._t)msgPrefetch._t=setTimeout(()=>{msgPrefetch._t=0;msgPrefetch()},1000)});
+/*}@js:8313*/
 
 boot();
