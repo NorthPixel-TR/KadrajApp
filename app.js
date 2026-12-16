@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=80408,APP_VER_RAW="8.4.8";
+const APP_V=80409,APP_VER_RAW="8.4.9";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -12088,8 +12088,9 @@ document.addEventListener("touchmove",e=>{if(!PTR.on)return;const t=e.touches[0]
 function ptrEnd(){if(PTR.on!==2){PTR.on=0;return}PTR.on=0;const p=ptrEl();
  if(PTR.d<PTR_AT){p.classList.add("back");p.style.transform="translateY(-44px)";p.style.opacity=0;return}
  PTR.busy=1;vib(10);p.classList.add("back","spin");p.style.transform="translateY(26px)";p.style.opacity=1;
- setTimeout(async()=>{/* 8.4.8: aşağı çekince yeni sürüm varsa güncellenir */try{const rv=await fetchRemoteVersion();if(rv&&rv>APP_V){toast("Güncelleniyor…");hardReload();return}}catch{}try{render(true)}catch(e){console.warn("ptr",e)}
-  setTimeout(()=>{p.classList.remove("spin","go");p.style.transform="translateY(-44px)";p.style.opacity=0;PTR.busy=0},250)},650)}
+ /* 8.4.9: sürüm denetimi arkada, beklemeden */fetchRemoteVersion().then(rv=>{if(rv&&rv>APP_V){toast("Güncelleniyor…");hardReload()}}).catch(()=>{});
+ setTimeout(()=>{try{render(true)}catch(e){console.warn("ptr",e)}
+  setTimeout(()=>{p.classList.remove("spin","go");p.style.transform="translateY(-44px)";p.style.opacity=0;PTR.busy=0},200)},300)}
 document.addEventListener("touchend",ptrEnd,{passive:true});document.addEventListener("touchcancel",ptrEnd,{passive:true});
 /*}@js:8312*/
 
