@@ -5153,3 +5153,9 @@ body:has(#acil) #overlay [data-layer="acz"]{display:none}
 @media (max-width:370px){#top .chat-head .ht84-t i{display:none}}
 @media (prefers-reduced-motion:reduce){#top .chat-head .ht84 *{transition:none!important;animation:none!important}}
 /*}@css:8304*/
+
+/*@css:8311{*/
+/* 8.3.11: açılış ekranı parmakla çekilince kaymasın/esnemesin (Android esneme efekti) */
+html,body{overscroll-behavior:none}
+#intro{touch-action:none;overscroll-behavior:none}
+/*}*/
