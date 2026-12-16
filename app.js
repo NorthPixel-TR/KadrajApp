@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=80317,APP_VER_RAW="8.3.17";
+const APP_V=80400,APP_VER_RAW="8.4.0";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -31,7 +31,7 @@ const versionCode=s=>{const raw=String(s??"");const m=raw.match(/^(\d+)\.(\d+)(?
 const verShow=s=>{const code=versionCode(s),mapped=PUBLIC_VER_MAP[code];if(mapped)return mapped;if(code>=70300&&code<80000){const minor=Math.floor(code/100)%100,patch=code%100;return`4.${minor+27}${patch?"."+patch:""}`}if(code>=80000&&code<90000){const minor=Math.floor(code/100)%100,patch=code%100;return`4.${minor+4}${patch?"."+patch:""}`}return String(s??"").replace(/^(\d+)/,(m,a)=>String(Math.max(0,+a-VER_OFF)))};
 const APP_PUBLIC_VER=PUBLIC_VER_MAP[APP_V]||verShow(APP_VER_RAW),APP_VER=APP_PUBLIC_VER;
 /* Güncelleme adları (sahibinin isteği, 6.0.5): her ara sürümün bir adı var, Türkiye'nin rüzgârları. Yeni ara sürümde buraya sıradakini ekle. */
-const VER_NAMES={83:"Ilgaz",82:"Aladağlar",81:"Bolkar",80:"Hasandağı",79:"Munzur",78:"Cilo",77:"Süphan",76:"Palandöken",75:"Nemrut",74:"Ağrı",73:"Kaçkar",72:"Erciyes",71:"Uludağ",70:"Samyeli",60:"Poyraz",61:"Lodos",62:"Karayel",63:"Yıldız",64:"Keşişleme",65:"Kıble",66:"Gündoğusu",67:"Günbatısı",68:"Meltem",69:"Bora"};
+const VER_NAMES={84:"Akdağ",83:"Ilgaz",82:"Aladağlar",81:"Bolkar",80:"Hasandağı",79:"Munzur",78:"Cilo",77:"Süphan",76:"Palandöken",75:"Nemrut",74:"Ağrı",73:"Kaçkar",72:"Erciyes",71:"Uludağ",70:"Samyeli",60:"Poyraz",61:"Lodos",62:"Karayel",63:"Yıldız",64:"Keşişleme",65:"Kıble",66:"Gündoğusu",67:"Günbatısı",68:"Meltem",69:"Bora"};
 const APP_NAME=VER_NAMES[Math.floor(APP_V/10000)*10+Math.floor(APP_V/100)%100]||"";
 const APP_FULL=APP_NAME?`${APP_VER} ${APP_NAME}`:APP_VER;
 const verNorm=x=>{x=Math.max(0,Math.floor(+x||0));return x<1000?Math.floor(x/10)*10000+(x%10)*100:x};
@@ -2216,6 +2216,7 @@ const APP_GUIDE=`Kadraj bir sosyal uygulamadır (Firebase üzerinde çalışır,
 - 4.33 Palandöken: Vampir Köylü (Oyunlar › Vampir Köylü ya da sohbette + › Oyunlar). Herkes gizli bir rol alır: Vampir (gece birini ısırır), Doktor (gece birini korur, kendini de), Gözcü (gece birinin vampir olup olmadığını öğrenir), Köylü. Sabah ısırılan ruh olur (korunmadıysa). Gündüz herkes konuşur ve oy verir; en çok oy alan köyden sürgün edilir, rolü açılır, oylar eşitse kimse gitmez. Bütün vampirler giderse köy, vampirler diğerleriyle eşit sayıya ulaşırsa vampirler kazanır. Ruhlar herkesin rolünü görür ama konuşamaz. Köy kur (kodla 4-10 kişi, kurucu bot ekleyebilir), Kodla katıl ya da Botlarla dene (sen ve 5 bot). Sohbetteki davette "Köye katıl". Başarım "Köyün kahramanı": 3 galibiyet.
 - 4.5 Bolkar: Rota her yerde. Sohbette bir mesaja basılı tut › Rota'ya sor: Açıkla, Çevir (Türkçe ↔ İngilizce) ya da Yanıt öner (üç öneri, dokununca yazma kutusuna gelir). Çok okunmamış mesajlı bir sohbete girince yazma kutusunun üstünde "N yeni mesaj · Rota özetlesin" çıkar, dokununca kaçırdıklarını özetler. Rota sohbetinde mikrofona dokunup sesli soru sorulur. Bunlar Rota'nın günlük soru hakkından sayılır.
 - 4.6 Aladağlar: Hikâyeye yeni çıkartmalar. Hikâye eklerken Çıkartma ekle › Kaydırıcı: soru ve simge seç; izleyenler simgeyi kaydırıp bırakır (0-100), sonra ortalamayı görür; sen kimin kaç verdiğini görürsün. Çıkartma ekle › Sıra sende: bir soru koy (Örn. Bugün ne dinliyorsun?); arkadaşların Katıl'a basıp kendi fotoğraflarıyla aynı soruya katılır, çıkartmada kaç kişinin katıldığı yazar, dokununca katılanların hikâyeleri açılır. Hikâyendeki Soru çıkartmasına gelen yanıt mesajına basılı tut › Hikâyende paylaş: soru ve yanıt kart olarak hikâyene gelir (yanıtlayanın adı yazmaz).
+- 4.8 Akdağ: Şu an (profilde adının altına dokun, hazır durum ya da kendin yaz; 24 saat görünür, DM başlığında da çıkar). Kendine not (Sohbetler en üstte, yalnızca sen görürsün). Mesaja basılı tut › Hatırlat (20 dk, 1 saat, 3 saat, akşam 20.00, yarın 08.00; hatırlatma yalnızca o telefonda durur, uygulama kapalıysa açınca gösterilir).
 - 4.7 Ilgaz: Fotoğraf paylaşırken filtrelerin altında Ayarla (Parlaklık, Kontrast, Doygunluk, Sıcaklık, Solukluk), Otomatik (Kadraj fotoğrafa bakıp kendisi düzeltir), Sıfırla; önizlemeye basılı tutunca orijinal görünür; çoklu fotoğrafta ayar hepsine uygulanır. Yıldızlı mesajlar: mesaja basılı tut › Yıldızla; Sohbet ayrıntıları › Yıldızlı mesajlar (o sohbet) ve Ayarlar › Bildirimler ve sohbet › Yıldızlı mesajlar (hepsi), dokununca mesaja gider; yalnızca bu cihazda saklanır.
 - 4.7.8: Grup sohbetinde Rota bazen kimse çağırmadan muhabbete katılıp kısa bir espri yapar (canlı muhabbette, en fazla 12 dakikada bir). Kapatmak için grubun adına dokun › Rota araya girsin.
 - 4.4 Hasandağı: Rota fotoğrafa bakar: Rota sohbetinde yazma kutusunun solundaki fotoğraf düğmesine bas, fotoğraf seç, istersen soruyu da yaz, gönder; Rota fotoğrafı görüp cevap verir (ödev sorusu, nesne, yazı, yorum).
@@ -2553,8 +2554,9 @@ setTimeout(verTidyCache,9000);
 /* ---- A · Neler yeni ---- */
 /* Yalnızca şu anki ara sürümün maddeleri gösterilir (v: o sürümün APP_V'si); yeni sürümde eski maddeleri silip yenilerini yaz. */
 const WN_ITEMS=[
-  {v:80300,ic:"edit",g:"linear-gradient(135deg,#7C2D12,#EA580C 55%,#FBBF24)",t:"Fotoğrafını ayarla",d:"Fotoğraf paylaşırken filtrelerin altında Ayarla: Parlaklık, Kontrast, Doygunluk, Sıcaklık ve Solukluk. Otomatik'e dokun, Kadraj fotoğrafa bakıp kendisi düzeltsin. Önizlemeye basılı tutunca orijinali görürsün.",go:"feed"},
-  {v:80300,ic:"star",g:"linear-gradient(135deg,#713F12,#F59E0B 60%,#FDE68A)",t:"Yıldızlı mesajlar",d:"Önemli bir mesaja basılı tut › Yıldızla. Hepsi Sohbet ayrıntıları › Yıldızlı mesajlar'da ve Ayarlar'da durur; dokununca o mesaja gidersin.",go:"chats"}
+  {v:80400,ic:"spark",g:"linear-gradient(135deg,#1E1B4B,#4F46E5 55%,#A5B4FC)",t:"Şu an",d:"Profilinde adının altına dokun: Ders çalışıyor, Maçta, Uyuyor ya da kendin yaz. Arkadaşların profilinde ve sohbetin üstünde görür, 24 saat sonra kalkar.",go:"profile"},
+  {v:80400,ic:"bookmark",g:"linear-gradient(135deg,#064E3B,#0F766E 55%,#5EEAD4)",t:"Kendine not",d:"Sohbetler'in en üstünde kendine özel bir sohbet: link, fotoğraf, unutmak istemediğin şeyler. Yalnızca sen görürsün.",go:"chats"},
+  {v:80400,ic:"bell",g:"linear-gradient(135deg,#7C2D12,#EA580C 55%,#FDBA74)",t:"Mesaj hatırlatma",d:"Sonra cevap vereceğin mesaja basılı tut › Hatırlat: 20 dakika, 1 saat, akşam ya da yarın sabah. Zamanı gelince Kadraj sana o mesajı hatırlatır.",go:"chats"}
 ];
 const WN_MARK=`<svg class="wn-mark" viewBox="0 0 24 24" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path pathLength="1" d="M8 5.2v13.6"/><path pathLength="1" d="M8 14.6 16 8M11.3 11.9 16.8 18.8"/><rect x="13.85" y="5.85" width="4.3" height="4.3" rx="2.15"/></svg>`;
 function showWhatsNew(force){if($('#overlay [data-layer="whatsnew"]'))return;if(!force&&verLvl(LS.get("kadraj_seen_ver",0)||0)>=verLvl(APP_V))return;
@@ -12188,5 +12190,66 @@ ACT.hv83=()=>{const on=settings.hv83!==false;
   for(const o of $$("[data-hvsh]",l)){const y=o===b;o.setAttribute("aria-pressed",y);o.innerHTML=esc(o.dataset.hvsh==="oto"?"Otomatik (internetten tahmin)":o.dataset.hvsh)+(y?I("check"):"")}paintIl();hvSetVal();vib(6);
   if(settings.hvSh==="oto")hvAutoGet().then(hvSetVal)}};
 /*}@js:8315*/
+
+/*@js:8400{*/
+/* 8.4.0 (ekranda 4.8): üç küçük günlük özellik.
+   (1) Şu an: profiles.sn={k,t,at} (24 saat). Hazır durumlar SN84 ya da kendi yazdığın (30 harf, cleanText). Kendi profilinde adın altında çip → snSheet; başkasında yalnızca varsa görünür; DM başlığında "Çevrimdışı · Ders çalışıyor".
+   (2) Kendine not: kendinle DM (key u:<uid>, cidFor(uid,uid), members [uid,uid]; kural değişikliği yok). Sohbetler listesinde en üstte "Kendine not" satırı, başlıkta "Yalnızca sen görürsün"; KP.send kendine bildirim yollamaz.
+   (3) Mesaj hatırlatma: mesaja basılı tut › Hatırlat (#mm84) → 20 dk / 1 saat / 3 saat / bu akşam 20:00 / yarın 08:00. Yalnızca cihazda LS kadraj_mrem_<uid> [{id,k,m,t,f,at}] (en çok 50). Uygulama açıkken 20 sn'de bir bakılır (sekme arka plandaysa sysNote), kapalıyken kaçanlar açılışta gösterilir. */
+const SN84=[["ders","Ders çalışıyor","book7300","#4F46E5"],["sinav","Sınavda","pen","#DC2626"],["mac","Maçta","trophy","#16A34A"],["oyun","Oyunda","knight","#7C3AED"],["muzik","Müzik dinliyor","music","#DB2777"],["yolda","Yolda","pin","#0891B2"],["uyku","Uyuyor","moon","#475569"],["mesgul","Meşgul","lock","#D97706"]];
+function snOf(uid){try{const s=S.profiles[uid]&&S.profiles[uid].sn;if(!s||!s.at||now()-s.at>24*H)return null;const p=SN84.find(x=>x[0]===s.k);if(p)return{k:p[0],t:p[1],ic:p[2],c:p[3],at:s.at};if(s.k==="ozel"&&s.t)return{k:"ozel",t:String(s.t).slice(0,30),ic:"spark",c:"#0F766E",at:s.at};return null}catch(e){return null}}
+function snChip(uid){const s=snOf(uid),me=uid===S.uid;if(!s&&!me)return"";
+ return `<button type="button" class="sn84${s?"":" sn84-e"}" ${me?'data-act="sn84"':'disabled'} style="--c:${s?s.c:"var(--muted)"}">${I(s?s.ic:"add")}<span>${esc(s?s.t:"Şu an ne yapıyorsun?")}</span>${s?`<small>${esc(typeof k70Ago==="function"?k70Ago(s.at):"")}</small>`:""}</button>`}
+function snSet(v){if(!guard())return;const p=v?{k:v.k,t:v.t||"",at:now()}:null;return write(()=>DB.update("profiles/"+S.uid,{sn:p})).then(ok=>{if(ok!==false){S.profiles[S.uid]=Object.assign({},S.profiles[S.uid],{sn:p});closeLayer("sn84");toast(v?"Durumun 24 saat görünecek.":"Durum kaldırıldı.");render(true)}})}
+ACT.sn84=()=>{const cur=snOf(S.uid);
+ sheet("sn84","Şu an",`<p class="sn84-p">Arkadaşların profilinde ve sohbetin üstünde görür. 24 saat sonra kendiliğinden kalkar.</p><div class="sn84-g">${SN84.map(x=>`<button type="button" class="opt sn84-o${cur&&cur.k===x[0]?" on":""}" data-snk="${x[0]}" style="--c:${x[3]}">${I(x[2])}${esc(x[1])}</button>`).join("")}</div>
+ <div class="sn84-w"><input id="sn84T" maxlength="30" placeholder="Kendin yaz" value="${esc(cur&&cur.k==="ozel"?cur.t:"")}"><button type="button" class="btn" id="sn84Ok">Koy</button></div>${cur?`<button type="button" class="opt" id="sn84X">${I("close")}Durumu kaldır</button>`:""}`);
+ const l=$('#overlay [data-layer="sn84"]');if(!l)return;
+ l.querySelectorAll("[data-snk]").forEach(b=>b.onclick=()=>snSet({k:b.dataset.snk}));
+ const ok=l.querySelector("#sn84Ok");if(ok)ok.onclick=()=>{const t=(l.querySelector("#sn84T").value||"").trim().replace(/\s+/g," ").slice(0,30);if(!t)return toast("Bir şey yaz.");if(cleanText(t)!==t)return toast("Bunu durum yapamazsın.");snSet({k:"ozel",t})};
+ const x=l.querySelector("#sn84X");if(x)x.onclick=()=>snSet(null)};
+HOOKS.after.push(r=>{if(r!=="profile")return;try{const uid=(S.route.params&&S.route.params.uid)||S.uid;const pr=$("#main .prof");if(!pr||pr.querySelector(".sn84"))return;const b=pr.querySelector(":scope>div>b");const h=snChip(uid);if(!b||!h)return;b.parentNode.insertAdjacentHTML("beforeend",h)}catch(e){}});
+/* (2) kendine not */
+const k84Self=()=>S.uid&&("u:"+S.uid);
+function k84IsSelf(key){return!!(S.uid&&key==="u:"+S.uid)}
+ACT.k84self=()=>{if(!S.uid||S.guest)return toast("Önce giriş yap.");go("chat",{key:k84Self()})};
+HOOKS.after.push(r=>{if(r!=="chats")return;try{const l=$("#main .k70l");if(!l||l.querySelector(".k84-me"))return;const old=l.querySelector(`[data-crow="${CSS.escape(k84Self())}"]`);if(old)old.style.display="none";
+ const c=S.chats[cidFor(S.uid,S.uid)],last=c&&c.last&&c.last.text?String(c.last.text):"";
+ const d=document.createElement("button");d.type="button";d.className="row k84-me";d.dataset.act="k84self";d.innerHTML=`<span class="k84-ic">${I("bookmark")}</span><div class="t"><b>Kendine not</b><small>${esc(last?last.slice(0,60):"Link, fotoğraf, unutmak istemediğin şeyler")}</small></div>`;
+ const h=l.querySelector("h3.sec-h");if(h)h.before(d);else l.appendChild(d)}catch(e){}});
+kAfter("renderTop",function(){try{if(!S.route||S.route.name!=="chat")return;const key=S.route.params&&S.route.params.key||"";const t=$("#top .chat-head .t");if(!t)return;
+ if(k84IsSelf(key)){const d=t.children;if(d[0]&&!d[0].dataset.k84){d[0].dataset.k84=1;d[0].textContent="Kendine not"}if(d[1])d[1].textContent="Yalnızca sen görürsün";return}
+ if(!key.startsWith("u:"))return;const s=snOf(key.slice(2));const d=t.children[1];if(s&&d&&!d.querySelector(".sn84-h"))d.insertAdjacentHTML("beforeend",`<span class="sn84-h"> · ${esc(s.t)}</span>`)}catch(e){}});
+try{const f=KP.send;KP.send=function(uids,...a){try{if(Array.isArray(uids))uids=uids.filter(u=>u!==S.uid);else if(uids===S.uid)return;if(Array.isArray(uids)&&!uids.length)return}catch(e){}return f.call(this,uids,...a)}}catch(e){}
+/* (3) mesaj hatırlatma */
+const MR_K=()=>"kadraj_mrem_"+(S.uid||"x");
+function mrAll(){const v=LS.get(MR_K());return Array.isArray(v)?v:[]}
+function mrSave(a){LS.set(MR_K(),a.slice(-50));mrArm()}
+function mrOpts(){const d=new Date(),t=[["20 dakika sonra",now()+20*60e3],["1 saat sonra",now()+H],["3 saat sonra",now()+3*H]];
+ const ev=new Date(d);ev.setHours(20,0,0,0);if(ev.getTime()-now()>30*60e3)t.push(["Bu akşam 20.00",ev.getTime()]);
+ const tm=new Date(d);tm.setDate(tm.getDate()+1);tm.setHours(8,0,0,0);t.push(["Yarın 08.00",tm.getTime()]);return t}
+function mrText(m){return String(m.text||(m.img?"Fotoğraf":m.audio?"Sesli mesaj":m.video?"Video":m.gif?"GIF":"Mesaj")).slice(0,80)}
+function mrSheet(key,m){const has=mrAll().find(x=>x.m===m.id);
+ sheet("mr84","Hatırlat",`<p class="sn84-p">"${esc(mrText(m))}"<br>Zamanı gelince Kadraj sana hatırlatır. Hatırlatma yalnızca bu telefonda durur.</p>${mrOpts().map((o,i)=>`<button type="button" class="opt" data-mri="${i}">${I("bell")}${esc(o[0])}</button>`).join("")}${has?`<button type="button" class="opt" id="mr84X">${I("close")}Hatırlatmayı kaldır</button>`:""}`);
+ const l=$('#overlay [data-layer="mr84"]');if(!l)return;const os=mrOpts();
+ l.querySelectorAll("[data-mri]").forEach(b=>b.onclick=()=>{const o=os[+b.dataset.mri];const p=S.profiles[m.from];
+  mrSave([...mrAll().filter(x=>x.m!==m.id),{id:rid(),k:key,m:m.id,t:mrText(m),f:p?(p.name||p.username||""):"",at:o[1]}]);closeLayer("mr84");vib(10);toast("Tamam, "+o[0].toLowerCase()+" hatırlatırım.");
+  try{if(typeof Notification!=="undefined"&&Notification.permission==="default")Notification.requestPermission()}catch(e){}});
+ const x=l.querySelector("#mr84X");if(x)x.onclick=()=>{mrSave(mrAll().filter(y=>y.m!==m.id));closeLayer("mr84");toast("Hatırlatma kaldırıldı.")}}
+kAfter("msgMenu",function(r,mid){const key=S.route&&S.route.params&&S.route.params.key;if(!key)return;const m=(S.msgs||[]).find(x=>x.id===mid);if(!m||m.del||m.sys||(m.sch&&m.at>now()))return;
+ const l=$('#overlay [data-layer="menu"]');if(!l||l.querySelector("#mm84"))return;const on=mrAll().some(x=>x.m===mid);
+ const b=document.createElement("button");b.className="opt";b.id="mm84";b.type="button";b.innerHTML=`${I("bell")}${on?"Hatırlatmayı değiştir":"Hatırlat"}`;
+ b.onclick=()=>{closeLayer("menu");setTimeout(()=>mrSheet(key,m),60)};
+ const c=l.querySelector('.opt[data-act="close"]');if(c)c.before(b);else{const o=l.querySelector(".opt");if(o)o.parentNode.appendChild(b)}});
+let MR_T=0;
+function mrArm(){clearInterval(MR_T);MR_T=0;if(mrAll().length)MR_T=setInterval(mrTick,20e3)}
+function mrTick(){if(!S.uid||!S.authed&&S.mode==="cloud")return;const a=mrAll(),due=a.filter(x=>x.at<=now());if(!due.length)return;mrSave(a.filter(x=>x.at>now()));
+ for(const x of due.slice(0,3)){const ttl="Hatırlatma"+(x.f?": "+x.f:"");try{if(document.hidden)sysNote(ttl,x.t,"mr-"+x.m)}catch(e){}}
+ const x=due[0];vib([20,60,20]);
+ sheet("mr84d","Hatırlatma",`<p class="sn84-p">${x.f?`<b>${esc(x.f)}</b><br>`:""}"${esc(x.t)}"${due.length>1?`<br><small>ve ${due.length-1} hatırlatma daha</small>`:""}</p><button type="button" class="opt" id="mr84G">${I("chat")}Mesaja git</button>`);
+ const g=$('#overlay [data-layer="mr84d"] #mr84G');if(g)g.onclick=()=>{closeLayer("mr84d");const go2=()=>starGo(x.k,x.m);if(S.route.name==="chat"&&S.route.params.key===x.k)go2();else{go("chat",{key:x.k});setTimeout(go2,700)}}}
+HOOKS.enter.push(()=>{mrArm();setTimeout(mrTick,4e3)});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(mrTick,800)});
+/*}@js:8400*/
 
 boot();

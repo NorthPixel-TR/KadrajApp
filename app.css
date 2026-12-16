@@ -5183,3 +5183,16 @@ html,body{overscroll-behavior:none}
 .hv83-l .opt{display:flex;justify-content:space-between;align-items:center}.hv83-l .opt[hidden]{display:none}.hv83-q{width:100%;margin:0 0 8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--fg);font:inherit}.hv83-l .opt svg{color:var(--accent)}
 @media (prefers-reduced-motion:reduce){.hv83g{display:none}}
 /*}@css:8315*/
+
+/*@css:8400{*/
+.sn84{display:inline-flex;align-items:center;gap:6px;margin:6px 0 2px;padding:5px 11px 5px 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--c) 35%,var(--line));background:color-mix(in srgb,var(--c) 10%,var(--surface));color:var(--fg);font:600 .82rem/1.2 inherit;max-width:100%;min-width:0}
+.sn84 .i{width:16px;height:16px;color:var(--c);flex:0 0 auto}.sn84 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sn84 small{color:var(--muted);font-weight:500;flex:0 0 auto}
+.sn84:disabled{opacity:1;cursor:default}.sn84-e{border-style:dashed;background:transparent;color:var(--muted)}
+.sn84-p{margin:0 0 12px;color:var(--muted);font-size:.88rem;line-height:1.45;overflow-wrap:anywhere}
+.sn84-g{display:grid;grid-template-columns:1fr 1fr;gap:6px}.sn84-g .opt{margin:0;min-width:0}.sn84-o .i{color:var(--c)}.sn84-o.on{outline:2px solid var(--c);outline-offset:-2px}
+.sn84-w{display:flex;gap:8px;margin:12px 0 6px}.sn84-w input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);font:inherit}
+.sn84-h{color:var(--muted)}
+.k84-me{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;margin:4px 0 8px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-align:left;color:var(--fg)}
+.k84-me .t{min-width:0;display:flex;flex-direction:column}.k84-me small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.k84-ic{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;flex:0 0 auto}.k84-ic .i{width:24px;height:24px}
+/*}@css:8400*/
