@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=80315,APP_VER_RAW="8.3.15";
+const APP_V=80316,APP_VER_RAW="8.3.16";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -12123,12 +12123,20 @@ const HV_IL={merkez:["Merkez",39.82,34.81],akdagmadeni:["Akdağmadeni",39.66,35.
 const HV_SH=("Adana 37.00 35.32|Adıyaman 37.76 38.28|Afyonkarahisar 38.76 30.54|Ağrı 39.72 43.05|Aksaray 38.37 34.03|Amasya 40.65 35.83|Ankara 39.93 32.86|Antalya 36.89 30.71|Ardahan 41.11 42.70|Artvin 41.18 41.82|Aydın 37.85 27.85|Balıkesir 39.65 27.88|Bartın 41.64 32.34|Batman 37.88 41.13|Bayburt 40.26 40.23|Bilecik 40.14 29.98|Bingöl 38.88 40.50|Bitlis 38.40 42.11|Bolu 40.74 31.61|Burdur 37.72 30.29|Bursa 40.19 29.06|Çanakkale 40.15 26.41|Çankırı 40.60 33.62|Çorum 40.55 34.95|Denizli 37.78 29.09|Diyarbakır 37.91 40.24|Düzce 40.84 31.16|Edirne 41.68 26.56|Elazığ 38.67 39.22|Erzincan 39.75 39.49|Erzurum 39.90 41.27|Eskişehir 39.78 30.52|Gaziantep 37.07 37.38|Giresun 40.91 38.39|Gümüşhane 40.46 39.48|Hakkari 37.58 43.74|Hatay 36.20 36.16|Iğdır 39.92 44.04|Isparta 37.76 30.55|İstanbul 41.01 28.98|İzmir 38.42 27.14|Kahramanmaraş 37.58 36.94|Karabük 41.20 32.62|Karaman 37.18 33.22|Kars 40.60 43.10|Kastamonu 41.38 33.78|Kayseri 38.72 35.49|Kırıkkale 39.85 33.51|Kırklareli 41.74 27.23|Kırşehir 39.15 34.17|Kilis 36.72 37.12|Kocaeli 40.77 29.92|Konya 37.87 32.48|Kütahya 39.42 29.98|Malatya 38.35 38.31|Manisa 38.61 27.43|Mardin 37.31 40.74|Mersin 36.80 34.64|Muğla 37.22 28.36|Muş 38.75 41.51|Nevşehir 38.62 34.71|Niğde 37.97 34.68|Ordu 40.98 37.88|Osmaniye 37.07 36.25|Rize 41.03 40.52|Sakarya 40.78 30.40|Samsun 41.29 36.33|Siirt 37.93 41.94|Sinop 42.03 35.15|Sivas 39.75 37.02|Şanlıurfa 37.16 38.80|Şırnak 37.52 42.46|Tekirdağ 40.98 27.51|Tokat 40.31 36.55|Trabzon 41.00 39.72|Tunceli 39.11 39.55|Uşak 38.68 29.41|Van 38.50 43.38|Yalova 40.66 29.27|Yozgat 39.82 34.81|Zonguldak 41.45 31.79").split("|").map(x=>{const [n,a,b]=x.split(" ");return[n,+a,+b]});
 const HV={run:0,last:{},busy:0};
 function hvIl(){return HV_IL[settings.hvIl]?settings.hvIl:"merkez"}
-function hvSh(){return HV_SH.some(x=>x[0]===settings.hvSh)?settings.hvSh:"Yozgat"}
-function hvLoc(){const sh=hvSh();if(sh==="Yozgat"){const k=hvIl(),v=HV_IL[k];return{key:"y:"+k,name:"Yozgat · "+v[0],la:v[1],lo:v[2]}}const v=HV_SH.find(x=>x[0]===sh);return{key:"s:"+sh,name:sh,la:v[1],lo:v[2]}}
-function hvValTxt(){return settings.hv83===false?"Kapalı":hvSh()==="Yozgat"?"Yozgat · "+HV_IL[hvIl()][0]:hvSh()}
+function hvSh(){return HV_SH.some(x=>x[0]===settings.hvSh)?settings.hvSh:"oto"}
+/* Otomatik (varsayılan, sahibinin seçimi "internetten tahmin"): GPS ve izin yok; get.geojs.io IP'den yaklaşık il/koordinat verir,
+   LS kadraj_hvloc'ta 6 saat, yalnızca cihazda. Türkiye dışı/başarısızsa Yozgat Merkez. Mobil veride il yanlış çıkabilir, elle seçim duruyor. */
+function hvAuto(){const a=LS.get("kadraj_hvloc",null);return a&&typeof a.la==="number"?a:null}
+async function hvAutoGet(){const o=hvAuto();if(o&&now()-o.at<6*3600e3)return o;if(HV.ab)return o;HV.ab=1;
+ try{const r=await fetch("https://get.geojs.io/v1/ip/geo.json");const j=await r.json();const la=+j.latitude,lo=+j.longitude;
+  const a=j.country_code==="TR"&&isFinite(la)&&isFinite(lo)?{at:now(),la,lo,n:String(j.region||j.city||"").replace(/\s+(Province|ili)$/i,"").slice(0,30)||"Konumun"}:{at:now(),la:39.82,lo:34.81,n:"Yozgat",yd:1};
+  LS.set("kadraj_hvloc",a);return a}catch{return o}finally{HV.ab=0}}
+function hvLoc(){const sh=hvSh();if(sh==="oto"){const a=hvAuto();return a?{key:"o:"+a.la.toFixed(2)+","+a.lo.toFixed(2),name:a.n,la:a.la,lo:a.lo}:null}
+ if(sh==="Yozgat"){const k=hvIl(),v=HV_IL[k];return{key:"y:"+k,name:"Yozgat · "+v[0],la:v[1],lo:v[2]}}const v=HV_SH.find(x=>x[0]===sh);return{key:"s:"+sh,name:sh,la:v[1],lo:v[2]}}
+function hvValTxt(){if(settings.hv83===false)return"Kapalı";const sh=hvSh();if(sh==="oto"){const a=hvAuto();return"Otomatik"+(a?" · "+a.n:"")}return sh==="Yozgat"?"Yozgat · "+HV_IL[hvIl()][0]:sh}
 function hvKind(c,day){if([71,73,75,77,85,86].includes(c))return"kar";if((c>=51&&c<=67)||(c>=80&&c<=82)||c>=95)return"yagmur";if(c<=1)return day?"gunes":"acik";if(c===45||c===48)return"sis";return"bulut"}
 const HV_TXT={kar:"Kar yağışlı",yagmur:"Yağmurlu",gunes:"Güneşli",acik:"Açık",bulut:"Bulutlu",sis:"Sisli"};
-async function hvGet(){const L=hvLoc(),o=LS.get("kadraj_hava",null),ok=o&&o.k===L.key;if(ok&&now()-o.at<30*60e3)return o;if(HV.busy)return ok?o:null;HV.busy=1;
+async function hvGet(){if(hvSh()==="oto")await hvAutoGet();const L=hvLoc();if(!L)return null;const o=LS.get("kadraj_hava",null),ok=o&&o.k===L.key;if(ok&&now()-o.at<30*60e3)return o;if(HV.busy)return ok?o:null;HV.busy=1;
  try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${L.la}&longitude=${L.lo}&current=weather_code,temperature_2m,is_day&timezone=Europe%2FIstanbul`);const j=await r.json();const c=j&&j.current;if(!c||typeof c.weather_code!=="number")throw 0;
   const d={k:L.key,n:L.name,at:now(),c:c.weather_code,t:Math.round(c.temperature_2m),day:c.is_day!==0};LS.set("kadraj_hava",d);return d}catch{return ok?o:null}finally{HV.busy=0}}
 function hvIcon(k){const s='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
@@ -12155,21 +12163,21 @@ function hvPlay(k){if(kbReduce()||document.hidden)return;if(now()-(HV.last[k]||0
    if(p.y>Hh+20&&e<DUR-3000){p.y=-10;p.x=Math.random()*W}
    if(snow){x.beginPath();x.arc(p.x,p.y,p.r,0,6.283);x.fill()}else{x.moveTo(p.x,p.y);x.lineTo(p.x+p.l*.18,p.y-p.l)}}
   if(!snow)x.stroke();requestAnimationFrame(step)};requestAnimationFrame(step)}
-function hvPaint(d){const m=$("#main");if(!m||S.route.name!=="feed"||settings.hv83===false||d.k!==hvLoc().key)return;let el=m.querySelector(".hv83");
+function hvPaint(d){const m=$("#main");if(!m||S.route.name!=="feed"||settings.hv83===false||d.k!==(hvLoc()||{}).key)return;let el=m.querySelector(".hv83");
  const k=hvKind(d.c,d.day),h=`${hvIcon(k)}<b>${esc(d.n)}</b><span>${d.t}°</span><span class="hv83-s">${HV_TXT[k]}</span>`;
  if(!el){el=document.createElement("button");el.type="button";el.className="hv83";el.dataset.act="hv83";el.setAttribute("aria-label","Hava efekti");
   const st=m.querySelector(".stories");if(st)st.before(el);else m.prepend(el)}
  el.dataset.k=k;if(el._h!==h){el.innerHTML=h;el._h=h}hvPlay(k)}
 HOOKS.after.push(r=>{if(r!=="feed"){if(HV.run)hvStop();return}if(settings.hv83===false)return;
- const o=LS.get("kadraj_hava",null);if(o&&o.k===hvLoc().key)hvPaint(o);hvGet().then(d=>{if(d)hvPaint(d)})});
+ const o=LS.get("kadraj_hava",null),L=hvLoc();if(o&&L&&o.k===L.key)hvPaint(o);hvGet().then(d=>{if(d)hvPaint(d)})});
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&HV.run)hvStop()});
 function hvSetVal(){const v=$("#main [data-act='hv83'] .val");if(v)v.textContent=hvValTxt()}
 ACT.hv83=()=>{const on=settings.hv83!==false;
  const opt=(attr,k,n,sel)=>`<button type="button" class="opt" ${attr}="${esc(k)}" data-f="${esc(kbFold(n))}" aria-pressed="${sel}">${esc(n)}${sel?I("check"):""}</button>`;
- const l=sheet("hv83","Hava efekti",`<p class="muted hv83-p">Akış'ta yaşadığın yerin havasına göre kar, yağmur ya da güneş görünür. Konumun hiç kullanılmaz; şehrini sen seçersin, seçimin yalnızca bu telefonda kalır, kimse göremez.</p>
+ const l=sheet("hv83","Hava efekti",`<p class="muted hv83-p">Akış'ta yaşadığın yerin havasına göre kar, yağmur ya da güneş görünür. Otomatikte şehrin internet bağlantından tahmin edilir (GPS yok, izin istemez; mobil veride yanlış çıkabilir, o zaman şehrini kendin seç). Konum ve seçimin yalnızca bu telefonda kalır, kimse göremez.</p>
   <label class="srow"><span class="t">Hava efekti</span><span class="sw"><input type="checkbox" id="hv83On" ${on?"checked":""} aria-label="Hava efekti"><span></span></span></label>
   <div id="hv83Il"></div><h4 class="hv83-h">Şehir</h4><input class="hv83-q" id="hv83Q" type="search" placeholder="Şehir ara" aria-label="Şehir ara" autocomplete="off">
-  <div class="hv83-l" id="hv83Sh">${HV_SH.map(x=>opt("data-hvsh",x[0],x[0],x[0]===hvSh())).join("")}</div>`,{tall:true});
+  <div class="hv83-l" id="hv83Sh">${opt("data-hvsh","oto","Otomatik (internetten tahmin)",hvSh()==="oto")}${HV_SH.map(x=>opt("data-hvsh",x[0],x[0],x[0]===hvSh())).join("")}</div>`,{tall:true});
  const ilBox=$("#hv83Il",l);
  const paintIl=()=>{ilBox.innerHTML=hvSh()==="Yozgat"?`<h4 class="hv83-h">Yozgat ilçesi</h4><div class="hv83-l">${Object.entries(HV_IL).map(([k,v])=>opt("data-hvil",k,v[0],k===hvIl())).join("")}</div>`:"";
   for(const b of $$("[data-hvil]",ilBox))b.onclick=()=>{settings.hvIl=b.dataset.hvil;saveSettings();HV.last={};paintIl();hvSetVal();vib(6)}};
@@ -12177,7 +12185,8 @@ ACT.hv83=()=>{const on=settings.hv83!==false;
  $("#hv83On",l).onchange=e=>{settings.hv83=e.target.checked;saveSettings();if(!e.target.checked){hvStop();hvDrop($("#main .hv83"))}hvSetVal()};
  $("#hv83Q",l).oninput=e=>{const q=kbFold(e.target.value.trim());for(const b of $$("[data-hvsh]",l))b.hidden=!!q&&!b.dataset.f.includes(q)};
  for(const b of $$("[data-hvsh]",l))b.onclick=()=>{settings.hvSh=b.dataset.hvsh;saveSettings();HV.last={};
-  for(const o of $$("[data-hvsh]",l)){const y=o===b;o.setAttribute("aria-pressed",y);o.innerHTML=esc(o.dataset.hvsh)+(y?I("check"):"")}paintIl();hvSetVal();vib(6)}};
+  for(const o of $$("[data-hvsh]",l)){const y=o===b;o.setAttribute("aria-pressed",y);o.innerHTML=esc(o.dataset.hvsh==="oto"?"Otomatik (internetten tahmin)":o.dataset.hvsh)+(y?I("check"):"")}paintIl();hvSetVal();vib(6);
+  if(settings.hvSh==="oto")hvAutoGet().then(hvSetVal)}};
 /*}@js:8315*/
 
 boot();
