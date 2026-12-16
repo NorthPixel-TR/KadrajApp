@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=80313,APP_VER_RAW="8.3.13";
+const APP_V=80314,APP_VER_RAW="8.3.14";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -1604,7 +1604,7 @@ function chUI(){if(!CH||!$("#cBoard"))return;const top=CH.flip?0:8;const bot=top
  const ev=$("#cEval");if(ev){const show=CH.mode==="bot"&&settings.evalBar!==false;ev.hidden=!show;if(show){const cp=CH.eval;const mate=Math.abs(cp)>CC.MATE-1000;const w=mate?(cp>0?100:0):50+50*(2/(1+Math.exp(-cp/350))-1);
   ev.classList.toggle("fl",CH.flip);ev.classList.toggle("bl",w<50);ev.querySelector("i").style.height=w+"%";ev.querySelector("span").textContent=mate?"M"+Math.ceil((CC.MATE-Math.abs(cp))/2):(Math.abs(cp)/100).toFixed(1)}}
  const mv=$("#cMoves");let h="";CH.moves.forEach((x,i)=>{if(i%2===0)h+=`<span class="cn">${i/2+1}.</span>`;const cur=CH.view==null?i===CH.moves.length-1:i===CH.view-1;h+=`<button class="cmv ${cur?"cur":""}" data-cply="${i+1}">${esc(x.san)}${x.q?`<em class="q${x.q.length>1?"2":x.q==="!"?"g":"1"}">${x.q}</em>`:""}</button>`});
- mv.innerHTML=h||`<span class="muted" style="font-size:.85rem;padding:0 4px">${CH.mode==="bot"?"İlk hamle "+(CH.my===0?"senden":"Rota'dan"):"Beyaz başlar"}</span>`;const cur=mv.querySelector(".cur");if(cur)cur.scrollIntoView({inline:"center",block:"nearest"});
+ mv.innerHTML=h||`<span class="muted" style="font-size:.85rem;padding:0 4px">${CH.mode==="bot"?"İlk hamle "+(CH.my===0?"senden":"Rota'dan"):"Beyaz başlar"}</span>`;const cur=mv.querySelector(".cur");if(cur)mvCenter(mv,cur);
  const B=(a,ic,l,dis)=>`<button data-chs="${a}" ${dis?"disabled":""}>${I(ic)}<span>${l}</span></button>`;const n=CH.moves.length;const v=CH.view==null?n:CH.view;
  let c="";if(CH.mode==="bot")c=B("undo","undo","Geri al",CH.thinking||!n)+B("hint","bulb","İpucu",CH.thinking||!!CH.over||CH.g.turn!==CH.my);
  else if(CH.mode==="local")c=B("undo","undo","Geri al",!n);
@@ -1619,7 +1619,7 @@ function chCanMove(){if(!CH||CH.over||CH.thinking||CH.view!=null)return false;if
 function chSqAt(e){const r=$("#cBoard").getBoundingClientRect();let x=Math.floor((e.clientX-r.left)/r.width*8),y=Math.floor((e.clientY-r.top)/r.height*8);if(x<0||x>7||y<0||y>7)return-1;if(CH.flip){x=7-x;y=7-y}return y*8+x}
 function chSelect(s){CH.sel=s;CH.targets=s<0?[]:CC.legal(CH.g).filter(m=>m.f===s);chMarks()}
 function chWire(){const bd=$("#cBoard");if(!bd)return;
- bd.onpointerdown=e=>{if(!CH)return;if(e.target.closest&&e.target.closest("#cOv.on"))return;if(CH.view!=null){CH.view=null;chDraw();return}const s=chSqAt(e);if(s<0)return;const p=CH.g.b[s];
+ bd.onpointerdown=e=>{if(!CH)return;if(e.target.closest&&e.target.closest("#cOv.on"))return;if(CH.view!=null){if(CH.over)return;CH.view=null;chDraw();return}const s=chSqAt(e);if(s<0)return;const p=CH.g.b[s];
   if(CH.sel>=0&&CH.targets.some(m=>m.t===s)){chTry(CH.sel,s);return}
   if(p&&(p&8)===CH.g.turn&&chCanMove()){const was=CH.sel===s;chSelect(s);CDRAG={s,el:CHEL[s],x:e.clientX,y:e.clientY,moved:false,was};try{bd.setPointerCapture(e.pointerId)}catch{}e.preventDefault()}
   else{if(p&&chCanMove()===false&&CH.mode==="bot"&&CH.thinking)toast("Rota düşünüyor…");chSelect(-1)}};
@@ -4370,7 +4370,7 @@ function pzUI(){const z=PUZZLES[CH.pz.i],me=CH.my,done=CH.pz.done;const N=PUZZLE
  if(B2)B2.innerHTML=`<div class="cpl-in pzfoot ${!done&&CH.g.turn===me&&!CH.thinking?"turn":""}"><span class="cside pzside ${me?"b":"w"}"><img src="${chPimg(me|6)}" alt=""></span><div class="cwho"><div><b>Sen</b> <span class="crt">${me?"siyah":"beyaz"} taşlar</span></div><span class="pzsteps" aria-label="Hamleler">${steps}</span></div><span class="pzprog"><b>${n}/${N}</b><small>çözüldü</small></span></div>`;
  const ev=$("#cEval");if(ev)ev.hidden=true;
  const mv=$("#cMoves");if(mv){let h="";const off=CC.fromFen(CH.startFen).turn?1:0;CH.moves.forEach((x,k)=>{const j=k+off;if(j%2===0||k===0)h+=`<span class="cn">${Math.floor(j/2)+1}.${j%2&&k===0?"..":""}</span>`;const cur=CH.view==null?k===CH.moves.length-1:k===CH.view-1;h+=`<button class="cmv ${cur?"cur":""}" data-cply="${k+1}">${esc(x.san)}</button>`});
-  mv.innerHTML=h||`<span class="muted" style="font-size:.85rem;padding:0 4px">${done?"Çözüldü":"İlk hamleyi tahtada yap"}</span>`;const c=mv.querySelector(".cur");if(c)c.scrollIntoView({inline:"center",block:"nearest"})}
+  mv.innerHTML=h||`<span class="muted" style="font-size:.85rem;padding:0 4px">${done?"Çözüldü":"İlk hamleyi tahtada yap"}</span>`;const c=mv.querySelector(".cur");if(c)mvCenter(mv,c)}
  const B=(a,ic,l,dis)=>`<button data-chs="${a}" ${dis?"disabled":""}>${I(ic)}<span>${l}</span></button>`;
  const ctl=$("#cCtl");if(ctl)ctl.innerHTML=B("pzhint","bulb","İpucu",done||CH.thinking)+B("pzretry","rotate","Baştan",CH.thinking||(!CH.moves.length&&!done))+B("pzsol","eye","Çözüm",CH.thinking)+B("pznext","next","Sonraki",CH.thinking)+B("pzlist","grid","Liste")}
 function pzMove(m){if(!CH||CH.mode!=="puzzle"||!chCanMove()||CH.pz.done)return;const z=PUZZLES[CH.pz.i],g=CH.g;
@@ -6652,9 +6652,10 @@ async function rvStep(){if(RVS.busy||!rvActive())return;let P;try{P=rvPos()}catc
 function rvShow(){if(!CH||CH.mode==="puzzle")return false;if(CH._rvForce)return true;const md=rvMode();if(md==="off")return false;return md==="live"||!!CH.over}
 function rvRefresh(){if(!CH||!$("#cBoard"))return;try{rvClassAll();rvPaintUI();rvSheetPaint();rvReact()}catch(e){console.warn("rv",e)}}
 function rvPaintUI(){if(!CH||CH.mode==="puzzle")return;const P=rvClassAll();rvList(P);rvBadge(P);rvBar(P)}
-function rvList(P){const mv=$("#cMoves");if(!mv||!rvShow())return;
+function rvList(P){const mv=$("#cMoves");if(!mv||!rvShow())return;let ch=0;
  for(const b of mv.querySelectorAll(".cmv[data-cply]")){const i=+b.dataset.cply-1;const r=rvR(P,i);const want=r?r.c:"";if((b.dataset.rv||"")===want&&b._rv)continue;b._rv=1;
-  const em=b.querySelector("em");if(em)em.remove();b.dataset.rv=want;if(want)b.insertAdjacentHTML("beforeend",`<em class="rvq" title="${esc(RVC[want][0])}">${rvIcon(want)}</em>`)}}
+  const em=b.querySelector("em");if(em)em.remove();b.dataset.rv=want;if(want){ch=1;b.insertAdjacentHTML("beforeend",`<em class="rvq" title="${esc(RVC[want][0])}">${rvIcon(want)}</em>`)}}
+ const cur=ch&&mv.querySelector(".cur");if(cur)mvCenter(mv,cur)}
 function rvBadge(P){const bd=$("#cBoard");if(!bd)return;let L=$("#cRv");if(!L){L=document.createElement("div");L.className="crv";L.id="cRv";L.setAttribute("aria-hidden","true");bd.insertBefore(L,$("#cOv")||null)}
  const idx=CH.view==null?CH.moves.length-1:CH.view-1;const r=idx>=0&&rvShow()?rvR(P,idx):null;
  if(!r){if(L.innerHTML)L.innerHTML="";L.dataset.k="";return}
@@ -12101,5 +12102,12 @@ function msgPrefetch(){if(!DB||!S.uid||S.route.name!=="chats")return;
   if(done&&u)stop();setTimeout(stop,8000)}}
 HOOKS.after.push(r=>{if(r==="chats"&&!msgPrefetch._t)msgPrefetch._t=setTimeout(()=>{msgPrefetch._t=0;msgPrefetch()},1000)});
 /*}@js:8313*/
+
+/*@js:8314{*/
+/* 8.3.14 (sahibi: "maçı incelerken ileri düğmesine basınca sayfa başa atıyor, tahtaya tıklayınca son haline atıyor"):
+   hamle şeridi (#cMoves) seçili hamleyi scrollIntoView ile ortalıyordu; block:"nearest" aşağı kaymış sayfayı da şeride kadar yukarı çekiyordu.
+   mvCenter yalnızca şeridin kendi yatay kaydırmasını değiştirir. Oyun bitince tahtaya dokunmak incelenen hamleden son konuma atmaz (chWire yerinde). */
+function mvCenter(mv,c){try{const r=mv.getBoundingClientRect(),q=c.getBoundingClientRect();mv.scrollLeft+=(q.left+q.width/2)-(r.left+r.width/2)}catch{}}
+/*}@js:8314*/
 
 boot();
