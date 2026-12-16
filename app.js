@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=80407,APP_VER_RAW="8.4.7";
+const APP_V=80408,APP_VER_RAW="8.4.8";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -358,7 +358,7 @@ function renderMsgs(){const box=$("#msgs");if(!box||S.route.name!=="chat")return
    (seenAt[idx]=seenAt[idx]||[]).push([u,t])}}
  let lastAt=0;const multi=k.type==="group"||k.type==="meydan";
  msgs.forEach((m,idx)=>{if(m.sys){h+=`<div class="stamp sysn" data-k="${esc(m.id||String(m.at))}">${esc(m.text||"")}</div>`;lastAt=m.at;S.knownMids.add(m.id||String(m.at));return}const gap=m.at-lastAt;if(gap>30*60e3)h+=`<div class="stamp" data-k="t-${esc(m.id||String(m.at))}">${new Date(m.at).toLocaleString("tr-TR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</div>`;const prev=msgs[idx-1];const showSender=multi&&m.from!==S.uid&&(!prev||prev.from!==m.from||gap>5*60e3);const nx=msgs[idx+1];const dmAv=k.type==="dm"&&m.from!==S.uid&&(!nx||nx.sys||nx.from!==m.from||nx.at-m.at>5*60e3);lastAt=m.at;
-  const mine=m.from===S.uid;let body="";const isAI=m.from==="bot:rota";const mk=m.id||String(m.at);const isNew=!fresh&&!S.knownMids.has(mk);
+  const mine=m.from===S.uid&&!m.hn;let body="";const isAI=m.from==="bot:rota";const mk=m.id||String(m.at);const isNew=!fresh&&!S.knownMids.has(mk);
   if(m.del)body="Bu mesaj silindi";else{if(m.fwd)body+=`<span class="fwd">${I("send")}İletildi</span>`;
    if(m.reply)body+=`<button class="quote" data-jump="${esc(m.reply.mid)}">${esc(P(m.reply.from).username)}: ${esc(m.reply.text||"")}</button>`;
    if(m.audio)body+=audHtml(m);
@@ -12088,7 +12088,7 @@ document.addEventListener("touchmove",e=>{if(!PTR.on)return;const t=e.touches[0]
 function ptrEnd(){if(PTR.on!==2){PTR.on=0;return}PTR.on=0;const p=ptrEl();
  if(PTR.d<PTR_AT){p.classList.add("back");p.style.transform="translateY(-44px)";p.style.opacity=0;return}
  PTR.busy=1;vib(10);p.classList.add("back","spin");p.style.transform="translateY(26px)";p.style.opacity=1;
- setTimeout(()=>{try{render(true)}catch(e){console.warn("ptr",e)}
+ setTimeout(async()=>{/* 8.4.8: aşağı çekince yeni sürüm varsa güncellenir */try{const rv=await fetchRemoteVersion();if(rv&&rv>APP_V){toast("Güncelleniyor…");hardReload();return}}catch{}try{render(true)}catch(e){console.warn("ptr",e)}
   setTimeout(()=>{p.classList.remove("spin","go");p.style.transform="translateY(-44px)";p.style.opacity=0;PTR.busy=0},250)},650)}
 document.addEventListener("touchend",ptrEnd,{passive:true});document.addEventListener("touchcancel",ptrEnd,{passive:true});
 /*}@js:8312*/
@@ -12267,7 +12267,10 @@ async function hnText(){if(!kAI.ready())return HN_LOCAL[Math.floor(Math.random()
  return HN_LOCAL[Math.floor(Math.random()*HN_LOCAL.length)]}
 async function hnTry(force){try{if(S.mode!=="cloud"||!S.authed||S.guest||!S.uid||isChild(S.uid)||hnOff(S.uid))return false;
  const K="kadraj_hn_"+S.uid,rec=LS.get(K,{at:0});if(!force){const h=new Date().getHours();if(h<21&&h>=3)return false;if(now()-(rec.at||0)<HN_GAP)return false;if(Math.random()>HN_P){LS.set(K,{at:now()-HN_GAP+6*H});return false}}
- LS.set(K,{at:now()});const t=await hnText();if(!t)return false;await sendMessage(k84Self(),{text:t});return true}catch(e){return false}}
+ LS.set(K,{at:now()});const t=await hnText();if(!t)return false;await sendMessage(k84Self(),{text:t,hn:1});return true}catch(e){return false}}
+/* 8.4.8: Kendine not'ta her 10 mesajda bir, karşıdan gelmiş gibi (solda, hn:1) hayalet mesaj */
+{const f=sendMessage;sendMessage=async function(key,payload,...r){const res=await f.call(this,key,payload,...r);
+ try{if(res!==false&&payload&&!payload.hn&&typeof k84Self==="function"&&key===k84Self()){const K="kadraj_hn10_"+S.uid,n=(+LS.get(K,0)||0)+1;if(n>=10){LS.set(K,0);setTimeout(()=>hnTry(true),2500+Math.random()*3000)}else LS.set(K,n)}}catch(e){}return res}}
 HOOKS.enter.push(()=>setTimeout(()=>hnTry(false),25000));
 try{ADM_EXTRA.push({id:"hayalet",title:"Hayalet not",desc:"Kendine not'a nadir ürkütücü mesaj; kişi kişi kapat",icon:"eye",order:70,
  count:()=>{const a=S.adm&&S.adm.hayalet,n=a&&a.off?Object.values(a.off).filter(Boolean).length:0;return n?{t:n+" kapalı",c:"hot"}:{t:"Herkeste açık",c:"dim"}},
