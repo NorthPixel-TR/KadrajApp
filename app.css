@@ -5196,3 +5196,10 @@ html,body{overscroll-behavior:none}
 .k84-me .t{min-width:0;display:flex;flex-direction:column}.k84-me small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .k84-ic{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;flex:0 0 auto}.k84-ic .i{width:24px;height:24px}
 /*}@css:8400*/
+
+/*@css:8404{*/
+.crv .rvbd.br9{animation:br9 .9s ease-out 1}
+.crv .rvbd.br9::after{content:"";position:absolute;inset:-60%;border-radius:50%;background:radial-gradient(circle,rgba(27,172,166,.55),rgba(27,172,166,0) 65%);animation:br9g 1s ease-out 1 forwards;pointer-events:none}
+@keyframes br9{0%{transform:scale(.2) rotate(-40deg)}55%{transform:scale(1.45) rotate(8deg)}100%{transform:scale(1)}}
+@keyframes br9g{0%{opacity:0;transform:scale(.3)}40%{opacity:1}100%{opacity:0;transform:scale(1.4)}}
+/*}@css:8404*/
