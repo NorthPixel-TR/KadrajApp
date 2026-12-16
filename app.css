@@ -109,9 +109,6 @@ textarea.in{min-height:5.5rem;padding:12px 14px;resize:vertical}
 
 /* Auth */
 .auth{min-height:100%;display:flex;flex-direction:column;padding:24px 22px 32px;gap:20px;max-width:440px;margin:0 auto}
-.mosaic{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;height:12.5rem}
-.mosaic img{width:100%;height:100%;min-height:0;object-fit:cover;border-radius:20px}
-.mosaic img:nth-child(2){transform:translateY(14px)}
 .auth h2{font:600 1.75rem/1.12 var(--f-display);letter-spacing:-.02em;margin:0;text-wrap:balance}
 .auth p.lead{margin:8px 0 0;color:var(--muted)}
 .auth form{display:grid;gap:14px}
@@ -4929,13 +4926,6 @@ html.reduce-motion #intro .in-vf .in-ring{display:none}
 :root.reduce-motion .gk,:root.reduce-motion .gk *{animation:none!important}
 /*}@css:7131*/
 /*@css:7406{*/
-#main .rq7406{display:flex;align-items:center;gap:8px;margin:0 12px 4px;padding:5px 10px;border-radius:10px;background:var(--surface-2);color:var(--muted);font-size:.78rem;flex:none}
-#main .rq7406 b{color:var(--fg)}
-#main .rq7406>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#main .rq7406 .rq-bar{flex:none;width:44px;height:5px;border-radius:3px;background:var(--line);overflow:hidden}
-#main .rq7406 .rq-bar i{display:block;height:100%;background:var(--accent);border-radius:3px;transition:width .4s}
-#main .rq7406.low .rq-bar i{background:var(--sun)}
-#main .rq7406.none{color:var(--heart)}
 #top .chat-head .t div.rqh.low{color:var(--sun)}
 #top .chat-head .t div.rqh.none{color:var(--heart)}
 /*}@css:7406*/

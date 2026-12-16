@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=80308,APP_VER_RAW="8.3.8";
+const APP_V=80309,APP_VER_RAW="8.3.9";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -1017,7 +1017,6 @@ const Music={ctx:null,timer:null,on:false,master:null,
 const USER_RE=/^[a-z0-9._]{3,24}$/;
 function takenUsername(n,exceptUid){return BOTS.some(b=>b.username===n)||Object.values(S.profiles).some(p=>p.username===n&&p.uid!==exceptUid)}
 function authShell(html,cls){S.authed=false;$("#top").hidden=true;$("#dock").hidden=true;const m=main();m.className="";m.innerHTML=`<div class="auth${cls?" "+cls:""}">${html}</div>`;m.scrollTop=0;introDone()}
-const mosaic=`<div class="mosaic"><img src="${R("img/iskele.jpg")}" alt=""><img src="${R("img/kedi.jpg")}" alt=""><img src="${R("img/gunbatimi.jpg")}" alt=""></div>`;
 const modeChip=()=>`<span class="modechip ${S.mode==="cloud"?"cloud":""}"><i></i>${S.mode==="cloud"?"Firebase · arkadaşlarınla canlı":"Demo · yalnızca bu cihaz"}</span>`;
 const brandLine=`<div class="brand" style="margin-bottom:12px">${VF}<span class="wordmark">kadraj</span></div>`;
 function showWelcome(){authShell(welScreen(S.mode==="local"),"wel");
@@ -11273,7 +11272,7 @@ function rqGet(){const v=S.uid?LS.get("kadraj_rq_"+S.uid):null;return v&&v.d===r
 function rqSet(q){if(!S.uid||!q)return;const used=Math.max(0,+q.used||0),limit=Math.max(1,+q.limit||60);LS.set("kadraj_rq_"+S.uid,{d:rqDay(),used,limit});rqPaint()}
 const RQ={asked:""};
 function rqIsRota(){return !!(S.route&&S.route.name==="chat"&&S.route.params&&S.route.params.key==="u:bot:rota")}
-function rqText(v){if(!v)return"Bugünkü soru hakkın yükleniyor…";const left=Math.max(0,v.limit-v.used);return left?`Bugün <b>${left}</b> / ${v.limit} soru hakkın kaldı`:`${v.limit} soru hakkın doldu, gece yarısı yenilenir`}
+
 function rqHeadTxt(){if(!kAI.ready())return"";const v=rqGet();if(!v)return"Yapay zekâ rehberi";const left=Math.max(0,v.limit-v.used);return left?`Bugün ${left} / ${v.limit} soru hakkın`:`Soru hakkın doldu · gece yarısı yenilenir`}
 function rqHeadCls(){const v=kAI.ready()?rqGet():null;if(!v)return"";const left=Math.max(0,v.limit-v.used);return left?(left<=5?" rqh low":" rqh"):" rqh none"}
 function rqPaint(){const o=$("#main .rq7406");if(o)o.remove();if(!rqIsRota())return;const d=$("#top .chat-head .t div:last-child");if(!d)return;
