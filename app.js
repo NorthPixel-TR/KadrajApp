@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=80309,APP_VER_RAW="8.3.9";
+const APP_V=80310,APP_VER_RAW="8.3.10";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -12025,4 +12025,38 @@ async function rotaPop(key,k){RPOP_BUSY=1;try{await new Promise(r=>setTimeout(r,
 {const f=sendMessage;sendMessage=async function(key,payload,...rest){const r=await f.call(this,key,payload,...rest);
  try{if(r===true){const k=keyInfo(key);if(rpopOk(k,payload||{}))rotaPop(key,k)}}catch(e){console.warn(e)}return r}}
 /*}@js:8308*/
+/*@js:8310{*/
+/* 8.3.10 Akıllı küfür süzgeci (sahibi: "selam, yapam, çalışcam gibi şeyleri küfür sanıyor, yapay zekâ ekle").
+   1) Gizli kelimeler (settings.hideW) artık kelimenin içinde aramaz: "am" yalnızca tek başına "am"ı, 4+ harfli kelime eklerini de
+      ("salak" → "salaklar") yakalar; boşluklu ifade kelime sınırında aranır. Eskiden "am" ekleyen kişide selam/yapam/çalışcam örtülüyordu.
+   2) Kadraj'ın kelime süzgecine (cleanText) takılan başkasının mesajı/yorumu köprünün /mod ucuna gider (en çok 20'şerli, 300 ms toplanır);
+      yapay zekâ "küfür değil" derse örtü kalkar. Karar metnin karmasıyla cihazda saklanır (LS kadraj_mod, en çok 600), aynı metin bir daha
+      sorulmaz. Köprü yoksa/hata verirse eskisi gibi örtülü kalır. Kişinin kendi eklediği kelimeler yapay zekâya sorulmaz. Firebase yok. */
+let MODC=(()=>{try{return LS.get("kadraj_mod")||{}}catch{return{}}})();const MODQ=new Map(),MODF=new Set();let MODT=0;
+kAI.mod=async function(texts,{timeout=15000}={}){if(!this.ready())throw this.err("off","Yapay zekâ bağlantısı kurulmamış.");
+ let tok="";try{tok=await FB.auth.currentUser.getIdToken()}catch{throw this.err("auth","Oturum doğrulanamadı.")}
+ const ac=new AbortController();const t=setTimeout(()=>ac.abort(),timeout);let r;
+ try{r=await fetch(this.url()+"/mod",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({texts}),signal:ac.signal})}
+ catch(e){throw this.err("network","Köprüye ulaşılamadı.")}finally{clearTimeout(t)}
+ let d=null;try{d=await r.json()}catch{}if(!r.ok||!d||!Array.isArray(d.v)||d.v.length!==texts.length)throw this.err((d&&d.error)||"http_"+r.status,"Denetlenemedi.");return d.v};
+const modKey=t=>String(hash32(String(t).replace(/\s+/g," ").trim().toLocaleLowerCase("tr")));
+function hwWordHit(t,w){const toks=String(t).toLocaleLowerCase("tr").match(/[\p{L}\p{N}]+/gu)||[];if(!toks.length)return false;
+ const ws=String(w).match(/[\p{L}\p{N}]+/gu)||[];if(!ws.length)return false;
+ if(ws.length>1){const j=" "+toks.join(" ")+" ",p=ws.join(" ");return j.includes(" "+p+" ")||(p.length>=4&&j.includes(" "+p))}
+ const x0=ws[0];return toks.some(x=>x===x0||(x0.length>=4&&x.startsWith(x0)))}
+function modSave(){try{const ks=Object.keys(MODC);if(ks.length>600){const n={};for(const k of ks.slice(ks.length-600))n[k]=MODC[k];MODC=n}LS.set("kadraj_mod",MODC)}catch{}}
+function modApply(){try{const box=$("#msgs");if(box&&Array.isArray(S.msgs)){const by={};for(const m of S.msgs)if(m&&m.id)by[m.id]=m;
+  for(const el of $$(".msg.hw[data-mid]",box)){const m=by[el.dataset.mid];if(m&&!hwHit(m.text)){el.classList.remove("hw");const b=el.querySelector(".hw-b");if(b)b.remove()}}}
+ if($("#cmtList .cmt.hw"))renderComments()}catch(e){console.warn(e)}}
+async function modRun(){MODT=0;const batch=[...MODQ.entries()].slice(0,20);for(const[k]of batch)MODQ.delete(k);if(!batch.length)return;
+ try{const v=await kAI.mod(batch.map(x=>x[1]));batch.forEach(([k],i)=>{MODC[k]=v[i]?1:0});modSave();modApply()}
+ catch(e){for(const[k]of batch)MODF.add(k)}
+ if(MODQ.size&&!MODT)MODT=setTimeout(modRun,300)}
+function modAsk(t){const k=modKey(t);if(k in MODC)return MODC[k];if(MODF.has(k)||!kAI.ready())return 1;
+ if(!MODQ.has(k)&&MODQ.size<60){MODQ.set(k,String(t).slice(0,300));if(!MODT)MODT=setTimeout(modRun,300)}return 1}
+hwHit=function(t){t=String(t||"");if(!t.trim())return false;
+ if(hwList().some(w=>hwWordHit(t,w)))return true;
+ if(settings.hwBad!==false&&cleanText(t)!==t)return modAsk(t)===1;
+ return false};
+/*}@js:8310*/
 boot();

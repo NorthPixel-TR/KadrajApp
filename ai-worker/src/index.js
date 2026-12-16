@@ -338,7 +338,7 @@ async function groqRun(cfg, msgs, tries, fetcher = fetch) {
     const ac = new AbortController(), tm = setTimeout(() => ac.abort(), left);
     const t0 = Date.now();
     try {
-      const body = { model: m, messages: msgs, max_completion_tokens: 2500, temperature: 0.6 };
+      const body = { model: m, messages: msgs, max_completion_tokens: cfg.max || 2500, temperature: cfg.temp ?? 0.6 };
       if (/gpt-oss/.test(m)) body.reasoning_effort = "low";
       const r = await fetcher("https://api.groq.com/openai/v1/chat/completions", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + cfg.apiKey }, body: JSON.stringify(body), signal: ac.signal });
       const d = await r.json().catch(() => null);
@@ -360,6 +360,57 @@ async function groqRun(cfg, msgs, tries, fetcher = fetch) {
     } finally { clearTimeout(tm); }
   }
   return { error: last || "groq_slow" };
+}
+// 16 Aralık 2026 küfür denetimi (POST /mod): sahibi "selam, yapam, çalışcam gibi şeyleri küfür sanıyor, yapay zekâ ekle" dedi.
+// İstemci yalnızca kelime süzgecine takılan metinleri yollar (en çok MOD_MAX tane); model her biri için gerçekten küfür/hakaret mi
+// diye 0/1 döner. Groq varsa hızlı küçük model, yoksa Workers AI. Kişi başı günde MOD_DAILY_LIMIT metin (bellekte, KV yazması yok).
+const MOD_MAX = 20;
+const MOD_MODELS = ["llama-3.3-70b-versatile", "openai/gpt-oss-120b"];
+const modUsage = new Map();
+function takeModQuota(uid, env, n) {
+  const day = new Date().toISOString().slice(0, 10);
+  const lim = Math.max(0, parseInt(env.MOD_DAILY_LIMIT || "400", 10) || 0);
+  let u = modUsage.get(uid);
+  if (!u || u.day !== day) u = { day, n: 0 };
+  if (u.n + n > lim) { modUsage.set(uid, u); return false; }
+  u.n += n; modUsage.set(uid, u); return true;
+}
+const MOD_SYS = "Sen Türkçe bir küfür ve hakaret denetçisisin. Kullanıcılar ortaokul/lise öğrencisi, gündelik ve argo yazıyorlar. " +
+  "Sana numaralı mesajlar verilecek. Her biri için: mesaj gerçekten küfür, cinsel söz, aşağılayıcı hakaret ya da birine saldırı içeriyorsa 1, değilse 0. " +
+  "Kısaltmalar da küfürdür (amk, aq, oç, sg, mk). Ama içinde küfre benzeyen harfler geçen sıradan kelimeler küfür DEĞİLDİR: " +
+  "selam, yapam, yapcam, çalışcam, ananas, kocaman, sıkıldım, sikke, amca, ama, tamam, memleket, bokser, Malatya, salata, aptal gibi hissettim (kendine) 0'dır. " +
+  "Şaka arası hafif takılmalar (\"manyak mısın\", \"deli\") 0'dır. Kararsızsan 0 de. " +
+  "Yalnızca JSON dizisi yaz, başka hiçbir şey yazma. Örnek: [0,1,0]";
+export function modParse(text, n) {
+  const m = String(text || "").match(/\[[\s\d,]*\]/);
+  if (!m) return null;
+  let a; try { a = JSON.parse(m[0]); } catch { return null; }
+  if (!Array.isArray(a) || a.length !== n) return null;
+  return a.map((x) => (x === 1 ? 1 : 0));
+}
+async function moderate(env, body, uid, fetcher = fetch) {
+  const texts = Array.isArray(body.texts) ? body.texts.slice(0, MOD_MAX).map((t) => String(t || "").replace(/\s+/g, " ").trim().slice(0, 300)) : [];
+  if (!texts.length) return { status: 400, data: { error: "bad_request", message: "Metin yok." } };
+  if (!takeModQuota(uid, env, texts.length)) return { status: 429, data: { error: "rate_limited", message: "Bugünlük denetim hakkı doldu." } };
+  const user = texts.map((t, i) => (i + 1) + ") " + t).join("\n") + "\n\n" + texts.length + " elemanlı JSON dizisi yaz.";
+  const msgs = [{ role: "system", content: MOD_SYS }, { role: "user", content: user }];
+  const tries = [];
+  const g = await getGroqConfig(env);
+  if (g) {
+    const r = await groqRun({ apiKey: g.apiKey, models: MOD_MODELS, temp: 0, max: 200 }, msgs, tries, fetcher);
+    const v = r.text ? modParse(r.text, texts.length) : null;
+    if (v) return { status: 200, data: { v, model: r.model } };
+  }
+  if (env.AI) {
+    try {
+      const r = await env.AI.run(String(env.FREE_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast"), { messages: msgs, max_tokens: 200, temperature: 0 });
+      const v = modParse(r && (r.response || r.result), texts.length);
+      if (v) return { status: 200, data: { v, model: "workers-ai" } };
+      tries.push("wai:parse");
+    } catch { tries.push("wai:err"); }
+  }
+  const u = modUsage.get(uid); if (u) u.n = Math.max(0, u.n - texts.length);
+  return { status: 502, data: { error: "mod_failed", message: "Denetlenemedi.", tries } };
 }
 async function askFree(env, body, uid, fetcher = fetch, opt = {}) {
   const messages = cleanMessages(body.messages);
@@ -952,6 +1003,21 @@ export default {
       console.log(JSON.stringify({ ev: "stt", uid: suid, st: r.status, n: r.data && r.data.text ? r.data.text.length : 0 }));
       return json(r.data, r.status, origin);
     }
+    // 16 Aralık 2026: küfür süzgecine takılan metinleri yapay zekâ ikinci kez denetler
+    if (req.method === "POST" && url.pathname === "/mod") {
+      if (!origin) return json({ error: "origin", message: "Bu adres yalnızca Kadraj'dan kullanılabilir." }, 403, origin);
+      let muid;
+      try {
+        muid = await verifyFirebase((req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), env);
+      } catch {
+        return json({ error: "auth", message: "Kadraj'a giriş yapmış olman gerekiyor." }, 401, origin);
+      }
+      let mb;
+      try { mb = await req.json(); } catch { return json({ error: "bad_request", message: "İstek okunamadı." }, 400, origin); }
+      const r = await moderate(env, mb || {}, muid);
+      console.log(JSON.stringify({ ev: "mod", uid: muid, st: r.status, n: (mb && Array.isArray(mb.texts) ? mb.texts.length : 0), bad: r.data && r.data.v ? r.data.v.filter(Boolean).length : 0, model: r.data && r.data.model, tries: r.data && r.data.tries }));
+      return json(r.data, r.status, origin);
+    }
     if (req.method === "POST" && url.pathname === "/ai-config/groq") {
       if (!origin) return json({ error: "origin" }, 403, origin);
       if (!env.AI_CONFIG || typeof env.AI_CONFIG.put !== "function") return json({ error: "no_config_store", message: "Köprüde AI_CONFIG deposu yok." }, 501, origin);
@@ -1087,4 +1153,4 @@ export default {
 
 // Testler için (test/search-test.mjs); Worker yalnızca default dışa aktarımı kullanır.
 export const _gemBusyReset = () => BUSY.clear();
-export { getGroqConfig as _getGroqConfig, pusulaOwner as _pusulaOwner, takePusulaQuota as _takePusulaQuota, getGeminiConfig as _getGeminiConfigSlot, askGeminiStream as _askGeminiStream, takeQuotaKV as _takeQuotaKV, quotaRead as _quotaRead, quotaBack as _quotaBack, askGemini as _askGemini, getGeminiConfig as _getGeminiConfig, askFree as _askFree, searchQuery as _searchQuery, drawImage as _drawImage, imageBlocked as _imageBlocked, transcribe as _transcribe };
+export { moderate as _moderate, getGroqConfig as _getGroqConfig, pusulaOwner as _pusulaOwner, takePusulaQuota as _takePusulaQuota, getGeminiConfig as _getGeminiConfigSlot, askGeminiStream as _askGeminiStream, takeQuotaKV as _takeQuotaKV, quotaRead as _quotaRead, quotaBack as _quotaBack, askGemini as _askGemini, getGeminiConfig as _getGeminiConfig, askFree as _askFree, searchQuery as _searchQuery, drawImage as _drawImage, imageBlocked as _imageBlocked, transcribe as _transcribe };
