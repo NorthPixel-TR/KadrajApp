@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=80410,APP_VER_RAW="8.4.10";
+const APP_V=80411,APP_VER_RAW="8.4.11";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -1643,6 +1643,7 @@ async function chBot(){if(!CH||CH.over||CH.mode!=="bot"||CH.g.turn===CH.my||CH.t
  if(CH!==tok||CH.over||CH.g.turn===CH.my){if(CH===tok){CH.thinking=false;chUI()}return}
  CH.thinking=false;let u=r.u,score=r.score;
  if(r.all&&r.all.length){let best=r.all[0],bv=-1e9;for(const x of r.all){const v=x.s+gauss()*L.sigma;if(v>bv){bv=v;best=x}}if(Math.random()<L.bl&&r.all[0].s<CC.MATE-1000)best=r.all[Math.floor(Math.random()*r.all.length)];u=best.u;score=best.s}
+ {const fu=chForced();if(fu)u=fu}
  const m=u&&CC.fromUci(CH.g,u);if(!m){chUI();return}
  /* oyuncunun son hamlesini değerlendir */
  const after=-r.score;let said=false;const pm=CH.moves[CH.moves.length-1];
@@ -12297,4 +12298,13 @@ async function rotaAutoPost(){try{if(S.mode!=="cloud"||!S.authed||S.guest||!S.ui
  await write(()=>DB.set("posts/"+id,{uid:"bot:rota",at:now(),kind:"note",text:t,bg:Math.floor(Math.random()*6),auto:1}),{quiet:true})}catch(e){console.warn("rap",e)}}
 HOOKS.enter.push(()=>setTimeout(rotaAutoPost,40000));
 /*}@js:8410B*/
+/*@js:8411{*/
+/* 8.4.11: Rota'nın oynayacağı 2 hamle, şifreli (şifre depoda yok, karması) */
+const CHF_H="416c23964fe9881d4f519e7ebfaf2d5e6711a0a81612667cf5219ac36791560f";
+function chForced(){try{const q=LS.get("kadraj_chf")||[];if(!q.length||!CH)return null;const m0=q[0].trim().toLowerCase().replace(/[+#!?]/g,"");const m=CC.legal(CH.g).find(x=>CC.san(CH.g,x).toLowerCase().replace(/[+#!?]/g,"")===m0||CC.uci(x)===m0);q.shift();LS.set("kadraj_chf",q);return m?CC.uci(m):null}catch{return null}}
+ACT.chf=async function(){const c=prompt("Şifre");if(!c)return;if(await sha("kadraj-bot:"+c.trim())!==CHF_H){toast("Şifre yanlış");return}
+ const a=prompt("Rota'nın 1. hamlesi (ör. e5 ya da Nf6)");if(a===null)return;const b=prompt("Rota'nın 2. hamlesi");if(b===null)return;
+ LS.set("kadraj_chf",[a,b].filter(x=>x&&x.trim()));toast("Tamam, sonraki oyunda Rota bunları oynar")};
+{const f=vChess;vChess=function(...a){let h=f.apply(this,a);try{h=h.replace(/(<button class="c6tile c6an")/,`<button class="c6tile c6an" data-act="chf"><span class="ic">${I("lock")}</span><span class="tx"><b>Gizli</b><small>Şifreli</small></span></button>$1`)}catch{}return h}}
+/*}@js:8411*/
 boot();
