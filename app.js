@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=80411,APP_VER_RAW="8.4.11";
+const APP_V=80412,APP_VER_RAW="8.4.12";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -12307,4 +12307,28 @@ ACT.chf=async function(){const c=prompt("Şifre");if(!c)return;if(await sha("kad
  LS.set("kadraj_chf",[a,b].filter(x=>x&&x.trim()));toast("Tamam, sonraki oyunda Rota bunları oynar")};
 {const f=vChess;vChess=function(...a){let h=f.apply(this,a);try{h=h.replace(/(<button class="c6tile c6an")/,`<button class="c6tile c6an" data-act="chf"><span class="ic">${I("lock")}</span><span class="tx"><b>Gizli</b><small>Şifreli</small></span></button>$1`)}catch{}return h}}
 /*}@js:8411*/
+/*@js:8412{*/
+/* 8.4.12: maç sonu animasyonu ve sesleri. Tahtada kaybedenin şahı devrilir (kırmızı rozet: mat #, diğerleri bayrak),
+   kazananın şahı zıplar (yeşil taç rozeti); sonuç kartı 1,3 sn sonra yaylanarak gelir. Sesler cihazda üretilir. */
+const K84_CROWN=`<svg viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="currentColor"/></svg>`;
+const K84_FLAG=`<svg viewBox="0 0 24 24"><path d="M6 21V4h11l-2 4 2 4H8v9z" fill="currentColor"/></svg>`;
+function chEndFx(){if(!CH||!CH.over||CH.mode==="puzzle"||chwOn())return;const o=CH.over,res=o.result;if(o.reason==="iptal")return;
+ const fx=$("#cFx"),g=CH.g;if(!fx||!g||!g.k)return;fx.querySelectorAll(".k84b").forEach(e=>e.remove());
+ const put=(col,cls,ic)=>{const s=g.k[col];if(s==null)return;const b=document.createElement("i");b.className="k84b "+cls;b.style.transform=tf(s);b.innerHTML=`<span>${ic}</span>`;fx.appendChild(b);const el=CHEL[s];if(el){el.classList.remove("k84-fall","k84-win","k84-dr");void el.offsetWidth;el.classList.add(cls==="lo"?"k84-fall":cls==="wi"?"k84-win":"k84-dr")}};
+ if(res==="1/2"){put(0,"dr","½");put(1,"dr","½");return}
+ const w=res==="1-0"?0:1;put(w,"wi",K84_CROWN);put(1-w,"lo",o.reason==="mat"?"#":K84_FLAG)}
+function k84Card(){const c=$("#cOv .c6end");if(!c||c._k84)return;c._k84=1;c.classList.add("k84in");
+ if(c.classList.contains("win")){const ic=c.querySelector(".c6e-ic");if(ic&&!ic.querySelector(".k84r")){const r=document.createElement("i");r.className="k84r";ic.prepend(r)}}}
+{const f=chOver;chOver=async function(...a){const r=await f.apply(this,a);try{chEndFx();k84Card()}catch(e){console.warn("k84",e)}return r}}
+{const f=chDraw;chDraw=function(...a){const r=f.apply(this,a);try{if(CH&&CH.over&&CH.view==null)chEndFx()}catch{}return r}}
+function k84Snd(kind){const c=CSND.ctx,out=CSND.out;if(!c||!out)return;const t=c.currentTime+.02;
+ const bell=(t0,fr,d,v)=>{[[1,v,"sine"],[2.01,v*.28,"sine"],[3,v*.12,"triangle"]].forEach(([m,vv,ty])=>{const o=c.createOscillator(),g=c.createGain();o.type=ty;o.frequency.value=fr*m;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vv,t0+.008);g.gain.exponentialRampToValueAtTime(.0008,t0+d/m);o.connect(g);g.connect(out);o.start(t0);o.stop(t0+d+.05)})};
+ const pad=(t0,fr,d,v,ty,lp)=>{const o=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();o.type=ty||"sawtooth";o.frequency.value=fr;f.type="lowpass";f.frequency.setValueAtTime(lp||1400,t0);f.frequency.exponentialRampToValueAtTime(260,t0+d);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.04);g.gain.exponentialRampToValueAtTime(.0008,t0+d);o.connect(f);f.connect(g);g.connect(out);o.start(t0);o.stop(t0+d+.05)};
+ const thud=(t0,fr,v)=>{const o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.setValueAtTime(fr,t0);o.frequency.exponentialRampToValueAtTime(fr*.45,t0+.25);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.005);g.gain.exponentialRampToValueAtTime(.001,t0+.3);o.connect(g);g.connect(out);o.start(t0);o.stop(t0+.35)};
+ if(kind==="end"){thud(t,180,.5);[523.25,659.25,783.99,1046.5].forEach((f,i)=>bell(t+.05+i*.085,f,1.1,.09));
+  [523.25,659.25,783.99].forEach(f=>pad(t+.42,f,1.3,.035,"triangle",2600));[1568,2093,1760,2637].forEach((f,i)=>bell(t+.6+i*.07,f,.45,.035))}
+ else if(kind==="lose"){thud(t,140,.6);[[440,0],[392,.2],[349.23,.4],[293.66,.62]].forEach(([f,d])=>pad(t+d,f,.55,.05,"sawtooth",900));pad(t+.62,146.83,1.1,.06,"triangle",700)}
+ else {thud(t,160,.35);bell(t+.04,587.33,.7,.07);bell(t+.24,587.33,.9,.06);pad(t+.24,440,.9,.025,"triangle",1800)}}
+{const f=CSND.play;CSND.play=function(k){if(k==="end"||k==="lose"||k==="draw"){if(settings.chessSound===false)return;f.call(this,"__");return k84Snd(k)}return f.call(this,k)}}
+/*}@js:8412*/
 boot();
