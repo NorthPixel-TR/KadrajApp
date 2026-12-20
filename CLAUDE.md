@@ -319,3 +319,4 @@ Sahibi: "sık sık yükle", "hiçbir şeyi atlama", "kendi kafandan büyük şey
 - 8.4.19 (ekranda **4.8.19**): sahibi "cüce yap" dedi; Turnuva şah ve vezir alçak ve geniş (gövde y27-37, taç y15-24).
 - 8.4.20 (ekranda **4.8.20**): sahibinin isteğiyle şah ve vezir yine Staunty (8.4.17 hali).
 - 8.4.21 (ekranda **4.8.21**): sahibinin isteğiyle tek taş takımı Turnuva: PSETS'ten modern, kadraj, klasik silinir (bölge 8412 sonunda), herkesin seçimi "yumusak".
+- 8.4.22 (ekranda **4.8.22**): hamle rozetleri (`rvIcon`) yeniden: işaretler yazı yerine çizgi (!, ?, !!, ??, ?!), alt gölge, alt yarı koyu, üstte parlaklık, beyaz kenar halkası, işaretler %84 ölçek. Önizleme scratchpad li/rv.js.

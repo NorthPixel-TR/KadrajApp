@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=80421,APP_VER_RAW="8.4.21";
+const APP_V=80422,APP_VER_RAW="8.4.22";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -6553,8 +6553,12 @@ const RV_GLY={be:'<path d="M12 5.2l2.05 4.3 4.7.55-3.5 3.2.95 4.65L12 15.55 7.8 
  mw:'<path d="M7 12h10" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
  fo:'<path d="M7 12h8.5M12.5 8.5 16 12l-3.5 3.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'};
 function rvIcon(c,cls){const d=RVC[c];if(!d)return"";const t=d[2];
- const gl=t?`<text x="12" y="${t.length>1?16.4:17}" text-anchor="middle" font-size="${t.length>1?12.5:15}" font-weight="800" font-family="Plus Jakarta Sans,system-ui,sans-serif" letter-spacing="-.6" fill="${c==="in"?"#3a2800":"#fff"}">${t}</text>`:RV_GLY[c]||"";
- return`<svg class="rvi ${cls||""}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="${d[1]}"/>${gl}</svg>`}
+ const W='stroke="#fff" stroke-linecap="round" fill="none"';
+ const ex=x=>`<path d="M${x} 6.9v5.6" ${W} stroke-width="2.7"/><circle cx="${x}" cy="16.4" r="1.55" fill="#fff"/>`;
+ const qu=x=>`<path d="M${x-2.7} 8.9a2.75 2.75 0 1 1 4.1 2.4c-.95.55-1.4 1.1-1.4 2.15v.4" ${W} stroke-width="2.4" stroke-linejoin="round"/><circle cx="${x}" cy="16.9" r="1.45" fill="#fff"/>`;
+ const T={"!!":ex(9.1)+ex(14.9),"!":ex(12),"?":qu(12.1),"??":qu(9.2)+qu(15.4),"?!":qu(9.9)+ex(15.6)};
+ const gl=t?(T[t]||""):RV_GLY[c]||"";
+ return`<svg class="rvi ${cls||""}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12.9" r="11" fill="#000" opacity=".28"/><circle cx="12" cy="12" r="11" fill="${d[1]}"/><path d="M1.6 13.4a10.5 10.5 0 0 0 20.8 0A11 11 0 0 1 1.6 13.4z" fill="#000" opacity=".14"/><ellipse cx="12" cy="6.6" rx="7.4" ry="4" fill="#fff" opacity=".16"/><circle cx="12" cy="12" r="10.4" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.2"/><g transform="translate(12 12.2) scale(.84) translate(-12 -12)">${gl}</g></svg>`}
 const RV_L={
  r:{br:["Vay! Bunu nasıl gördün? Hesaplarımı baştan yapıyorum.","Taş feda edip öne geçmek... Pusulam bile şaştı. Bravo!","Muhteşem bir hamle. Bunu not ediyorum, sonra çalışacağım.","Bu hamleyi beklemiyordum. Gerçekten etkilendim!"],
   bl:["Eyvah, bu büyük bir hataydı.","Bunu gerçekten oynamak istedin mi? Geri almak serbest, söylemedim.","Hmm, sanırım bir taşı unuttun.","Teşekkürler, bu hamleyi hesaplarıma hediye olarak yazdım."]},
