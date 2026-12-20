@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=80415,APP_VER_RAW="8.4.15";
+const APP_V=80416,APP_VER_RAW="8.4.16";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -12338,12 +12338,12 @@ function k84Set(){
  const F=(y,w)=>`<circle class="ey" cx="${50-w}" cy="${y}" r="2.6"/><circle class="ey" cx="${50+w}" cy="${y}" r="2.6"/>`;
  const SM=(y)=>`<path class="ln" d="M45 ${y}c3 3 7 3 10 0"/>`;
  const P={
- 1:'<path class="f" d="M34 80c1-10 5-18 10-22h12c5 4 9 12 10 22z"/><path class="f" d="M35 53c0-3 3-5 7-5h16c4 0 7 2 7 5s-3 5-7 5H42c-4 0-7-2-7-5z"/><circle class="f" cx="50" cy="32" r="14"/>'+F(31,5.5)+SM(37)+B,
- 4:'<path class="f" d="M31 80l3-38h32l3 38z"/><path class="f" d="M29 40c0-2 2-4 4-4h34c2 0 4 2 4 4s-2 4-4 4H33c-2 0-4-2-4-4z"/><path class="f" d="M27 17c0-2 1-3 3-3h6c2 0 3 1 3 3v5h4v-5c0-2 1-3 3-3h8c2 0 3 1 3 3v5h4v-5c0-2 1-3 3-3h6c2 0 3 1 3 3v15c0 2-1 3-3 3H30c-2 0-3-1-3-3z"/>'+F(56,6)+SM(63)+B,
- 3:'<path class="f" d="M32 80c1-11 6-20 12-25h12c6 5 11 14 12 25z"/><path class="f" d="M34 53c0-3 3-5 7-5h18c4 0 7 2 7 5s-3 5-7 5H41c-4 0-7-2-7-5z"/><path class="f" d="M50 14c13 7 18 18 15 28-1 3-4 5-7 5H42c-3 0-6-2-7-5-3-10 2-21 15-28z"/><circle class="f" cx="50" cy="10" r="5.5"/><path class="ln" d="M58 21l-6 7"/>'+F(35,5)+SM(40)+B,
+ 1:'<path class="f" d="M34 80c1-10 5-18 10-22h12c5 4 9 12 10 22z"/><path class="f" d="M35 53c0-3 3-5 7-5h16c4 0 7 2 7 5s-3 5-7 5H42c-4 0-7-2-7-5z"/><circle class="f" cx="50" cy="32" r="14"/>'+B,
+ 4:'<path class="f" d="M31 80l3-38h32l3 38z"/><path class="f" d="M29 40c0-2 2-4 4-4h34c2 0 4 2 4 4s-2 4-4 4H33c-2 0-4-2-4-4z"/><path class="f" d="M27 17c0-2 1-3 3-3h6c2 0 3 1 3 3v5h4v-5c0-2 1-3 3-3h8c2 0 3 1 3 3v5h4v-5c0-2 1-3 3-3h6c2 0 3 1 3 3v15c0 2-1 3-3 3H30c-2 0-3-1-3-3z"/>'+B,
+ 3:'<path class="f" d="M32 80c1-11 6-20 12-25h12c6 5 11 14 12 25z"/><path class="f" d="M34 53c0-3 3-5 7-5h18c4 0 7 2 7 5s-3 5-7 5H41c-4 0-7-2-7-5z"/><path class="f" d="M50 14c13 7 18 18 15 28-1 3-4 5-7 5H42c-3 0-6-2-7-5-3-10 2-21 15-28z"/><circle class="f" cx="50" cy="10" r="5.5"/><path class="ln" d="M58 21l-6 7"/>'+B,
  2:'<g transform="translate(7.5 11.7) scale(.85)"><path class="f" d="M28 78c-2-12 3-21 12-28l2-3c-5 1-10 3-14 6-5 3-10 2-13-2-2-3-1-7 1-9l16-17c3-9 9-14 16-16l4-7 6 8c17 4 27 19 26 39-1 11-4 20-6 29z"/><circle class="ey" cx="42" cy="27" r="4"/><circle class="ey" cx="22" cy="44" r="2"/><path class="ln" d="M20 52c3 1 6 0 8-2"/></g>'+B,
- 5:'<path class="f" d="M29 80c2-14 8-26 15-32h12c7 6 13 18 15 32z"/><circle class="f" cx="50" cy="37" r="12.5"/><path class="f" d="M36 28l2-12 6 6 6-9 6 9 6-6 2 12c-4-2-9-3-14-3s-10 1-14 3z"/><circle class="f ac" cx="50" cy="9" r="4.6"/>'+F(37,4.8)+SM(42)+B,
- 6:'<path class="f" d="M24 80c-3-15 3-28 14-33h24c11 5 17 18 14 33z"/><path class="ln" d="M27 67h46"/><circle class="f ac" cx="50" cy="67" r="4.4"/><circle class="f" cx="50" cy="36" r="14"/><path class="f" d="M35 27l2-12 6 6 7-8 7 8 6-6 2 12c-4-2-10-3-15-3s-11 1-15 3z"/><path class="f" d="M47.5 0h5v4h4v5h-4v4h-5V9h-4V4h4z"/>'+F(35,5)+'<path class="ln" d="M42 42c3 2 5 1 8-1 3 2 5 3 8 1"/><path class="ln" d="M46 47c2 1 6 1 8 0"/>'+B};
+ 5:'<path class="f" d="M29 80c2-14 8-26 15-32h12c7 6 13 18 15 32z"/><circle class="f" cx="50" cy="37" r="12.5"/><path class="f" d="M36 28l2-12 6 6 6-9 6 9 6-6 2 12c-4-2-9-3-14-3s-10 1-14 3z"/><circle class="f ac" cx="50" cy="9" r="4.6"/>'+B,
+ 6:'<path class="f" d="M28 80c-1-14 4-26 12-32h20c8 6 13 18 12 32z"/><path class="ln" d="M30 68h40"/><circle class="f ac" cx="50" cy="67" r="4.4"/><circle class="f" cx="50" cy="36" r="14"/><path class="f" d="M35 27l2-12 6 6 7-8 7 8 6-6 2 12c-4-2-10-3-15-3s-11 1-15 3z"/><path class="f" d="M47.5 0h5v4h4v5h-4v4h-5V9h-4V4h4z"/>'+B};
  const pal={w:{f:"#f6f3ec",s:"#383838",l:"#383838",e:"#383838"},k:{f:"#585858",s:"#1e1e1e",l:"#e6e6e6",e:"#f2f2f2"}};
  const o={};for(const c of[0,8])for(const t of[1,2,3,4,5,6]){const p=c?pal.k:pal.w;
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 -2 92 98"><style>.f{fill:${p.f};stroke:${p.s};stroke-width:3.6;stroke-linejoin:round;stroke-linecap:round}.ln{fill:none;stroke:${p.l};stroke-width:3;stroke-linecap:round}.ey{fill:${p.e}}.f.ac{fill:#FF8A4C}</style>${P[t]}</svg>`;
