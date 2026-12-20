@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=80422,APP_VER_RAW="8.4.22";
+const APP_V=80423,APP_VER_RAW="8.4.23";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -6669,6 +6669,7 @@ function rvBadge(P){const bd=$("#cBoard");if(!bd)return;let L=$("#cRv");if(!L){L
  if(!r){if(L.innerHTML)L.innerHTML="";L.dataset.k="";return}
  const m=CH.moves[idx].m;const[x,y]=sqXY(m.t);const id=idx+":"+r.c+":"+CH.moves[idx].u;const k=id+":"+(CH.flip?1:0);if(L.dataset.k===k)return;L.dataset.k=k;
  const pop=RVS.popK!==id&&!kbReduce();RVS.popK=id;
+ if(RVS.popK===id&&L.dataset.s!==id&&(r.c==="br"||r.c==="gr")){L.dataset.s=id;try{if(settings.chessSound!==false){CSND.play("__");k84Snd(r.c)}}catch{}}
  L.innerHTML=`<i class="rvsq${x===7?" ex":""}${y===0?" ey":""}" style="transform:${tf(m.t)}"><b class="rvbd${pop?" pop":""}${pop&&r.c==="br"?" br9":""}">${rvIcon(r.c)}</b></i>`}
 function rvWhy(P,i){if(i<0)return"Başlangıç konumu. İleri giderek hamleleri tek tek incele.";const r=rvR(P,i);if(!r)return"Analiz ediliyor…";
  if(r.c==="bk")return"Bilinen bir açılış hamlesi.";if(r.c==="fo")return"Tek yasal hamle buydu.";
@@ -12334,6 +12335,9 @@ function k84Snd(kind){const c=CSND.ctx,out=CSND.out;if(!c||!out)return;const t=c
  if(kind==="end"){thud(t,180,.5);[523.25,659.25,783.99,1046.5].forEach((f,i)=>bell(t+.05+i*.085,f,1.1,.09));
   [523.25,659.25,783.99].forEach(f=>pad(t+.42,f,1.3,.035,"triangle",2600));[1568,2093,1760,2637].forEach((f,i)=>bell(t+.6+i*.07,f,.45,.035))}
  else if(kind==="lose"){thud(t,140,.6);[[440,0],[392,.2],[349.23,.4],[293.66,.62]].forEach(([f,d])=>pad(t+d,f,.55,.05,"sawtooth",900));pad(t+.62,146.83,1.1,.06,"triangle",700)}
+ else if(kind==="br"){[783.99,987.77,1174.66,1567.98,1975.53].forEach((f,i)=>bell(t+i*.06,f,.9,.07));pad(t+.05,587.33,1.1,.03,"triangle",3200);
+  for(let i=0;i<9;i++)bell(t+.32+i*.045+Math.random()*.02,2349+Math.random()*1400,.35,.022);bell(t+.75,2093,1.2,.05)}
+ else if(kind==="gr"){bell(t,880,.6,.08);bell(t+.09,1318.51,.8,.07);bell(t+.2,1760,.5,.03)}
  else {thud(t,160,.35);bell(t+.04,587.33,.7,.07);bell(t+.24,587.33,.9,.06);pad(t+.24,440,.9,.025,"triangle",1800)}}
 {const f=CSND.play;CSND.play=function(k){if(k==="end"||k==="lose"||k==="draw"){if(settings.chessSound===false)return;f.call(this,"__");return k84Snd(k)}return f.call(this,k)}}
 /* 8.4.13: Kadraj'a özel yeni taş takımı (tombul, kalın çizgili, turuncu Kadraj noktası); bir kez herkese varsayılan */

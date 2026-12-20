@@ -320,3 +320,4 @@ Sahibi: "sık sık yükle", "hiçbir şeyi atlama", "kendi kafandan büyük şey
 - 8.4.20 (ekranda **4.8.20**): sahibinin isteğiyle şah ve vezir yine Staunty (8.4.17 hali).
 - 8.4.21 (ekranda **4.8.21**): sahibinin isteğiyle tek taş takımı Turnuva: PSETS'ten modern, kadraj, klasik silinir (bölge 8412 sonunda), herkesin seçimi "yumusak".
 - 8.4.22 (ekranda **4.8.22**): hamle rozetleri (`rvIcon`) yeniden: işaretler yazı yerine çizgi (!, ?, !!, ??, ?!), alt gölge, alt yarı koyu, üstte parlaklık, beyaz kenar halkası, işaretler %84 ölçek. Önizleme scratchpad li/rv.js.
+- 8.4.23 (ekranda **4.8.23**): Muhteşem ve Harika hamlelere özel ses (özgün, Web Audio; chess.com sesi değil): `k84Snd("br")` parıltılı yükselen çan arpeji, `k84Snd("gr")` iki notalı parlak çan. `rvBadge` (yerinde) rozet ilk kez çıkınca bir kez çalar (`L.dataset.s`), satranç sesi kapalıysa çalmaz. Testsiz.
