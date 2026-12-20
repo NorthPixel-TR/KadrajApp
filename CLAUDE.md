@@ -316,3 +316,4 @@ Sahibi: "sık sık yükle", "hiçbir şeyi atlama", "kendi kafandan büyük şey
 - 8.4.16 (ekranda **4.8.16**): sahibi yüz istemediğini söyledi; `k84Set`te bütün yüzler (göz, ağız, bıyık) kalktı, şah normal genişlikte. Düz renk ve orta boy kaldı.
 - 8.4.17 (ekranda **4.8.17**): sahibi chess.com taşlarını istedi (telifli, kopyalanmadı). Yerine Lichess'in açık lisanslı **Staunty** takımı (sadsnake1, CC BY-NC-SA 4.0; ticari olmayan kullanım + atıf, app.js'te yorum ve seçicide "Staunty, sadsnake1") `k84Set` içinde data URL olarak; PSETS anahtarı yine "yumusak", adı "Turnuva". Kadraj ücretli olursa bu takım değişmeli.
 - 8.4.18 (ekranda **4.8.18**): Turnuva takımında şah ve vezir Kadraj'ın kendi çizimi (Staunty biçiminde, viewBox 50: şah taç + haç + halka + konik gövde, vezir 5 toplu taç; Staunty tabanı). Diğer taşlar Staunty. Üretici scratchpad li/kq.js.
+- 8.4.19 (ekranda **4.8.19**): sahibi "cüce yap" dedi; Turnuva şah ve vezir alçak ve geniş (gövde y27-37, taç y15-24).
