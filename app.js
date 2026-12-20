@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=80423,APP_VER_RAW="8.4.23";
+const APP_V=80500,APP_VER_RAW="8.5.0";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -31,7 +31,7 @@ const versionCode=s=>{const raw=String(s??"");const m=raw.match(/^(\d+)\.(\d+)(?
 const verShow=s=>{const code=versionCode(s),mapped=PUBLIC_VER_MAP[code];if(mapped)return mapped;if(code>=70300&&code<80000){const minor=Math.floor(code/100)%100,patch=code%100;return`4.${minor+27}${patch?"."+patch:""}`}if(code>=80000&&code<90000){const minor=Math.floor(code/100)%100,patch=code%100;return`4.${minor+4}${patch?"."+patch:""}`}return String(s??"").replace(/^(\d+)/,(m,a)=>String(Math.max(0,+a-VER_OFF)))};
 const APP_PUBLIC_VER=PUBLIC_VER_MAP[APP_V]||verShow(APP_VER_RAW),APP_VER=APP_PUBLIC_VER;
 /* Güncelleme adları (sahibinin isteği, 6.0.5): her ara sürümün bir adı var, Türkiye'nin rüzgârları. Yeni ara sürümde buraya sıradakini ekle. */
-const VER_NAMES={84:"Akdağ",83:"Ilgaz",82:"Aladağlar",81:"Bolkar",80:"Hasandağı",79:"Munzur",78:"Cilo",77:"Süphan",76:"Palandöken",75:"Nemrut",74:"Ağrı",73:"Kaçkar",72:"Erciyes",71:"Uludağ",70:"Samyeli",60:"Poyraz",61:"Lodos",62:"Karayel",63:"Yıldız",64:"Keşişleme",65:"Kıble",66:"Gündoğusu",67:"Günbatısı",68:"Meltem",69:"Bora"};
+const VER_NAMES={85:"Bozdağ",84:"Akdağ",83:"Ilgaz",82:"Aladağlar",81:"Bolkar",80:"Hasandağı",79:"Munzur",78:"Cilo",77:"Süphan",76:"Palandöken",75:"Nemrut",74:"Ağrı",73:"Kaçkar",72:"Erciyes",71:"Uludağ",70:"Samyeli",60:"Poyraz",61:"Lodos",62:"Karayel",63:"Yıldız",64:"Keşişleme",65:"Kıble",66:"Gündoğusu",67:"Günbatısı",68:"Meltem",69:"Bora"};
 const APP_NAME=VER_NAMES[Math.floor(APP_V/10000)*10+Math.floor(APP_V/100)%100]||"";
 const APP_FULL=APP_NAME?`${APP_VER} ${APP_NAME}`:APP_VER;
 const verNorm=x=>{x=Math.max(0,Math.floor(+x||0));return x<1000?Math.floor(x/10)*10000+(x%10)*100:x};
@@ -2217,6 +2217,7 @@ const APP_GUIDE=`Kadraj bir sosyal uygulamadır (Firebase üzerinde çalışır,
 - 4.33 Palandöken: Vampir Köylü (Oyunlar › Vampir Köylü ya da sohbette + › Oyunlar). Herkes gizli bir rol alır: Vampir (gece birini ısırır), Doktor (gece birini korur, kendini de), Gözcü (gece birinin vampir olup olmadığını öğrenir), Köylü. Sabah ısırılan ruh olur (korunmadıysa). Gündüz herkes konuşur ve oy verir; en çok oy alan köyden sürgün edilir, rolü açılır, oylar eşitse kimse gitmez. Bütün vampirler giderse köy, vampirler diğerleriyle eşit sayıya ulaşırsa vampirler kazanır. Ruhlar herkesin rolünü görür ama konuşamaz. Köy kur (kodla 4-10 kişi, kurucu bot ekleyebilir), Kodla katıl ya da Botlarla dene (sen ve 5 bot). Sohbetteki davette "Köye katıl". Başarım "Köyün kahramanı": 3 galibiyet.
 - 4.5 Bolkar: Rota her yerde. Sohbette bir mesaja basılı tut › Rota'ya sor: Açıkla, Çevir (Türkçe ↔ İngilizce) ya da Yanıt öner (üç öneri, dokununca yazma kutusuna gelir). Çok okunmamış mesajlı bir sohbete girince yazma kutusunun üstünde "N yeni mesaj · Rota özetlesin" çıkar, dokununca kaçırdıklarını özetler. Rota sohbetinde mikrofona dokunup sesli soru sorulur. Bunlar Rota'nın günlük soru hakkından sayılır.
 - 4.6 Aladağlar: Hikâyeye yeni çıkartmalar. Hikâye eklerken Çıkartma ekle › Kaydırıcı: soru ve simge seç; izleyenler simgeyi kaydırıp bırakır (0-100), sonra ortalamayı görür; sen kimin kaç verdiğini görürsün. Çıkartma ekle › Sıra sende: bir soru koy (Örn. Bugün ne dinliyorsun?); arkadaşların Katıl'a basıp kendi fotoğraflarıyla aynı soruya katılır, çıkartmada kaç kişinin katıldığı yazar, dokununca katılanların hikâyeleri açılır. Hikâyendeki Soru çıkartmasına gelen yanıt mesajına basılı tut › Hikâyende paylaş: soru ve yanıt kart olarak hikâyene gelir (yanıtlayanın adı yazmaz).
+- 4.9 Bozdağ: Satrançta turnuva saati (süreli oyunlarda tahtanın üstünde, hamle yapınca kol kendiliğinden basar) ve Bullet süreleri 1+0, 2+1. Tek taş takımı Turnuva, yeni hamle rozetleri, Muhteşem ve Harika hamle sesleri.
 - 4.8 Akdağ: Şu an (profilde adının altına dokun, hazır durum ya da kendin yaz; 24 saat görünür, DM başlığında da çıkar). Kendine not (Sohbetler en üstte, yalnızca sen görürsün). Mesaja basılı tut › Hatırlat (20 dk, 1 saat, 3 saat, akşam 20.00, yarın 08.00; hatırlatma yalnızca o telefonda durur, uygulama kapalıysa açınca gösterilir).
 - 4.7 Ilgaz: Fotoğraf paylaşırken filtrelerin altında Ayarla (Parlaklık, Kontrast, Doygunluk, Sıcaklık, Solukluk), Otomatik (Kadraj fotoğrafa bakıp kendisi düzeltir), Sıfırla; önizlemeye basılı tutunca orijinal görünür; çoklu fotoğrafta ayar hepsine uygulanır. Yıldızlı mesajlar: mesaja basılı tut › Yıldızla; Sohbet ayrıntıları › Yıldızlı mesajlar (o sohbet) ve Ayarlar › Bildirimler ve sohbet › Yıldızlı mesajlar (hepsi), dokununca mesaja gider; yalnızca bu cihazda saklanır.
 - 4.7.8: Grup sohbetinde Rota bazen kimse çağırmadan muhabbete katılıp kısa bir espri yapar (canlı muhabbette, en fazla 12 dakikada bir). Kapatmak için grubun adına dokun › Rota araya girsin.
@@ -2555,9 +2556,9 @@ setTimeout(verTidyCache,9000);
 /* ---- A · Neler yeni ---- */
 /* Yalnızca şu anki ara sürümün maddeleri gösterilir (v: o sürümün APP_V'si); yeni sürümde eski maddeleri silip yenilerini yaz. */
 const WN_ITEMS=[
-  {v:80400,ic:"spark",g:"linear-gradient(135deg,#1E1B4B,#4F46E5 55%,#A5B4FC)",t:"Şu an",d:"Profilinde adının altına dokun: Ders çalışıyor, Maçta, Uyuyor ya da kendin yaz. Arkadaşların profilinde ve sohbetin üstünde görür, 24 saat sonra kalkar.",go:"profile"},
-  {v:80400,ic:"bookmark",g:"linear-gradient(135deg,#064E3B,#0F766E 55%,#5EEAD4)",t:"Kendine not",d:"Sohbetler'in en üstünde kendine özel bir sohbet: link, fotoğraf, unutmak istemediğin şeyler. Yalnızca sen görürsün.",go:"chats"},
-  {v:80400,ic:"bell",g:"linear-gradient(135deg,#7C2D12,#EA580C 55%,#FDBA74)",t:"Mesaj hatırlatma",d:"Sonra cevap vereceğin mesaja basılı tut › Hatırlat: 20 dakika, 1 saat, akşam ya da yarın sabah. Zamanı gelince Kadraj sana o mesajı hatırlatır.",go:"chats"}
+  {v:80500,ic:"chclock",g:"linear-gradient(135deg,#3A1015,#7A2C33 55%,#C9D3B8)",t:"Turnuva saati",d:"Süreli oyunlarda tahtanın üstünde gerçek bir turnuva saati var. Hamle yapınca kol kendiliğinden basar, tık sesi gelir. Süren azalınca ekranın ışığı sararır.",go:"chess"},
+  {v:80500,ic:"chclock",g:"linear-gradient(135deg,#7C2D12,#EA580C 55%,#FDBA74)",t:"Bullet",d:"Satrançta yeni süreler: 1+0 ve 2+1. Rota'ya karşı ya da aynı telefonda bir dakikalık hızlı maç.",go:"chess"},
+  {v:80500,ic:"star",g:"linear-gradient(135deg,#134E4A,#1BACA6 55%,#99F6E4)",t:"Yeni taşlar ve rozetler",d:"Tek taş takımı Turnuva. Hamle rozetleri yenilendi; Muhteşem ve Harika hamlelerin kendi sesi var.",go:"chess"}
 ];
 const WN_MARK=`<svg class="wn-mark" viewBox="0 0 24 24" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path pathLength="1" d="M8 5.2v13.6"/><path pathLength="1" d="M8 14.6 16 8M11.3 11.9 16.8 18.8"/><rect x="13.85" y="5.85" width="4.3" height="4.3" rx="2.15"/></svg>`;
 function showWhatsNew(force){if($('#overlay [data-layer="whatsnew"]'))return;if(!force&&verLvl(LS.get("kadraj_seen_ver",0)||0)>=verLvl(APP_V))return;
@@ -12348,5 +12349,39 @@ if(!settings.k84ps){settings.k84ps=1;if(!settings.pieces||settings.pieces==="mod
 for(const k of Object.keys(PSETS))if(k!=="yumusak")delete PSETS[k];
 if(settings.pieces!=="yumusak"){settings.pieces="yumusak";try{saveSettings()}catch{}}
 try{chPsCss()}catch{}
-/*}@js:8412*/
+/*}@js:8412*//*@js:8500{*/
+/* 8.5.0 Bozdağ: turnuva satranç saati (Rota'ya karşı ve aynı telefonda, süre seçiliyken). Tahtanın üstünde gerçek turnuva saati:
+   bordo plastik gövde, iki LCD ekran (yedi parçalı rakamlar, sönük parçalar da hafifçe görünür), mavi tuş şeridi, üstte sallanan beyaz kol.
+   Hamle yapılınca kol kendiliğinden hamle yapanın tarafına basar (yaylı geçiş + tık sesi). Süresi azalan ekranın ışığı sararır, süre bitince bayrak.
+   clkPaint sarılır (her saat tıkında), chUI'den sonra da çizilir. Sol ekran Beyaz, sağ ekran Siyah. TCS'ye Bullet 1+0 ve 2+1. */
+TCS.splice(1,0,["1+0","1+0"],["2+1","2+1"]);
+const DGT_SEG={a:[1.7,0,6.6,2],b:[8,1.7,2,6.6],c:[8,9.7,2,6.6],d:[1.7,16,6.6,2],e:[0,9.7,2,6.6],f:[0,1.7,2,6.6],g:[1.7,8,6.6,2]};
+const DGT_DIG=["abcdef","bc","abdeg","abcdg","bcfg","acdfg","acdefg","abc","abcdefg","abcdfg"];
+function dgtNum(s){let x=0,h="";for(const ch of String(s)){
+  if(ch===":"){h+=`<rect x="${x+.6}" y="4.6" width="2.2" height="2.2" rx=".5" class="on"/><rect x="${x+.2}" y="11.4" width="2.2" height="2.2" rx=".5" class="on"/>`;x+=4.4;continue}
+  if(ch==="."){h+=`<rect x="${x}" y="15.8" width="2.2" height="2.2" rx=".5" class="on"/>`;x+=3.8;continue}
+  const on=DGT_DIG[+ch]||"";for(const k in DGT_SEG){const[sx,sy,w,hh]=DGT_SEG[k];h+=`<rect x="${(x+sx).toFixed(1)}" y="${sy}" width="${w}" height="${hh}" rx=".9" class="${on.includes(k)?"on":"off"}"/>`}x+=13}
+ return`<svg viewBox="-1 -1 ${x+1} 20" style="width:${((x+1)/20*30).toFixed(0)}px"><g transform="skewX(-7)">${h}</g></svg>`}
+function dgtTik(){try{if(settings.chessSound===false)return;CSND.play("__");const c=CSND.ctx,out=CSND.out;if(!c||!out)return;const t=c.currentTime+.01;
+ const n=c.createBuffer(1,c.sampleRate*.05|0,c.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,5);
+ const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=n;f.type="bandpass";f.frequency.value=2300;f.Q.value=1.3;g.gain.value=.55;s.connect(f);f.connect(g);g.connect(out);s.start(t);
+ const o=c.createOscillator(),g2=c.createGain();o.type="sine";o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(90,t+.06);g2.gain.setValueAtTime(.25,t);g2.gain.exponentialRampToValueAtTime(.001,t+.08);o.connect(g2);g2.connect(out);o.start(t);o.stop(t+.1)}catch{}}
+const DGT_FLAG='<svg class="dgt-fl" viewBox="0 0 10 12"><path d="M1.5 11.5V1M1.5 1.4h6.6l-1.6 2.4 1.6 2.4H1.5" fill="currentColor" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/></svg>';
+function dgtHtml(){return`<div class="dgt" id="dgt85" role="timer" aria-label="Satranç saati"><div class="dgt-lev"><b class="l"></b><i></i><b class="r"></b></div><div class="dgt-body"><div class="dgt-lcd">
+ <div class="dgt-scr" data-s="0"><span class="dgt-ar"></span><span class="dgt-n"></span>${DGT_FLAG}</div><div class="dgt-mid"><svg viewBox="0 0 16 12"><path d="M2 2l5 4-5 4z" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><path d="M10 2v8M13 2v8" stroke="currentColor" stroke-width="1.3"/></svg></div>
+ <div class="dgt-scr" data-s="8"><span class="dgt-ar"></span><span class="dgt-n"></span>${DGT_FLAG}</div></div>
+ <div class="dgt-keys"><span>Beyaz</span><span class="m"></span><span class="m"></span><span>Siyah</span></div></div></div>`}
+function dgtPaint(){const ch=$("#main .chess");let el=$("#dgt85");
+ if(!ch||!CH||!clkOn()){if(el)el.remove();return}
+ if(!el){const top=$("#cplT");if(!top)return;top.insertAdjacentHTML("beforebegin",dgtHtml());el=$("#dgt85");el._run=CH.clk.run;if(!kbReduce())el.classList.add("in")}
+ const c=CH.clk;for(const side of[0,8]){const sc=el.querySelector(`.dgt-scr[data-s="${side}"]`);const ms=clkLeft(side),t=clkFmt(ms);
+  if(sc._t!==t){sc._t=t;sc.querySelector(".dgt-n").innerHTML=dgtNum(t)}
+  const cls="dgt-scr"+(c.run===side&&!CH.over?" on":"")+(ms<20000&&ms>0?" low":"")+(ms<=0?" out":"");if(sc.className!==cls)sc.className=cls}
+ const run=CH.over?-1:c.run;const tilt=run===0?"r":run===8?"l":"";
+ if(el.dataset.t!==tilt){const prev=el.dataset.t;el.dataset.t=tilt;if(prev!==undefined&&tilt&&el._run!==run)dgtTik()}
+ el._run=run}
+{const f=clkPaint;clkPaint=function(...a){const r=f.apply(this,a);try{dgtPaint()}catch{}return r}}
+kAfter("chUI",function(){try{dgtPaint()}catch{}});
+/*}@js:8500*/
+
 boot();
