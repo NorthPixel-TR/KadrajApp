@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=80500,APP_VER_RAW="8.5.0";
+const APP_V=80501,APP_VER_RAW="8.5.1";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -12308,10 +12308,16 @@ HOOKS.enter.push(()=>setTimeout(rotaAutoPost,40000));
 /* 8.4.11: Rota'nın oynayacağı 2 hamle, şifreli (şifre depoda yok, karması) */
 const CHF_H="416c23964fe9881d4f519e7ebfaf2d5e6711a0a81612667cf5219ac36791560f";
 function chForced(){try{const q=LS.get("kadraj_chf")||[];if(!q.length||!CH)return null;const m0=q[0].trim().toLowerCase().replace(/[+#!?]/g,"");const m=CC.legal(CH.g).find(x=>CC.san(CH.g,x).toLowerCase().replace(/[+#!?]/g,"")===m0||CC.uci(x)===m0);q.shift();LS.set("kadraj_chf",q);return m?CC.uci(m):null}catch{return null}}
-ACT.chf=async function(){const c=prompt("Şifre");if(!c)return;if(await sha("kadraj-bot:"+c.trim())!==CHF_H){toast("Şifre yanlış");return}
- const a=prompt("Rota'nın 1. hamlesi (ör. e5 ya da Nf6)");if(a===null)return;const b=prompt("Rota'nın 2. hamlesi");if(b===null)return;
- LS.set("kadraj_chf",[a,b].filter(x=>x&&x.trim()));toast("Tamam, sonraki oyunda Rota bunları oynar")};
-{const f=vChess;vChess=function(...a){let h=f.apply(this,a);try{h=h.replace(/(<button class="c6tile c6an")/,`<button class="c6tile c6an" data-act="chf"><span class="ic">${I("lock")}</span><span class="tx"><b>Gizli</b><small>Şifreli</small></span></button>$1`)}catch{}return h}}
+ACT.chf=function(){sheet("chf","Gizli",`<div class="chf"><div class="chf-ic">${I("lock")}<i></i></div><p class="chf-t" id="chfT">Şifreyi yaz</p>
+ <div class="chf-pin" id="chfPin"><input id="chfP" type="password" autocomplete="off" maxlength="20" placeholder="Şifre"></div>
+ <div class="chf-mv" id="chfMv" hidden><label><span>Rota'nın 1. hamlesi</span><input id="chfA" autocomplete="off" maxlength="8" placeholder="ör. e5 ya da Nf6"></label><label><span>Rota'nın 2. hamlesi</span><input id="chfB" autocomplete="off" maxlength="8" placeholder="ör. Nc6"></label></div>
+ <button type="button" class="btn chf-ok" id="chfOk">Devam</button></div>`);
+ const l=$('#overlay [data-layer="chf"]');if(!l)return;const P=l.querySelector("#chfP"),ok=l.querySelector("#chfOk");let open=false;setTimeout(()=>{try{P.focus()}catch{}},250);
+ ok.onclick=async()=>{if(!open){if(await sha("kadraj-bot:"+P.value.trim())!==CHF_H){const pin=l.querySelector("#chfPin");pin.classList.remove("no");void pin.offsetWidth;pin.classList.add("no");try{vib(30)}catch{}P.value="";return}
+   open=true;l.querySelector(".chf").classList.add("ok");l.querySelector("#chfPin").hidden=true;l.querySelector("#chfMv").hidden=false;l.querySelector("#chfT").textContent="Açıldı";ok.textContent="Kaydet";setTimeout(()=>{try{l.querySelector("#chfA").focus()}catch{}},50);return}
+  const a=l.querySelector("#chfA").value,b=l.querySelector("#chfB").value;LS.set("kadraj_chf",[a,b].filter(x=>x&&x.trim()));closeLayer("chf");toast("Tamam, sonraki oyunda Rota bunları oynar")};
+ l.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();ok.click()}})};
+{const f=vChess;vChess=function(...a){let h=f.apply(this,a);try{h=h.replace(/(<button class="c6tile c6an")/,`<button class="c6tile c6an c6chf" data-act="chf"><span class="ic">${I("lock")}<i></i></span><span class="tx"><b>Gizli</b><small>Şifreli</small></span></button>$1`)}catch{}return h}}
 /*}@js:8411*/
 /*@js:8412{*/
 /* 8.4.12: maç sonu animasyonu ve sesleri. Tahtada kaybedenin şahı devrilir (kırmızı rozet: mat #, diğerleri bayrak),
@@ -12367,16 +12373,18 @@ function dgtTik(){try{if(settings.chessSound===false)return;CSND.play("__");cons
  const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=n;f.type="bandpass";f.frequency.value=2300;f.Q.value=1.3;g.gain.value=.55;s.connect(f);f.connect(g);g.connect(out);s.start(t);
  const o=c.createOscillator(),g2=c.createGain();o.type="sine";o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(90,t+.06);g2.gain.setValueAtTime(.25,t);g2.gain.exponentialRampToValueAtTime(.001,t+.08);o.connect(g2);g2.connect(out);o.start(t);o.stop(t+.1)}catch{}}
 const DGT_FLAG='<svg class="dgt-fl" viewBox="0 0 10 12"><path d="M1.5 11.5V1M1.5 1.4h6.6l-1.6 2.4 1.6 2.4H1.5" fill="currentColor" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/></svg>';
-function dgtHtml(){return`<div class="dgt" id="dgt85" role="timer" aria-label="Satranç saati"><div class="dgt-lev"><b class="l"></b><i></i><b class="r"></b></div><div class="dgt-body"><div class="dgt-lcd">
- <div class="dgt-scr" data-s="0"><span class="dgt-ar"></span><span class="dgt-n"></span>${DGT_FLAG}</div><div class="dgt-mid"><svg viewBox="0 0 16 12"><path d="M2 2l5 4-5 4z" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><path d="M10 2v8M13 2v8" stroke="currentColor" stroke-width="1.3"/></svg></div>
- <div class="dgt-scr" data-s="8"><span class="dgt-ar"></span><span class="dgt-n"></span>${DGT_FLAG}</div></div>
- <div class="dgt-keys"><span>Beyaz</span><span class="m"></span><span class="m"></span><span>Siyah</span></div></div></div>`}
+function dgtHtml(){const lb=(c,t)=>`<span class="dgt-lb"><i class="${c}"></i>${t}</span>`;
+ return`<div class="dgt" id="dgt85" role="timer" aria-label="Satranç saati"><div class="dgt-top"><b class="dgt-k" data-dk="0"></b><i class="dgt-px"></i><b class="dgt-k" data-dk="8"></b></div>
+ <div class="dgt-face"><button type="button" class="dgt-scr" data-s="0">${lb("w","Beyaz")}<span class="dgt-n"></span>${DGT_FLAG}</button><button type="button" class="dgt-scr" data-s="8">${lb("b","Siyah")}<span class="dgt-n"></span>${DGT_FLAG}</button></div></div>`}
+function dgtPress(el,side){const k=el.querySelector(`.dgt-k[data-dk="${side}"]`),sc=el.querySelector(`.dgt-scr[data-s="${side}"]`);
+ for(const x of[k,sc]){if(!x)continue;x.classList.remove("pr");void x.offsetWidth;x.classList.add("pr");clearTimeout(x._pt);x._pt=setTimeout(()=>x.classList.remove("pr"),180)}dgtTik();try{vib(8)}catch{}}
 function dgtPaint(){const ch=$("#main .chess");let el=$("#dgt85");
  if(!ch||!CH||!clkOn()){if(el)el.remove();return}
- if(!el){const top=$("#cplT");if(!top)return;top.insertAdjacentHTML("beforebegin",dgtHtml());el=$("#dgt85");el._run=CH.clk.run;if(!kbReduce())el.classList.add("in")}
+ if(!el){const top=$("#cplT");if(!top)return;top.insertAdjacentHTML("beforebegin",dgtHtml());el=$("#dgt85");el._run=CH.clk.run;if(!kbReduce())el.classList.add("in");
+  el.addEventListener("click",e=>{const t=e.target.closest("[data-s],[data-dk]");if(t)dgtPress(el,t.dataset.s||t.dataset.dk)})}
  const c=CH.clk;for(const side of[0,8]){const sc=el.querySelector(`.dgt-scr[data-s="${side}"]`);const ms=clkLeft(side),t=clkFmt(ms);
   if(sc._t!==t){sc._t=t;sc.querySelector(".dgt-n").innerHTML=dgtNum(t)}
-  const cls="dgt-scr"+(c.run===side&&!CH.over?" on":"")+(ms<20000&&ms>0?" low":"")+(ms<=0?" out":"");if(sc.className!==cls)sc.className=cls}
+  const cls="dgt-scr"+(c.run===side&&!CH.over?" on":"")+(ms<20000&&ms>0?" low":"")+(ms<=0?" out":"")+(sc.classList.contains("pr")?" pr":"");if(sc.className!==cls)sc.className=cls}
  const run=CH.over?-1:c.run;const tilt=run===0?"r":run===8?"l":"";
  if(el.dataset.t!==tilt){const prev=el.dataset.t;el.dataset.t=tilt;if(prev!==undefined&&tilt&&el._run!==run)dgtTik()}
  el._run=run}
