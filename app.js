@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=80501,APP_VER_RAW="8.5.1";
+const APP_V=80600,APP_VER_RAW="8.6.0";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -31,7 +31,7 @@ const versionCode=s=>{const raw=String(s??"");const m=raw.match(/^(\d+)\.(\d+)(?
 const verShow=s=>{const code=versionCode(s),mapped=PUBLIC_VER_MAP[code];if(mapped)return mapped;if(code>=70300&&code<80000){const minor=Math.floor(code/100)%100,patch=code%100;return`4.${minor+27}${patch?"."+patch:""}`}if(code>=80000&&code<90000){const minor=Math.floor(code/100)%100,patch=code%100;return`4.${minor+4}${patch?"."+patch:""}`}return String(s??"").replace(/^(\d+)/,(m,a)=>String(Math.max(0,+a-VER_OFF)))};
 const APP_PUBLIC_VER=PUBLIC_VER_MAP[APP_V]||verShow(APP_VER_RAW),APP_VER=APP_PUBLIC_VER;
 /* Güncelleme adları (sahibinin isteği, 6.0.5): her ara sürümün bir adı var, Türkiye'nin rüzgârları. Yeni ara sürümde buraya sıradakini ekle. */
-const VER_NAMES={85:"Bozdağ",84:"Akdağ",83:"Ilgaz",82:"Aladağlar",81:"Bolkar",80:"Hasandağı",79:"Munzur",78:"Cilo",77:"Süphan",76:"Palandöken",75:"Nemrut",74:"Ağrı",73:"Kaçkar",72:"Erciyes",71:"Uludağ",70:"Samyeli",60:"Poyraz",61:"Lodos",62:"Karayel",63:"Yıldız",64:"Keşişleme",65:"Kıble",66:"Gündoğusu",67:"Günbatısı",68:"Meltem",69:"Bora"};
+const VER_NAMES={86:"Karacadağ",85:"Bozdağ",84:"Akdağ",83:"Ilgaz",82:"Aladağlar",81:"Bolkar",80:"Hasandağı",79:"Munzur",78:"Cilo",77:"Süphan",76:"Palandöken",75:"Nemrut",74:"Ağrı",73:"Kaçkar",72:"Erciyes",71:"Uludağ",70:"Samyeli",60:"Poyraz",61:"Lodos",62:"Karayel",63:"Yıldız",64:"Keşişleme",65:"Kıble",66:"Gündoğusu",67:"Günbatısı",68:"Meltem",69:"Bora"};
 const APP_NAME=VER_NAMES[Math.floor(APP_V/10000)*10+Math.floor(APP_V/100)%100]||"";
 const APP_FULL=APP_NAME?`${APP_VER} ${APP_NAME}`:APP_VER;
 const verNorm=x=>{x=Math.max(0,Math.floor(+x||0));return x<1000?Math.floor(x/10)*10000+(x%10)*100:x};
@@ -2217,7 +2217,7 @@ const APP_GUIDE=`Kadraj bir sosyal uygulamadır (Firebase üzerinde çalışır,
 - 4.33 Palandöken: Vampir Köylü (Oyunlar › Vampir Köylü ya da sohbette + › Oyunlar). Herkes gizli bir rol alır: Vampir (gece birini ısırır), Doktor (gece birini korur, kendini de), Gözcü (gece birinin vampir olup olmadığını öğrenir), Köylü. Sabah ısırılan ruh olur (korunmadıysa). Gündüz herkes konuşur ve oy verir; en çok oy alan köyden sürgün edilir, rolü açılır, oylar eşitse kimse gitmez. Bütün vampirler giderse köy, vampirler diğerleriyle eşit sayıya ulaşırsa vampirler kazanır. Ruhlar herkesin rolünü görür ama konuşamaz. Köy kur (kodla 4-10 kişi, kurucu bot ekleyebilir), Kodla katıl ya da Botlarla dene (sen ve 5 bot). Sohbetteki davette "Köye katıl". Başarım "Köyün kahramanı": 3 galibiyet.
 - 4.5 Bolkar: Rota her yerde. Sohbette bir mesaja basılı tut › Rota'ya sor: Açıkla, Çevir (Türkçe ↔ İngilizce) ya da Yanıt öner (üç öneri, dokununca yazma kutusuna gelir). Çok okunmamış mesajlı bir sohbete girince yazma kutusunun üstünde "N yeni mesaj · Rota özetlesin" çıkar, dokununca kaçırdıklarını özetler. Rota sohbetinde mikrofona dokunup sesli soru sorulur. Bunlar Rota'nın günlük soru hakkından sayılır.
 - 4.6 Aladağlar: Hikâyeye yeni çıkartmalar. Hikâye eklerken Çıkartma ekle › Kaydırıcı: soru ve simge seç; izleyenler simgeyi kaydırıp bırakır (0-100), sonra ortalamayı görür; sen kimin kaç verdiğini görürsün. Çıkartma ekle › Sıra sende: bir soru koy (Örn. Bugün ne dinliyorsun?); arkadaşların Katıl'a basıp kendi fotoğraflarıyla aynı soruya katılır, çıkartmada kaç kişinin katıldığı yazar, dokununca katılanların hikâyeleri açılır. Hikâyendeki Soru çıkartmasına gelen yanıt mesajına basılı tut › Hikâyende paylaş: soru ve yanıt kart olarak hikâyene gelir (yanıtlayanın adı yazmaz).
-- 4.9 Bozdağ: Satrançta turnuva saati (süreli oyunlarda tahtanın üstünde, hamle yapınca kol kendiliğinden basar) ve Bullet süreleri 1+0, 2+1. Tek taş takımı Turnuva, yeni hamle rozetleri, Muhteşem ve Harika hamle sesleri.
+- 4.10 Karacadağ: satrançta tahtanın üstünde açılış adı (85 açılış, ECO koduyla), lobide Son maçlar (galibiyet oranı, en uzun seri, en sık açılış; maça dokununca Analiz tahtasında açılır).\n- 4.9 Bozdağ: Satrançta turnuva saati (süreli oyunlarda tahtanın üstünde, hamle yapınca kol kendiliğinden basar) ve Bullet süreleri 1+0, 2+1. Tek taş takımı Turnuva, yeni hamle rozetleri, Muhteşem ve Harika hamle sesleri.
 - 4.8 Akdağ: Şu an (profilde adının altına dokun, hazır durum ya da kendin yaz; 24 saat görünür, DM başlığında da çıkar). Kendine not (Sohbetler en üstte, yalnızca sen görürsün). Mesaja basılı tut › Hatırlat (20 dk, 1 saat, 3 saat, akşam 20.00, yarın 08.00; hatırlatma yalnızca o telefonda durur, uygulama kapalıysa açınca gösterilir).
 - 4.7 Ilgaz: Fotoğraf paylaşırken filtrelerin altında Ayarla (Parlaklık, Kontrast, Doygunluk, Sıcaklık, Solukluk), Otomatik (Kadraj fotoğrafa bakıp kendisi düzeltir), Sıfırla; önizlemeye basılı tutunca orijinal görünür; çoklu fotoğrafta ayar hepsine uygulanır. Yıldızlı mesajlar: mesaja basılı tut › Yıldızla; Sohbet ayrıntıları › Yıldızlı mesajlar (o sohbet) ve Ayarlar › Bildirimler ve sohbet › Yıldızlı mesajlar (hepsi), dokununca mesaja gider; yalnızca bu cihazda saklanır.
 - 4.7.8: Grup sohbetinde Rota bazen kimse çağırmadan muhabbete katılıp kısa bir espri yapar (canlı muhabbette, en fazla 12 dakikada bir). Kapatmak için grubun adına dokun › Rota araya girsin.
@@ -2556,9 +2556,9 @@ setTimeout(verTidyCache,9000);
 /* ---- A · Neler yeni ---- */
 /* Yalnızca şu anki ara sürümün maddeleri gösterilir (v: o sürümün APP_V'si); yeni sürümde eski maddeleri silip yenilerini yaz. */
 const WN_ITEMS=[
-  {v:80500,ic:"chclock",g:"linear-gradient(135deg,#3A1015,#7A2C33 55%,#C9D3B8)",t:"Turnuva saati",d:"Süreli oyunlarda tahtanın üstünde gerçek bir turnuva saati var. Hamle yapınca kol kendiliğinden basar, tık sesi gelir. Süren azalınca ekranın ışığı sararır.",go:"chess"},
-  {v:80500,ic:"chclock",g:"linear-gradient(135deg,#7C2D12,#EA580C 55%,#FDBA74)",t:"Bullet",d:"Satrançta yeni süreler: 1+0 ve 2+1. Rota'ya karşı ya da aynı telefonda bir dakikalık hızlı maç.",go:"chess"},
-  {v:80500,ic:"star",g:"linear-gradient(135deg,#134E4A,#1BACA6 55%,#99F6E4)",t:"Yeni taşlar ve rozetler",d:"Tek taş takımı Turnuva. Hamle rozetleri yenilendi; Muhteşem ve Harika hamlelerin kendi sesi var.",go:"chess"}
+  {v:80600,ic:"knight",g:"linear-gradient(135deg,#1E1B4B,#4F46E5 55%,#A5B4FC)",t:"Açılış adları",d:"Oynarken tahtanın üstünde hangi açılışta olduğun yazar: İtalyan Oyunu, Sicilya Najdorf, Vezir Gambiti… 85 açılış, kodlarıyla.",go:"chess"},
+  {v:80600,ic:"trophy",g:"linear-gradient(135deg,#7C2D12,#EA580C 55%,#FDBA74)",t:"Son maçlar ve istatistik",d:"Satranç lobisinde Son maçlar: galibiyet oranın, en uzun serin, en sık oynadığın açılış. Bir maça dokun, Analiz tahtasında baştan izle.",go:"chess"},
+  {v:80600,ic:"chclock",g:"linear-gradient(135deg,#312E81,#6366F1 55%,#FF8A4C)",t:"Kadraj saati",d:"Süreli oyunlarda Kadraj'a özel satranç saati. Sıra kimdeyse onun ekranı yanar, hamle yapınca tuş basılır, dokununca tık sesi. 1+0 ve 2+1 Bullet de var.",go:"chess"}
 ];
 const WN_MARK=`<svg class="wn-mark" viewBox="0 0 24 24" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path pathLength="1" d="M8 5.2v13.6"/><path pathLength="1" d="M8 14.6 16 8M11.3 11.9 16.8 18.8"/><rect x="13.85" y="5.85" width="4.3" height="4.3" rx="2.15"/></svg>`;
 function showWhatsNew(force){if($('#overlay [data-layer="whatsnew"]'))return;if(!force&&verLvl(LS.get("kadraj_seen_ver",0)||0)>=verLvl(APP_V))return;
@@ -12392,4 +12392,130 @@ function dgtPaint(){const ch=$("#main .chess");let el=$("#dgt85");
 kAfter("chUI",function(){try{dgtPaint()}catch{}});
 /*}@js:8500*/
 
+/*@js:8600{*/
+/* 8.6.0 Karacadağ: satranç büyük güncellemesi (yeni oyun ya da kip yok).
+   Açılış adı: OP86 (UCI dizisi|ECO|Türkçe ad, ~85 açılış), opName(ucis) en uzun eşleşen ön eki döndürür (kitaptan çıkınca son bulunan kalır).
+   Oyunda tahtanın üstünde .op86 şeridi (kAfter chUI; bulmaca ve izleme hariç), ilk hamlede bir kez kayarak gelir, ad değişince yumuşak geçiş.
+   Son maçlar: chOver sarıldı → chh86Rec biten oyunu LS kadraj_chh_<uid>'ye yazar (en çok 40; mod, renk, rakip, sonuç, neden, hamleler, açılış; Firebase yok).
+   Lobide .c6h86 kutusu → chhSheet: özet (oyun, galibiyet/beraberlik/yenilgi, oran çubuğu, en uzun seri, en sık açılış, en sık kullandığın açılışla oranın),
+   son maçlar listesi; satıra dokununca Analiz tahtası o oyunun hamleleriyle (anGo). Aynı telefonda oynananlar istatistiğe girmez. */
+const OP86=`e2e4|B00|Şah Piyonu Açılışı
+d2d4|A40|Vezir Piyonu Açılışı
+c2c4|A10|İngiliz Açılışı
+g1f3|A04|Réti Açılışı
+b2b3|A01|Larsen Açılışı
+f2f4|A02|Bird Açılışı
+g2g3|A00|Kral Fianketto Açılışı
+b1c3|A00|Van Geet Açılışı
+e2e4 e7e5|C20|Açık Oyun
+e2e4 e7e5 g1f3|C40|Şah Atı Açılışı
+e2e4 e7e5 g1f3 b8c6|C44|Şah Atı Oyunu
+e2e4 e7e5 g1f3 b8c6 f1c4|C50|İtalyan Oyunu
+e2e4 e7e5 g1f3 b8c6 f1c4 f8c5|C50|Giuoco Piano
+e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3|C53|Giuoco Piano, Ana Yol
+e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 b2b4|C51|Evans Gambiti
+e2e4 e7e5 g1f3 b8c6 f1c4 f8e7|C50|Macar Savunması
+e2e4 e7e5 g1f3 b8c6 f1c4 g8f6|C55|İki At Savunması
+e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 f3g5|C57|İki At, Ag5 Saldırısı
+e2e4 e7e5 g1f3 b8c6 f1b5|C60|İspanyol Oyunu
+e2e4 e7e5 g1f3 b8c6 f1b5 a7a6|C70|İspanyol, Morphy Savunması
+e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5c6|C68|İspanyol, Değişim Varyantı
+e2e4 e7e5 g1f3 b8c6 f1b5 g8f6|C65|İspanyol, Berlin Savunması
+e2e4 e7e5 g1f3 b8c6 d2d4|C44|İskoç Oyunu
+e2e4 e7e5 g1f3 b8c6 d2d4 e5d4 f1c4|C44|İskoç Gambiti
+e2e4 e7e5 g1f3 b8c6 b1c3|C46|Üç At Oyunu
+e2e4 e7e5 g1f3 b8c6 b1c3 g8f6|C47|Dört At Oyunu
+e2e4 e7e5 g1f3 g8f6|C42|Petrov Savunması
+e2e4 e7e5 g1f3 d7d6|C41|Philidor Savunması
+e2e4 e7e5 g1f3 f7f5|C40|Leton Gambiti
+e2e4 e7e5 f2f4|C30|Şah Gambiti
+e2e4 e7e5 f2f4 e5f4|C33|Şah Gambiti Kabul
+e2e4 e7e5 b1c3|C25|Viyana Oyunu
+e2e4 e7e5 f1c4|C23|Fil Açılışı
+e2e4 e7e5 d1h5|C20|Vezir Saldırısı
+e2e4 e7e5 d2d4|C21|Merkez Oyunu
+e2e4 c7c5|B20|Sicilya Savunması
+e2e4 c7c5 g1f3|B27|Sicilya Savunması
+e2e4 c7c5 g1f3 d7d6|B50|Sicilya, d6 Varyantı
+e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3|B56|Sicilya, Açık Varyant
+e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6|B90|Sicilya, Najdorf
+e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 g7g6|B70|Sicilya, Ejder Varyantı
+e2e4 c7c5 g1f3 b8c6|B30|Sicilya, Ac6 Varyantı
+e2e4 c7c5 g1f3 e7e6|B40|Sicilya, Fransız Varyantı
+e2e4 c7c5 c2c3|B22|Sicilya, Alapin
+e2e4 c7c5 b1c3|B23|Sicilya, Kapalı Varyant
+e2e4 c7c5 d2d4|B21|Smith-Morra Gambiti
+e2e4 e7e6|C00|Fransız Savunması
+e2e4 e7e6 d2d4 d7d5 b1c3|C10|Fransız, Ac3 Varyantı
+e2e4 e7e6 d2d4 d7d5 b1c3 f8b4|C15|Fransız, Winawer
+e2e4 e7e6 d2d4 d7d5 e4e5|C02|Fransız, İlerleme Varyantı
+e2e4 e7e6 d2d4 d7d5 e4d5|C01|Fransız, Değişim Varyantı
+e2e4 e7e6 d2d4 d7d5 b1d2|C03|Fransız, Tarrasch
+e2e4 c7c6|B10|Caro-Kann Savunması
+e2e4 c7c6 d2d4 d7d5 e4e5|B12|Caro-Kann, İlerleme Varyantı
+e2e4 c7c6 d2d4 d7d5 e4d5 c6d5|B13|Caro-Kann, Değişim Varyantı
+e2e4 d7d5|B01|İskandinav Savunması
+e2e4 g8f6|B02|Alekhine Savunması
+e2e4 d7d6|B07|Pirc Savunması
+e2e4 g7g6|B06|Modern Savunma
+e2e4 b8c6|B00|Nimzowitsch Savunması
+e2e4 b7b6|B00|Owen Savunması
+d2d4 d7d5|D00|Kapalı Oyun
+d2d4 d7d5 c2c4|D06|Vezir Gambiti
+d2d4 d7d5 c2c4 d5c4|D20|Vezir Gambiti Kabul
+d2d4 d7d5 c2c4 e7e6|D30|Vezir Gambiti Reddi
+d2d4 d7d5 c2c4 e7e6 g2g3|E01|Katalan Açılışı
+d2d4 d7d5 c2c4 c7c6|D10|Slav Savunması
+d2d4 d7d5 c2c4 e7e5|D08|Albin Karşı Gambiti
+d2d4 d7d5 c1f4|D00|Londra Sistemi
+d2d4 d7d5 g1f3 g8f6 c1f4|D02|Londra Sistemi
+d2d4 g8f6|A45|Hint Savunmaları
+d2d4 g8f6 c1f4|A45|Londra Sistemi
+d2d4 g8f6 c1g5|A45|Trompowsky Saldırısı
+d2d4 g8f6 c2c4 e7e6 b1c3 f8b4|E20|Nimzo-Hint Savunması
+d2d4 g8f6 c2c4 e7e6 g1f3 b7b6|E12|Vezir-Hint Savunması
+d2d4 g8f6 c2c4 e7e6 g2g3|E01|Katalan Açılışı
+d2d4 g8f6 c2c4 g7g6|E60|Şah-Hint Savunması
+d2d4 g8f6 c2c4 g7g6 b1c3 d7d5|D80|Grünfeld Savunması
+d2d4 g8f6 c2c4 c7c5|A56|Benoni Savunması
+d2d4 g8f6 c2c4 c7c5 d4d5 b7b5|A57|Benko Gambiti
+d2d4 f7f5|A80|Hollanda Savunması
+c2c4 e7e5|A20|İngiliz, Ters Sicilya
+c2c4 c7c5|A30|İngiliz, Simetrik Varyant
+g1f3 d7d5|A06|Réti Açılışı`.split("\n").map(l=>{const[m,e,n]=l.split("|");return{m:m.split(" "),e,n}});
+function opName(u){let best=null;for(const o of OP86){if(o.m.length>u.length)continue;let ok=true;for(let i=0;i<o.m.length;i++)if(o.m[i]!==u[i]){ok=false;break}if(ok&&(!best||o.m.length>=best.m.length))best=o}return best}
+function op86Paint(){const ch=$("#main .chess");let el=$("#op86");
+ if(!ch||!CH||CH.mode==="puzzle"||CH.mode==="watch"||CH.startFen||!CH.moves.length){if(el)el.remove();return}
+ const o=opName(CH.moves.map(x=>x.u).slice(0,12));if(!o){if(el)el.remove();return}
+ if(!el){const top=$("#cplT");if(!top)return;top.insertAdjacentHTML("beforebegin",`<div class="op86${kbReduce()?"":" in"}" id="op86"><i></i><b></b><span></span></div>`);el=$("#op86")}
+ if(el._k!==o.e+o.n){const fresh=el._k!==undefined;el._k=o.e+o.n;el.querySelector("b").textContent=o.e;el.querySelector("span").textContent=o.n;
+  if(fresh&&!kbReduce()){el.classList.remove("ch");void el.offsetWidth;el.classList.add("ch")}}}
+kAfter("chUI",function(){try{op86Paint()}catch{}});
+const chhKey=()=>"kadraj_chh_"+S.uid;
+function chhList(){const l=LS.get(chhKey());return Array.isArray(l)?l:[]}
+function chhOpp(){if(CH.mode==="local")return"Aynı telefonda";if(CH.mode==="online"){const d=CH.doc||{},u=CH.my===0?d.b:d.w,p=u&&S.profiles[u];return p?"@"+p.username:"Arkadaşın"}
+ const cw=CH.opp==="clawd",L=cw?CHC_LV:CLEVELS,lv=L[CH.level]||L[0];return(cw?"Clawd":"Rota")+" · "+lv.n}
+function chh86Rec(){if(!CH||!CH.over||CH._h86||!S.uid)return;if(!["bot","local","online"].includes(CH.mode)||CH.startFen||CH.moves.length<2)return;CH._h86=1;
+ const res=CH.over.result;if(!res)return;const u=CH.moves.map(x=>x.u),o=opName(u.slice(0,12));
+ const r=res==="1/2"?"d":CH.mode==="local"?(res==="1-0"?"w":"b"):((res==="1-0")===(CH.my===0)?"w":"l");
+ const e={at:Date.now(),k:CH.mode,my:CH.my,op:chhOpp(),r,why:CH.over.reason||"",n:u.length,mv:u.slice(0,400),o:o?o.e+"|"+o.n:""};
+ const l=chhList();l.unshift(e);LS.set(chhKey(),l.slice(0,40))}
+{const f=chOver;chOver=function(...a){try{chh86Rec()}catch{}return f.apply(this,a)}}
+function chhStats(l){const g=l.filter(x=>x.k!=="local");const w=g.filter(x=>x.r==="w").length,d=g.filter(x=>x.r==="d").length,ls=g.filter(x=>x.r==="l").length;
+ let run=0,best=0;for(const x of g.slice().reverse()){if(x.r==="w"){run++;best=Math.max(best,run)}else run=0}
+ const op={};for(const x of g){if(!x.o)continue;const n=x.o.split("|")[1];(op[n]=op[n]||{n,c:0,w:0}).c++;if(x.r==="w")op[n].w++}
+ const top=Object.values(op).sort((a,b)=>b.c-a.c)[0]||null;return{g:g.length,w,d,l:ls,best,top}}
+const CHH_WHY={mat:"şah mat",teslim:"teslim",sure:"süre",sureb:"süre",pat:"pat","üç kez tekrar":"tekrar","yetersiz taş":"yetersiz taş","50 hamle kuralı":"50 hamle",uzun:"uzun oyun",iptal:"iptal"};
+function chhSheet(){const l=chhList(),s=chhStats(l);const pc=k=>s.g?Math.round(k/s.g*100):0;
+ const head=s.g?`<div class="chh-st"><div class="chh-n"><b>${s.g}</b><small>maç</small></div><div class="chh-n w"><b>${s.w}</b><small>galibiyet</small></div><div class="chh-n d"><b>${s.d}</b><small>berabere</small></div><div class="chh-n l"><b>${s.l}</b><small>yenilgi</small></div></div>
+ <div class="chh-bar" aria-label="Galibiyet oranı yüzde ${pc(s.w)}"><i class="w" style="--p:${pc(s.w)}%"></i><i class="d" style="--p:${pc(s.d)}%"></i><i class="l" style="--p:${pc(s.l)}%"></i></div>
+ <div class="chh-fx"><span>${I("trophy")}En uzun seri <b>${s.best}</b></span>${s.top?`<span>${I("knight")}En sık <b>${esc(s.top.n)}</b> · %${Math.round(s.top.w/s.top.c*100)} kazandın</span>`:""}</div>`:`<p class="chh-e">Henüz biten maçın yok. Rota'yla bir maç bitir, burada görünsün.</p>`;
+ const rows=l.map((x,i)=>{const o=x.o?x.o.split("|"):null,rt=x.r==="w"?"Kazandın":x.r==="l"?"Kaybettin":x.r==="d"?"Berabere":x.r==="b"?"Siyah kazandı":"Beyaz kazandı";
+  return`<button type="button" class="chh-r" data-chh="${i}"><i class="chh-d ${x.r}"></i><span class="chh-m"><b>${esc(x.op)}</b><small>${o?esc(o[1]):"Açılış adı yok"} · ${Math.ceil(x.n/2)} hamle</small></span><span class="chh-z"><b class="${x.r}">${rt}</b><small>${esc(CHH_WHY[x.why]||"")}${CHH_WHY[x.why]?" · ":""}${esc(ago(x.at))}</small></span></button>`}).join("");
+ sheet("chh","Son maçlar",head+(rows?`<div class="chh-l"><small class="chh-h">Dokun, Analiz tahtasında aç</small>${rows}</div>`:""),{tall:true});
+ const ly=$('#overlay [data-layer="chh"]');if(!ly)return;ly.querySelectorAll("[data-chh]").forEach(b=>b.onclick=()=>{const x=l[+b.dataset.chh];if(!x)return;closeLayer("chh");anGo({moves:x.mv,flip:x.my===8})})}
+ACT.chh86=()=>chhSheet();
+{const f=vChess;vChess=function(...a){let h=f.apply(this,a);try{const l=chhList(),s=chhStats(l);const sub=s.g?`${s.w} galibiyet · ${s.d} berabere · ${s.l} yenilgi`:l.length?`${l.length} maç`:"Biten maçların burada";
+ h=h.replace(/(<button class="c6tile c6an")/,`<button class="c6tile c6an c6h86" data-act="chh86"><span class="ic">${I("trophy")}<i></i></span><span class="tx"><b>Son maçlar</b><small>${esc(sub)}</small></span></button>$1`)}catch{}return h}}
+/*}@js:8600*/
 boot();
