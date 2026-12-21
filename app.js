@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90302,APP_VER_RAW="9.3.2";
+const APP_V=90303,APP_VER_RAW="9.3.3";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -10720,6 +10720,7 @@ IP.anboard='<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M3.5
 {const f=ch60End;ch60End=function(...a){const r=f.apply(this,a);try{const b=$("#cOv .c6end .cbtns");if(b&&CH&&CH.moves.length&&!b.querySelector('[data-act="anGame"]')){const x=document.createElement("button");x.className="btn ghost";x.dataset.act="anGame";x.innerHTML=I("anboard")+"Analiz et";const two=b.querySelector(".c6e-2");if(two)two.after(x);else b.appendChild(x)}}catch(e){console.warn("an711e",e)}return r}}
 {const f=vChess;vChess=function(...a){let h=f.apply(this,a);try{h=h.replace(/(<button class="c6tile c6an" data-act="anOpen">[\s\S]*?<\/button>)/,`$1<button class="c6tile c6an c6dn" data-act="deney"><span class="ic">${I("grid")}</span><span class="tx"><b>Deney tahtası</b><small>Boş tahta: istediğin taşı istediğin kareye koy</small></span></button>`)}catch(e){}return h}}
 ACT.deney=()=>anGo({edit:true});
+{const f=vChess;vChess=function(...a){let h=f.apply(this,a);try{h=h.replace(/(<button class="c6tile c6an" data-act="anOpen">)/,`<button class="c6tile c6an c6rr" data-act="rr93"><span class="ic">${I("users")}</span><span class="tx"><b>Rastgele rakip</b><small>Şu an arayan biriyle eşleş</small></span></button>$1`)}catch(e){}return h}}
 /*}@js:711*/
 /*@js:714{*/
 /* 7.1.4 Ayarlar › "Uygulama simgesini güncelle" (#k714I). Ana ekran simgesi telefonda saklanır, site güncellemesiyle değişmez.
@@ -12174,9 +12175,9 @@ function hvPlay(k){if(kbReduce()||document.hidden)return;if(now()-(HV.last[k]||0
  if(k!=="kar"&&k!=="yagmur")return;
  const c=document.createElement("canvas");c.id="hv83c";c.className="hv83c";document.body.appendChild(c);const x=c.getContext("2d");if(!x){hvStop();return}
  const dpr=Math.min(2,window.devicePixelRatio||1),W=innerWidth,Hh=innerHeight;c.width=W*dpr;c.height=Hh*dpr;x.scale(dpr,dpr);
- const snow=k==="kar",N=snow?Math.min(90,Math.round(W/5)):Math.min(170,Math.round(W/2.6)),P=[];
- for(let i=0;i<N;i++)P.push({x:Math.random()*W,y:Math.random()*Hh-Hh,r:snow?1.2+Math.random()*2.6:0,v:snow?.5+Math.random()*1.1:7+Math.random()*6,w:Math.random()*6.28,l:snow?0:16+Math.random()*18});
- const FL=snow?[]:[2200+Math.random()*1800,7200+Math.random()*2600].map(t=>({t,b:hvBolt(W,Hh)}));
+ const snow=k==="kar",N=snow?Math.min(160,Math.round(W/2.6)):Math.min(170,Math.round(W/2.6)),P=[];
+ for(let i=0;i<N;i++)P.push({x:Math.random()*W,y:Math.random()*Hh-Hh,r:snow?1.8+Math.random()*3.6:0,v:snow?.5+Math.random()*1.1:7+Math.random()*6,w:Math.random()*6.28,l:snow?0:16+Math.random()*18});
+ const FL=(snow?(Math.random()<.15||HV.try?[4000+Math.random()*5000]:[]):[2200+Math.random()*1800,7200+Math.random()*2600]).map(t=>({t,b:hvBolt(W,Hh)}));HV.try=0;
  const t0=performance.now(),DUR=14000,de=document.documentElement,dark=de.getAttribute("data-theme")==="dark"||de.getAttribute("data-app-theme")==="dark"||(!de.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme: dark)").matches);
  const col=snow?(dark?"255,255,255":"150,165,192"):(dark?"185,205,245":"70,105,170");HV.run=1;
  const step=ts=>{if(c._stop||!c.isConnected)return;if(document.hidden||S.route.name!=="feed"){hvStop();return}
@@ -12185,7 +12186,7 @@ function hvPlay(k){if(kbReduce()||document.hidden)return;if(now()-(HV.last[k]||0
   for(const p of P){p.y+=p.v;if(snow){p.w+=.02;p.x+=Math.sin(p.w)*.5}else p.x-=p.v*.18;
    if(p.y>Hh+20&&e<DUR-3000){p.y=-10;p.x=Math.random()*W}
    if(snow){x.beginPath();x.arc(p.x,p.y,p.r,0,6.283);x.fill()}else{x.moveTo(p.x,p.y);x.lineTo(p.x+p.l*.18,p.y-p.l)}}
-  if(!snow){x.stroke();for(const f of FL){const d=e-f.t;if(d<0||d>420)continue;const a=d<60?1:d<120?.35:d<190?.9:Math.max(0,1-(d-190)/230);
+  if(!snow)x.stroke();{for(const f of FL){const d=e-f.t;if(d<0||d>420)continue;const a=d<60?1:d<120?.35:d<190?.9:Math.max(0,1-(d-190)/230);
    x.fillStyle=`rgba(${dark?"200,215,255":"235,240,255"},${.42*a})`;x.fillRect(0,0,W,Hh);x.save();x.lineJoin="round";x.lineCap="round";
    for(const[w,c]of[[9,`rgba(150,180,255,${.35*a})`],[2.6,`rgba(255,255,255,${a})`]]){x.strokeStyle=c;x.lineWidth=w;x.beginPath();for(const pt of f.b)pt.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke()}x.restore();
    if(d<16&&!f.v){f.v=1;try{settings.haptics!==false&&navigator.vibrate&&navigator.vibrate(30)}catch{}}}}
@@ -12205,12 +12206,14 @@ ACT.hv83=()=>{const on=settings.hv83!==false;
  const opt=(attr,k,n,sel)=>`<button type="button" class="opt" ${attr}="${esc(k)}" data-f="${esc(kbFold(n))}" aria-pressed="${sel}">${esc(n)}${sel?I("check"):""}</button>`;
  const l=sheet("hv83","Hava efekti",`<p class="muted hv83-p">Akış'ta yaşadığın yerin havasına göre kar, yağmur ya da güneş görünür. Otomatikte şehrin internet bağlantından tahmin edilir (GPS yok, izin istemez; mobil veride yanlış çıkabilir, o zaman şehrini kendin seç). Konum ve seçimin yalnızca bu telefonda kalır, kimse göremez.</p>
   <label class="srow"><span class="t">Hava efekti</span><span class="sw"><input type="checkbox" id="hv83On" ${on?"checked":""} aria-label="Hava efekti"><span></span></span></label>
+  <h4 class="hv83-h">Dene</h4><div class="hv83-try">${[["kar","Kar"],["yagmur","Yağmur ve şimşek"],["gunes","Güneş"]].map(([k,n])=>`<button type="button" class="btn sm ghost" data-hvtry="${k}">${n}</button>`).join("")}</div>
   <div id="hv83Il"></div><h4 class="hv83-h">Şehir</h4><input class="hv83-q" id="hv83Q" type="search" placeholder="Şehir ara" aria-label="Şehir ara" autocomplete="off">
   <div class="hv83-l" id="hv83Sh">${opt("data-hvsh","oto","Otomatik (internetten tahmin)",hvSh()==="oto")}${HV_SH.map(x=>opt("data-hvsh",x[0],x[0],x[0]===hvSh())).join("")}</div>`,{tall:true});
  const ilBox=$("#hv83Il",l);
  const paintIl=()=>{ilBox.innerHTML=hvSh()==="Yozgat"?`<h4 class="hv83-h">Yozgat ilçesi</h4><div class="hv83-l">${Object.entries(HV_IL).map(([k,v])=>opt("data-hvil",k,v[0],k===hvIl())).join("")}</div>`:"";
   for(const b of $$("[data-hvil]",ilBox))b.onclick=()=>{settings.hvIl=b.dataset.hvil;saveSettings();HV.last={};paintIl();hvSetVal();vib(6)}};
  paintIl();
+ for(const b of $$("[data-hvtry]",l))b.onclick=()=>{if(kbReduce())return toast("Telefonunda hareket azaltılmış, efekt görünmez");const k=b.dataset.hvtry;closeLayer("hv83");if(S.route.name!=="feed")go("feed");HV.last={};HV.try=k==="kar"&&Math.random()<.5?1:0;setTimeout(()=>hvPlay(k),450)};
  $("#hv83On",l).onchange=e=>{settings.hv83=e.target.checked;saveSettings();if(!e.target.checked){hvStop();hvDrop($("#main .hv83"))}hvSetVal()};
  $("#hv83Q",l).oninput=e=>{const q=kbFold(e.target.value.trim());for(const b of $$("[data-hvsh]",l))b.hidden=!!q&&!b.dataset.f.includes(q)};
  for(const b of $$("[data-hvsh]",l))b.onclick=()=>{settings.hvSh=b.dataset.hvsh;saveSettings();HV.last={};
@@ -13081,3 +13084,29 @@ async function krnGo(key){key=key||(S.route.params&&S.route.params.key);if(!key)
  const ms=(S.route.name==="chat"&&S.route.params&&S.route.params.key===key?S.msgs:[])||[];KARNE.open(key,ms)}
 ACT.karne=()=>krnGo();
 /*}@js:9300*/
+/*@js:9303{*/
+/* 9.3.3 Rastgele rakip (sahibinin isteği): kuyruk belgesi games/cq-<uid> = {cq:1,uid,at,tc,g} (players alanı yok, kullanıcı dinleyicisine girmez; games kuralı girişli herkese açık, kural değişikliği yok).
+   Arayan önce kuyruğa bakar (tek seferlik sorgu cq==1); 40 sn'den taze, eşleşmemiş biri varsa oyunu kurar (status active, tc o kişinin), onun belgesine g yazar, 0,7 sn sonra
+   yeniden okuyup g kendininki mi diye bakar (çakışmada geri çekilir). Yoksa kendi belgesini yazar, watchDoc ile g bekler, 15 sn'de bir at tazeler, 6 sn'de bir kuyruğa yeniden bakar
+   (ikisi de bekliyorsa yalnızca uid'i küçük olan kurar). 90 sn'de bulamazsa durur. Pencere kapanınca/iptalde kendi belgesi kaldırılır. Çocuk Modu'ndakiler eşleşmez. */
+const RQ93={on:0,t0:0,un:null,iv:0,my:null,busy:0};
+function rrStop(keep){RQ93.on=0;clearInterval(RQ93.iv);RQ93.iv=0;try{RQ93.un&&RQ93.un()}catch{}RQ93.un=null;if(!keep&&S.uid&&RQ93.my)DB.del("games/cq-"+S.uid).catch(()=>{});RQ93.my=null}
+function rrQ(){return admOnceW("games",{where:["cq","==",1],limit:30}).then(d=>(d||[]).filter(x=>x.uid&&x.uid!==S.uid&&!x.g&&now()-(x.at||0)<40e3&&!isChild(x.uid)))}
+async function rrClaim(x){const gid="cg-"+rid(),w=Math.random()<.5,at=now();const doc={players:[S.uid,x.uid],w:w?S.uid:x.uid,b:w?x.uid:S.uid,from:S.uid,to:x.uid,status:"active",moves:[],at,updatedAt:at,drawOffer:null,tc:tcParse(x.tc)?x.tc:null,rnd:1};
+ try{await DB.set("games/"+gid,doc);await DB.update("games/cq-"+x.uid,{g:gid,by:S.uid});await new Promise(r=>setTimeout(r,700));const c=await DB.get("games/cq-"+x.uid);if(!c||c.g!==gid){DB.del("games/"+gid).catch(()=>{});return false}}catch(e){return false}
+ S.games={...S.games,[gid]:{id:gid,...doc}};rrDone(gid);return true}
+function rrDone(gid){rrStop();closeLayer("rr93");vib(20);toast("Rakip bulundu!");const t0=now();const open=()=>{if(S.games&&S.games[gid])return chOpenOnline(gid);if(now()-t0<8000)setTimeout(open,300);else toast("Oyun açılamadı, Sohbet sayfasındaki oyunlarından aç")};open()}
+async function rrTick(){if(!RQ93.on||RQ93.busy)return;RQ93.busy=1;try{const q=await rrQ();if(!RQ93.on)return;const l=$('#overlay [data-layer="rr93"] .rr93-n');if(l)l.textContent=q.length?q.length+" kişi arıyor":"";
+  for(const x of q.sort((a,b)=>a.at-b.at)){if(RQ93.my&&!(S.uid<x.uid))continue;if(await rrClaim(x))return}}finally{RQ93.busy=0}}
+ACT.rr93=async()=>{if(!guard())return;if(isChild(S.uid))return toast("Çocuk Modu'nda rastgele rakip kapalı. Arkadaşını davet et.");if(RQ93.on)return;
+ const l=sheet("rr93","Rastgele rakip",`<div class="rr93"><div class="rr93-k">${I("knight")}</div><b class="rr93-s">Rakip aranıyor…</b><span class="rr93-t muted">0 sn</span><small class="rr93-n muted"></small><p class="muted">Şu an Kadraj'da rastgele rakip arayan biriyle eşleşirsin. Süre: ${esc(chTcKey()==="0"?"süresiz":chTcKey())}.</p><button class="btn ghost" type="button" data-rrx="1">Vazgeç</button></div>`,{onClose:()=>{if(RQ93.on)rrStop()}});
+ $("[data-rrx]",l).onclick=()=>closeLayer("rr93");RQ93.on=1;RQ93.t0=now();RQ93.my=null;
+ await rrTick();if(!RQ93.on)return;
+ RQ93.my={cq:1,uid:S.uid,at:now(),tc:chTcKey(),g:null};try{await DB.set("games/cq-"+S.uid,RQ93.my)}catch(e){rrStop(1);closeLayer("rr93");return toast("Aranamadı, bağlantını kontrol et")}
+ RQ93.un=DB.watchDoc("games/cq-"+S.uid,d=>{if(RQ93.on&&d&&d.g)rrDone(d.g)});let k=0;
+ RQ93.iv=setInterval(()=>{if(!RQ93.on)return;const sec=Math.round((now()-RQ93.t0)/1000),t=$('#overlay [data-layer="rr93"] .rr93-t');if(t)t.textContent=sec+" sn";
+  if(sec>=90){rrStop();const s2=$('#overlay [data-layer="rr93"] .rr93-s');if(s2)s2.textContent="Şu an kimse aramıyor";if(t)t.textContent="Arkadaşına haber ver, aynı anda arayın ya da Stockfish'le oyna.";return}
+  if(++k%15===0)DB.update("games/cq-"+S.uid,{at:now()}).catch(()=>{});if(k%6===0)rrTick()},1000)};
+HOOKS.after.push(r=>{if(RQ93.on&&r!=="chess")rrStop()});
+window.addEventListener("pagehide",()=>{if(RQ93.on)rrStop()});
+/*}@js:9303*/

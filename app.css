@@ -5797,3 +5797,7 @@ html.reduce-motion #intro .in-vf.hm9 .hm-l{animation:none!important;stroke-dasho
 .krn-btns{display:flex;gap:10px;flex-wrap:wrap}
 @media (prefers-reduced-motion:reduce){.krn-in,.krn-b i,.krn-ws span,.krn-hs i,.krn-g div{animation:none}}
 /*}@css:9300*/
+/*@css:9303{*/
+.hv83-try{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px}
+.rr93{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 16px 18px;text-align:center}.rr93-k{width:64px;height:64px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center}.rr93-k svg{width:32px;height:32px}.rr93-s{font-size:1.05rem}.rr93 p{margin:6px 0 4px;font-size:.86rem}
+/*}@css:9303*/
