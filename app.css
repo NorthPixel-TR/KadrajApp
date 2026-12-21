@@ -5707,3 +5707,11 @@ html.reduce-motion #intro .in-vf.hm9 .hm-l{animation:none!important;stroke-dasho
 .c9ld-tb i{background:#779556!important}.c9ld-tb i:nth-child(odd){background:#ebecd0!important}
 .c9ld-tb img{position:absolute;left:0;top:0;width:22px;height:22px;transition:transform .3s ease}
 @media (prefers-reduced-motion:reduce){.c9ld-tb img{transition:none}}/*}*/
+/*@css:9016{*/.c9end{position:relative}
+.c9end .c9ld{min-height:62px}
+.c9ld-bd{display:grid!important;grid-template-columns:repeat(3,78px);gap:0!important}
+.c9ld-bd .c9b,.c9ld-bd .c9b.f{animation:none!important;transform:none!important}
+.c9ld-bd .c9b>:first-child{width:26px!important;height:26px!important;flex:0 0 26px}
+.c9ld-bd .c9b b{font-size:16px;height:20px}.c9ld-bd .c9b small{height:14px;white-space:nowrap}
+.c9end .c9ld-tb{position:absolute!important;left:16px;top:16px}
+.c9ld.dn .c9ld-tb{display:none}/*}*/
