@@ -5695,3 +5695,9 @@ html.reduce-motion #intro .in-vf.hm9 .hm-l{animation:none!important;stroke-dasho
 @keyframes c9ldn{0%,20%{transform:translate(26px,0)}35%,70%{transform:translate(0,26px)}85%,100%{transform:translate(26px,0)}}
 @keyframes c9ldq{0%,35%{transform:translate(0,0)}50%,85%{transform:translate(26px,26px)}100%{transform:translate(0,0)}}
 @media (prefers-reduced-motion:reduce){.c9ld-bd>*,.c9ld-tb b{animation:none}.c9ld-bd>*:first-child{opacity:1}}/*}*/
+/*@css:9011{*/.c9end:has(#c9Say:not(:empty)) .c9ld{display:flex}
+.c9ld-bd{width:auto;height:auto;display:flex;gap:22px}.c9ld-bd>*{position:static;opacity:1;animation:none}
+.c9ld-bd .c9b{display:flex;flex-direction:column;align-items:center;gap:2px;animation:c9bp .35s both}
+.c9ld-bd .c9b>:first-child{width:26px;height:26px}.c9ld-bd .c9b b{font-size:17px;font-weight:800;line-height:1.1}.c9ld-bd .c9b small{font-size:11px;font-weight:600}
+@keyframes c9bp{from{transform:scale(.5);opacity:0}to{transform:none;opacity:1}}
+.c9ld.dn .c9ld-tb{display:none}/*}*/

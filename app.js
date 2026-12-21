@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90010,APP_VER_RAW="9.0.10";
+const APP_V=90011,APP_VER_RAW="9.0.11";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -1663,7 +1663,7 @@ async function chBot(){if(!CH||CH.over||CH.mode!=="bot"||CH.g.turn===CH.my||CH.t
  chUI();chSave();if(CH.over)setTimeout(chOver,400)}
 /* oyun sonu */
 async function chOver(){if(!CH||!CH.over)return;const o=CH.over;const res=o.result;const me0=CH.my;const myWin=(res==="1-0"&&me0===0)||(res==="0-1"&&me0===8);const draw=res==="1/2";
- let title=draw?"Berabere":CH.mode==="local"?(res==="1-0"?"Beyaz kazandı":"Siyah kazandı"):myWin?(()=>{try{const os=CH.my===0?8:0;if(CH.mode==="online"){const u=P(oppOf(CH.doc||{}));return"Yendiğiniz Kişi\n"+(u.username||u.name||"Rakip")+"!"}return "Yendiğiniz Kişi\n"+ch60Who(os).n+"!"}catch(e){return"Kazandın!"}})():"Kaybettin";let delta=null;
+ let title=draw?"Berabere":CH.mode==="local"?(res==="1-0"?"Beyaz kazandı":"Siyah kazandı"):myWin?"Yendiğiniz Kişi\n"+c9Opp()+"!":"Yenildiğiniz Kişi\n"+c9Opp()+"!";let delta=null;
  if(o.reason==="iptal"){title="İptal edildi";CH.rated=true}
  if(!CH.rated){CH.rated=true;const score=draw?.5:myWin?1:0;
   if(CH.mode==="bot")delta=await chRate(CLEVELS[CH.level].r,score);
@@ -6863,7 +6863,7 @@ function ch60Who(side){const cw=chcOn();
 function ch60End(){if(!CH||!CH.over||chwOn()||CH.mode==="puzzle")return;const ov=$("#cOv");if(!ov||!ov.classList.contains("on")||!ov.querySelector(".cend"))return;
  /* 9.0: chess.com gibi sonuç kartı + Claude'un yorumu (bölge 9000C: c9Coach, c9Sum, c9EndCoach) */
  const o=CH.over,res=o.result,draw=res==="1/2",ipt=o.reason==="iptal",loc=CH.mode==="local";const myWin=(res==="1-0"&&CH.my===0)||(res==="0-1"&&CH.my===8);
- const title=ipt?"İptal edildi":draw?"Berabere":loc?(res==="1-0"?"Beyaz kazandı":"Siyah kazandı"):myWin?(()=>{try{const os=CH.my===0?8:0;if(CH.mode==="online"){const u=P(oppOf(CH.doc||{}));return"Yendiğiniz Kişi\n"+(u.username||u.name||"Rakip")+"!"}return "Yendiğiniz Kişi\n"+ch60Who(os).n+"!"}catch(e){return"Kazandın!"}})():"Kaybettin";
+ const title=ipt?"İptal edildi":draw?"Berabere":loc?(res==="1-0"?"Beyaz kazandı":"Siyah kazandı"):myWin?"Yendiğiniz Kişi\n"+c9Opp()+"!":"Yenildiğiniz Kişi\n"+c9Opp()+"!";
  const cls=ipt||draw?"draw":loc||myWin?"win":"loss";
  const pl=side=>{const w=ch60Who(side);const won=!draw&&!ipt&&((res==="1-0")===(side===0));return`<div class="c6e-p${won?" won":""}"><span class="c6e-av">${w.av}</span><b>${esc(w.n)}</b>${w.r!=null?`<small>${w.r}</small>`:""}<span class="c6e-a" data-acc="${side}" hidden></span></div>`};
  const d=CH._d60;const cw=chcOn();const rt=!loc&&!ipt&&d!=null&&d!==0?`<div class="c6e-rt">${cw?"Clawd puanın":"Puanın"} <b>${(cw?chcStats(S.uid):chessStats(S.uid)).r}</b> <em class="${d>0?"up":"dn"}">${d>0?"+":""}${d}</em></div>`:"";
@@ -6871,7 +6871,7 @@ function ch60End(){if(!CH||!CH.over||chwOn()||CH.mode==="puzzle")return;const ov
  ov.innerHTML=`<div class="cend c6end c9end ${cls}${sm?" sm":""}" role="dialog" aria-label="${esc(title)}"><button type="button" class="c6e-x" data-chs="review" aria-label="Kapat, tahtaya bak">${I("close")}</button>
  <div class="c6e-hd"><span class="c6e-ic">${I(cls==="win"?"trophy":cls==="loss"?"flag":"hand")}</span><span class="c6e-tt"><b>${esc(title)}</b><small>${esc(REASON[o.reason]||o.reason||"")}</small></span></div>
  <div class="c6e-vs">${pl(0)}<span class="c6e-sc">${sc}</span>${pl(8)}</div>${rt}
- <div class="c9e-co">${c9Coach(40)}<p class="c9e-say"><span id="c9Say"></span></p></div><div class="c9ld" aria-hidden="true"><span class="c9ld-bd">${rvIcon("br")}${rvIcon("bk")}${rvIcon("be")}</span><span class="c9ld-tb"><i></i><i></i><i></i><i></i><b class="n">♞</b><b class="q">♛</b></span></div><small class="c6e-w" id="c6EW" hidden></small>
+ <div class="c9e-co">${c9Coach(40)}<p class="c9e-say"><span id="c9Say"></span></p></div><div class="c9ld" aria-hidden="true"><span class="c9ld-bd" id="c9LdB"></span><span class="c9ld-tb"><i></i><i></i><i></i><i></i><b class="n">♞</b><b class="q">♛</b></span></div><small class="c6e-w" id="c6EW" hidden></small>
  <div class="cbtns">${mv?`<button class="btn c9g" data-act="c9rv">${rvIcon("be")}Oyunu incele</button>`:""}<div class="c6e-2"><button class="btn sec" data-act="c9new">${I("add")}Yeni oyun</button><button class="btn sec" data-chs="${on?"rematch":"again"}">${I("rotate")}Rövanş</button></div><button class="btn ghost" data-chs="share">${I("send")}Paylaş</button></div></div>`;
  ch60EndAcc()}
 function ch60EndAcc(){const card=$("#cOv .c6end");if(!card||!CH)return;let st=null,done=0,n=0;
@@ -12494,7 +12494,7 @@ g1f3 d7d5|A06|Réti Açılışı`.split("\n").map(l=>{const[m,e,n]=l.split("|");
 function opName(u){let best=null;for(const o of OP86){if(o.m.length>u.length)continue;let ok=true;for(let i=0;i<o.m.length;i++)if(o.m[i]!==u[i]){ok=false;break}if(ok&&(!best||o.m.length>=best.m.length))best=o}return best}
 function op86Paint(){const ch=$("#main .chess");let el=$("#op86");
  if(!ch||!CH||CH.mode==="puzzle"||CH.mode==="watch"||CH.startFen||!CH.moves.length){if(el)el.remove();return}
- const o=opName(CH.moves.map(x=>x.u).slice(0,12));if(!o){if(el)el.remove();return}
+ const o=opName(CH.moves.map(x=>x.u).slice(0,16));if(!o){if(el)el.remove();return}
  if(!el){const top=$("#cplT");if(!top)return;top.insertAdjacentHTML("beforebegin",`<div class="op86${kbReduce()?"":" in"}" id="op86"><i></i><b></b><span></span></div>`);el=$("#op86")}
  if(el._k!==o.e+o.n){const fresh=el._k!==undefined;el._k=o.e+o.n;el.querySelector("b").textContent=o.e;el.querySelector("span").textContent=o.n;
   if(fresh&&!kbReduce()){el.classList.remove("ch");void el.offsetWidth;el.classList.add("ch")}}}
@@ -13009,4 +13009,17 @@ boot();
 function load(u){const c=ctx();if(!c||B[u])return;B[u]="w";fetch(u).then(r=>r.arrayBuffer()).then(b=>c.decodeAudioData(b)).then(d=>{B[u]=d}).catch(()=>{B[u]="x"})}
 c9Play=function(u){const c=ctx(),d=B[u];if(c&&d&&typeof d==="object"){try{if(c.state==="suspended")c.resume();const s=c.createBufferSource();s.buffer=d;s.connect(c.destination);s.start(0);return true}catch(e){}}if(!d)load(u);return f(u)};
 setTimeout(()=>{try{const o=c9Snd();for(const k in o)if(o[k])load(o[k])}catch(e){}},4000)}
+/*}*/
+
+/*@js:9011{*/ /* 9.0.11: sonuç kartı başlığı rakibin kullanıcı adı; analiz sürerken son incelenen 3 hamlenin rozeti değişir, bitince En iyi / Mükemmel / en sık hata sayıları */
+function c9Opp(){try{const os=CH.my===0?8:0;if(CH.mode==="online"){const u=P(oppOf(CH.doc||{}));return u.username||u.name||"Rakip"}return ch60Who(os).n}catch(e){return"Rakip"}}
+{const f=ch60EndAcc;ch60EndAcc=function(){const r=f.apply(this,arguments);try{const b=$("#c9LdB"),P=CH&&CH._rvP;if(!b||!P||!P.n)return r;const me=CH.my===8?8:0,{st,done}=rvStats(P),busy=done<P.n,ld=b.closest(".c9ld");
+ if(busy){const L=[];for(let i=P.n-1;i>=0&&L.length<3;i--){const x=rvR(P,i);if(x)L.unshift(x.c)}while(L.length<3)L.unshift("be");const h=L.map(c=>`<span class="c9b">${rvIcon(c)}</span>`).join("");if(b._h!==h){b._h=h;b.innerHTML=h}ld.classList.remove("dn")}
+ else{const c=st[me].c,e=["bl","ms","mi","in"].find(k=>c[k])||Object.keys(c).filter(k=>!["be","ex","fo"].includes(k)&&RVC[k]).sort((x,y)=>c[y]-c[x])[0]||"bk",K=["be","ex",e],h=K.map(k=>`<span class="c9b f">${rvIcon(k)}<b style="color:${RVC[k][1]}">${c[k]||0}</b><small style="color:${RVC[k][1]}">${RVC[k][0]}</small></span>`).join("");if(b._h!==h){b._h=h;b.innerHTML=h}ld.classList.add("dn")}}catch(e){}return r}}
+/*}*/
+/*@js:9011b{*/ /* açılış adı hamle sırasından bağımsız: iki tarafın hamle kümesi aynıysa (sıra değişik oynansa da) aynı açılış */
+{const K=a=>{const w=[],b=[];a.forEach((m,i)=>(i%2?b:w).push(m));return w.sort().join()+"|"+b.sort().join()};const M=new Map();
+ opName=function(u){if(!M.size)for(const o of OP86){const k=o.m.length+"#"+K(o.m);const x=M.get(k);if(!x||o.m.length>=x.m.length)M.set(k,o)}
+  for(let n=Math.min(u.length,16);n>0;n--){const o=M.get(n+"#"+K(u.slice(0,n)));if(o)return o}return null};
+}
 /*}*/
