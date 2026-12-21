@@ -7,7 +7,7 @@ let calls = [];
 const f = (out, st = 200) => async (u, o) => { calls.push(JSON.parse(o.body)); return new Response(JSON.stringify({ choices: [{ message: { content: out } }] }), { status: st }); };
 let r = await _moderate(env, { texts: ["selam", "amk"] }, "u1", f("[0,1]"));
 ok(r.status === 200 && r.data.v.join() === "0,1", "groq kararı");
-ok(calls[0].model === "llama-3.3-70b-versatile" && calls[0].temperature === 0 && calls[0].max_completion_tokens === 200, "hızlı model, sıcaklık 0");
+ok(calls[0].model === "openai/gpt-oss-20b" && calls[0].temperature === 0 && calls[0].max_completion_tokens === 600 && calls[0].reasoning_effort === "low", "hızlı model, sıcaklık 0");
 ok(/selam, yapam/.test(calls[0].messages[0].content) && /1\) selam\n2\) amk/.test(calls[0].messages[1].content), "istem");
 calls = [];
 r = await _moderate(env, { texts: ["a", "b"] }, "u1", f("Cevap: [1, 0] tamam"));

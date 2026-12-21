@@ -317,8 +317,11 @@ function outText(r) {
 }
 // 15 Aralık 2026 Groq: sahibi "Gemini çok yavaş, hızlı AI" dedi. Groq (OpenAI uyumlu, çok hızlı) anahtarı Secret GROQ_API_KEY ya da
 // KV "groq" (Yönetici › Yapay zekâ › Groq kutusu, /ai-config/groq). Varsa /ask önce Groq'u dener (toplam GROQ_TOTAL), olmazsa eski yol (Gemini → Workers AI).
-const GROQ_MODELS = ["openai/gpt-oss-120b", "moonshotai/kimi-k2-instruct-0905", "llama-3.3-70b-versatile"];
-const GROQ_TOTAL = 8000;
+// 21 Aralık 2026 (w9): Groq'ta kimi-k2 ve llama-3.3-70b artık yok (/models). Ölçüm (Rota sistemiyle, ~700 jeton): gpt-oss-120b reasoning
+// medium 0,4-0,7 sn ve mantık tuzaklarının hepsi doğru (low bazılarını kaçırabiliyor, high 0,6-1 sn ama 3 kat jeton yakar; ücretsiz planda
+// model başına dakikada 10 istek / 8000 jeton). Yedekler ayrı kotalı: gpt-oss-20b (medium), qwen3.8-27b. Toplam en çok GROQ_TOTAL.
+const GROQ_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
+const GROQ_TOTAL = 4200, GROQ_TRY = 3200, GROQ_429_MS = 20000;
 async function getGroqConfig(env) {
   let apiKey = String(env.GROQ_API_KEY || "").trim(), model = "";
   if (!apiKey && env.AI_CONFIG && typeof env.AI_CONFIG.get === "function") {
@@ -335,17 +338,18 @@ async function groqRun(cfg, msgs, tries, fetcher = fetch) {
     if (gemBusy("groq:" + m)) { tries.push(m + ":busy"); continue; }
     const left = dl - Date.now();
     if (left < 1200) { tries.push(m + ":budget"); break; }
-    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), left);
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), Math.min(left, cfg.try || GROQ_TRY));
     const t0 = Date.now();
     try {
       const body = { model: m, messages: msgs, max_completion_tokens: cfg.max || 2500, temperature: cfg.temp ?? 0.6 };
-      if (/gpt-oss/.test(m)) body.reasoning_effort = "low";
+      if (/gpt-oss/.test(m)) body.reasoning_effort = cfg.effort || "medium";
       const r = await fetcher("https://api.groq.com/openai/v1/chat/completions", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + cfg.apiKey }, body: JSON.stringify(body), signal: ac.signal });
       const d = await r.json().catch(() => null);
       if (!r.ok) {
         tries.push(m + ":" + r.status + ":" + (Date.now() - t0) + (d && d.error && d.error.message ? ": " + String(d.error.message).slice(0, 80) : ""));
         if (r.status === 401 || r.status === 403) { last = "groq_key"; break; }
-        if (r.status === 429 || r.status >= 500) BUSY.set("groq:" + m, Date.now() + GEM_BUSY_MS);
+        if (r.status === 429) BUSY.set("groq:" + m, Date.now() + GROQ_429_MS);
+        else if (r.status >= 500) BUSY.set("groq:" + m, Date.now() + GEM_BUSY_MS);
         last = r.status === 429 ? "rate_limited" : "groq_api";
         continue;
       }
@@ -355,7 +359,7 @@ async function groqRun(cfg, msgs, tries, fetcher = fetch) {
       last = "groq_empty";
     } catch (e) {
       tries.push(m + ":" + (e && e.name === "AbortError" ? "timeout" : "net") + ":" + (Date.now() - t0));
-      if (e && e.name === "AbortError") BUSY.set("groq:" + m, Date.now() + GEM_BUSY_MS);
+      if (e && e.name === "AbortError") BUSY.set("groq:" + m, Date.now() + GROQ_429_MS);
       last = "groq_slow";
     } finally { clearTimeout(tm); }
   }
@@ -365,7 +369,7 @@ async function groqRun(cfg, msgs, tries, fetcher = fetch) {
 // İstemci yalnızca kelime süzgecine takılan metinleri yollar (en çok MOD_MAX tane); model her biri için gerçekten küfür/hakaret mi
 // diye 0/1 döner. Groq varsa hızlı küçük model, yoksa Workers AI. Kişi başı günde MOD_DAILY_LIMIT metin (bellekte, KV yazması yok).
 const MOD_MAX = 20;
-const MOD_MODELS = ["llama-3.3-70b-versatile", "openai/gpt-oss-120b"];
+const MOD_MODELS = ["openai/gpt-oss-20b", "openai/gpt-oss-120b"];
 const modUsage = new Map();
 function takeModQuota(uid, env, n) {
   const day = new Date().toISOString().slice(0, 10);
@@ -397,7 +401,7 @@ async function moderate(env, body, uid, fetcher = fetch) {
   const tries = [];
   const g = await getGroqConfig(env);
   if (g) {
-    const r = await groqRun({ apiKey: g.apiKey, models: MOD_MODELS, temp: 0, max: 200 }, msgs, tries, fetcher);
+    const r = await groqRun({ apiKey: g.apiKey, models: MOD_MODELS, temp: 0, max: 600, effort: "low" }, msgs, tries, fetcher);
     const v = r.text ? modParse(r.text, texts.length) : null;
     if (v) return { status: 200, data: { v, model: r.model } };
   }
@@ -417,7 +421,7 @@ async function askFree(env, body, uid, fetcher = fetch, opt = {}) {
   if (!messages) return { status: 400, data: { error: "bad_request", message: "İstek biçimi hatalı." } };
   const model = String(env.FREE_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast");
   const groq = opt.groq || null;
-  let sys = (typeof body.system === "string" ? body.system.slice(0, 20000) + "\n\n" : "") + "Her zaman Türkçe yanıt ver. Kimliğin: Rota, Kadraj'ın yardımcısı; " + (groq ? "şu an Groq üzerinde çalışan açık kaynak bir model (OpenAI gpt-oss, Kimi K2 ya da Llama) kullanıyorsun." : "şu an Cloudflare üzerinde çalışan açık kaynak bir yedek model kullanıyorsun (Gemini o an yanıt veremedi).") + " Model sorulursa bunu söyle, GPT-4, Azure ya da başka bir ad uydurma.";
+  let sys = (typeof body.system === "string" ? body.system.slice(0, 20000) + "\n\n" : "") + "Her zaman Türkçe yanıt ver. Kimliğin: Rota, Kadraj'ın yardımcısı; " + (groq ? "şu an Groq üzerinde çalışan açık kaynak bir model (OpenAI gpt-oss ya da Qwen) kullanıyorsun." : "şu an Cloudflare üzerinde çalışan açık kaynak bir yedek model kullanıyorsun (Gemini o an yanıt veremedi).") + " Model sorulursa bunu söyle, GPT-4, Azure ya da başka bir ad uydurma.";
   let sources = [];
   const q = env.TAVILY_API_KEY ? searchQuery(body, messages) : "";
   if (q && takeSearchQuota(uid || "?", env)) {
@@ -1097,7 +1101,7 @@ export default {
     }
     const qt = await takeQuotaKV(uid, env);
     const quota = { used: qt.used, limit: qt.limit };
-    if (!qt.ok) return json(qt.burst ? { error: "rate_limited", message: "Çok hızlı soruyorsun, bir dakika sonra tekrar dene.", quota } : { error: "rate_limited", message: "Bugünkü " + qt.limit + " soru hakkın doldu, gece yarısı yenilenir.", quota }, 429, origin);
+    if (!qt.ok) return json(qt.burst ? { error: "rate_limited", message: "Çok hızlı soruyorsun. 1 dakika sonra yeniden dene.", burst: true, quota } : { error: "rate_limited", message: "Kullanım hakkın bitti. 00:00'da yenilenir.", daily: true, quota }, 429, origin);
 
     let body;
     try {

@@ -2294,7 +2294,7 @@ async function sendToBot(uid,payload){const b=BOT[uid];const k=b.key;const path=
  if(!S.guest)DB.set(path,{msgs:botSlim(msgs),readAt:now()}).catch(()=>{});
  S.botTyping=uid;renderMsgs();let reply="";
  let aiErr=null;if(b.ai)try{kaiSync()}catch{}try{reply=await botReply(b,msgs)}catch(e){console.warn(e);aiErr=e}
- if(!reply){const cn=b.replies||BOT_CANNED[k]||["Merhaba!"];reply=b.ai?(aiErr&&aiErr.code==="rate_limited"?(/hızlı/i.test(aiErr.message||"")&&(typeof ht84Push!=="function"||ht84Push(true)||1)?"Yavaş yavaş, ısındım biraz 😅 Bir dakika soluklanayım, sonra devam edelim.":"Bugünlük soru hakkın doldu, gece yarısı yenilenir. Yarın kaldığımız yerden devam 👋"):rotaWhy(aiErr)+fallbackRota(payload.text||"")):cn[Math.floor(Math.random()*cn.length)]}
+ if(!reply){const cn=b.replies||BOT_CANNED[k]||["Merhaba!"];reply=b.ai?(aiErr&&aiErr.code==="rate_limited"?(/hızlı/i.test(aiErr.message||"")&&(typeof ht84Push!=="function"||ht84Push(true)||1)?"Çok hızlı soruyorsun. 1 dakika sonra yeniden dene.":"Kullanım hakkın bitti. 00:00'da yenilenir."):rotaWhy(aiErr)+fallbackRota(payload.text||"")):cn[Math.floor(Math.random()*cn.length)]}
  S.botTyping=null;S.stream=null;
  msgs=[...(S.botchats[k]?.msgs||msgs),{from:uid,text:reply,at:now()}];const onScreen=S.route.name==="chat"&&S.route.params.key==="u:"+uid;S.botchats={...S.botchats,[k]:{msgs,readAt:onScreen?now():0}};
  if(!S.guest)DB.set(path,{msgs:botSlim(msgs.slice(-80)),readAt:onScreen?now():0}).catch(()=>{});
@@ -2317,7 +2317,7 @@ async function aiCaption(btn,cv){const sample=S.caps.sample;if(!sample)return;bt
   if(lim&&lim.images&&cv){const blob=await new Promise(r=>toCanvas(cv,512,Math.round(512*cv.height/cv.width)).toBlob(r,"image/jpeg",.8));if(blob)opts.images=[blob]}
   const r=await sample(`Bir sosyal medya fotoğrafı için Türkçe, doğal, 1-2 cümlelik açıklama ve sonuna 2-3 alakalı #etiket yaz. ${opts.images?"Fotoğrafa bak, içeriğine uygun yaz.":"Fotoğrafı göremiyorsun; genel ama sıcak bir açıklama yaz."} ${S.cmp.loc?"Konum: "+S.cmp.loc+".":""} Emoji kullanma. Sadece açıklamayı yaz.`,opts);
   const cap=$("#cCap");if(cap&&r&&r.text){cap.value=r.text.trim().replace(/^"|"$/g,"");S.cmp.caption=cap.value}}
- catch(e){toast(e&&e.code==="rate_limited"?"Rota biraz yoruldu, birazdan tekrar dene.":"Açıklama yazılamadı.")}finally{btn.disabled=false;btn.innerHTML=old}}
+ catch(e){toast(e&&e.code==="rate_limited"?(/hızlı/i.test(e.message||"")?"Çok hızlı soruyorsun. 1 dakika sonra yeniden dene.":"Kullanım hakkın bitti. 00:00'da yenilenir."):"Açıklama yazılamadı.")}finally{btn.disabled=false;btn.innerHTML=old}}
 async function runTest(){if(!guard())return;const add=t=>{const msgs=[...(S.botchats.rota?.msgs||[]),{from:"bot:rota",text:t,at:now()}];S.botchats={...S.botchats,rota:{msgs,readAt:now()}};DB.set(`data/users/${S.uid}/bot-rota`,{msgs:msgs.slice(-80),readAt:now()}).catch(()=>{});renderMsgs()};
  const mine=Object.values(S.posts).filter(p=>p.uid===S.uid).sort((a,b)=>b.at-a.at)[0];const t=now();
  if(mine)await setMeta(mine.id,{likes:{"bot:rota":t},comments:{[rid()]:{uid:"bot:rota",text:"Çok güzel olmuş! Bu bir test yorumu.",at:t+1}}});
@@ -7214,7 +7214,7 @@ rotaJoin=async function(key,k){S.botTyping="bot:rota@"+key;renderMsgs();let repl
  const vis=(S.msgs||[]).filter(m=>m&&!(m.sch&&m.at>now()));/* hunt: zamanı gelmemiş mesajlar Rota'ya gitmesin */const mine=[...vis].reverse().find(m=>m.from===S.uid);const rq=mine&&mine.reply&&mine.reply.from==="bot:rota"?`\n(${me().name}, senin "${String(mine.reply.text||"").slice(0,120)}" mesajına yanıt verdi.)`:"";const q=String((mine&&mine.text)||"").replace(/@rota(\.rehber)?\b/ig,"").trim().slice(0,400);
  try{const sample=S.caps.sample;if(sample){const tr=vis.slice(-14).map(m=>`${P(m.from).name}: ${m.text||"[paylaşım]"}`).join("\n");
   const r=await sample(`${ROTA_SYS}\n\nŞu an ${place} içindesin; ${me().name} ${rq?"senin mesajına yanıt verdi":"seni @rota diye sohbete çağırdı"}. Konuşma:\n${tr}${rq}\n\nRota olarak konuşmaya uygun, kısa (1-4 cümle) bir yanıt ver. Sadece yanıt metnini yaz.`,{cache:false,modelTier:"quick",...(q?{search:q}:{})});reply=(r&&r.text||"").trim()}}catch(e){err=e;console.warn(e)}
- if(!reply)reply=err&&err.code==="rate_limited"?"Bugün çok konuştuk, biraz dinleneyim. Birazdan yine çağır.":err?"Şu an bağlanamadım, birazdan yine dene.":fallbackRota(q);
+ if(!reply)reply=err&&err.code==="rate_limited"?(/hızlı/i.test(err.message||"")?"Çok hızlı soruyorsun. 1 dakika sonra yeniden dene.":"Kullanım hakkın bitti. 00:00'da yenilenir."):err?"Şu an bağlanamadım, birazdan yine dene.":fallbackRota(q);
  S.botTyping=null;try{if(chatKey===k.cid)await rtTypewrite(key,reply)}catch(e){console.warn(e)}S.stream=null;
  const at=now();const mid=at.toString(36)+"rota";const msg={from:"bot:rota",text:reply,at};if(chatKey===k.cid){S.msgs=[...S.msgs,{id:mid,...msg}]}renderMsgs();
  await write(()=>DB.set(`chats/${k.cid}/msgs/${mid}`,msg),{quiet:true});
@@ -11293,7 +11293,7 @@ function rqSet(q){if(!S.uid||!q)return;const used=Math.max(0,+q.used||0),limit=M
 const RQ={asked:""};
 function rqIsRota(){return !!(S.route&&S.route.name==="chat"&&S.route.params&&S.route.params.key==="u:bot:rota")}
 
-function rqHeadTxt(){if(!kAI.ready())return"";const v=rqGet();if(!v)return"Yapay zekâ rehberi";const left=Math.max(0,v.limit-v.used);return left?`Bugün ${left} / ${v.limit} soru hakkın`:`Soru hakkın doldu · gece yarısı yenilenir`}
+function rqHeadTxt(){if(!kAI.ready())return"";const v=rqGet();if(!v)return"Yapay zekâ rehberi";const left=Math.max(0,v.limit-v.used);return left?`Bugün ${left} / ${v.limit} soru hakkın`:`Kullanım hakkın bitti · 00:00'da yenilenir`}
 function rqHeadCls(){const v=kAI.ready()?rqGet():null;if(!v)return"";const left=Math.max(0,v.limit-v.used);return left?(left<=5?" rqh low":" rqh"):" rqh none"}
 function rqPaint(){const o=$("#main .rq7406");if(o)o.remove();if(!rqIsRota())return;const d=$("#top .chat-head .t div:last-child");if(!d)return;
  const t=rqHeadTxt()||"Yapay zekâ rehberi · her zaman açık";if(d.textContent!==t)d.textContent=t;d.className=(rqHeadCls()||"").trim()}
@@ -11788,7 +11788,7 @@ HOOKS.after.push(()=>{if(!rpIs()&&S.rpImg)S.rpImg=null});
 const K81={r0:{},key:"",x:{}};const K81_MIN=6;
 function k81Name(u){if(u===S.uid)return"Ben";if(String(u).startsWith("bot:"))return"Rota";const p=P(u);return(p&&(p.name||p.username))||"Biri"}
 function k81Txt(m){if(!m||m.del||m.sys)return"";if(m.text)return String(m.text).slice(0,400);if(m.stt)return"(sesli) "+m.stt;if(m.audio)return"(sesli mesaj)";if(m.img)return"(fotoğraf)";if(m.video)return"(video)";if(m.gif||m.stk)return"(çıkartma)";if(m.mus)return"(şarkı: "+(m.mus.t||"")+")";if(m.gpoll)return"(anket: "+(m.gpoll.q||"")+")";if(m.post)return"(paylaşım)";return""}
-function k81Err(e){return e&&e.code==="off"?"Rota şu an bağlı değil.":e&&/kota|limit|hak/i.test(e.message||"")?"Bugünkü Rota soru hakkın bitti.":(e&&e.message)||"Rota şu an cevap veremedi."}
+function k81Err(e){return e&&e.code==="off"?"Rota şu an bağlı değil.":e&&/kota|limit|hak/i.test(e.message||"")?"Kullanım hakkın bitti. 00:00'da yenilenir.":(e&&e.message)||"Rota şu an cevap veremedi."}
 async function k81Ask(prompt,{img=null,sys=""}={}){if(!kAI.ready())throw kAI.err?kAI.err("off","off"):{code:"off"};const content=[{type:"text",text:prompt}];
  if(img){try{const b=dataBlob(await botImg(img));if(b)content.unshift({type:"image",source:{type:"base64",media_type:/^image\/(jpeg|png|webp)$/.test(b.type)?b.type:"image/jpeg",data:await kaiBlobB64(b)}})}catch{}}
  const r=await kAI.ask({system:(sys||"Sen Kadraj'daki yardımcı Rota'sın. Türkçe, kısa, sıcak ve doğru yaz. Kaba, cinsel ya da kırıcı içerik üretme.")+(isChild(S.uid)?" Bir çocukla konuşuyorsun, ona uygun yaz.":""),messages:[{role:"user",content}]});
