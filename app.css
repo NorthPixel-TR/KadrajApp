@@ -5749,4 +5749,11 @@ html.reduce-motion #intro .in-vf.hm9 .hm-l{animation:none!important;stroke-dasho
 .cfx .k84b.wi span{background:#81B64C;animation-delay:1.6s}
 .cfx .k84b.lo span svg,.cfx .k84b.wi span svg{width:78%;height:78%}
 @media (prefers-reduced-motion:reduce){.cfx .k92sq{display:none}}
+.cfx .k92sq.wi{background:#9CCB4E}
+.cfx .k92sq b{position:absolute;inset:14%;display:grid;place-items:center;animation:k92big 1.6s ease both}
+.cfx .k92sq b svg{width:100%;height:100%}
+.cfx .k92sq.lo b svg g{fill:#111}
+@keyframes k92big{0%{opacity:0;transform:scale(.6)}15%,70%{opacity:1;transform:none}100%{opacity:0;transform:translate(40%,-40%) scale(.4)}}
+.cfx .k84t.wi span{color:#5D9A1E;animation-delay:.05s}
+#cBoard.k92nc .conf{display:none!important}
 /*}@css:9200*/

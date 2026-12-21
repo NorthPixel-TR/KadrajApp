@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90201,APP_VER_RAW="9.2.1";
+const APP_V=90202,APP_VER_RAW="9.2.2";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -13048,10 +13048,12 @@ const K92_FLAG=`<svg viewBox="0 0 24 24"><path d="M6 22V3h12l-2.5 4.5L18 12H8v10
 const K92_HONOR=`<svg viewBox="0 0 24 24"><path d="M5 8.5l3.6 3L12 6l3.4 5.5L19 8.5 17.6 17H6.4z" fill="#fff"/></svg>`;
 {const f=chEndFx;chEndFx=function(...a){const r=f.apply(this,a);try{k92Fx()}catch(e){console.warn("k92",e)}return r}}
 function k92Fx(){const fx=$("#cFx");if(!fx||!CH||!CH.over||!CH.g)return;const o=CH.over,g=CH.g;
- fx.querySelectorAll(".k92sq").forEach(e=>e.remove());
+ fx.querySelectorAll(".k92sq").forEach(e=>e.remove());{const cb=$("#cBoard");if(cb){cb.classList.add("k92nc");clearTimeout(cb._k92);cb._k92=setTimeout(()=>cb.classList.remove("k92nc"),3500)}}
  Object.values(CHEL||{}).forEach(el=>el&&el.classList&&el.classList.remove("k84-fall","k84-win","k84-dr"));
  const lo=fx.querySelector(".k84b.lo span"),wi=fx.querySelector(".k84b.wi span");
  if(lo)lo.innerHTML=o.reason==="mat"?K92_FALL:K92_FLAG;if(wi)wi.innerHTML=K92_HONOR;
- if(o.result==="1/2"||!lo)return;const w=o.result==="1-0"?0:1,s=g.k[1-w];if(s==null)return;
- const q=document.createElement("i");q.className="k92sq";q.style.transform=fx.querySelector(".k84b.lo").style.transform;fx.prepend(q)}
+ if(o.result==="1/2"||!lo)return;const w=o.result==="1-0"?0:1;
+ const sq=(k,cls,ic)=>{const s=g.k[k];if(s==null)return;const q=document.createElement("i");q.className="k92sq "+cls;q.style.transform=tf(s);q.innerHTML=`<b>${ic}</b>`;fx.prepend(q);return s};
+ sq(1-w,"lo",o.reason==="mat"?K92_FALL:K92_FLAG);const ws=sq(w,"wi",K92_HONOR);
+ if(ws!=null){const x=document.createElement("i");x.className="k84t wi"+(sqXY(ws)[1]<2?" dn":"");x.style.transform=tf(ws);x.innerHTML="<span>Kazanan</span>";fx.appendChild(x)}}
 /*}@js:9200*/
