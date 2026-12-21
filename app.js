@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90204,APP_VER_RAW="9.2.4";
+const APP_V=90205,APP_VER_RAW="9.2.5";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -8433,7 +8433,7 @@ function chatInfo(key){key=key||(S.route.params&&S.route.params.key);if(!key)ret
    :`<div class="ci-top"><span class="av" style="--s:92px"><img src="${esc(groupAv(c,k.cid))}" alt=""></span><div class="nm">${esc(c.name||"Grup")}</div><div class="sub">${(c.members||[]).length} üye</div></div>`;
   const acts=`<div class="ci-acts">${dm?`<button data-ci="prof"><span>${I("users")}</span>Profil</button>`:`<button data-ci="members"><span>${I("users")}</span>Üyeler</button>`}<button data-ci="search"><span>${I("search")}</span>Ara</button><button data-ci="mute" class="${muted?"on":""}"><span>${I(muted?"mute":"bell")}</span>${muted?"Sesi aç":"Sessize al"}</button><button data-ci="more"><span>${I("more")}</span>Seçenekler</button></div>`;
   const row=(id,ic,col,t,sub,extra)=>`<button class="ci-row" data-ci="${id}"><span class="ic" style="background:${col}">${I(ic)}</span><span class="t"><b>${t}</b>${sub?`<small>${sub}</small>`:""}</span>${extra||I("next")}</button>`;
-  const rows=`<div class="ci-list">${row("theme","palette","linear-gradient(135deg,#7c3aed,#ec4899)","Tema","Sohbet rengi ve duvar kağıdı: "+esc(th))}${row("nick","type","#0C7A63","Takma adlar",nicks?nicks+" takma ad":"Bu sohbette kime ne denileceğini seç")}${dm?row("priv","lock","#1d4ed8","Gizlilik ve güvenlik",iBlocked(uid)?"Engelledin":"Engelle, görüldü bilgisi"):""}${dm&&!iBlocked(uid)?row("gel","bell","linear-gradient(135deg,#16a34a,#0891b2)","Gelince haber ver",gelOn(uid)?"Açık. @"+esc(p.username)+" Kadraj'ı açınca bildirim gelir":"Kadraj'ı açınca sana bildirim gelsin",`<span class="gel-sw${gelOn(uid)?" on":""}" aria-hidden="true"><i></i></span>`):""}${row("pl","music","linear-gradient(135deg,#db2777,#f59e0b)","Ortak liste",plCount(c)?plCount(c)+" şarkı":"Birlikte dinleyeceğiniz şarkılar")}${!dm?row("rpop","spark","linear-gradient(135deg,#4F46E5,#7c3aed)","Rota araya girsin",c.rotaOff?"Kapalı. Rota yalnızca @rota yazınca gelir":"Açık. Rota ara sıra sohbete kendiliğinden katılır",`<span class="gel-sw${c.rotaOff?"":" on"}" aria-hidden="true"><i></i></span>`):""}${row("pn","cal","linear-gradient(135deg,#0891b2,#4F46E5)","Planlar",esc(pnSub(c)))}${row("star","star","linear-gradient(135deg,#f59e0b,#eab308)","Yıldızlı mesajlar",starOf(key).length?starOf(key).length+" mesaj":"Basılı tut › Yıldızla")}${dm?row("group","add","#d97706","Grup sohbeti oluştur","@"+esc(p.username)+" ile birlikte"):row("album","image","#ea580c","Ortak albüm",albSub(k.cid))}</div>`;
+  const rows=`<div class="ci-list">${row("theme","palette","linear-gradient(135deg,#7c3aed,#ec4899)","Tema","Sohbet rengi ve duvar kağıdı: "+esc(th))}${row("nick","type","#0C7A63","Takma adlar",nicks?nicks+" takma ad":"Bu sohbette kime ne denileceğini seç")}${dm?row("priv","lock","#1d4ed8","Gizlilik ve güvenlik",iBlocked(uid)?"Engelledin":"Engelle, görüldü bilgisi"):""}${dm&&!iBlocked(uid)?row("gel","bell","linear-gradient(135deg,#16a34a,#0891b2)","Gelince haber ver",gelOn(uid)?"Açık. @"+esc(p.username)+" Kadraj'ı açınca bildirim gelir":"Kadraj'ı açınca sana bildirim gelsin",`<span class="gel-sw${gelOn(uid)?" on":""}" aria-hidden="true"><i></i></span>`):""}${row("pl","music","linear-gradient(135deg,#db2777,#f59e0b)","Ortak liste",plCount(c)?plCount(c)+" şarkı":"Birlikte dinleyeceğiniz şarkılar")}${!dm?row("rpop","spark","linear-gradient(135deg,#4F46E5,#7c3aed)","Rota araya girsin",c.rotaOff?"Kapalı. Rota yalnızca @rota yazınca gelir":"Açık. Rota ara sıra sohbete kendiliğinden katılır",`<span class="gel-sw${c.rotaOff?"":" on"}" aria-hidden="true"><i></i></span>`):""}${row("pn","cal","linear-gradient(135deg,#0891b2,#4F46E5)","Planlar",esc(pnSub(c)))}${row("star","star","linear-gradient(135deg,#f59e0b,#eab308)","Yıldızlı mesajlar",starOf(key).length?starOf(key).length+" mesaj":"Basılı tut › Yıldızla")}${row("krn","krn93","linear-gradient(135deg,#0095F6,#7c3aed)","Sohbet karnesi","Kim çok yazıyor, en sık kelimeler, gece kuşu")}${dm?row("group","add","#d97706","Grup sohbeti oluştur","@"+esc(p.username)+" ile birlikte"):row("album","image","#ea580c","Ortak albüm",albSub(k.cid))}</div>`;
   const hid=(S.hidden&&S.hidden.msgs)||{};const hc=((S.hidden&&S.hidden.chats)||{})[k.cid]||0;const msgs=(S.msgs||[]).filter(m=>m&&!m.del&&!m.sys&&!(m.id&&hid[m.id])&&!(hc&&m.at<=hc)&&!(m.sch&&m.at>now()&&m.from!==S.uid));
   const media=msgs.filter(m=>!m.once&&(m.img||m.video)).reverse(),posts=msgs.filter(m=>m.post&&postById(m.post)&&canSee(postById(m.post))&&!capLocked(postById(m.post))).reverse();
   const links=[];for(const m of msgs.slice().reverse())for(const u of String(m.text||"").match(/https?:\/\/[^\s<>"']+/gi)||[])if(links.length<60)links.push({u,m});
@@ -8457,6 +8457,7 @@ function ciAct(a,key,k,paint){const c=S.chats[k.cid]||{};
  if(a==="album"){closeLayer("cinfo");return albSheet(key)}
  if(a==="pl")return plSheet(key);
  if(a==="star"){closeLayer("cinfo");return starSheet(key)}
+ if(a==="krn"){closeLayer("cinfo");return krnGo(key)}
  if(a==="gel")return gelSet(k.uid,!gelOn(k.uid)).then(()=>paint());
  if(a==="rpop"){if(!guard())return;const off=c.rotaOff?0:1;S.chats[k.cid]={...c,rotaOff:off};return write(()=>DB.update("chats/"+k.cid,{rotaOff:off})).then(ok=>{if(!ok)S.chats[k.cid]=c;else{const nm=(me().name||me().username||"").trim();sendMessage(key,{text:`${nm} ${off?"Rota'nın araya girmesini kapattı":"Rota'nın araya girmesini açtı"}`,sys:"rpop"}).catch(()=>{})}paint()})}
  if(a==="mute"){const on=!chatMuted(k.cid);chatMuteSet(k.cid,on);vib(12);toast(on?"Sohbet sessize alındı: bildirim gelmez":"Sohbetin sesi açıldı");return paint()}
@@ -12509,6 +12510,7 @@ function chh86Rec(){if(!CH||!CH.over||CH._h86||!S.uid)return;if(!["bot","local",
  const e={at:Date.now(),k:CH.mode,my:CH.my,op:chhOpp(),r,why:CH.over.reason||"",n:u.length,mv:u.slice(0,400),o:o?o.e+"|"+o.n:""};
  const l=chhList();l.unshift(e);LS.set(chhKey(),l.slice(0,40))}
 {const f=chOver;chOver=function(...a){try{chh86Rec()}catch{}return f.apply(this,a)}}
+{const f=chhOpp;chhOpp=function(){return String(f()||"").replace(/^(Rota|Clawd)(?= ·|$)/,"Stockfish")}}
 function chhStats(l){const g=l.filter(x=>x.k!=="local");const w=g.filter(x=>x.r==="w").length,d=g.filter(x=>x.r==="d").length,ls=g.filter(x=>x.r==="l").length;
  let run=0,best=0;for(const x of g.slice().reverse()){if(x.r==="w"){run++;best=Math.max(best,run)}else run=0}
  const op={};for(const x of g){if(!x.o)continue;const n=x.o.split("|")[1];(op[n]=op[n]||{n,c:0,w:0}).c++;if(x.r==="w")op[n].w++}
@@ -12519,7 +12521,7 @@ function chhSheet(){const l=chhList(),s=chhStats(l);const pc=k=>s.g?Math.round(k
  <div class="chh-bar" aria-label="Galibiyet oranı yüzde ${pc(s.w)}"><i class="w" style="--p:${pc(s.w)}%"></i><i class="d" style="--p:${pc(s.d)}%"></i><i class="l" style="--p:${pc(s.l)}%"></i></div>
  <div class="chh-fx"><span>${I("trophy")}En uzun seri <b>${s.best}</b></span>${s.top?`<span>${I("knight")}En sık <b>${esc(s.top.n)}</b> · %${Math.round(s.top.w/s.top.c*100)} kazandın</span>`:""}</div>`:`<p class="chh-e">Henüz biten maçın yok. Rota'yla bir maç bitir, burada görünsün.</p>`;
  const rows=l.map((x,i)=>{const o=x.o?x.o.split("|"):null,rt=x.r==="w"?"Kazandın":x.r==="l"?"Kaybettin":x.r==="d"?"Berabere":x.r==="b"?"Siyah kazandı":"Beyaz kazandı";
-  return`<button type="button" class="chh-r" data-chh="${i}"><i class="chh-d ${x.r}"></i><span class="chh-m"><b>${esc(x.op)}</b><small>${o?esc(o[1]):"Açılış adı yok"} · ${Math.ceil(x.n/2)} hamle</small></span><span class="chh-z"><b class="${x.r}">${rt}</b><small>${esc(CHH_WHY[x.why]||"")}${CHH_WHY[x.why]?" · ":""}${esc(ago(x.at))}</small></span></button>`}).join("");
+  return`<button type="button" class="chh-r" data-chh="${i}"><i class="chh-d ${x.r}"></i><span class="chh-m"><b>${esc(String(x.op||"").replace(/^(Rota|Clawd)(?= ·|$)/,"Stockfish"))}</b><small>${o?esc(o[1]):"Açılış adı yok"} · ${Math.ceil(x.n/2)} hamle</small></span><span class="chh-z"><b class="${x.r}">${rt}</b><small>${esc(CHH_WHY[x.why]||"")}${CHH_WHY[x.why]?" · ":""}${esc(ago(x.at))}</small></span></button>`}).join("");
  sheet("chh","Son maçlar",head+(rows?`<div class="chh-l"><small class="chh-h">Dokun, Analiz tahtasında aç</small>${rows}</div>`:""),{tall:true});
  const ly=$('#overlay [data-layer="chh"]');if(!ly)return;ly.querySelectorAll("[data-chh]").forEach(b=>b.onclick=()=>{const x=l[+b.dataset.chh];if(!x)return;closeLayer("chh");anGo({moves:x.mv,flip:x.my===8})})}
 ACT.chh86=()=>chhSheet();
@@ -13062,3 +13064,11 @@ function k92Fx(){const fx=$("#cFx");if(!fx||!CH||!CH.over||!CH.g)return;const o=
  if(o&&CH.mode!=="puzzle"&&CH.mode!=="local"&&!chwOn()){const t=Date.now();if(t-last<2500)return;last=t;k=o.result==="1/2"?"draw":(o.result==="1-0")===(CH.my===0)?"end":"lose"}}
  return f.call(this,k)}}
 /*}@js:9200*/
+/*@js:9300{*/
+/* 9.3.0 Sohbet karnesi: Sohbet ayrıntıları › Sohbet karnesi. karne.js (window.KARNE.open(key,msgs)) ilk kullanımda yüklenir.
+   Yalnızca açık sohbetin zaten yüklü mesajlarından (S.msgs, son 300) hesaplanır; Firebase'e ek okuma/yazma yok. */
+IP.krn93='<path d="M5 20V11M11 20V5M17 20v-6"/><path d="M3 20h18"/>';let krnP=null;function krnLoad(){return krnP||(krnP=new Promise((res,rej)=>{if(window.KARNE)return res();const sc=document.createElement("script");sc.src="karne.js?v="+APP_V;sc.onload=()=>window.KARNE?res():rej(new Error("yok"));sc.onerror=()=>{krnP=null;rej(new Error("indirilemedi"))};document.head.appendChild(sc)}))}
+async function krnGo(key){key=key||(S.route.params&&S.route.params.key);if(!key)return;try{await krnLoad()}catch{return toast("Karne açılamadı, bağlantını kontrol et")}
+ const ms=(S.route.name==="chat"&&S.route.params&&S.route.params.key===key?S.msgs:[])||[];KARNE.open(key,ms)}
+ACT.karne=()=>krnGo();
+/*}@js:9300*/
