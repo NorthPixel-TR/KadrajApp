@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90306,APP_VER_RAW="9.3.6";
+const APP_V=90307,APP_VER_RAW="9.3.7";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -1543,7 +1543,7 @@ function chReplay(list){for(const u of list){const m=CC.fromUci(CH.g,u);if(!m)br
 function chSave(){if(!CH||CH.mode==="online")return;const k="kadraj_chess_"+CH.mode+"_"+S.uid;if(CH.over&&CH.rated)LS.del(k);else LS.set(k,{moves:CH.moves.map(x=>x.u),my:CH.my,level:CH.level,eval:CH.eval,flip:CH.flip,rated:!!CH.rated})}
 function chLoad(mode){const d=LS.get("kadraj_chess_"+mode+"_"+S.uid);if(!d)return null;chNew(mode,{my:d.my,level:d.level});CH.flip=!!d.flip;chReplay(d.moves||[]);CH.eval=d.eval||0;CH.rated=!!d.rated;return CH}
 function chessStats(uid){const c=(S.profiles[uid]||{}).chess||{};return{r:c.r||800,w:c.w||0,l:c.l||0,d:c.d||0,g:c.g||0}}
-async function chRate(opp,score){if(S.guest||!S.canWrite)return 0;const st=chessStats(S.uid);const exp=1/(1+Math.pow(10,(opp-st.r)/400));const K=st.g<10?40:24;const nr=Math.max(100,Math.round(st.r+K*(score-exp)));
+async function chRate(opp,score){if(S.guest||!S.canWrite)return 0;const st=chessStats(S.uid);const exp=1/(1+Math.pow(10,(opp-st.r)/400));const K=st.g<10?40:24;const nr=liLinked()?st.r:Math.max(100,Math.round(st.r+K*(score-exp)));
  const c={r:nr,w:st.w+(score===1?1:0),l:st.l+(score===0?1:0),d:st.d+(score===.5?1:0),g:st.g+1};S.profiles={...S.profiles,[S.uid]:{...S.profiles[S.uid],chess:c}};
  write(()=>DB.update("profiles/"+S.uid,{chess:c}),{quiet:true});return nr-st.r}
 const myGames=()=>Object.values(S.games||{}).filter(g=>g&&g.players&&(g.status!=="over"||now()-(g.updatedAt||0)<2*24*H)).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
@@ -13119,6 +13119,11 @@ let liP=null;function liLoad(){return liP||(liP=new Promise((res,rej)=>{if(windo
 function liGo(){liLoad().then(()=>LICHESS.open()).catch(()=>toast("Açılamadı, bağlantını kontrol et"))}
 ACT.lichess=()=>liGo();
 try{if(/[?&]code=/.test(location.search)&&LS.get("kadraj_li_pk",null))HOOKS.enter.push(()=>setTimeout(()=>{if(S.route.name!=="chess")go("chess");liLoad().then(()=>LICHESS.finish()).catch(()=>{})},600))}catch(e){}
+/* 9.3.7 Kadraj puanı = Lichess Rapid puanı: Lichess bağlıyken me() her çağrıda liSync ile profiles.chess.r'yi eşitler (oyunlar puanlı);
+   Kadraj içi oyunlar (Stockfish, arkadaş) puanı değiştirmez, yalnızca galibiyet/yenilgi sayılır (chRate'te liLinked). */
+function liLinked(){const o=LS.get("kadraj_li",null);return!!(o&&o.t)}
+function liSync(r){r=Math.round(+r||0);if(!r||!S.uid||S.guest||!S.canWrite)return;const st=chessStats(S.uid);if(st.r===r)return;const c={...st,r};
+ S.profiles={...S.profiles,[S.uid]:{...S.profiles[S.uid],chess:c}};write(()=>DB.update("profiles/"+S.uid,{chess:c}),{quiet:true});try{if(S.route&&S.route.name==="chess")render()}catch(e){}}
 /*}@js:9304*/
 /*@js:9305{*/
 /* 9.3.5 İpucu hakkı: oyuncunun puanına göre oyun başına ipucu (600 altı 5, 1000 altı 3, 1400 altı 2, 1800 altı 1, üstü 0).

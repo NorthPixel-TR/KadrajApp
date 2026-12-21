@@ -46,7 +46,7 @@ async function finish(){const u=new URLSearchParams(location.search),code=u.get(
  if(u.get("error"))return toast("Lichess bağlantısı iptal edildi");if(!code||!pk||pk.st!==st||Date.now()-pk.at>15*60e3)return;
  try{const r=await fetch(API+"/api/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"authorization_code",code,code_verifier:pk.v,redirect_uri:RU(),client_id:CID})});
   const j=await r.json();if(!j.access_token)throw 0;LS.set("kadraj_li",{t:j.access_token});await me();toast("Lichess'e bağlandın");open()}catch(e){toast("Lichess'e bağlanılamadı, yeniden dene")}}
-async function me(){const r=await api("/api/account");if(!r.ok)throw new Error(String(r.status));const j=await r.json();const o={...(LS.get("kadraj_li",{})||{}),u:j.username,r:((j.perfs||{}).rapid||{}).rating||1500};LS.set("kadraj_li",o);return o}
+async function me(){const r=await api("/api/account");if(!r.ok)throw new Error(String(r.status));const j=await r.json();const o={...(LS.get("kadraj_li",{})||{}),u:j.username,r:((j.perfs||{}).rapid||{}).rating||1500};LS.set("kadraj_li",o);try{typeof liSync==="function"&&liSync(o.r)}catch(e){}return o}
 function bw(){return Math.max(220,Math.min(Math.floor(Math.min(innerWidth,560)-28),Math.floor(innerHeight-300),520))}
 function shell(title,body){return`<div class="li" style="--bw:${bw()}px" role="dialog" aria-label="Lichess"><div class="li-h"><button type="button" data-li="x" aria-label="Kapat">${I("back")}</button><h1>${esc(title)}</h1></div><div class="li-b">${body}</div></div>`}
 function setBody(title,body){if(!L)return;L.querySelector(".li-h h1").textContent=title;L.querySelector(".li-b").innerHTML=body}
@@ -58,7 +58,7 @@ function vLogin(){return`<div class="li-c"><div class="li-logo">${LOGO()}</div><
  <p>Hesabın yoksa lichess.org'da ücretsiz açabilirsin. Anahtar yalnızca bu telefonda saklanır.</p></div>`}
 function vHome(o){const tc=LS.get("kadraj_li_tc","10+0");return`<div class="li-c"><div class="li-me"><div class="li-logo" style="margin:0;width:40px;height:40px;border-radius:10px">${LOGO()}</div><b>${esc(o.u||"Lichess")}</b><small>Rapid ${esc(String(o.r||""))}</small></div>
  <p>Süre seç (Lichess bu bağlantıda yalnızca 10 dakika ve üstüne izin veriyor):</p><div class="li-tc">${TCS.map(t=>`<button type="button" data-litc="${t[0]}" class="${t[0]===tc?"on":""}">${t[0]}</button>`).join("")}</div>
- <button class="btn" type="button" data-li="seek">Rakip bul</button><p>Puansız oyun. Lichess kuralı: oyun sırasında motor ya da başka yardım kullanmak yasak, bu ekranda değerlendirme yok.</p>
+ <button class="btn" type="button" data-li="seek">Rakip bul</button><p>Puanlı oyun: Lichess puanın değişir ve Kadraj satranç puanın da aynısı olur. Lichess kuralı: oyun sırasında motor ya da başka yardım kullanmak yasak, bu ekranda değerlendirme yok.</p>
  <button class="btn sm ghost" type="button" data-li="out">Lichess bağlantısını kes</button></div>`}
 function stopSeek(){try{SK&&SK.abort()}catch(e){}SK=null;clearInterval(tick);tick=0}
 function stopEv(){try{EV&&EV.abort()}catch(e){}EV=null}
@@ -67,10 +67,10 @@ function events(){if(EV)return;EV=new AbortController();const my=EV;
  nd("/api/stream/event",e=>{if(e.type==="gameStart"&&e.game&&(!e.game.source||e.game.source==="lobby"||e.game.source==="pool"||e.game.source==="friend")){if(GS&&GS.id===e.game.gameId)return;stopSeek();game(e.game.gameId)}},my.signal)
   .catch(()=>{}).finally(()=>{if(EV===my){EV=null;if(SK&&!GS)setTimeout(()=>{if(SK&&!GS)events()},1000)}})}
 async function seek(){const tc=TCS.find(t=>t[0]===LS.get("kadraj_li_tc","10+0"))||TCS[0];events();await new Promise(r=>setTimeout(r,250));if(GS)return;
- setBody("Rakip aranıyor",`<div class="li-c li-wt"><b>Dünyada rakip aranıyor…</b><span class="muted" id="liT">0 sn</span><p>${esc(tc[0])} · Puansız</p><button class="btn ghost" type="button" data-li="cancel">Vazgeç</button></div>`);
+ setBody("Rakip aranıyor",`<div class="li-c li-wt"><b>Dünyada rakip aranıyor…</b><span class="muted" id="liT">0 sn</span><p>${esc(tc[0])} · Puanlı</p><button class="btn ghost" type="button" data-li="cancel">Vazgeç</button></div>`);
  const t0=Date.now();clearInterval(tick);tick=setInterval(()=>{const e=q("#liT");if(e)e.textContent=Math.round((Date.now()-t0)/1000)+" sn"},1000);
  SK=new AbortController();const my=SK;
- try{await nd("/api/board/seek",()=>{},my.signal,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(Object.assign({rated:"false",time:String(tc[1]),increment:String(tc[2])},(()=>{const r=+((LS.get("kadraj_li",{})||{}).r)||0;return r?{ratingRange:Math.max(400,r-300)+"-"+(r+300)}:{}})()))})}
+ try{await nd("/api/board/seek",()=>{},my.signal,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(Object.assign({rated:"true",time:String(tc[1]),increment:String(tc[2])},(()=>{const r=+((LS.get("kadraj_li",{})||{}).r)||0;return r?{ratingRange:Math.max(400,r-300)+"-"+(r+300)}:{}})()))})}
  catch(e){if(SK===my&&!GS){stopSeek();toast(String(e.message)==="429"?"Lichess biraz beklemeni istiyor, 1 dakika sonra dene":"Arama durdu, yeniden dene");home()}return}
  if(SK===my&&!GS){events();setTimeout(()=>{if(SK===my&&!GS){stopSeek();toast("Rakip bulunamadı, yeniden dene");home()}},6000)}}
 function fenOf(){const g=CC.fromFen(GS.start);for(const u of GS.mv){const m=CC.fromUci(g,u);if(!m)break;CC.make(g,m)}return g}
@@ -91,7 +91,7 @@ function paint(){if(!L||!GS)return;const G=GS,g=fenOf(),th=TH(),legal=G.st==="st
 function clocks(){if(!GS)return;for(const c of[0,8]){const e=q("#liK"+c);if(!e)continue;const ms=curClk(c);e.textContent=clockTxt(ms);const on=GS.st==="started"&&(GS.mv.length%2===0?0:8)===c;e.className="li-k"+(on?" on":"")+(on&&ms<20000?" lo":"")}}
 function onState(s){const G=GS;if(!G)return;const mv=(s.moves||"").split(" ").filter(Boolean);const nw=mv.length>G.mv.length;const cap=nw&&G.g&&(()=>{const m=CC.fromUci(G.g,mv[mv.length-1]);return m&&(m.c||G.g.b[m.t])})();
  G.mv=mv;G.wt=s.wtime;G.bt=s.btime;G.rcv=Date.now();const was=G.st;G.st=s.status;G.win=s.winner;G.dr=G.my===0?!!s.bdraw:!!s.wdraw;G.sel=-1;G.tg=[];G.pr=null;paint();
- try{if(nw&&settings.chessSound!==false)CSND.play(cap?"capture":"move");if(was==="started"&&G.st!=="started"&&settings.chessSound!==false){const w=G.win==="white"?0:G.win==="black"?8:-1;CSND.play(w<0?"draw":w===G.my?"end":"lose")}}catch(e){}}
+ try{if(nw&&settings.chessSound!==false)CSND.play(cap?"capture":"move");if(was==="started"&&G.st!=="started")setTimeout(()=>me().catch(()=>{}),4000);if(was==="started"&&G.st!=="started"&&settings.chessSound!==false){const w=G.win==="white"?0:G.win==="black"?8:-1;CSND.play(w<0?"draw":w===G.my?"end":"lose")}}catch(e){}}
 async function game(id){stopGame();const o=LS.get("kadraj_li",{})||{};GS={id,ac:new AbortController(),mv:[],st:"created",sel:-1,tg:[],pr:null,my:0,pl:{0:{n:"?"},8:{n:"?"}},start:CC.START,wt:0,bt:0,rcv:Date.now()};const my=GS;
  setBody("Lichess oyunu",`<div class="li-wt"><b>Oyun açılıyor…</b></div>`);
  const run=()=>nd("/api/board/game/stream/"+id,e=>{if(GS!==my)return;if(e.type==="gameFull"){const W=e.white||{},B=e.black||{};my.pl={0:{n:W.name||W.id||(W.aiLevel?"Lichess yapay zekâ":"Beyaz"),r:W.rating,id:W.id},8:{n:B.name||B.id||(B.aiLevel?"Lichess yapay zekâ":"Siyah"),r:B.rating,id:B.id}};
@@ -103,7 +103,7 @@ async function send(m){const G=GS,u=CC.uci(m);const prev=G.mv.slice();G.mv=G.mv.
  try{const r=await api(`/api/board/game/${G.id}/move/${u}`,{method:"POST"});if(!r.ok)throw 0}catch(e){if(GS===G&&G.mv.length===prev.length+1){G.mv=prev;paint()}toast("Hamle gönderilemedi")}}
 function tap(s){const G=GS;if(!G||G.st!=="started"||G.pr)return;const g=G.g;if(g.turn!==G.my)return;const hit=G.tg.filter(m=>m.t===s);
  if(hit.length){if(hit.length>1){G.pr=hit;return paint()}return send(hit[0])}const p=g.b[s];if(p&&(p&8)===G.my){G.sel=s;G.tg=G.legal.filter(m=>m.f===s)}else{G.sel=-1;G.tg=[]}paint()}
-function home(){const o=LS.get("kadraj_li",null);if(!o||!o.t)return setBody("Dünyayla oyna",vLogin());setBody("Dünyayla oyna",vHome(o));if(!o.u)me().then(x=>{if(L&&!GS&&!SK)setBody("Dünyayla oyna",vHome(x))}).catch(e=>{if(String(e.message)==="401"){toast("Lichess bağlantısı geçersiz, yeniden bağlan");home()}})}
+function home(){const o=LS.get("kadraj_li",null);if(!o||!o.t)return setBody("Dünyayla oyna",vLogin());setBody("Dünyayla oyna",vHome(o));me().then(x=>{if(L&&!GS&&!SK)setBody("Dünyayla oyna",vHome(x))}).catch(e=>{if(String(e.message)==="401"){toast("Lichess bağlantısı geçersiz, yeniden bağlan");home()}})}
 async function click(e){const b=e.target.closest("button,a");if(!b||!L)return;const d=b.dataset;
  if(d.lis!=null)return tap(+d.lis);if(d.lipr){const m=GS.pr.find(x=>(x.pr&7)===+d.lipr)||GS.pr[0];return send(m)}
  if(d.litc){LS.set("kadraj_li_tc",d.litc);return home()}
