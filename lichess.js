@@ -19,7 +19,7 @@ const CSS=`.li{position:absolute;inset:0;margin:0 auto;max-width:560px;backgroun
 .li-me{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--surface-2)}.li-me b{flex:1}.li-me small{color:var(--muted)}
 .li-tc{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.li-tc button{padding:12px 4px;border-radius:10px;background:var(--surface-2);font-weight:800;color:var(--fg)}.li-tc button.on{background:var(--fg);color:var(--bg)}
 .li .btn{width:100%}.li textarea{width:100%;min-height:3.4em;font:500 .8rem var(--f-mono);resize:none}
-.li-p{width:100%;max-width:var(--bw);display:flex;align-items:center;gap:10px;padding:2px 0}.li-p b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.li-p small{color:var(--muted);font-weight:600}
+.li-p{width:100%;max-width:var(--bw);display:flex;align-items:center;gap:10px;padding:2px 0}.li-pf{color:inherit;text-decoration:underline;text-underline-offset:3px}.li-p b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.li-p small{color:var(--muted);font-weight:600}
 .li-k{font:800 1.05rem var(--f-mono);padding:6px 10px;border-radius:8px;background:var(--surface-2);min-width:76px;text-align:center}.li-k.on{background:var(--fg);color:var(--bg)}.li-k.lo{background:#E0393E;color:#fff}
 .li-bd{position:relative;width:var(--bw);height:var(--bw);display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:6px;overflow:hidden;flex:none;touch-action:manipulation}
 .li-s{position:relative;padding:0;border:0;border-radius:0;min-width:0;min-height:0;display:grid;place-items:center;background:var(--c)}.li-s img{width:92%;height:92%;pointer-events:none;display:block}
@@ -70,7 +70,7 @@ async function seek(){const tc=TCS.find(t=>t[0]===LS.get("kadraj_li_tc","10+0"))
  setBody("Rakip aranıyor",`<div class="li-c li-wt"><b>Dünyada rakip aranıyor…</b><span class="muted" id="liT">0 sn</span><p>${esc(tc[0])} · Puansız</p><button class="btn ghost" type="button" data-li="cancel">Vazgeç</button></div>`);
  const t0=Date.now();clearInterval(tick);tick=setInterval(()=>{const e=q("#liT");if(e)e.textContent=Math.round((Date.now()-t0)/1000)+" sn"},1000);
  SK=new AbortController();const my=SK;
- try{await nd("/api/board/seek",()=>{},my.signal,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({rated:"false",time:String(tc[1]),increment:String(tc[2])})})}
+ try{await nd("/api/board/seek",()=>{},my.signal,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(Object.assign({rated:"false",time:String(tc[1]),increment:String(tc[2])},(()=>{const r=+((LS.get("kadraj_li",{})||{}).r)||0;return r?{ratingRange:Math.max(400,r-300)+"-"+(r+300)}:{}})()))})}
  catch(e){if(SK===my&&!GS){stopSeek();toast(String(e.message)==="429"?"Lichess biraz beklemeni istiyor, 1 dakika sonra dene":"Arama durdu, yeniden dene");home()}return}
  if(SK===my&&!GS){events();setTimeout(()=>{if(SK===my&&!GS){stopSeek();toast("Rakip bulunamadı, yeniden dene");home()}},6000)}}
 function fenOf(){const g=CC.fromFen(GS.start);for(const u of GS.mv){const m=CC.fromUci(g,u);if(!m)break;CC.make(g,m)}return g}
@@ -78,7 +78,7 @@ function clockTxt(ms){ms=Math.max(0,ms);const s=Math.ceil(ms/1000),m=Math.floor(
 function curClk(c){const G=GS;let ms=c===0?G.wt:G.bt;if(G.st==="started"&&G.mv.length>=2&&(G.mv.length%2===0?0:8)===c)ms-=Date.now()-G.rcv;return ms}
 const END={mate:"Şah mat",resign:"Teslim",stalemate:"Pat",timeout:"Rakip ayrıldı",draw:"Berabere",outoftime:"Süre bitti",aborted:"Oyun iptal edildi",noStart:"Oyun başlamadı",cheat:"Hile tespit edildi",variantEnd:"Oyun bitti"};
 function gameView(){const G=GS,me=G.my,op=me^8,O=G.pl[op],M=G.pl[me];
- return`<div class="li-p"><b>${esc(O.n)}</b><small>${esc(String(O.r||""))}</small><span class="li-k" id="liK${op}"></span></div><div class="li-bd" id="liBd"></div><div class="li-p"><b>${esc(M.n)}</b><small>${esc(String(M.r||""))}</small><span class="li-k" id="liK${me}"></span></div>
+ return`<div class="li-p">${O.id?`<a class="li-pf" href="${API}/@/${encodeURIComponent(O.id)}" target="_blank" rel="noopener"><b>${esc(O.n)}</b></a>`:`<b>${esc(O.n)}</b>`}<small>${esc(String(O.r||""))}</small><span class="li-k" id="liK${op}"></span></div><div class="li-bd" id="liBd"></div><div class="li-p"><b>${esc(M.n)}</b><small>${esc(String(M.r||""))}</small><span class="li-k" id="liK${me}"></span></div>
  <div class="li-st" id="liSt"></div><div class="li-ac"><button type="button" data-li="draw">Beraberlik</button><button type="button" data-li="res">Teslim ol</button><a href="${API}/${esc(G.id)}" target="_blank" rel="noopener">Lichess'te aç</a></div>`}
 function paint(){if(!L||!GS)return;const G=GS,g=fenOf(),th=TH(),legal=G.st==="started"?CC.legal(g):[],chk=CC.inCheck(g),k=chk?g.k[g.turn>>3]:-1,last=G.mv.length?G.mv[G.mv.length-1]:"",lf=last?CC.sqIdx(last.slice(0,2)):-1,lt=last?CC.sqIdx(last.slice(2,4)):-1;
  G.g=g;G.legal=legal;let h="";const flip=G.my===8;
@@ -94,7 +94,7 @@ function onState(s){const G=GS;if(!G)return;const mv=(s.moves||"").split(" ").fi
  try{if(nw&&settings.chessSound!==false)CSND.play(cap?"capture":"move");if(was==="started"&&G.st!=="started"&&settings.chessSound!==false){const w=G.win==="white"?0:G.win==="black"?8:-1;CSND.play(w<0?"draw":w===G.my?"end":"lose")}}catch(e){}}
 async function game(id){stopGame();const o=LS.get("kadraj_li",{})||{};GS={id,ac:new AbortController(),mv:[],st:"created",sel:-1,tg:[],pr:null,my:0,pl:{0:{n:"?"},8:{n:"?"}},start:CC.START,wt:0,bt:0,rcv:Date.now()};const my=GS;
  setBody("Lichess oyunu",`<div class="li-wt"><b>Oyun açılıyor…</b></div>`);
- const run=()=>nd("/api/board/game/stream/"+id,e=>{if(GS!==my)return;if(e.type==="gameFull"){const W=e.white||{},B=e.black||{};my.pl={0:{n:W.name||W.id||(W.aiLevel?"Lichess yapay zekâ":"Beyaz"),r:W.rating},8:{n:B.name||B.id||(B.aiLevel?"Lichess yapay zekâ":"Siyah"),r:B.rating}};
+ const run=()=>nd("/api/board/game/stream/"+id,e=>{if(GS!==my)return;if(e.type==="gameFull"){const W=e.white||{},B=e.black||{};my.pl={0:{n:W.name||W.id||(W.aiLevel?"Lichess yapay zekâ":"Beyaz"),r:W.rating,id:W.id},8:{n:B.name||B.id||(B.aiLevel?"Lichess yapay zekâ":"Siyah"),r:B.rating,id:B.id}};
    my.my=(B.id&&o.u&&B.id===String(o.u).toLowerCase())?8:0;my.start=e.initialFen&&e.initialFen!=="startpos"?e.initialFen:CC.START;setBody("Lichess oyunu",gameView());onState(e.state||{})}
   else if(e.type==="gameState")onState(e);else if(e.type==="opponentGone"&&e.gone&&GS)toast(e.claimWinInSeconds?"Rakip ayrıldı":"Rakip bağlantısını kaybetti")},my.ac.signal);
  let tries=0;const loop=async()=>{while(GS===my&&tries<4){try{await run()}catch(e){if(String(e.message)==="401"){toast("Lichess bağlantısı geçersiz, yeniden bağlan");stopGame();return vOpen()}}if(GS!==my||(my.st!=="started"&&my.st!=="created"))break;tries++;await new Promise(r=>setTimeout(r,1500))}};loop();

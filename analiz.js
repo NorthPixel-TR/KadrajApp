@@ -7,7 +7,8 @@
 let L=null,A=null,seq=0;
 const DBL=d=>`<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const TH=()=>{try{return CTHEMES[chThKey()]||["#eeeed2","#769656"]}catch(e){return["#eeeed2","#769656"]}};
-const CSS=`.an{position:absolute;inset:0;margin:0 auto;max-width:560px;background:var(--bg);color:var(--fg);pointer-events:auto;display:flex;flex-direction:column;padding-block:env(safe-area-inset-top,0px) env(safe-area-inset-bottom,0px);animation:up .25s ease;user-select:none;-webkit-user-select:none}
+const CSS=`.an-bdg{position:absolute;width:12.5%;height:12.5%;z-index:4;pointer-events:none}.an-bdg .rvi{position:absolute;right:-14%;top:-14%;width:46%;height:46%;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}.an-bdg.ex .rvi{right:2%}.an-bdg.ey .rvi{top:2%}
+.an{position:absolute;inset:0;margin:0 auto;max-width:560px;background:var(--bg);color:var(--fg);pointer-events:auto;display:flex;flex-direction:column;padding-block:env(safe-area-inset-top,0px) env(safe-area-inset-bottom,0px);animation:up .25s ease;user-select:none;-webkit-user-select:none}
 .an-h{display:flex;align-items:center;gap:8px;padding:10px 12px}.an-h h1{margin:0;font:800 1.05rem var(--f-display);flex:1;min-width:0}.an-h button{width:40px;height:40px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;color:var(--fg);flex:none}.an-h button svg{width:20px;height:20px}
 .an-b{flex:1;min-height:0;overflow-y:auto;padding:0 12px 14px;display:flex;flex-direction:column;gap:10px;align-items:center}
 .an-ev{width:100%;max-width:var(--bw);display:flex;align-items:center;gap:10px}.an-bar{flex:1;height:10px;border-radius:5px;background:#26262d;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}.an-bar i{display:block;height:100%;width:50%;background:#f4f4f7;transition:width .35s ease}.an-ev b{font:800 .9rem var(--f-mono);min-width:3.6em;text-align:right}
@@ -29,15 +30,20 @@ const CSS=`.an{position:absolute;inset:0;margin:0 auto;max-width:560px;backgroun
 .an-s.esel{box-shadow:inset 0 0 0 100px rgba(255,138,76,.45)}.an-s.etap{box-shadow:inset 0 0 0 3px #FF8A4C}
 @media (prefers-reduced-motion:reduce){.an,.an-bar i{animation:none;transition:none}}`;
 function css(){if(document.getElementById("anCss"))return;const s=document.createElement("style");s.id="anCss";s.textContent=CSS;document.head.appendChild(s)}
-function rebuild(){const g=CC.fromFen(A.start);let i=0;for(;i<A.ply;i++){const m=CC.fromUci(g,A.moves[i].u);if(!m)break;CC.make(g,m)}if(i<A.ply){A.ply=i;A.moves.length=i}A.g=g;A.legal=CC.legal(g);A.chk=CC.inCheck(g);A.sel=-1;A.tg=[];A.pr=null}
+function rebuild(){const g=CC.fromFen(A.start);let i=0;for(;i<A.ply;i++){const m=CC.fromUci(g,A.moves[i].u);if(!m)break;CC.make(g,m)}if(i<A.ply){A.ply=i;A.moves.length=i}A.pf=null;if(A.ply){const g2=CC.fromFen(A.start);for(let j=0;j<A.ply-1;j++)CC.make(g2,CC.fromUci(g2,A.moves[j].u));A.pf=CC.toFen(g2)}A.g=g;A.legal=CC.legal(g);A.chk=CC.inCheck(g);A.sel=-1;A.tg=[];A.pr=null}
 function over(){if(A.legal.length)return A.g.half>=100?"50 hamle kuralı: berabere":"";return A.chk?"Şah mat. "+(A.g.turn?"Beyaz":"Siyah")+" kazandı":"Pat: berabere"}
 function evTxt(){const e=A.ev;if(!e)return"…";const M=CC.MATE;if(Math.abs(e.sc)>M-300){const n=Math.max(1,Math.ceil((M-Math.abs(e.sc))/2));return(e.sc>0?"+":"−")+"M"+n}const v=e.sc/100;return(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(1).replace(".",",")}
 function evPct(){const e=A.ev;if(!e)return 50;if(Math.abs(e.sc)>CC.MATE-300)return e.sc>0?100:0;return Math.max(4,Math.min(96,50+50*Math.tanh(e.sc/600)))}
 function sqXY(s){let r=s>>3,f=s&7;if(A.flip){r=7-r;f=7-f}return[(f+.5)*12.5,(r+.5)*12.5]}
 function arrow(){const e=A.ev;if(!e||!e.u||over())return"";const f=CC.sqIdx(e.u.slice(0,2)),t=CC.sqIdx(e.u.slice(2,4));const[a,b]=sqXY(f),[c,d]=sqXY(t);const dx=c-a,dy=d-b,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,ex=c-ux*3.4,ey=d-uy*3.4;
  return`<svg class="an-ar" viewBox="0 0 100 100" aria-hidden="true"><line x1="${a.toFixed(2)}" y1="${b.toFixed(2)}" x2="${ex.toFixed(2)}" y2="${ey.toFixed(2)}" stroke="#FF8A4C" stroke-opacity=".85" stroke-width="2.4" stroke-linecap="round"/><polygon fill="#FF8A4C" fill-opacity=".9" points="${c.toFixed(2)},${d.toFixed(2)} ${(ex-uy*2.6).toFixed(2)},${(ey+ux*2.6).toFixed(2)} ${(ex+uy*2.6).toFixed(2)},${(ey-ux*2.6).toFixed(2)}"/></svg>`}
+function wp(sc){sc=Math.max(-2000,Math.min(2000,sc));return 1/(1+Math.exp(-.00368*sc))}
+function cls(){if(!A||A.ed||!A.ply||!A.ev||!A.pf)return null;const pv=A.evs[A.pf];if(!pv)return null;const mv=A.moves[A.ply-1];if(!mv)return null;if(pv.u&&pv.u===mv.u)return"be";
+ const s=A.g.turn===8?1:-1;const d=wp(s*pv.sc)-wp(s*A.ev.sc);return d<=.02?"ex":d<=.05?"go":d<=.1?"in":d<=.2?"mi":"bl"}
+function bdg(){const c=cls();if(!c||typeof rvIcon!=="function")return"";const t=CC.sqIdx(A.moves[A.ply-1].u.slice(2,4));const[x,y]=sqXY(t);
+ return`<i class="an-bdg${x>85?" ex":""}${y<12?" ey":""}" style="left:${(x-6.25).toFixed(2)}%;top:${(y-6.25).toFixed(2)}%">${rvIcon(c)}</i>`}
 function bestSan(){const e=A.ev;if(!e||!e.u)return"";const m=CC.fromUci(A.g,e.u);return m?CC.san(A.g,m,"tr"):""}
-function info(){const o=over();if(o)return`<b>${esc(o)}</b>`;if(!A.ev)return"Motor düşünüyor…";const s=bestSan();return`${A.g.turn?"Siyah":"Beyaz"} oynar · En iyi: <b>${esc(s)}</b> · ${esc(evTxt())}`}
+function info(){const o=over(),c=cls(),cl=c&&typeof RVC!=="undefined"&&RVC[c]?`<b class="an-cl" style="color:${RVC[c][1]}">${esc(RVC[c][0])}</b> · `:"";if(o)return cl+`<b>${esc(o)}</b>`;if(!A.ev)return"Motor düşünüyor…";const s=bestSan();return cl+`${A.g.turn?"Siyah":"Beyaz"} oynar · En iyi: <b>${esc(s)}</b> · ${esc(evTxt())}`}
 function edBoard(){const th=TH(),E=A.ed;let h="";for(let i=0;i<64;i++){const s=A.flip?63-i:i,r=s>>3,f=s&7,p=E.b[s],dr=i>>3,df=i&7;const cls=["an-s"];if(s===E.sel)cls.push("esel");else if(E.tp&&E.tp.s===s&&E.tp.n)cls.push("etap");
   h+=`<button type="button" class="${cls.join(" ")}" data-ans="${s}" style="--c:${(r+f)%2?th[1]:th[0]}" aria-label="${CC.sqName(s)}">${p?`<img src="${chPimg(p)}" alt="">`:""}${df===0?`<small class="r">${8-r}</small>`:""}${dr===7?`<small class="f">${"abcdefgh"[f]}</small>`:""}</button>`}
  const pk=E.pk;if(pk){const nm=CC.sqName(pk.s);if(pk.c==null)h+=`<div class="an-pk"><div><p>${esc(nm)} karesine hangi renk?</p><div class="rw cl"><button type="button" data-anec="0"><img src="${chPimg(6)}" alt="">Beyaz</button><button type="button" data-anec="8"><img src="${chPimg(14)}" alt="">Siyah</button></div>${E.b[pk.s]?`<button type="button" class="cx" data-anet="0">Taşı kaldır</button>`:""}<button type="button" class="cx" data-anex="1">Vazgeç</button></div></div>`;
@@ -59,14 +65,17 @@ function board(){const th=TH(),g=A.g,last=A.ply?A.moves[A.ply-1]:null,lf=last?CC
  for(let i=0;i<64;i++){const s=A.flip?63-i:i,r=s>>3,f=s&7,p=g.b[s],tg=A.tg.find(m=>m.t===s);const cls=["an-s"];if(s===lf||s===lt)cls.push("lm");if(s===A.sel)cls.push("sel");if(tg){cls.push("tg");if(tg.c||p)cls.push("cp")}if(s===k)cls.push("ck");
   const dr=i>>3,df=i&7;h+=`<button type="button" class="${cls.join(" ")}" data-ans="${s}" style="--c:${(r+f)%2?th[1]:th[0]}" aria-label="${CC.sqName(s)}">${p?`<img src="${chPimg(p)}" alt="">`:""}${df===0?`<small class="r">${8-r}</small>`:""}${dr===7?`<small class="f">${"abcdefgh"[f]}</small>`:""}</button>`}
  if(A.pr){const c=g.turn;h+=`<div class="an-pr"><div>${[5,4,3,2].map(t=>`<button type="button" data-anpr="${t}" aria-label="${["","","At","Fil","Kale","Vezir"][t]}"><img src="${chPimg(c|t)}" alt=""></button>`).join("")}</div></div>`}
- return h+arrow()}
+ return h+bdg()+arrow()}
 function moves(){let h="";for(let i=0;i<A.moves.length;i++){if(i%2===0)h+=`<i>${Math.floor(i/2)+1}.</i>`;h+=`<button type="button" data-anp="${i+1}" class="${A.ply===i+1?"on":""}">${esc(A.moves[i].s)}</button>`}return h||`<i>Bir taşa dokun, sonra gideceği kareye dokun.</i>`}
 function paint(part){if(!L||!A)return;const q=s=>L.querySelector(s);if(part!=="ev"){q("#anBd").innerHTML=board();q("#anMv").innerHTML=moves();const on=q("#anMv .on");if(on)on.scrollIntoView({block:"nearest",inline:"center"});
   q('[data-an="first"]').disabled=q('[data-an="prev"]').disabled=A.ply===0;q('[data-an="next"]').disabled=q('[data-an="last"]').disabled=A.ply>=A.moves.length}
- else{const b=q("#anBd"),old=b.querySelector(".an-ar");if(old)old.remove();b.insertAdjacentHTML("beforeend",arrow())}
+ else{const b=q("#anBd");b.querySelectorAll(".an-ar,.an-bdg").forEach(x=>x.remove());b.insertAdjacentHTML("beforeend",bdg()+arrow())}
  q("#anIn").innerHTML=info();q("#anEv").textContent=evTxt();q("#anBar").style.width=evPct().toFixed(1)+"%";q('[data-an="best"]').disabled=!A.ev||!A.ev.u||!!over()}
-function think(){const my=++seq;A.ev=null;if(over()){A.ev={u:null,sc:A.legal.length?0:A.chk?(A.g.turn?1:-1)*CC.MATE:0};return paint("ev")}paint("ev");const turn=A.g.turn;
- engineRun(CC.toFen(A.g),{depth:7,time:1500}).then(r=>{if(my!==seq||!A||!L)return;A.ev={u:r.u,sc:turn?-r.score:r.score};paint("ev")}).catch(()=>{})}
+function think(){const my=++seq;A.ev=null;const fen=CC.toFen(A.g);
+ const prev=()=>{const pf=A.pf;if(!pf||A.evs[pf]||A.ed)return;const g=CC.fromFen(pf),t=g.turn;engineRun(pf,{depth:7,time:1500}).then(r=>{if(my!==seq||!A||!L)return;A.evs[pf]={u:r.u,sc:t?-r.score:r.score};paint("ev")}).catch(()=>{})};
+ if(over()){A.ev={u:null,sc:A.legal.length?0:A.chk?(A.g.turn?1:-1)*CC.MATE:0};A.evs[fen]=A.ev;paint("ev");return prev()}
+ if(A.evs[fen]){A.ev=A.evs[fen];paint("ev");return prev()}paint("ev");const turn=A.g.turn;
+ engineRun(fen,{depth:7,time:1500}).then(r=>{if(my!==seq||!A||!L)return;A.ev={u:r.u,sc:turn?-r.score:r.score};A.evs[fen]=A.ev;paint("ev");prev()}).catch(()=>{})}
 function play(m){const s=CC.san(A.g,m,"tr"),e=CC.san(A.g,m,"en");A.moves.length=A.ply;A.moves.push({u:CC.uci(m),s,e});A.ply++;rebuild();paint();think();try{CSND&&CSND.play&&settings.chessSound!==false&&CSND.play(m.c?"capture":"move")}catch(_){}}
 function go(p){p=Math.max(0,Math.min(A.moves.length,p));if(p===A.ply)return;A.ply=p;rebuild();paint();think()}
 function tap(s){if(A.pr)return;const g=A.g,p=g.b[s];const hit=A.tg.filter(m=>m.t===s);
@@ -90,7 +99,7 @@ function click(e){const b=e.target.closest("button");if(!b||!A)return;const d=b.
  const a=d.an;if(!a)return;if(a==="x")return closeLayer("analiz");if(a==="flip"){A.flip=!A.flip;return paint()}if(a==="first")return go(0);if(a==="prev")return go(A.ply-1);if(a==="next")return go(A.ply+1);if(a==="last")return go(A.moves.length);
  if(a==="best"){const m=A.ev&&A.ev.u&&CC.fromUci(A.g,A.ev.u);if(m)play(m);return}if(a==="fen")return fenSheet();if(a==="pgn"){if(!A.moves.length)return toast("Henüz hamle yok");return copyText(pgn(),"Hamleler kopyalandı")}}
 function key(e){if(!L||!A||A.ed||e.target.closest("textarea,input"))return;const top=document.querySelector("#overlay>[data-layer]:last-child");if(top&&top!==L)return;if(e.key==="ArrowLeft"){e.preventDefault();go(A.ply-1)}else if(e.key==="ArrowRight"){e.preventDefault();go(A.ply+1)}}
-function open(o){o=o||{};css();if(L){const old=L;L=null;seq++;document.removeEventListener("keydown",key);try{closeLayer("analiz")}catch(e){}if(old.isConnected)old.remove()}A={start:CC.START,moves:[],ply:0,flip:!!o.flip,sel:-1,tg:[],ev:null,pr:null};if(o.fen){const f=okFen(o.fen);if(f)A.start=f}
+function open(o){o=o||{};css();if(L){const old=L;L=null;seq++;document.removeEventListener("keydown",key);try{closeLayer("analiz")}catch(e){}if(old.isConnected)old.remove()}A={evs:{},start:CC.START,moves:[],ply:0,flip:!!o.flip,sel:-1,tg:[],ev:null,pr:null};if(o.fen){const f=okFen(o.fen);if(f)A.start=f}
  if(Array.isArray(o.moves)){const g=CC.fromFen(A.start);for(const u of o.moves){const m=CC.fromUci(g,String(u));if(!m)break;A.moves.push({u:CC.uci(m),s:CC.san(g,m,"tr"),e:CC.san(g,m,"en")});CC.make(g,m)}A.ply=A.moves.length}
  rebuild();const bw=Math.floor(Math.min(innerWidth,560)-24),bh=Math.floor(innerHeight-330);const w=Math.max(220,Math.min(bw,bh,520));
  const html=`<div class="an" style="--bw:${w}px" role="dialog" aria-label="Analiz tahtası"><div class="an-h"><button type="button" data-an="x" aria-label="Kapat">${I("back")}</button><h1>Analiz tahtası</h1><button type="button" data-an="flip" aria-label="Tahtayı çevir">${I("rotate")}</button></div>
