@@ -5756,4 +5756,6 @@ html.reduce-motion #intro .in-vf.hm9 .hm-l{animation:none!important;stroke-dasho
 @keyframes k92big{0%{opacity:0;transform:scale(.6)}15%,70%{opacity:1;transform:none}100%{opacity:0;transform:translate(40%,-40%) scale(.4)}}
 .cfx .k84t.wi span{color:#5D9A1E;animation-delay:.05s}
 #cBoard.k92nc .conf{display:none!important}
+.cfx img.k92k{width:100%;height:100%;object-fit:contain;transform:rotate(62deg);filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+.cfx .k84b.lo span img.k92k{width:86%;height:86%}
 /*}@css:9200*/
