@@ -5715,3 +5715,12 @@ html.reduce-motion #intro .in-vf.hm9 .hm-l{animation:none!important;stroke-dasho
 .c9ld-bd .c9b b{font-size:16px;height:20px}.c9ld-bd .c9b small{height:14px;white-space:nowrap}
 .c9end .c9ld-tb{position:absolute!important;left:16px;top:16px}
 .c9ld.dn .c9ld-tb{display:none}/*}*/
+/*@css:9019{*/.c9end .c9e-say{min-height:66px;display:flex;align-items:center}
+.c9end .c6e-w[hidden]{display:block!important;visibility:hidden}
+.c9end .c9ld{gap:14px!important}
+.c9end .c9ld-tb{position:relative!important;left:auto;top:auto;order:-1;grid-template-columns:repeat(3,24px)!important;grid-template-rows:repeat(3,24px)!important;flex:0 0 72px}
+.c9end .c9ld-tb img{width:24px;height:24px}
+.c9ld.dn .c9ld-tb{display:grid!important;visibility:hidden}
+.c9ld-bd{grid-template-columns:repeat(3,66px)!important}/*}*/
+/*@css:9019b{*/.c9e-co .c9co{display:inline-flex;flex-direction:column;align-items:center;height:auto!important;overflow:visible!important}
+.c9e-co .c9co::after{content:"Claude";font-size:11px;font-weight:700;color:#fff;margin-top:3px;line-height:1}/*}*/
