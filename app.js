@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90003,APP_VER_RAW="9.0.3";
+const APP_V=90004,APP_VER_RAW="9.0.4";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -13001,3 +13001,6 @@ HOOKS.after.push(r=>{if(r!=="settings")return;try{const m=$("#main");if(!m||m.qu
 /*}@js:9000U*/
 
 boot();
+/*@js:9004{*/ /* 9.0.4: bot sohbetinde /resetchat yazınca sohbet silinir, yenisi başlar */
+{const f=sendToBot;sendToBot=async function(uid,payload){const t=payload&&typeof payload.text==="string"?payload.text.trim().toLowerCase():"";if(t==="/resetchat"&&BOT[uid]){const bk=BOT[uid].key;S.botchats={...S.botchats,[bk]:{msgs:[]}};await DB.del(`data/users/${S.uid}/bot-${bk}`).catch(()=>{});try{LS.del("kadraj_heat_"+S.uid)}catch(e){}try{renderMsgs()}catch(e){}toast("Sohbet sıfırlandı, yeni sohbet başladı");return}return f.apply(this,arguments)}}
+/*}*/
