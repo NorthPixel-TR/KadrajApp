@@ -1609,7 +1609,7 @@ function chUI(){if(!CH||!$("#cBoard"))return;const top=CH.flip?0:8;const bot=top
  let c="";if(CH.mode==="bot")c=B("undo","undo","Geri al",CH.thinking||!n)+B("hint","bulb","İpucu",CH.thinking||!!CH.over||CH.g.turn!==CH.my);
  else if(CH.mode==="local")c=B("undo","undo","Geri al",!n);
  else{const d=CH.doc||{};const act=d.status==="active"&&!CH.over;c=(d.drawOffer&&d.drawOffer!==S.uid&&act?B("drawyes","check","Berabere kabul"):B("draw","hand","Berabere",!act||d.drawOffer===S.uid))+B("resign","flag","Teslim",!act)}
- c+=B("flip","rotate","Çevir")+B("prev","prev","Önceki",v<=0)+B("next","next","Sonraki",v>=n)+B("menu","more","Daha");
+ c+=B("flip","rotate","Çevir")+B("prev","prev","Önceki",v<=0)+B("next","next","Sonraki",v>=n)+B("menu","more","Seçenekler");
  $("#cCtl").innerHTML=c}
 function chBubble(t,ms=3800){if(!CH)return;CH.bubble=t;const b=$("#cBub");if(b){b.textContent=t;b.classList.remove("show");void b.offsetWidth;b.classList.add("show")}const f=$(".cbotav");if(f){f.classList.remove("talk");void f.offsetWidth;f.classList.add("talk")}clearTimeout(CH._bt);CH._bt=setTimeout(()=>{if(!CH)return;CH.bubble=null;const b2=$("#cBub");if(b2)b2.classList.remove("show")},ms)}
 function chMood(m){if(!CH)return;CH.mood=m;const f=$(".cbotav");if(f){f.classList.remove("happy","sad","surp");if(m)f.classList.add(m)}}
@@ -4879,7 +4879,7 @@ function chwUI(){const W=CH.wv;const mv=$("#cMoves");if(mv&&!CH.moves.length){co
  const ev=$("#cEval");if(ev){const show=settings.evalBar!==false;ev.hidden=!show;if(show){const cp=CH.eval;const mate=Math.abs(cp)>CC.MATE-1000;const w=mate?(cp>0?100:0):50+50*(2/(1+Math.exp(-cp/350))-1);
   ev.classList.toggle("fl",CH.flip);ev.classList.toggle("bl",w<50);ev.querySelector("i").style.height=w+"%";ev.querySelector("span").textContent=mate?"M"+Math.ceil((CC.MATE-Math.abs(cp))/2):(Math.abs(cp)/100).toFixed(1)}}
  const n=CH.moves.length,v=CH.view==null?n:CH.view;const B=(a,ic,l,dis,pr)=>`<button data-chs="${a}" ${dis?"disabled":""}${pr!=null?` aria-pressed="${pr}"`:""}>${I(ic)}<span>${l}</span></button>`;
- const ctl=$("#cCtl");if(ctl)ctl.innerHTML=B("wvpause",W.paused?"play":"pause",W.paused?"Devam":"Duraklat",!!CH.over,W.paused)+B("wvrestart","rotate","Baştan")+B("wvswap","chswap","Renkler")+B("prev","prev","Önceki",v<=0)+B("next","next","Sonraki",v>=n)+B("menu","more","Daha");
+ const ctl=$("#cCtl");if(ctl)ctl.innerHTML=B("wvpause",W.paused?"play":"pause",W.paused?"Devam":"Duraklat",!!CH.over,W.paused)+B("wvrestart","rotate","Baştan")+B("wvswap","chswap","Renkler")+B("prev","prev","Önceki",v<=0)+B("next","next","Sonraki",v>=n)+B("menu","more","Seçenekler");
  const bar=$("#chwBar");if(bar){const s=chwScore(),sp=chwSpd();const sig=[s.c,s.r,s.d,sp].join("|");if(bar._sig!==sig){bar._sig=sig;
   bar.innerHTML=`<span class="chw-sc" title="${s.d} berabere"><span>Clawd</span><b>${s.c}–${s.r}</b><span>Rota</span></span><div class="seg chw-sp" role="group" aria-label="Hız">${Object.entries(CHW_SPD).map(([k,[,l]])=>`<button data-chs="wvspd" data-v="${k}" aria-pressed="${sp===k}">${l}</button>`).join("")}</div><span class="chw-live" id="chwLive" aria-live="polite"></span>`}}}
 
@@ -6726,7 +6726,7 @@ function rvOpen(){if(!CH||CH.mode==="puzzle")return;if(!CH.moves.length)return t
  CH._rvForce=true;closeLayer("cmenu");sheet("rvsheet","Oyun incelemesi",`<div class="rv" id="rvBody"></div>`,{tall:true});rvClassAll();rvSheetPaint();rvKick();rvPaintUI()}
 function rvCloseOv(){const ov=$("#cOv");if(ov&&ov.classList.contains("on")){ov.classList.remove("on");ov.innerHTML=""}}
 function rvJump(k){if(!CH)return;const n=CH.moves.length;k=Math.max(0,Math.min(n,k|0));CH._rvForce=true;CH._rvStep=true;closeLayer("rvsheet");rvCloseOv();CH.view=k>=n?null:k;CH.sel=-1;CH.targets=[];chDraw()}
-function rvEndBtn(){const c=$("#cOv .cend .cbtns");if(!c||!CH||CH.mode==="puzzle"||!CH.moves.length||c.querySelector('[data-act="rvopen"]'))return;
+function rvEndBtn(){const c=$("#cOv .cend .cbtns");if(!c||c.closest(".c9end")||!CH||CH.mode==="puzzle"||!CH.moves.length||c.querySelector('[data-act="rvopen"]'))return;
  const h=`<button class="btn sec rv-endb" data-act="rvopen">${rvIcon("be")}Oyun incelemesi</button>`;const rb=c.querySelector('[data-chs="review"]');if(rb)rb.insertAdjacentHTML("beforebegin",h);else c.insertAdjacentHTML("beforeend",h)}
 
 /* --- tepki: Rota/Clawd --- */
@@ -6856,23 +6856,24 @@ function ch60Who(side){const cw=chcOn();
  if(CH.mode==="online"){const uid=side===CH.my?S.uid:oppOf(CH.doc||{});return{av:avatar(uid,48,{click:false,ring:false}),n:uid===S.uid?"Sen":P(uid).name,r:chessStats(uid).r}}
  return{av:`<span class="cside ${side?"b":"w"}"><img src="${chPimg(side|6)}" alt=""></span>`,n:side?"Siyah":"Beyaz",r:null}}
 function ch60End(){if(!CH||!CH.over||chwOn()||CH.mode==="puzzle")return;const ov=$("#cOv");if(!ov||!ov.classList.contains("on")||!ov.querySelector(".cend"))return;
+ /* 9.0: chess.com gibi sonuç kartı + Claude'un yorumu (bölge 9000C: c9Coach, c9Sum, c9EndCoach) */
  const o=CH.over,res=o.result,draw=res==="1/2",ipt=o.reason==="iptal",loc=CH.mode==="local";const myWin=(res==="1-0"&&CH.my===0)||(res==="0-1"&&CH.my===8);
  const title=ipt?"İptal edildi":draw?"Berabere":loc?(res==="1-0"?"Beyaz kazandı":"Siyah kazandı"):myWin?"Kazandın!":"Kaybettin";
  const cls=ipt||draw?"draw":loc||myWin?"win":"loss";
  const pl=side=>{const w=ch60Who(side);const won=!draw&&!ipt&&((res==="1-0")===(side===0));return`<div class="c6e-p${won?" won":""}"><span class="c6e-av">${w.av}</span><b>${esc(w.n)}</b>${w.r!=null?`<small>${w.r}</small>`:""}<span class="c6e-a" data-acc="${side}" hidden></span></div>`};
  const d=CH._d60;const cw=chcOn();const rt=!loc&&!ipt&&d!=null&&d!==0?`<div class="c6e-rt">${cw?"Clawd puanın":"Puanın"} <b>${(cw?chcStats(S.uid):chessStats(S.uid)).r}</b> <em class="${d>0?"up":"dn"}">${d>0?"+":""}${d}</em></div>`:"";
- const sc=ipt?"–":draw?"½ – ½":res==="1-0"?"1 – 0":"0 – 1";const on=CH.mode==="online";const bd=$("#cBoard");const sm=!!bd&&bd.offsetHeight<470;
- ov.innerHTML=`<div class="cend c6end ${cls}${sm?" sm":""}" role="dialog" aria-label="${esc(title)}"><button type="button" class="c6e-x" data-chs="review" aria-label="Kapat, tahtaya bak">${I("close")}</button>
+ const sc=ipt?"–":draw?"½ – ½":res==="1-0"?"1 – 0":"0 – 1";const on=CH.mode==="online";const bd=$("#cBoard");const sm=!!bd&&bd.offsetHeight<470;const mv=CH.moves.length&&!ipt;
+ ov.innerHTML=`<div class="cend c6end c9end ${cls}${sm?" sm":""}" role="dialog" aria-label="${esc(title)}"><button type="button" class="c6e-x" data-chs="review" aria-label="Kapat, tahtaya bak">${I("close")}</button>
  <div class="c6e-hd"><span class="c6e-ic">${I(cls==="win"?"trophy":cls==="loss"?"flag":"hand")}</span><span class="c6e-tt"><b>${esc(title)}</b><small>${esc(REASON[o.reason]||o.reason||"")}</small></span></div>
- <div class="c6e-vs">${pl(0)}<span class="c6e-sc">${sc}</span>${pl(8)}</div>${rt}<small class="c6e-w" id="c6EW" hidden></small>
- <div class="cbtns">${CH.moves.length&&!ipt?`<button class="btn" data-act="rvopen">${rvIcon("be")}Oyun incelemesi</button>`:""}<div class="c6e-2"><button class="btn sec" data-chs="${on?"rematch":"again"}">${I("rotate")}${on?"Rövanş":"Yeni oyun"}</button><button class="btn sec" data-chs="share">${I("send")}Paylaş</button></div>${sm?"":`<button class="btn ghost" data-chs="review">Tahtaya bak</button>`}</div></div>`;
+ <div class="c6e-vs">${pl(0)}<span class="c6e-sc">${sc}</span>${pl(8)}</div>${rt}
+ <div class="c9e-co">${c9Coach(40)}<p class="c9e-say"><span id="c9Say"></span></p></div><small class="c6e-w" id="c6EW" hidden></small>
+ <div class="cbtns">${mv?`<button class="btn c9g" data-act="c9rv">${rvIcon("be")}Oyunu incele</button>`:""}<div class="c6e-2"><button class="btn sec" data-act="c9new">${I("add")}Yeni oyun</button><button class="btn sec" data-chs="${on?"rematch":"again"}">${I("rotate")}Rövanş</button></div><button class="btn ghost" data-chs="share">${I("send")}Paylaş</button></div></div>`;
  ch60EndAcc()}
-/* sonuç kartında oyuncuların altında doğruluk; analiz sürerken ilerleme satırı */
 function ch60EndAcc(){const card=$("#cOv .c6end");if(!card||!CH)return;let st=null,done=0,n=0;
  try{const P=CH._rvP;if(P&&P.n&&rvShow()){const r=rvStats(P);st=r.st;done=r.done;n=P.n}}catch(e){console.warn("chs60",e)}
  const busy=!!st&&done<n;
  for(const el of card.querySelectorAll("[data-acc]")){const a=st?st[+el.dataset.acc].acc:null;const h=a==null?"":`<b>${busy?"~":""}%${rvPct(a)}</b><small>doğruluk</small>`;if(el._h!==h){el._h=h;el.innerHTML=h;el.hidden=!h}}
- const w=card.querySelector("#c6EW");if(w){const t=busy?`Analiz ediliyor… ${done}/${n}`:"";if(w.textContent!==t)w.textContent=t;w.hidden=!t}}
+ const w=card.querySelector("#c6EW");if(w){const t=busy?`Analiz ediliyor… ${done}/${n}`:"";if(w.textContent!==t)w.textContent=t;w.hidden=!t}try{c9EndCoach()}catch{}}
 const chOverBase60=chOver;
 chOver=async function(...a){const r=await chOverBase60.apply(this,a);try{ch60End()}catch(e){console.warn("chs60",e)}return r};
 
@@ -12772,5 +12773,202 @@ kAfter("plusMenu",function(){try{const key=pnKey();if(!key||!pnK(key))return;con
 ACT.pn89=()=>{const k=pnKey();if(k)pnSheet(k)};
 {const f=ACT.wnGo;ACT.wnGo=(t,d)=>{if(d&&d.r==="pn"){closeLayer("whatsnew");const x=pnUpcoming()[0];if(x)return pnOpenCid(x.cid);if(S.authed)tab("chats");toast("Bir sohbet aç, + › Plan yap");return}return f(t,d)}}
 /*}@js:8900*/
+
+/*@js:9000C{*/
+/* 9.0 (w9) Satranç: chess.com düzeni, Claude koç yorumları, oyun incelemesi, yönetici sesleri (sahibinin isteği; yeni oyun, bot ya da kip yok).
+   A. Oyun ekranı: vChessGame sarıldı → .chess.c6.c9 (bütün kimlikler aynı). CSS 9000C: koyu zemin (#302e2b, html:has ile üst çubuk ve
+      pencereler de koyu), oyuncu çubukları chess.com gibi (kare avatar, ad, puan, alınan taşlar ve +N altta, sağda saat kutusu .cclk),
+      telefonda sıra: açılış şeridi, rakip, tahta, sen, hamle şeridi, inceleme satırı, sohbet, alt araç çubuğu. DGT saati (#dgt85) c9'da
+      gizli: süre çubuklardaki saat kutusunda (clk* mantığı değişmedi). ≥900px yatayda tahta solda, sağda hamle tablosu; 900px üstü dikey
+      tablette (1200x2000) alt alta, büyük tahta. "Daha" düğmesi artık "Seçenekler" (chUI yerinde).
+   B. Koç = Claude (sahibi: yeni karakter yok, Claude logosu img/claude.jpg; yalnızca yorum yapar, konuşulamaz, rakip değil). c9Coach(boyut).
+   C. Sonuç kartı: ch60End yerinde yeniden yazıldı (.c6end.c9end; eski sınıflar duruyor: ch60EndAcc, k84Card, Analiz et sarmalayıcısı çalışır).
+      Başlık, nasıl bittiği, iki oyuncu, puan değişimi, Claude balonu (c9Sum: analiz bitince "Güzel oyundu. 2 hata, 1 harika hamle."),
+      Oyunu incele (data-act c9rv), Yeni oyun (lobiye, c9new), Rövanş (bot/aynı telefon again, çevrim içi rematch). rvEndBtn c9end'e eklemez.
+   D. Oyun incelemesi (c9Review, katman "c9rv"): 51REV analizini kullanır (rvPos/rvClassAll/RVS.cache, CH._rvForce + rvKick); katman açıkken
+      500 ms'de bir yalnızca analiz bekliyorsa yeniden çizer. Özet: Claude, iki oyuncunun doğruluğu, sınıf tablosu, grafik, İncelemeye başla.
+      Hamle hamle: solda değerlendirme çubuğu, kendi çizdiği tahta (c9Board: son hamle, rozet, en iyi hamle oku), Claude balonu (c9Explain:
+      kurallı Türkçe açıklama: taş kazandırır, mat, korumasız taş, mat yolu…), En iyi hamleyi göster, Tekrar dene (kendi hatalı hamlende,
+      aynı telefonda her iki taraf; doğruyu ya da ona 25 puan yakınını bulunca tebrik), ok tuşları.
+   E. Yönetici › Satranç sesleri (ADM_EXTRA "csnd"): C9_SND türleri için ses dosyası (≤300 KB), Cloudinary varsa oraya (cldUpload, video
+      uç noktası sesi de alır), yoksa data URL (belge toplamı ≤900 KB). admin/csnd = {tür: url} (admSet; admin koleksiyonu zaten dinleniyor,
+      kural değişikliği yok). CSND.play sarıldı: yüklü ses varsa onu çalar (Audio önbelleği CS9, satranç ekranına girince önceden yüklenir),
+      yoksa üretilen sesler. Oyun sonu: "end" (mat/oyun sonu) hemen, ardından kazanma/kaybetme sesi. */
+Object.assign(IP,{c9first:'<path d="M6 5v14M18 6l-7 6 7 6"/>',c9last:'<path d="M18 5v14M6 6l7 6-7 6"/>',c9retry:'<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4"/>',c9snd:'<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'});
+
+/* --- A. oyun ekranı --- */
+{const f=vChessGame;vChessGame=function(...a){const h=f.apply(this,a);return CH&&typeof h==="string"?h.replace('class="chess c6','class="chess c6 c9'):h}}
+
+/* --- B. koç: Claude --- */
+function c9Coach(size=56){return`<span class="c9co" style="--s:${size}px" aria-hidden="true"><img src="img/claude.jpg" alt="" width="${size}" height="${size}" decoding="async"></span>`}
+
+/* --- yardımcılar --- */
+const C9_ACC={1:"piyonu",2:"atı",3:"fili",4:"kaleyi",5:"veziri",6:"şahı"};
+const C9_NOM={1:"Piyon",2:"At",3:"Fil",4:"Kale",5:"Vezir",6:"Şah"};
+const C9_BAD=["in","mi","bl","ms","mw"];
+function c9Me(){if(!CH)return 0;return CH.mode==="local"?0:CH.my}
+function c9Count(c,arr){return arr.map(([k,t])=>c[k]?`${c[k]} ${t}`:"").filter(Boolean)}
+/* Claude'un özet cümlesi (sonuç kartı ve inceleme özeti) */
+function c9Sum(){if(!CH||!CH.over)return"";const o=CH.over,res=o.result,draw=res==="1/2",ipt=o.reason==="iptal",loc=CH.mode==="local";
+ const me=c9Me();const win=!draw&&((res==="1-0")===(me===0));
+ const lead=ipt?"Bu oyun iptal oldu.":draw?"Dengeli bir oyundu.":loc?"Güzel bir maçtı.":win?(o.reason==="mat"?"Güzel oyundu, mat seninle!":"Güzel oyundu."):"Zor bir maçtı, ama öğrenecek çok şey var.";
+ if(!CH.moves.length||ipt)return lead;
+ let st=null,done=0,n=0;try{const P=CH._rvP;if(P&&P.n&&rvShow()){const r=rvStats(P);st=r.st;done=r.done;n=P.n}}catch{}
+ if(!st)return lead+" Hamlelerine birlikte bakalım mı?";
+ if(done<n)return lead+" Hamlelerine bakıyorum…";
+ const c=st[me].c;const good=c9Count(c,[["br","muhteşem"],["gr","harika"]]),bad=c9Count(c,[["bl","büyük hata"],["mi","hata"],["in","hatalı hamle"],["mw","kaçan galibiyet"]]);
+ let t=lead;if(bad.length||good.length)t+=" "+[...bad,...good].join(", ")+(good.length&&!bad.length?" hamle.":".");else t+=" Hiç hata yapmadın.";
+ const a=st[me].acc;if(a!=null)t+=` Doğruluk %${rvPct(a)}.`;return t}
+
+/* --- C. sonuç kartı (ch60End yerinde) --- */
+function c9EndCoach(){const card=$("#cOv .c9end");if(!card)return;const t=c9Sum();const say=card.querySelector("#c9Say");if(say&&say.textContent!==t)say.textContent=t}
+ACT.c9new=()=>{const ov=$("#cOv");if(ov){ov.classList.remove("on");ov.innerHTML=""}go("chess")};
+ACT.c9rv=()=>c9Review();
+
+/* --- D. oyun incelemesi --- */
+const C9={k:0,mode:"sum",best:false,retry:null,iv:0,sig:""};
+function c9Cp(P,k){const n=P.n;
+ if(k===n&&CH.over){const o=CH.over;if(o.reason==="mat")return o.result==="1-0"?CC.MATE:-CC.MATE;if(o.result==="1/2"&&o.reason!=="iptal")return 0}
+ const A=k<n?RVS.cache.get(P.k[k]):null;if(A&&A.length)return P.sd[k]===0?A[0].s:-A[0].s;
+ if(k>0){const B=RVS.cache.get(P.k[k-1]);const e=B&&B.find(x=>x.u===CH.moves[k-1].u);if(e)return P.sd[k-1]===0?e.s:-e.s}
+ return k===0?20:null}
+function c9Pending(P){let p=0;for(let j=0;j<P.n;j++){if(!RVS.cache.has(P.k[j])&&!rvIsBook(P,j))p++;const r=P.res[j];if(r&&r.wait)p++}return p}
+function c9Sq(s){let x=s&7,y=s>>3;if(CH&&CH.flip){x=7-x;y=7-y}return[x,y]}
+function c9Board(fen,o={}){const g=CC.fromFen(fen);const th=CTHEMES[chThKey()]||CTHEMES.turnuva||["#eeeed2","#769656"];let sq="",pc="";
+ const hl=new Set(o.hl||[]),tg=new Set((o.targets||[]).map(m=>m.t));
+ for(let s=0;s<64;s++){const[x,y]=c9Sq(s);const light=(x+y)%2===0;const st=`left:${x*12.5}%;top:${y*12.5}%`;
+  let lab="";if(x===0)lab+=`<em class="rk" style="color:${light?th[1]:th[0]}">${CH.flip?y+1:8-y}</em>`;if(y===7)lab+=`<em class="fl" style="color:${light?th[1]:th[0]}">${"abcdefgh"[CH.flip?7-x:x]}</em>`;
+  sq+=`<i class="c9sq${hl.has(s)?" hl":""}${o.sel===s?" sel":""}" style="${st};background:${light?th[0]:th[1]}">${lab}${tg.has(s)?`<b class="${g.b[s]?"cap":"dot"}"></b>`:""}</i>`;
+  const p=g.b[s];if(p)pc+=`<img class="c9pc" src="${chPimg(p)}" alt="" style="${st}">`}
+ let ar="";if(o.arrow){const[a,b]=o.arrow.map(c9Sq);const x1=a[0]*100+50,y1=a[1]*100+50,x2=b[0]*100+50,y2=b[1]*100+50;const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;const ex=x2-ux*34,ey=y2-uy*34;
+  ar=`<svg class="c9ar" viewBox="0 0 800 800" aria-hidden="true"><path d="M${(x1+ux*22).toFixed(1)} ${(y1+uy*22).toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}" stroke="rgba(129,182,76,.88)" stroke-width="22" stroke-linecap="round"/><path d="M${(x2-ux*4).toFixed(1)} ${(y2-uy*4).toFixed(1)}L${(ex-uy*30).toFixed(1)} ${(ey+ux*30).toFixed(1)}L${(ex+uy*30).toFixed(1)} ${(ey-ux*30).toFixed(1)}Z" fill="rgba(129,182,76,.88)"/></svg>`}
+ let bd="";if(o.badge&&RVC[o.badge.c]){const[x,y]=c9Sq(o.badge.s);bd=`<i class="c9bdg${x===7?" ex":""}${y===0?" ey":""}" style="left:${x*12.5}%;top:${y*12.5}%">${rvIcon(o.badge.c)}</i>`}
+ return`<div class="c9bd-w" id="c9Bd">${sq}${pc}${ar}${bd}</div>`}
+function c9Eval(cp){if(cp==null)return`<div class="c9ev" id="c9Ev"><i style="height:50%"></i><span>…</span></div>`;const mate=Math.abs(cp)>CC.MATE-1000;const w=mate?(cp>0?100:0):50+50*(2/(1+Math.exp(-cp/350))-1);
+ const t=mate?"M"+Math.max(1,Math.ceil((CC.MATE-Math.abs(cp))/2)):(Math.abs(cp)/100).toFixed(1);
+ return`<div class="c9ev${CH.flip?" fl":""}${w<50?" bl":""}" id="c9Ev" aria-label="Değerlendirme ${cp>=0?"+":"-"}${t}"><i style="height:${w.toFixed(1)}%"></i><span>${t}</span></div>`}
+/* en iyi hamlenin neden iyi olduğu */
+function c9BestWhy(g,u){const m=u&&CC.fromUci(g,u);if(!m)return"";const s=CC.san(g,m);
+ if(/#$/.test(s))return"doğrudan mat ediyordu";
+ if(m.c&&!(m.fl&1)){const v=rvSee(g.b,m.f,m.t);return v>=100?`${C9_ACC[m.c&7]} karşılıksız kazanıyordu`:`${C9_ACC[m.c&7]} alıp dengeyi koruyordu`}
+ if(m.pr)return"piyonu vezire çıkarıyordu";
+ if(/\+$/.test(s))return"şah çekerek rakibi zorluyordu";
+ if(rvHang(g.b,g.turn^8)>=200){CC.make(g,m);const after=rvHang(g.b,g.turn);CC.unmake(g);if(after<200)return"tehlikedeki taşını kurtarıyordu"}
+ CC.make(g,m);let n=99;try{n=CC.legal(g).length}catch{}CC.unmake(g);
+ return n<=3?"rakibin hareket alanını daraltıyordu":"taşlarını daha iyi yerleştiriyordu"}
+const c9Up=s=>s[0].toLocaleUpperCase("tr")+s.slice(1);
+function c9Explain(P,i){if(i<0)return{h:"Başlangıç",t:"Oyunun başı. İleri giderek hamleleri tek tek inceleyelim."};const r=rvR(P,i);const mv=CH.moves[i];const no=`${Math.floor(i/2)+1}.${P.sd[i]?"..":""} ${mv.san}`;
+ if(!r)return{h:no,t:"Bu hamleye bakıyorum…"};const h=`${no} · ${RVC[r.c]?RVC[r.c][0]:""}`;
+ let g=null;try{g=CC.fromFen(P.f[i])}catch{}const why=g&&r.bu&&r.bu!==r.u?c9BestWhy(g,r.bu):"";const bs=r.bs||"";
+ const best=why?`En iyi hamle ${bs} idi, çünkü ${why}.`:bs&&r.bu!==r.u?`En iyi hamle ${bs} idi.`:"";
+ const mP=g&&CC.fromUci(g,r.u);const capT=mP&&mP.c?mP.c&7:0;
+ switch(r.c){
+  case"bk":{let on="";try{const o=opName(CH.moves.slice(0,i+1).map(x=>x.u));if(o)on=` (${o.n})`}catch{}return{h,t:`Kitap hamlesi${on}. Bu açılışta ustaların da oynadığı bilinen bir hamle.`}}
+  case"fo":return{h,t:"Tek yasal hamle buydu, başka seçenek yoktu."};
+  case"br":return{h,t:`Muhteşem! ${C9_NOM[r.st]||"Taş"} feda ettin; rakip alırsa çok zor duruma düşüyor. Bunu bulmak kolay değil.`};
+  case"gr":return{h,t:"Harika! Bu konumdaki tek iyi hamleyi buldun. Diğer hamleler durumu bozuyordu."};
+  case"be":return{h,t:r.mate?"Şah mat! Oyunu bitiren hamle.":capT?`En iyi hamle. ${c9Up(C9_ACC[capT])} almak doğruydu.`:/\+$/.test(mv.san)?"En iyi hamle. Şah çekip rakibi zorluyor.":"En iyi hamle. Ben de bunu oynardım."};
+  case"ex":return{h,t:`Mükemmel. En iyiye çok yakın bir hamle.${bs&&r.bu!==r.u?` En iyisi ${bs} idi.`:""}`};
+  case"go":return{h,t:`İyi bir hamle. ${best||"Daha iyisi de vardı."}`};
+ }
+ let w=r.c==="in"?"Bu hamle biraz hatalı. ":r.c==="mi"?"Bu hamle hata. ":r.c==="bl"?"Bu hamle büyük hata. ":r.c==="ms"?"Rakip az önce hata yaptı ama bu hamle onu cezalandırmadı. ":"Kazanan konumu elden kaçırdın. ";
+ if(r.om)w+="Rakibe mat yolu açıldı. ";else if(r.mm)w+="Mat fırsatı vardı. ";else if(r.hg)w+=`Bu hamleden sonra ${C9_NOM[r.hg].toLocaleLowerCase("tr")} korumasız kaldı. `;else if(capT&&g&&mP&&rvSee(g.b,mP.f,mP.t)<0)w+="Aldığın taş pahalıya patladı. ";
+ return{h,t:w+best}}
+function c9CanRetry(P,i){const r=i>=0?rvR(P,i):null;if(!r||!C9_BAD.includes(r.c)||!r.bu||r.bu===r.u)return false;return CH.mode==="local"||P.sd[i]===CH.my}
+function c9Strip(P){const cur=C9.k-1;let h="";for(let i=0;i<P.n;i++){if(i%2===0)h+=`<span class="c9n">${i/2+1}.</span>`;const r=rvR(P,i);h+=`<button type="button" class="c9mv${i===cur?" cur":""}" data-c9k="${i+1}">${r&&RVC[r.c]&&r.c!=="ex"&&r.c!=="go"&&r.c!=="fo"?`<span class="c9q">${rvIcon(r.c)}</span>`:""}${esc(CH.moves[i].san)}</button>`}return h}
+function c9Names(){try{return rvNames()}catch{return{0:"Beyaz",8:"Siyah"}}}
+function c9SumHtml(P){const{st}=rvStats(P);const nm=c9Names();const n=P.n;const pend=Math.min(n,c9Pending(P));const busy=pend>0;const pc=Math.round((n-pend)/n*100);
+ const card=c=>`<div class="c9acc ${c?"b":"w"}"><span class="c9who"><img src="${chPimg(c|6)}" alt="">${esc(nm[c])}</span><b>${busy&&st[c].acc!=null?"~":""}${rvPct(st[c].acc)}</b><small>Doğruluk</small></div>`;
+ const rows=["br","gr","be","ex","go","bk","in","mi","mw","ms","bl"].filter(c=>(st[0].c[c]||0)+(st[8].c[c]||0)>0||["br","gr","be","go","bk","in","mi","bl"].includes(c)).map(c=>`<span class="n">${st[0].c[c]||0}</span><span class="l" style="color:${RVC[c][1]}">${rvIcon(c)}${esc(RVC[c][0])}</span><span class="n">${st[8].c[c]||0}</span>`).join("");
+ const W=Math.max(240,Math.min(560,Math.round(($("#c9RvB")||{}).clientWidth||320)-32));
+ return`<div class="c9say-row">${c9Coach(52)}<p class="c9say"><span>${esc(busy?"Hamlelerine bakıyorum, birazdan bitiyor…":c9Sum()||"Hadi oyununa bakalım.")}</span></p></div>
+ ${busy?`<div class="c9pg" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><i style="width:${pc}%"></i></div><small class="c9pgt">Analiz ediliyor… ${n-pend}/${n}</small>`:""}
+ <div class="c9accs">${card(0)}${card(8)}</div><div class="c9gr">${rvGraph(P,W)}</div>
+ <div class="c9tb"><span class="h n">${esc(nm[0])}</span><span class="h"></span><span class="h n">${esc(nm[8])}</span>${rows}</div>
+ <button type="button" class="c9btn g wide" data-c9="start">${I("play")}İncelemeye başla</button><small class="c9nt">Değerlendirme cihazında, hızlı bir analizle yapılır; yaklaşık sonuç verir. Claude burada yalnızca yorum yapar.</small>`}
+function c9StepHtml(P){const k=C9.k,i=k-1;const R=C9.retry;let fen,o={};const r=i>=0?rvR(P,i):null;
+ if(R){fen=P.f[R.i];o.sel=R.sel;o.targets=R.targets||[];if(R.ok||R.show){const m=CC.fromUci(CC.fromFen(P.f[R.i]),R.bu);if(m)o.arrow=[m.f,m.t]}}
+ else{fen=P.f[k];if(i>=0){const m=CH.moves[i].m;o.hl=[m.f,m.t];if(r)o.badge={s:m.t,c:r.c};if(C9.best&&r&&r.bu&&r.bu!==r.u){const mb=CC.fromUci(CC.fromFen(P.f[i]),r.bu);if(mb)o.arrow=[mb.f,mb.t]}}
+  if(C9.best&&k<P.n&&!(i>=0&&r&&r.bu&&r.bu!==r.u)){const A=RVS.cache.get(P.k[k]);if(A&&A.length){const mb=CC.fromUci(CC.fromFen(P.f[k]),A[0].u);if(mb)o.arrow=[mb.f,mb.t]}}}
+ let ex=c9Explain(P,i);if(R)ex={h:"Tekrar dene",t:R.msg||`${P.sd[R.i]?"Siyah":"Beyaz"} oynuyor. En iyi hamleyi bulabilir misin? Taşa dokun, sonra gideceği kareye.`};
+ const col=!R&&r&&RVC[r.c]?RVC[r.c][1]:"";const can=!R&&c9CanRetry(P,i);const hasBest=!R&&i>=0&&r&&r.bu&&r.bu!==r.u;
+ const B=(a,ic,l,dis)=>`<button type="button" class="c9nb" data-c9="${a}" ${dis?"disabled":""} aria-label="${l}">${I(ic)}</button>`;
+ return`<div class="c9say-row st${R&&R.ok?" ok":""}"${col?` style="--rc:${col}"`:""}>${c9Coach(44)}<div class="c9say"><b>${!R&&r?rvIcon(r.c):""}${esc(ex.h)}</b><span>${esc(ex.t)}</span></div></div>
+ <div class="c9brd">${c9Eval(R?c9Cp(P,R.i):c9Cp(P,k))}<div class="c9bd-f">${c9Board(fen,o)}</div></div>
+ <div class="c9strip" id="c9Strip">${c9Strip(P)}</div>
+ <div class="c9acts">${R?`<button type="button" class="c9btn" data-c9="rx">${I("close")}${R.ok?"Devam":"Bitir"}</button>${R.ok||R.show?"":`<button type="button" class="c9btn" data-c9="rshow">${I("bulb")}Göster</button>`}`
+  :`<button type="button" class="c9btn${C9.best?" on":""}" data-c9="best" aria-pressed="${C9.best}">${I("bulb")}${C9.best?"Oku gizle":hasBest?"En iyi hamleyi göster":"En iyi hamle"}</button>${can?`<button type="button" class="c9btn g" data-c9="retry">${I("c9retry")}Tekrar dene</button>`:""}`}</div>
+ <div class="c9nav">${B("sum","grid","Özet")}${B("first","c9first","İlk",k<=0||!!R)}${B("prev","prev","Önceki",k<=0||!!R)}${B("next","next","Sonraki",k>=P.n||!!R)}${B("last","c9last","Son",k>=P.n||!!R)}</div>`}
+function c9Paint(force){const body=$("#c9RvB");if(!body||!CH)return false;let P;try{P=rvClassAll()}catch(e){console.warn("c9",e);return false}
+ const pend=c9Pending(P);const sig=C9.mode+"|"+C9.k+"|"+C9.best+"|"+pend+"|"+JSON.stringify(C9.retry||0)+"|"+P.n+"|"+(CH.flip?1:0);
+ if(!force&&sig===C9.sig)return pend>0;C9.sig=sig;
+ const h=C9.mode==="sum"?c9SumHtml(P):c9StepHtml(P);if(body._h!==h){body._h=h;body.innerHTML=h}
+ const gr=$("#rvGr",body);if(gr)gr.onclick=e=>{const rc=gr.getBoundingClientRect();if(!rc.width)return;C9.mode="step";C9.k=Math.max(0,Math.min(P.n,Math.round((e.clientX-rc.left)/rc.width*P.n)));C9.retry=null;c9Paint(true)};
+ const cur=$(".c9mv.cur",body),s=$("#c9Strip",body);if(cur&&s)s.scrollLeft=Math.max(0,cur.offsetLeft-s.clientWidth/2+cur.offsetWidth/2);
+ return pend>0}
+function c9Review(at){if(!CH||CH.mode==="puzzle")return;if(!CH.moves.length)return toast("Henüz hamle yok");
+ CH._rvForce=true;try{closeLayer("cmenu");closeLayer("rvsheet")}catch{}
+ Object.assign(C9,{mode:at!=null?"step":"sum",k:at!=null?at:0,best:false,retry:null,sig:""});
+ const l=openLayer("c9rv",`<div class="full c9rv" role="dialog" aria-label="Oyun incelemesi"><div class="c9rv-hd"><button type="button" class="c9x" data-act="close" aria-label="Kapat">${I("back")}</button><b>Oyun incelemesi</b><span class="c9rv-tag">${c9Coach(24)}Claude ile</span></div><div class="c9rv-b" id="c9RvB"></div></div>`,{noScrim:true,onClose:()=>{clearInterval(C9.iv);C9.iv=0;document.removeEventListener("keydown",c9Key)}});
+ l.addEventListener("click",c9Click);document.addEventListener("keydown",c9Key);
+ try{rvClassAll();rvKick()}catch{}c9Paint(true);
+ clearInterval(C9.iv);C9.iv=setInterval(()=>{if(!$("#c9RvB")){clearInterval(C9.iv);C9.iv=0;return}try{rvKick();if(!c9Paint(false)){c9Paint(true);clearInterval(C9.iv);C9.iv=0}}catch(e){console.warn("c9",e)}},500)}
+function c9Key(e){if(!$("#c9RvB")||C9.mode!=="step"||C9.retry)return;const t=e.target;if(t&&/input|textarea/i.test(t.tagName))return;const P=CH&&CH._rvP;if(!P)return;
+ if(e.key==="ArrowRight"&&C9.k<P.n){C9.k++;c9Paint(true);e.preventDefault()}else if(e.key==="ArrowLeft"&&C9.k>0){C9.k--;c9Paint(true);e.preventDefault()}}
+function c9Click(e){const t=e.target;if(!t.closest)return;const P=CH&&CH._rvP;if(!P)return;
+ const mv=t.closest("[data-c9k]");if(mv){C9.k=+mv.dataset.c9k;C9.retry=null;return c9Paint(true)}
+ const bd=t.closest("#c9Bd");if(bd&&C9.retry)return c9Tap(e,bd,P);
+ const b=t.closest("[data-c9]");if(!b)return;const a=b.dataset.c9;vib(5);
+ if(a==="start"){C9.mode="step";C9.k=Math.min(1,P.n)}
+ else if(a==="sum"){C9.mode="sum";C9.retry=null}
+ else if(a==="first")C9.k=0;else if(a==="last")C9.k=P.n;
+ else if(a==="prev")C9.k=Math.max(0,C9.k-1);else if(a==="next")C9.k=Math.min(P.n,C9.k+1);
+ else if(a==="best")C9.best=!C9.best;
+ else if(a==="retry"){const i=C9.k-1;const r=rvR(P,i);if(!r||!c9CanRetry(P,i))return;C9.retry={i,bu:r.bu,sel:-1,targets:[],ok:false,show:false,bad:0,msg:""}}
+ else if(a==="rx")C9.retry=null;
+ else if(a==="rshow"&&C9.retry){const R=C9.retry;R.show=true;R.sel=-1;R.targets=[];let s="";try{const g=CC.fromFen(P.f[R.i]);s=CC.san(g,CC.fromUci(g,R.bu))}catch{}R.msg=`En iyi hamle ${s}. Ok tahtada gösteriyor.`}
+ c9Paint(true)}
+function c9Tap(e,bd,P){const R=C9.retry;if(R.ok||R.show)return;const rc=bd.getBoundingClientRect();let x=Math.floor((e.clientX-rc.left)/rc.width*8),y=Math.floor((e.clientY-rc.top)/rc.height*8);if(x<0||x>7||y<0||y>7)return;if(CH.flip){x=7-x;y=7-y}const s=y*8+x;
+ const g=CC.fromFen(P.f[R.i]);const p=g.b[s];
+ if(R.sel>=0){const ms=(R.targets||[]).filter(m=>m.t===s);if(ms.length){const m=ms.find(q=>!q.pr||(q.pr&7)===5)||ms[0];const u=CC.uci(m),san=CC.san(g,m);
+   const A=RVS.cache.get(P.k[R.i])||[];const e2=A.find(q=>q.u===u);const exact=u===R.bu;const near=exact||(e2&&A.length&&A[0].s-e2.s<=25);
+   R.sel=-1;R.targets=[];if(near){R.ok=true;R.bu=u;R.msg=exact?`Doğru! ${san} en iyi hamleydi. Aferin.`:`Çok iyi! ${san} en iyi hamle kadar güçlü.`;try{CSND.play(m.c?"capture":"move")}catch{}vib(12)}
+   else{R.bad++;R.msg=`Olmadı, ${san} en iyisi değil.${R.bad>=2?" İstersen Göster'e bas.":" Bir daha dene."}`;try{CSND.play("bad")}catch{}}
+   return c9Paint(true)}}
+ if(p&&(p&8)===g.turn){R.sel=s;R.targets=CC.legal(g).filter(m=>m.f===s)}else{R.sel=-1;R.targets=[]}
+ c9Paint(true)}
+
+/* --- E. satranç sesleri --- */
+const C9_SND=[["move","Taş sürme"],["capture","Taş alma"],["check","Şah"],["castle","Rok"],["promote","Terfi"],["start","Oyun başı"],["end","Mat / oyun sonu"],["win","Kazanma"],["lose","Kaybetme"],["low","Süre azaldı"]];
+const C9_MAX=300*1024;
+const CS9={a:{}};
+function c9Snd(){const d=S.adm&&S.adm.csnd;if(!d||typeof d!=="object")return{};const o={};for(const[k]of C9_SND){const u=d[k];if(typeof u==="string"&&/^(https:\/\/|data:audio\/)/.test(u))o[k]=u}return o}
+function c9Aud(u){let a=CS9.a[u];if(!a){try{a=new Audio();a.preload="auto";a.src=u;CS9.a[u]=a}catch{return null}}return a}
+function c9Pre(){const o=c9Snd();for(const k of Object.keys(o))try{const a=c9Aud(o[k]);if(a&&a.readyState===0)a.load()}catch{}}
+function c9Play(u){const a=c9Aud(u);if(!a)return false;try{let x=a;if(!a.paused&&!a.ended)x=a.cloneNode(true);x.currentTime=0;const p=x.play();if(p&&p.catch)p.catch(()=>{});return true}catch{return false}}
+{const f=CSND.play;CSND.play=function(k){if(settings.chessSound===false)return f.call(this,k);const o=c9Snd();
+ if(k==="end"||k==="lose"||k==="draw"){const e=o.end,w=k==="end"?o.win:k==="lose"?o.lose:null;if(!e&&!w)return f.call(this,k);if(e)c9Play(e);if(w)setTimeout(()=>c9Play(w),e?650:0);return}
+ if(o[k]){c9Play(o[k]);return}return f.call(this,k)}}
+HOOKS.after.push(r=>{if(r==="chessgame")try{c9Pre()}catch{}});
+function c9AdmHtml(){const o=c9Snd();const n=Object.keys(o).length;
+ return`<div class="c9adm"><p class="muted" style="margin:0 0 8px;font-size:.86rem">Her ses için kısa bir ses dosyası seç (mp3, ogg, wav; en çok 300 KB). Yüklenen ses herkesin oyununda üretilen sesin yerine çalar. ${cldOn()?"Dosyalar Cloudinary'ye yüklenir.":"Bulut yükleyici yok: dosya belgenin içine yazılır, hepsinin toplamı 900 KB'ı geçemez."}</p>
+ ${C9_SND.map(([k,t])=>`<div class="c9ar-r" data-ck="${k}"><span class="c9ar-ic">${I("c9snd")}</span><span class="c9ar-t"><b>${t}</b><small>${o[k]?(o[k].startsWith("data:")?"Yüklü (belgede)":"Yüklü"):"Varsayılan ses"}</small></span>
+ ${o[k]?`<button type="button" class="btn sm sec" data-cs="play">Çal</button><button type="button" class="btn sm ghost" data-cs="del">Kaldır</button>`:""}<label class="btn sm">${o[k]?"Değiştir":"Yükle"}<input type="file" accept="audio/*" hidden data-cs="up"></label></div>`).join("")}
+ <small class="muted">${n?n+" ses yüklü.":"Hiç ses yüklenmedi; oyun kendi seslerini kullanıyor."}</small></div>`}
+function c9AdmDoc(){const d=S.adm&&S.adm.csnd;const o={};if(d&&typeof d==="object")for(const[k]of C9_SND)if(typeof d[k]==="string")o[k]=d[k];return o}
+async function c9AdmSave(o){const ok=await admSet("csnd",o);if(ok){S.adm=S.adm||{};S.adm.csnd={...o,by:S.uid,at:now()}}try{render(false)}catch{}return ok}
+function c9AdmWire(el){if(el._c9)return;el._c9=1;
+ el.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button[data-cs]");if(!b)return;const k=b.closest("[data-ck]").dataset.ck;const o=c9AdmDoc();
+  if(b.dataset.cs==="play"){if(o[k]&&!c9Play(o[k]))toast("Ses çalınamadı");return}
+  if(b.dataset.cs==="del"){delete o[k];c9AdmSave(o).then(ok=>ok&&toast("Ses kaldırıldı"))}});
+ el.addEventListener("change",async e=>{const inp=e.target;if(!inp||inp.dataset.cs!=="up")return;const f=inp.files&&inp.files[0];inp.value="";if(!f)return;const row=inp.closest("[data-ck]");const k=row.dataset.ck;
+  if(!/^audio\//.test(f.type||"")&&!/\.(mp3|ogg|oga|wav|m4a|aac|webm)$/i.test(f.name||""))return toast("Bu bir ses dosyası değil");
+  if(f.size>C9_MAX)return toast("Dosya çok büyük (en çok 300 KB)");
+  const sm=row.querySelector("small");if(sm)sm.textContent="Yükleniyor…";
+  let url="";try{if(cldOn())url=await cldUpload(f);else{url=await readFile(f);if(!/^data:audio\//.test(url))url="data:audio/"+(/\.wav$/i.test(f.name)?"wav":/\.og/i.test(f.name)?"ogg":"mpeg")+url.slice(url.indexOf(";"))}}catch(err){if(sm)sm.textContent="Yüklenemedi";return toast("Yüklenemedi: "+((err&&err.message)||"hata"))}
+  const o=c9AdmDoc();o[k]=url;const tot=Object.values(o).reduce((s,v)=>s+(String(v).startsWith("data:")?v.length:0),0);if(tot>900*1024){if(sm)sm.textContent="Sığmadı";return toast("Seslerin toplamı belgeye sığmıyor; daha küçük dosya seç")}
+  if(await c9AdmSave(o))toast("Ses yüklendi")})}
+ADM_EXTRA.push({id:"csnd",title:"Satranç sesleri",desc:"Taş sürme, alma, şah, rok, mat, kazanma… kendi seslerini yükle",icon:"knight",order:69,count:()=>{const n=Object.keys(c9Snd()).length;return n?{t:n+" ses",c:"on"}:{t:"Varsayılan",c:"dim"}},html:c9AdmHtml,wire:c9AdmWire});
+/*}@js:9000C*/
 
 boot();
