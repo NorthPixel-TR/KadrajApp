@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90202,APP_VER_RAW="9.2.2";
+const APP_V=90203,APP_VER_RAW="9.2.3";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -2562,12 +2562,12 @@ setTimeout(verTidyCache,9000);
 /* ---- A · Neler yeni ---- */
 /* Yalnızca şu anki ara sürümün maddeleri gösterilir (v: o sürümün APP_V'si); yeni sürümde eski maddeleri silip yenilerini yaz. */
 const WN_ITEMS=[
-  {v:90000,ic:"spark",g:"#111",t:"Yeni Kadraj",d:"Baştan tasarlandı: sade, Instagram gibi düz görünüm, yeni el çizimi logo, tablette solda menü.",go:"settings"},
-  {v:90000,ic:"knight",g:"#302e2b",t:"Satranç yenilendi",d:"chess.com düzeninde oyun ekranı, sonuç kartı ve hamle hamle oyun incelemesi. Claude her hamleyi anlatır.",go:"chess"},
-  {v:90000,ic:"chat",g:"#0b0b0b",t:"Daha zeki Rota",d:"Rota daha akıllı modelle, 1 saniyenin altında cevap veriyor. Hak bitince ne zaman yenileneceğini söylüyor.",go:"rota"}
+  {v:90200,ic:"knight",g:"#302e2b",t:"Stockfish geldi",d:"Satrançta rakibin artık dünyanın en güçlü motoru Stockfish. Aptal'dan Usta'ya beş seviye.",go:"chess"},
+  {v:90200,ic:"trophy",g:"#5D9A1E",t:"Yeni maç sonu",d:"Kazananın karesi yeşil yanar, taç rozeti alır; kaybedenin karesi kırmızı yanar.",go:"chess"},
+  {v:90200,ic:"spark",g:"#111",t:"Daha iyi oyun incelemesi",d:"İnceleme yüklenirken hamle rozetleri döner, bitince en iyi hamlelerin ve hataların sayılır. Açılışlar artık hamle sırası fark etmeden bulunur.",go:"chess"}
 ];
 const WN_MARK=hm9Svg("wn-mark","hm9w");
-function showWhatsNew(force){if($('#overlay [data-layer="whatsnew"]'))return;if(!force&&verLvl(LS.get("kadraj_seen_ver",0)||0)>=verLvl(APP_V))return;
+function showWhatsNew(force){if($('#overlay [data-layer="whatsnew"]'))return;if(!WN_ITEMS.some(x=>verLvl(x.v)===verLvl(APP_V))){LS.set("kadraj_seen_ver",APP_V);return}if(!force&&verLvl(LS.get("kadraj_seen_ver",0)||0)>=verLvl(APP_V))return;
  const items=WN_ITEMS.filter(x=>verLvl(x.v)===verLvl(APP_V)).map((x,i)=>`<button type="button" class="wn-item" data-act="wnGo" data-r="${x.go}" style="--i:${i};--g:${x.g}"><span class="wn-ic">${I(x.ic)}</span><span class="wn-t"><b>${esc(x.t)}</b><span>${esc(x.d)}</span></span>${I("next")}</button>`).join("");
  openLayer("whatsnew",`<div class="full wn" role="dialog" aria-modal="true" aria-label="Kadraj ${esc(APP_VER)} ile gelenler"><button class="ib plain wn-x" data-act="close" aria-label="Kapat">${I("close")}</button>
  <div class="body"><div class="wn-hero"><i class="wn-blob b1"></i><i class="wn-blob b2"></i><i class="wn-blob b3"></i>${WN_MARK}<div class="wn-badge">Yeni sürüm</div><h2 class="wn-title">Kadraj ${esc(APP_VER)}</h2>${APP_NAME?`<div class="wn-name">${esc(APP_NAME)} güncellemesi</div>`:""}<p class="wn-sub">Bu sürümle gelenler:</p></div>
@@ -10086,7 +10086,7 @@ introExit=function(){const el=introEl();if(!el){introLive();return}if(INTRO.gone
 
 /* ================= 2) Neler yeni: hikâye sunumu ================= */
 const K70W={list:0,st:null};
-{const f=showWhatsNew;showWhatsNew=function(force,...a){if($('#overlay [data-layer="whatsnew"]'))return;
+{const f=showWhatsNew;showWhatsNew=function(force,...a){if($('#overlay [data-layer="whatsnew"]'))return;if(!wnItems().length){LS.set("kadraj_seen_ver",APP_V);return}
  if(!force&&verLvl(LS.get("kadraj_seen_ver",0)||0)>=verLvl(APP_V))return;
  if(!K70W.list&&!kbReduce()){try{if(wnStory())return}catch(e){console.warn("wn70",e);closeLayer("whatsnew")}}
  return f.call(this,force,...a)}}
