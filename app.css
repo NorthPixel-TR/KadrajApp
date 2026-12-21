@@ -5702,3 +5702,4 @@ html.reduce-motion #intro .in-vf.hm9 .hm-l{animation:none!important;stroke-dasho
 @keyframes c9bp{from{transform:scale(.5);opacity:0}to{transform:none;opacity:1}}
 .c9ld.dn .c9ld-tb{display:none}/*}*/
 /*@css:9012{*/.c9ld-bd .c9b{animation-duration:.12s}/*}*/
+/*@css:9013{*/.c9ld-bd .c9b:not(.f){animation:none!important}/*}*/
