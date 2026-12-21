@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90019,APP_VER_RAW="9.0.19";
+const APP_V=90020,APP_VER_RAW="9.0.20";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -13015,9 +13015,9 @@ setTimeout(()=>{try{const o=c9Snd();for(const k in o)if(o[k])load(o[k])}catch(e)
 function c9Opp(){try{const os=CH.my===0?8:0;if(CH.mode==="online"){const u=P(oppOf(CH.doc||{}));return u.username||u.name||"Rakip"}return ch60Who(os).n}catch(e){return"Rakip"}}
 {const f=ch60EndAcc;ch60EndAcc=function(){const r=f.apply(this,arguments);try{const b=$("#c9LdB"),P=CH&&CH._rvP;if(!b||!P||!P.n)return r;const me=CH.my===8?8:0,{st,done}=rvStats(P),busy=done<P.n,ld=b.closest(".c9ld");
  if(busy){const L=[];for(let i=P.n-1;i>=0&&L.length<3;i--){const x=rvR(P,i);if(x)L.unshift(x.c)}while(L.length<3)L.unshift("be");if(!b._t){const Z=["br","gr","be","ex","go","bk","in","mi","ms","bl"],T=$("#c9LdT"),N=T?[...T.querySelectorAll("img")]:[],R=[[0,0],[1,2],[2,0],[0,1],[2,2],[1,0],[0,2],[2,1]],at=[0,3,5];let q=0;
- const pl=()=>N.forEach((n,i)=>{const[r,c]=R[at[i]];n.style.transform=`translate(${c*100}%,${r*100}%)`});pl();
+ const tf=i=>{const[r,c]=R[at[i]];return`translate(${c*100}%,${r*100}%)`};const pl=k=>N.forEach((n,i)=>{const to=tf(i),fr=n.style.transform;n.style.transform=to;if(i===k&&fr&&n.animate)try{n.animate([{transform:fr+" scale(1)"},{transform:fr+" scale(1.35)",offset:.3},{transform:to+" scale(1.35)",offset:.7},{transform:to+" scale(1)"}],{duration:420,easing:"ease-in-out"})}catch(e){}});pl(-1);
  const tick=()=>{if(!b.isConnected||b._done){clearInterval(b._t);return}const pv=b._pv||[];let nw;do{nw=[0,1,2].map(i=>{let z;do{z=Z[(Math.random()*Z.length)|0]}while(z===pv[i]);return z})}while(nw[0]===nw[1]&&nw[1]===nw[2]&&Math.random()>=0.0001);b._pv=nw;b.innerHTML=b._pv.map(z=>`<span class="c9b">${rvIcon(z)}<b>&nbsp;</b><small>&nbsp;</small></span>`).join("");
-  if(q%4===0&&N.length){const k=(q/4)%3,nx=(at[k]+1)%8;if(!at.includes(nx)){at[k]=nx;pl()}}q++};tick();b._t=setInterval(tick,100)}ld.classList.remove("dn")}
+  if(q%4===0&&N.length){const k=(q/4)%3,nx=(at[k]+1)%8;if(!at.includes(nx)){at[k]=nx;pl(k)}}q++};tick();b._t=setInterval(tick,100)}ld.classList.remove("dn")}
  else{const c=st[me].c,e=["bl","ms","mi","in"].find(k=>c[k])||Object.keys(c).filter(k=>!["be","ex","fo"].includes(k)&&RVC[k]).sort((x,y)=>c[y]-c[x])[0]||"bk",K=["be","ex",e],h0=(b._done=1,clearInterval(b._t),0),h=K.map(k=>`<span class="c9b f">${rvIcon(k)}<b style="color:${RVC[k][1]}">${c[k]||0}</b><small style="color:${RVC[k][1]}">${RVC[k][0]}</small></span>`).join("");if(b._h!==h){b._h=h;b.innerHTML=h}ld.classList.add("dn")}}catch(e){}return r}}
 /*}*/
 /*@js:9011b{*/ /* açılış adı hamle sırasından bağımsız: iki tarafın hamle kümesi aynıysa (sıra değişik oynansa da) aynı açılış */
