@@ -1,0 +1,56 @@
+/* 8.8.0: Dilek kavanozu. node t.js <genişlik> [kayıt klasörü] */
+const {open}=require('../m70/lib.js');const W=+process.argv[2]||390,D=process.argv[3];let n=0,ok=0;
+const t=(a,m)=>{n++;if(a)ok++;console.log((a?'OK  ':'FAIL ')+m)};
+const shot=async(p,f)=>{if(D)await p.screenshot({path:D+'/'+f})};
+(async()=>{const {b,p,errors}=await open(W,800);
+ const setNow=(p,ms)=>p.evaluate(ms=>{JAR.now=()=>ms},ms);
+ await p.evaluate(()=>document.getElementById("webGate")?.remove());
+ const AT=await p.evaluate(()=>JAR.at);
+ await setNow(p,AT-6.5*864e5);await p.evaluate(()=>{closeAll();go("feed");render(true)});await p.waitForTimeout(600);
+ let r=await p.evaluate(()=>{const c=$('#main .jar88c');return c&&c.textContent});t(r&&/Yeni yıl kavanozu/.test(r)&&/6 gün/.test(r),'Akış kartı ve geri sayım '+(r||"").slice(0,90));
+ await shot(p,'kart.png');
+ await p.click('#main .jar88c [data-jarpk]');await p.waitForTimeout(400);
+ r=await p.evaluate(()=>$$('#overlay .jarpr').length);t(r===4,'Kimin kavanozuna: 4 arkadaş '+r);
+ await p.click('#overlay .jarpr[data-jarw="u2"]');await p.waitForTimeout(500);
+ r=await p.evaluate(()=>!!$('#overlay [data-layer="jarwrite"]')&&!$('#overlay [data-layer="jarpick"]')===false);
+ r=await p.evaluate(()=>!!$('#overlay [data-layer="jarwrite"] #jarT'));t(r,'dilek penceresi açıldı');
+ await p.click('#overlay [data-jarp]');await p.type('#jarT','her şey gönlünce olsun');await p.click('#overlay [data-jarc="#BBF7D0"]');
+ r=await p.evaluate(()=>$('#jarPv').textContent);t(/^2027'de sana dileğim: her şey/.test(r),'hazır başlangıç + önizleme '+r);
+ await shot(p,'yaz.png');
+ await p.click('#jarGo');await p.waitForTimeout(1300);
+ r=await p.evaluate(async()=>{const d=await DB.get("meta/jar-2027-u2");return{w:d&&d.w&&d.w.u1,ls:LS.get("kadraj_jarw_u1",{}).u2,open:!!$('#overlay [data-layer="jarwrite"]')}});
+ t(r.w&&r.w.c==="#BBF7D0"&&/gönlünce/.test(r.w.t)&&r.ls===1&&!r.open,'dilek kaydedildi '+JSON.stringify(r));
+ r=await p.evaluate(()=>{const l=$('#overlay [data-layer="jarpick"]');const e=l&&l.querySelector('[data-jarw="u2"] .jar-ok');return!!e});t(r,'listede "Attın"');
+ await p.evaluate(()=>closeAll());
+ await p.evaluate(()=>{go("profile",{uid:"u2"})});await p.waitForTimeout(600);
+ r=await p.evaluate(()=>{const s=$('#main .jar88');return s&&s.textContent});t(r&&/Düzenle/.test(r)&&/Dileğin kavanozda/.test(r),'arkadaş profilinde şerit '+r);
+ await p.click('#main .jar88 [data-jarw]');await p.waitForTimeout(500);
+ r=await p.evaluate(()=>$('#jarT')&&$('#jarT').value);t(/gönlünce/.test(r||""),'düzenlerken eski dilek gelir');
+ await p.click('#jarDel');await p.waitForTimeout(600);
+ r=await p.evaluate(async()=>{const d=await DB.get("meta/jar-2027-u2");return{w:d&&d.w&&d.w.u1,ls:LS.get("kadraj_jarw_u1",{}).u2}});t(!r.w&&!r.ls,'Geri al dileği siler '+JSON.stringify(r));
+ /* kendi kavanozu: iki dilek */
+ await p.evaluate(async()=>{const T=Date.now();await setMeta("jar-2027-u1",{jar:1,w:{u2:{t:"Yeni yılda bol kahkaha!",c:"#FBCFE8",at:T-5e4},u3:{t:"Satrançta beni yenme artık",c:"#BFDBFE",at:T-4e4}}});go("profile",{uid:"u1"})});await p.waitForTimeout(700);
+ r=await p.evaluate(()=>{const s=$('#main .jar88');return s&&{t:s.textContent,sl:s.querySelectorAll('.jar-sl').length}});t(r&&/2 dilek/.test(r.t)&&r.sl===2,'kendi kavanozun: 2 dilek, 2 kâğıt '+JSON.stringify(r));
+ await p.evaluate(()=>jarOpen());await p.waitForTimeout(300);r=await p.evaluate(()=>!!$('#overlay [data-layer="jar"]'));t(!r,'açılıştan önce kavanoz açılmaz');
+ /* yeni yıl */
+ await setNow(p,AT+5*60e3);await p.evaluate(()=>{closeAll();go("feed");render(true)});await p.waitForTimeout(600);
+ r=await p.evaluate(()=>{const c=$('#main .jar88c');return c&&c.textContent});t(r&&/Kavanozun açıldı/.test(r)&&/2 dilek/.test(r),'Akış: Kavanozun açıldı '+(r||"").slice(0,60));
+ await p.click('#main .jar88c [data-jaro]');await p.waitForTimeout(700);await shot(p,'acilis.png');
+ r=await p.evaluate(()=>$('#jarAct').textContent);t(r==="Kapağı aç",'açılış ekranı');
+ await p.click('#jarAct');await p.waitForTimeout(1500);
+ r=await p.evaluate(()=>({tx:$('#jarRd .jar-pp.big p')&&$('#jarRd .jar-pp.big p').textContent,n:$('#jarRd .jar-n')&&$('#jarRd .jar-n').textContent,o:LS.get("kadraj_jaro_u1",0)}));
+ t(r.tx==="Yeni yılda bol kahkaha!"&&r.n==="1 / 2"&&r.o===1,'ilk dilek okunur '+JSON.stringify(r));await shot(p,'dilek.png');
+ await p.click('#jarAct');await p.waitForTimeout(500);r=await p.evaluate(()=>$('#jarRd .jar-pp.big p').textContent+"|"+$('#jarAct').textContent);t(r==="Satrançta beni yenme artık|Bitir",'ikinci dilek '+r);
+ await p.click('#jarAct');await p.waitForTimeout(500);r=await p.evaluate(()=>$$('#jarRd .jar-all .jar-pp').length);t(r===2,'sonda hepsi');await shot(p,'son.png');
+ await p.click('#jarAct');await p.waitForTimeout(400);r=await p.evaluate(()=>!!$('#overlay [data-layer="jar"]'));t(!r,'Kapat');
+ r=await p.evaluate(()=>{render(true);return!!$('#main .jar88c')});t(!r,'okununca Akış kartı kalkar');
+ await p.evaluate(()=>jarWrite("u3"));await p.waitForTimeout(400);r=await p.evaluate(()=>!!$('#overlay [data-layer="jarwrite"]'));t(!r,'açıldıktan sonra dilek atılmaz');
+ /* gece yarısı */
+ await p.evaluate(at=>{const off=at-Date.now()-800;JAR.now=()=>Date.now()+off;LS.del("kadraj_jaro_u1");closeAll();jarArm()},AT);await p.waitForTimeout(1800);
+ r=await p.evaluate(()=>[...document.querySelectorAll('#toasts *')].map(e=>e.textContent).join("|"));t(/Mutlu yıllar/.test(r),'gece yarısı kutlama '+r.slice(0,80));
+ await setNow(p,AT+40*864e5);await p.evaluate(()=>{go("profile",{uid:"u1"});render(true)});await p.waitForTimeout(500);
+ r=await p.evaluate(()=>!!$('#main .jar88'));t(!r,'Şubatta şerit yok');
+ r=await p.evaluate(()=>[FAQ.some(([re])=>re.test("dilek kavanozu ne")),WN_ITEMS.filter(i=>i.v===80800).length,VER_NAMES[88],verShow("8.8.0")]);t(r[0]&&r[1]===3&&r[2]==="Tahtalı"&&r[3]==="4.12",'FAQ, Neler yeni, sürüm '+r);
+ const ov=await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);t(!ov,'yatay taşma yok');
+ t(!errors.length,'hata yok '+errors.slice(0,2).join(' | '));
+ console.log(ok+'/'+n);await b.close()})();
