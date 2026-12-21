@@ -5759,3 +5759,41 @@ html.reduce-motion #intro .in-vf.hm9 .hm-l{animation:none!important;stroke-dasho
 .cfx img.k92k{width:100%;height:100%;object-fit:contain;transform:rotate(62deg);filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
 .cfx .k84b.lo span img.k92k{width:86%;height:86%}
 /*}@css:9200*/
+/*@css:9300{*/
+#overlay [data-layer="krn"]{pointer-events:auto}
+.krn{position:fixed;inset:0;z-index:5;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:56px 22px 40px;transition:background .4s ease;font-family:inherit}
+.krn-pr{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:4px}
+.krn-pr i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.28)}
+.krn-pr i.on,.krn-pr i.cur{background:#fff}
+.krn .krn-x{position:absolute;top:22px;right:10px;color:#fff;background:transparent;border:0;box-shadow:none;z-index:3}
+.krn-tap{position:absolute;top:60px;bottom:0;width:34%;background:none;border:0;z-index:1}
+.krn-tap.l{left:0}.krn-tap.r{right:0}
+.krn-c{position:relative;z-index:2;pointer-events:none;max-width:520px;width:100%;margin:0 auto}
+.krn-c button{pointer-events:auto}
+.krn-in{animation:krnIn .45s cubic-bezier(.2,.9,.3,1) both}
+@keyframes krnIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.krn-in em{display:block;font-style:normal;font-size:.82rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.75;margin-bottom:10px}
+.krn-t{display:block;font-size:2rem;font-weight:800;line-height:1.1;overflow-wrap:anywhere}
+.krn-big{display:block;font-size:4.2rem;font-weight:800;line-height:1}
+.krn-in p{margin:8px 0 18px;font-size:1.02rem;opacity:.9}
+.krn-sm{font-size:.92rem!important;margin-top:16px!important}
+.krn-avs{display:flex;margin:6px 0 18px}.krn-avs>*{margin-right:-12px;border:3px solid rgba(255,255,255,.9);border-radius:50%}
+.krn-bars{display:grid;gap:10px}
+.krn-b{display:grid;grid-template-columns:minmax(0,96px) 1fr auto;gap:10px;align-items:center;font-size:.9rem}
+.krn-b span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.krn-b i{display:block;height:12px;border-radius:6px;background:#fff;width:var(--w);transform-origin:left;animation:krnBar .7s ease both var(--d)}
+@keyframes krnBar{from{transform:scaleX(0)}to{transform:none}}
+.krn-ws{display:flex;flex-wrap:wrap;gap:8px}
+.krn-ws span{padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.16);font-weight:700;font-size:calc(.9rem * var(--s));animation:krnIn .45s ease both var(--d)}
+.krn-ws small{opacity:.7;font-weight:600}
+.krn-hs{display:flex;align-items:flex-end;gap:3px;height:120px}
+.krn-hs i{flex:1;height:var(--h);background:rgba(255,255,255,.4);border-radius:3px 3px 0 0;transform-origin:bottom;animation:krnHb .6s ease both var(--d)}
+.krn-hs i.pk{background:#fff}
+@keyframes krnHb{from{transform:scaleY(0)}to{transform:none}}
+.krn-hl{display:flex;justify-content:space-between;font-size:.72rem;opacity:.7;margin-top:4px}
+.krn-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.krn-g div{background:rgba(255,255,255,.12);border-radius:14px;padding:14px;animation:krnIn .45s ease both var(--d)}
+.krn-g b{display:block;font-size:1.9rem;font-weight:800}.krn-g span{font-size:.85rem;opacity:.85}
+.krn-btns{display:flex;gap:10px;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){.krn-in,.krn-b i,.krn-ws span,.krn-hs i,.krn-g div{animation:none}}
+/*}@css:9300*/
