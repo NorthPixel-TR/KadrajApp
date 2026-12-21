@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90004,APP_VER_RAW="9.0.4";
+const APP_V=90005,APP_VER_RAW="9.0.5";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -12376,7 +12376,7 @@ function dgtNum(s){let x=0,h="";for(const ch of String(s)){
   if(ch==="."){h+=`<rect x="${x}" y="15.8" width="2.2" height="2.2" rx=".5" class="on"/>`;x+=3.8;continue}
   const on=DGT_DIG[+ch]||"";for(const k in DGT_SEG){const[sx,sy,w,hh]=DGT_SEG[k];h+=`<rect x="${(x+sx).toFixed(1)}" y="${sy}" width="${w}" height="${hh}" rx=".9" class="${on.includes(k)?"on":"off"}"/>`}x+=13}
  return`<svg viewBox="-1 -1 ${x+1} 20" style="width:${((x+1)/20*30).toFixed(0)}px"><g transform="skewX(-7)">${h}</g></svg>`}
-function dgtTik(){try{if(settings.chessSound===false)return;CSND.play("__");const c=CSND.ctx,out=CSND.out;if(!c||!out)return;const t=c.currentTime+.01;
+function dgtTik(){try{if(settings.chessSound===false)return;try{const o=c9Snd();if(o&&Object.keys(o).some(k=>o[k]))return}catch(e){}CSND.play("__");const c=CSND.ctx,out=CSND.out;if(!c||!out)return;const t=c.currentTime+.01;
  const n=c.createBuffer(1,c.sampleRate*.05|0,c.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,5);
  const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=n;f.type="bandpass";f.frequency.value=2300;f.Q.value=1.3;g.gain.value=.55;s.connect(f);f.connect(g);g.connect(out);s.start(t);
  const o=c.createOscillator(),g2=c.createGain();o.type="sine";o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(90,t+.06);g2.gain.setValueAtTime(.25,t);g2.gain.exponentialRampToValueAtTime(.001,t+.08);o.connect(g2);g2.connect(out);o.start(t);o.stop(t+.1)}catch{}}
