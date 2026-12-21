@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=80700,APP_VER_RAW="8.7.0";
+const APP_V=80701,APP_VER_RAW="8.7.1";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -1715,17 +1715,17 @@ async function chShare(){if(!guard())return;const W=1080;const cv=document.creat
 function chInvitePick(){if(!guard())return;if(S.mode!=="cloud"&&S.mode!=="local")return toast("Arkadaşla oynamak için Firebase bağlantısı gerekiyor.");const ppl=humans().filter(u=>S.admin||childCanDM(u));
  const l=sheet("cinv","Kimi davet edelim?",ppl.length?`<div class="box">${ppl.map(u=>{const p=P(u);return`<div class="row">${avatar(u,44,{click:false,ring:false})}<div class="t"><div><b>${esc(p.name)}</b></div><div class="s">@${esc(p.username)} · ${chessStats(u).r}${S.online.has(u)?" · çevrimiçi":""}</div></div><button class="btn sm" data-cinv="${esc(u)}">Davet et</button></div>`}).join("")}</div><p class="muted" style="margin:0 20px 12px;font-size:.85rem">Davet, sohbetinize kart olarak düşer. Arkadaşın kabul edince oyun başlar; uygulamayı kapatsanız da oyun kaldığı yerden devam eder.</p>`:`<div class="empty"><b>Henüz başka kullanıcı yok</b>Arkadaşların Kadraj'a katılınca burada görünür.<button class="btn sm" data-act="invite">Arkadaşlarını davet et</button></div>`,{tall:true});
  $$("[data-cinv]",l).forEach(b=>b.onclick=()=>{b.disabled=true;closeLayer("cinv");chCreateOnline(b.dataset.cinv)})}
-async function chCreateOnline(uid){if(!guard())return;if(!S.admin){if(!childGate(uid))return;if(isChild(uid)&&!isChild(S.uid)&&!(isFollowing(S.uid,uid)&&isFollowing(uid,S.uid)))return toast("Bu kişi Çocuk Modu'nda; yalnızca karşılıklı arkadaşları davet edebilir.")}const gid="cg-"+rid();const w=Math.random()<.5;const at=now();const doc={players:[S.uid,uid],w:w?S.uid:uid,b:w?uid:S.uid,from:S.uid,to:uid,status:"invite",moves:[],at,updatedAt:at,drawOffer:null};
- if(!await write(()=>DB.set("games/"+gid,doc)))return;S.games={...S.games,[gid]:{id:gid,...doc}};sendMessage("u:"+uid,{text:"Seni satranca davet ediyorum!",game:gid});chOpenOnline(gid)}
+async function chCreateOnline(uid){if(!guard())return;if(!S.admin){if(!childGate(uid))return;if(isChild(uid)&&!isChild(S.uid)&&!(isFollowing(S.uid,uid)&&isFollowing(uid,S.uid)))return toast("Bu kişi Çocuk Modu'nda; yalnızca karşılıklı arkadaşları davet edebilir.")}const gid="cg-"+rid();const w=Math.random()<.5;const at=now();const doc={players:[S.uid,uid],w:w?S.uid:uid,b:w?uid:S.uid,from:S.uid,to:uid,status:"invite",moves:[],at,updatedAt:at,drawOffer:null,tc:tcParse(chTcKey())?chTcKey():null};
+ if(!await write(()=>DB.set("games/"+gid,doc)))return;S.games={...S.games,[gid]:{id:gid,...doc}};sendMessage("u:"+uid,{text:"Seni satranca davet ediyorum!"+(doc.tc?" ("+doc.tc+")":""),game:gid});chOpenOnline(gid)}
 function chOpenOnline(gid){const d=S.games&&S.games[gid];if(!d)return toast("Bu oyun bulunamadı ya da silinmiş.");if(!(d.players||[]).includes(S.uid))return toast("Bu oyun sana ait değil.");
  if(!(CH&&CH.mode==="online"&&CH.gid===gid)){chNew("online",{my:d.w===S.uid?0:8,gid});CH.doc=d;chReplay(d.moves||[]);if(d.status==="over"){CH.over={over:true,result:d.result,reason:d.reason};CH.rated=!!(LS.get("kadraj_cg_rated",{})||{})[gid]||!!((d.rated||{})[S.uid])}}
  chOpen();setTimeout(chOnlineOverlay,50)}
 function chOnlineOverlay(){const ov=$("#cOv");if(!ov||!CH||CH.mode!=="online")return;const d=CH.doc||{};const o=P(oppOf(d));
- if(d.status==="invite"){ov.classList.add("on");ov.innerHTML=d.to===S.uid?`<div class="cend"><div class="ct">${I("knight")}</div><b>@${esc(o.username)} seni davet etti</b><span>Sen ${CH.my===0?"beyaz":"siyah"} taşlarla oynayacaksın.</span><div class="cbtns"><button class="btn" data-chs2="accept">Kabul et</button><button class="btn ghost" data-chs2="decline">Reddet</button></div></div>`:`<div class="cend"><div class="ct">${I("knight")}</div><b>Davet gönderildi</b><span>@${esc(o.username)} kabul edince oyun başlar. Sen ${CH.my===0?"beyaz":"siyah"} taşlarla oynayacaksın.</span><div class="cbtns"><button class="btn ghost" data-chs2="cancel">Daveti iptal et</button></div></div>`;
+ if(d.status==="invite"){ov.classList.add("on");ov.innerHTML=d.to===S.uid?`<div class="cend"><div class="ct">${I("knight")}</div><b>@${esc(o.username)} seni davet etti</b><span>Sen ${CH.my===0?"beyaz":"siyah"} taşlarla oynayacaksın.${d.tc?" Süre: "+esc(d.tc)+".":""}</span><div class="cbtns"><button class="btn" data-chs2="accept">Kabul et</button><button class="btn ghost" data-chs2="decline">Reddet</button></div></div>`:`<div class="cend"><div class="ct">${I("knight")}</div><b>Davet gönderildi</b><span>@${esc(o.username)} kabul edince oyun başlar. Sen ${CH.my===0?"beyaz":"siyah"} taşlarla oynayacaksın.${d.tc?" Süre: "+esc(d.tc)+".":""}</span><div class="cbtns"><button class="btn ghost" data-chs2="cancel">Daveti iptal et</button></div></div>`;
   $$("[data-chs2]",ov).forEach(b=>b.onclick=async()=>{const a=b.dataset.chs2;if(a==="accept"){if(await write(()=>DB.update("games/"+CH.gid,{status:"active",updatedAt:now()}))){CH.doc={...CH.doc,status:"active"};ov.classList.remove("on");ov.innerHTML="";chUI();CSND.play("move")}}
    else{await write(()=>DB.update("games/"+CH.gid,{status:"over",result:"1/2",reason:"iptal",updatedAt:now()}));CH.rated=true;LS.set("kadraj_cg_rated",{...(LS.get("kadraj_cg_rated",{})||{}),[CH.gid]:1});back()}});return}
  if(d.status==="over"&&CH.over)return chOver();ov.classList.remove("on");if(!ov.querySelector(".cpromo"))ov.innerHTML=""}
-function chPush(){const patch={moves:CH.moves.map(x=>x.u),updatedAt:now(),lastBy:S.uid,drawOffer:null};if(CH.over){patch.status="over";patch.result=CH.over.result;patch.reason=CH.over.reason}CH.doc={...CH.doc,...patch};S.games={...S.games,[CH.gid]:{...S.games[CH.gid],...patch}};write(()=>DB.update("games/"+CH.gid,patch))}
+function chPush(){const patch={moves:CH.moves.map(x=>x.u),updatedAt:now(),lastBy:S.uid,drawOffer:null};if(CH.tc&&CH.clk)patch.ck={0:Math.round(clkLeft(0)),8:Math.round(clkLeft(8)),at:now()};if(CH.over){patch.status="over";patch.result=CH.over.result;patch.reason=CH.over.reason}CH.doc={...CH.doc,...patch};S.games={...S.games,[CH.gid]:{...S.games[CH.gid],...patch}};write(()=>DB.update("games/"+CH.gid,patch))}
 async function chFinishOnline(result,reason){if(!CH||CH.mode!=="online")return;const patch={status:"over",result,reason,updatedAt:now(),lastBy:S.uid,drawOffer:null};
  /* CH.over yazmadan önce kurulur: yazım sırasında gelen chSync ikinci bir chOver planlamasın (ses ve kart iki kez çıkıyordu) */const was=CH.over;CH.over={over:true,result,reason};
  if(await write(()=>DB.update("games/"+CH.gid,patch))){CH.doc={...CH.doc,...patch};chOver()}else if(CH)CH.over=was}
@@ -2217,7 +2217,7 @@ const APP_GUIDE=`Kadraj bir sosyal uygulamadır (Firebase üzerinde çalışır,
 - 4.33 Palandöken: Vampir Köylü (Oyunlar › Vampir Köylü ya da sohbette + › Oyunlar). Herkes gizli bir rol alır: Vampir (gece birini ısırır), Doktor (gece birini korur, kendini de), Gözcü (gece birinin vampir olup olmadığını öğrenir), Köylü. Sabah ısırılan ruh olur (korunmadıysa). Gündüz herkes konuşur ve oy verir; en çok oy alan köyden sürgün edilir, rolü açılır, oylar eşitse kimse gitmez. Bütün vampirler giderse köy, vampirler diğerleriyle eşit sayıya ulaşırsa vampirler kazanır. Ruhlar herkesin rolünü görür ama konuşamaz. Köy kur (kodla 4-10 kişi, kurucu bot ekleyebilir), Kodla katıl ya da Botlarla dene (sen ve 5 bot). Sohbetteki davette "Köye katıl". Başarım "Köyün kahramanı": 3 galibiyet.
 - 4.5 Bolkar: Rota her yerde. Sohbette bir mesaja basılı tut › Rota'ya sor: Açıkla, Çevir (Türkçe ↔ İngilizce) ya da Yanıt öner (üç öneri, dokununca yazma kutusuna gelir). Çok okunmamış mesajlı bir sohbete girince yazma kutusunun üstünde "N yeni mesaj · Rota özetlesin" çıkar, dokununca kaçırdıklarını özetler. Rota sohbetinde mikrofona dokunup sesli soru sorulur. Bunlar Rota'nın günlük soru hakkından sayılır.
 - 4.6 Aladağlar: Hikâyeye yeni çıkartmalar. Hikâye eklerken Çıkartma ekle › Kaydırıcı: soru ve simge seç; izleyenler simgeyi kaydırıp bırakır (0-100), sonra ortalamayı görür; sen kimin kaç verdiğini görürsün. Çıkartma ekle › Sıra sende: bir soru koy (Örn. Bugün ne dinliyorsun?); arkadaşların Katıl'a basıp kendi fotoğraflarıyla aynı soruya katılır, çıkartmada kaç kişinin katıldığı yazar, dokununca katılanların hikâyeleri açılır. Hikâyendeki Soru çıkartmasına gelen yanıt mesajına basılı tut › Hikâyende paylaş: soru ve yanıt kart olarak hikâyene gelir (yanıtlayanın adı yazmaz).
-- 4.11 Kızıldağ: Oluştur › Kolaj: 2-4 fotoğrafı tek karede birleştir (hazır düzenler, boşluk, köşe, zemin rengi, Kadraj imzası; iki kareye dokununca yer değiştirir); gönderi, kare ya da hikâye olarak paylaşılır.\n- 4.10 Karacadağ: satrançta tahtanın üstünde açılış adı (85 açılış, ECO koduyla), lobide Son maçlar (galibiyet oranı, en uzun seri, en sık açılış; maça dokununca Analiz tahtasında açılır).\n- 4.9 Bozdağ: Satrançta turnuva saati (süreli oyunlarda tahtanın üstünde, hamle yapınca kol kendiliğinden basar) ve Bullet süreleri 1+0, 2+1. Tek taş takımı Turnuva, yeni hamle rozetleri, Muhteşem ve Harika hamle sesleri.
+- 4.11 Kızıldağ: satranç saati artık arkadaşlarla çevrim içi oyunda da var (davet ederken lobide Süre seç). Oluştur › Kolaj: 2-4 fotoğrafı tek karede birleştir (hazır düzenler, boşluk, köşe, zemin rengi, Kadraj imzası; iki kareye dokununca yer değiştirir); gönderi, kare ya da hikâye olarak paylaşılır.\n- 4.10 Karacadağ: satrançta tahtanın üstünde açılış adı (85 açılış, ECO koduyla), lobide Son maçlar (galibiyet oranı, en uzun seri, en sık açılış; maça dokununca Analiz tahtasında açılır).\n- 4.9 Bozdağ: Satrançta turnuva saati (süreli oyunlarda tahtanın üstünde, hamle yapınca kol kendiliğinden basar) ve Bullet süreleri 1+0, 2+1. Tek taş takımı Turnuva, yeni hamle rozetleri, Muhteşem ve Harika hamle sesleri.
 - 4.8 Akdağ: Şu an (profilde adının altına dokun, hazır durum ya da kendin yaz; 24 saat görünür, DM başlığında da çıkar). Kendine not (Sohbetler en üstte, yalnızca sen görürsün). Mesaja basılı tut › Hatırlat (20 dk, 1 saat, 3 saat, akşam 20.00, yarın 08.00; hatırlatma yalnızca o telefonda durur, uygulama kapalıysa açınca gösterilir).
 - 4.7 Ilgaz: Fotoğraf paylaşırken filtrelerin altında Ayarla (Parlaklık, Kontrast, Doygunluk, Sıcaklık, Solukluk), Otomatik (Kadraj fotoğrafa bakıp kendisi düzeltir), Sıfırla; önizlemeye basılı tutunca orijinal görünür; çoklu fotoğrafta ayar hepsine uygulanır. Yıldızlı mesajlar: mesaja basılı tut › Yıldızla; Sohbet ayrıntıları › Yıldızlı mesajlar (o sohbet) ve Ayarlar › Bildirimler ve sohbet › Yıldızlı mesajlar (hepsi), dokununca mesaja gider; yalnızca bu cihazda saklanır.
 - 4.7.8: Grup sohbetinde Rota bazen kimse çağırmadan muhabbete katılıp kısa bir espri yapar (canlı muhabbette, en fazla 12 dakikada bir). Kapatmak için grubun adına dokun › Rota araya girsin.
@@ -4230,7 +4230,7 @@ chPlayerBar=function(side){const g=CH.g;const mat=chMaterial(chViewGame());const
 const TCS=[["0","Süresiz"],["3+2","3+2"],["5+0","5+0"],["10+0","10+0"]];
 const chTcKey=()=>TCS.some(x=>x[0]===settings.chessClock)?settings.chessClock:"0";
 function tcParse(k){const m=/^(\d+)\+(\d+)$/.exec(String(k||""));return m&&+m[1]?{k:m[0],base:+m[1]*60000,inc:+m[2]*1000}:null}
-const clkOn=()=>!!(CH&&CH.tc&&CH.clk&&(CH.mode==="bot"||CH.mode==="local"));
+const clkOn=()=>!!(CH&&CH.tc&&CH.clk&&(CH.mode==="bot"||CH.mode==="local"||CH.mode==="online"));
 const clkLive=()=>!!(S.route&&S.route.name==="chessgame"&&!document.hidden);
 function clkLeft(side){const c=CH.clk;return Math.max(0,(+c[side]||0)-(c.run===side&&c.at?Date.now()-c.at:0))}
 function clkFmt(ms){if(ms<10000)return(Math.floor(ms/100)/10).toFixed(1);const s=Math.ceil(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
@@ -4238,7 +4238,7 @@ function clkCls(side){const c=CH.clk,ms=clkLeft(side),on=!CH.over&&c.run===side;
 function clkHtml(side){if(!clkOn())return"";return`<span class="${clkCls(side)}" data-cclk="${side}" role="timer" aria-label="${side?"Siyahın":"Beyazın"} süresi">${I("chclock")}<b>${clkFmt(clkLeft(side))}</b></span>`}
 function clkPaint(){if(!clkOn())return;for(const el of $$("[data-cclk]")){const s=+el.dataset.cclk;const cl=clkCls(s);if(el.className!==cl)el.className=cl;const b=el.querySelector("b"),t=clkFmt(clkLeft(s));if(b&&b.textContent!==t)b.textContent=t}}
 function clkPress(mover){const c=CH.clk,t=Date.now();if(c.run===mover){if(c.at)c[mover]-=t-c.at;c[mover]=Math.max(0,c[mover])+CH.tc.inc}
- if(CH.over){c.run=-1;c.at=0}else{c.run=mover^8;c.at=clkLive()?t:0}}
+ if(CH.over){c.run=-1;c.at=0}else{c.run=mover^8;c.at=clkLive()||CH.mode==="online"?t:0}}
 function clkPause(){if(!clkOn())return;const c=CH.clk;if(c.run>=0&&c.at){c[c.run]=Math.max(0,c[c.run]-(Date.now()-c.at));c.at=0}clearTimeout(CHX.tick);CHX.tick=null}
 function clkResume(){if(!clkOn()||CH.over)return;const c=CH.clk;if(c.run>=0&&!c.at&&clkLive())c.at=Date.now();clkTick()}
 function clkTick(){clearTimeout(CHX.tick);CHX.tick=null;if(!clkOn())return;const c=CH.clk;if(CH.over){if(c.run>=0){clkPause();c.run=-1}clkPaint();return}
@@ -4266,7 +4266,7 @@ chOver=async function(){if(!CH||!CH.over)return chOverBase50();const o=CH.over,t
  if(o.reason==="mat"&&!CH._shook&&CH.view==null){CH._shook=true;chShake()}
  const r=await chOverBase50();
  if(CH===tok&&CH.mode==="local"&&o.result==="0-1"&&o.reason!=="iptal"&&!CH._conf){CH._conf=true;confetti()}clkPaint();return r};
-function clkStop(){if(!clkOn())return;const run=CH.clk.at;clkPause();if(run&&!CH.over)chSave()}
+function clkStop(){if(!clkOn())return;if(CH.mode==="online"){clearTimeout(CHX.tick);CHX.tick=null;return}const run=CH.clk.at;clkPause();if(run&&!CH.over)chSave()}
 HOOKS.after.push(r=>{if(r==="chessgame")clkResume();else clkStop()});
 document.addEventListener("visibilitychange",()=>{if(!CH)return;if(document.hidden)clkStop();else if(S.route&&S.route.name==="chessgame")clkResume()});
 
@@ -4324,7 +4324,7 @@ function chPrevLoop(){clearTimeout(CHX.pv);CHX.pv=null;if(!$("#cPrev")||kbReduce
 HOOKS.after.push(r=>{if(r==="chess")setTimeout(chPrevLoop,60);else{clearTimeout(CHX.pv);CHX.pv=null}});
 const vChessBase50=vChess;
 vChess=function(){let h=vChessBase50();try{
- const tc=chTcKey();const row=`<span class="lbl">Süre<em>Rota'ya karşı ve aynı telefonda</em></span><div class="seg ctcs" role="group" aria-label="Süre">${TCS.map(([v,l])=>`<button data-act="chtc" data-v="${v}" aria-pressed="${tc===v}">${v==="0"?"":I("chclock")}${esc(l)}</button>`).join("")}</div>`;
+ const tc=chTcKey();const row=`<span class="lbl">Süre<em>Rota'ya, arkadaşlara ve aynı telefonda</em></span><div class="seg ctcs" role="group" aria-label="Süre">${TCS.map(([v,l])=>`<button data-act="chtc" data-v="${v}" aria-pressed="${tc===v}">${v==="0"?"":I("chclock")}${esc(l)}</button>`).join("")}</div>`;
  const a1='<button class="btn block" data-chs="botnew">';const i1=h.indexOf(a1);if(i1>=0)h=h.slice(0,i1)+row+h.slice(i1);
  const a2='<div class="cstats">';const i2=h.indexOf(a2);const pc=pzCard();h=i2>=0?h.slice(0,i2)+pc+h.slice(i2):h+pc;
  const a3='<h3 class="sec-h"><span>Tahta</span></h3>';const i3=h.lastIndexOf(a3);const look=chLookCard();
@@ -6989,7 +6989,7 @@ function ch60BotBox(){const opp=settings.chessOpp==="clawd"?"clawd":"rota";const
  return`<h3 class="sec-h" id="c6bots"><span>Botlara karşı</span>${I("admbot")}</h3><div class="box cbox c6bot"><div class="c6say">${face}<div class="c6sb">${esc(line)}</div></div>
  <span class="lbl">Rakibin</span>${chcOppPick(opp)}<span class="lbl">Seviye</span>${lv}
  <span class="lbl">Taşların</span><div class="seg">${[["w","Beyaz"],["r","Rastgele"],["b","Siyah"]].map(([v,l])=>`<button data-ccol="${v}" aria-pressed="${col===v}">${l}</button>`).join("")}</div>
- <span class="lbl">Süre<em>botlara karşı ve aynı telefonda</em></span><div class="seg ctcs" role="group" aria-label="Süre">${TCS.map(([v,l])=>`<button data-act="chtc" data-v="${v}" aria-pressed="${tc===v}">${v==="0"?"":I("chclock")}${esc(l)}</button>`).join("")}</div>
+ <span class="lbl">Süre<em>botlara, arkadaşlara ve aynı telefonda</em></span><div class="seg ctcs" role="group" aria-label="Süre">${TCS.map(([v,l])=>`<button data-act="chtc" data-v="${v}" aria-pressed="${tc===v}">${v==="0"?"":I("chclock")}${esc(l)}</button>`).join("")}</div>
  <button class="btn block" data-chs="${cw?"cwnew":"botnew"}">${I(cw?"clawd":"knight")}${cw?"Clawd'a karşı oyna":"Rota'ya karşı oyna"}</button>${resume}${cwRow}</div>`}
 function ch60Board(){const lb=Object.values(S.profiles).filter(p=>p&&p.chess&&p.chess.g).sort((a,b)=>b.chess.r-a.chess.r).slice(0,10);
  return`<h3 class="sec-h"><span>Kadraj sıralaması</span>${I("trophy")}</h3>`+(lb.length?`<div class="box">${lb.map((p,i)=>`<button class="row ${p.uid===S.uid?"meh":""}" data-prof="${esc(p.uid)}"><span class="rank">${i+1}</span>${avatar(p.uid,40,{click:false,ring:false})}<div class="t"><div><b>${esc(P(p.uid).name)}</b></div><div class="s">${p.chess.w} galibiyet · ${p.chess.d} beraberlik · ${p.chess.l} yenilgi</div></div><b class="crate">${p.chess.r}</b></button>`).join("")}</div>`:`<div class="empty" style="padding:16px 24px">Henüz kimse oynamadı. İlk sıraya sen yerleş.</div>`)}
@@ -12574,4 +12574,21 @@ ACT.kolaj=()=>kjOpen();
 {const f=openCreate;openCreate=function(...a){const r=f.apply(this,a);try{const l=$('#overlay [data-layer="create"]'),t=l&&l.querySelector('.ctile[data-ck="photo"]');if(t&&!l.querySelector('[data-ck="kolaj"]')){const b=document.createElement("button");b.className="ctile";b.dataset.ck="kolaj";b.style.setProperty("--c","#EA580C");b.innerHTML=`<span class="ic">${I("grid")}</span><b>Kolaj</b><small>2-4 fotoğrafı tek karede birleştir</small>`;b.onclick=e=>{e.stopPropagation();closeLayer("create");kjOpen()};t.after(b)}}catch(e){console.warn(e)}return r}}
 {const f=ACT.wnGo;ACT.wnGo=(t,d)=>{if(d&&d.r==="kolaj"){closeLayer("whatsnew");if(S.authed)kjOpen();return}return f(t,d)}}
 /*}@js:8700*/
+/*@js:8701{*/
+/* 8.7.1: çevrim içi satrançta süre. Davet eden lobideki Süre'yi games/{gid}.tc'ye yazar ("3+2"; süresizde null). Saat ilk hamleden sonra işler.
+   Hamle yapan kendi kalan süresini hesaplar, chPush ck={0,8,at} yazar; karşı taraf hamleyi aldığı an kendi saatini başlatır (telefon saatleri
+   farklı olabileceği için karşının süresi yerelde tahmin edilir, belge gelince karşının yazdığı değer esas alınır). Kendi süresi biten
+   kendi yenilgisini yazar; karşınınki 2,5 sn geçince (uygulamayı kapattıysa) bu cihaz yazar. Saat sayfadan çıkınca da işler. */
+function ocInit(d){const tc=tcParse(d&&d.tc);if(!tc||!CH||CH.mode!=="online"){if(CH&&CH.mode==="online"){delete CH.tc;delete CH.clk}return}
+ const ck=d.ck||{},n=(d.moves||[]).length,run=d.status==="active"&&n&&!CH.over?CH.g.turn:-1;
+ CH.tc=tc;CH.clk={0:ck[0]!=null?+ck[0]:tc.base,8:ck[8]!=null?+ck[8]:tc.base,run,at:run>=0?Math.min(Date.now(),+ck.at||+d.updatedAt||Date.now()):0}}
+{const f=chOpenOnline;chOpenOnline=function(gid){const r=f.apply(this,arguments);try{if(CH&&CH.mode==="online"&&CH.gid===gid&&!CH.tc&&CH.doc&&CH.doc.tc){ocInit(CH.doc);chUI();clkTick()}}catch(e){console.warn(e)}return r}}
+{const f=chSync;chSync=function(d){const r=f.apply(this,arguments);try{if(CH&&CH.mode==="online"&&CH.gid===d.id&&d.tc){
+ if(!CH.tc)ocInit(d);else if(d.ck&&!CH.over){const o=CH.my^8;if(d.ck[o]!=null&&CH.clk.run!==o)CH.clk[o]=Math.max(0,+d.ck[o])}chUI();clkTick()}}catch(e){console.warn(e)}return r}}
+{const f=clkFlag;clkFlag=function(side){if(!CH||CH.mode!=="online")return f.apply(this,arguments);if(CH.over)return;const c=CH.clk;
+ if(side!==CH.my){const raw=(+c[side]||0)-(c.at?Date.now()-c.at:0);if(raw>-2500){clearTimeout(CHX.tick);CHX.tick=setTimeout(clkTick,400);return clkPaint()}}
+ c[side]=0;c.run=-1;c.at=0;const win=side^8;const pcs=col=>{const a=[];for(let s=0;s<64;s++){const p=CH.g.b[s];if(p&&(p&8)===col&&(p&7)!==6)a.push(p&7)}return a};
+ const w=pcs(win),l=pcs(side),draw=!w.length||(w.length===1&&(w[0]===2||w[0]===3)&&!l.length);CSND.play("bad");vib([40,60,40]);
+ chFinishOnline(draw?"1/2":win===0?"1-0":"0-1",draw?"sureb":"sure")}}
+/*}@js:8701*/
 boot();
