@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90014,APP_VER_RAW="9.0.14";
+const APP_V=90015,APP_VER_RAW="9.0.15";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -6871,7 +6871,7 @@ function ch60End(){if(!CH||!CH.over||chwOn()||CH.mode==="puzzle")return;const ov
  ov.innerHTML=`<div class="cend c6end c9end ${cls}${sm?" sm":""}" role="dialog" aria-label="${esc(title)}"><button type="button" class="c6e-x" data-chs="review" aria-label="Kapat, tahtaya bak">${I("close")}</button>
  <div class="c6e-hd"><span class="c6e-ic">${I(cls==="win"?"trophy":cls==="loss"?"flag":"hand")}</span><span class="c6e-tt"><b>${esc(title)}</b><small>${esc(REASON[o.reason]||o.reason||"")}</small></span></div>
  <div class="c6e-vs">${pl(0)}<span class="c6e-sc">${sc}</span>${pl(8)}</div>${rt}
- <div class="c9e-co">${c9Coach(40)}<p class="c9e-say"><span id="c9Say"></span></p></div><div class="c9ld" aria-hidden="true"><span class="c9ld-bd" id="c9LdB"></span><span class="c9ld-tb" id="c9LdT">${"<i></i>".repeat(9)}${[0,1,2].map(()=>`<img src="${PIMG[2]}" alt="">`).join("")}</span></div><small class="c6e-w" id="c6EW" hidden></small>
+ <div class="c9e-co">${c9Coach(40)}<p class="c9e-say"><span id="c9Say"></span></p></div><div class="c9ld" aria-hidden="true"><span class="c9ld-bd" id="c9LdB"></span><span class="c9ld-tb" id="c9LdT">${"<i></i>".repeat(9)}${[0,1,2].map(()=>`<img src="${chPimg(2)}" alt="">`).join("")}</span></div><small class="c6e-w" id="c6EW" hidden></small>
  <div class="cbtns">${mv?`<button class="btn c9g" data-act="c9rv">${rvIcon("be")}Oyunu incele</button>`:""}<div class="c6e-2"><button class="btn sec" data-act="c9new">${I("add")}Yeni oyun</button><button class="btn sec" data-chs="${on?"rematch":"again"}">${I("rotate")}Rövanş</button></div><button class="btn ghost" data-chs="share">${I("send")}Paylaş</button></div></div>`;
  ch60EndAcc()}
 function ch60EndAcc(){const card=$("#cOv .c6end");if(!card||!CH)return;let st=null,done=0,n=0;
