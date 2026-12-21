@@ -244,7 +244,7 @@ public class KadrajGaleri extends Plugin {
 
     /* Uygulamanın yerel sürümü: Java tarafı değişince SURUM'u artır, index.html'deki APK_NATIVE da aynı sayı olsun.
        Sayfa küçükse "Güncelleme var" penceresi çıkar. */
-    static final int SURUM = 17;
+    static final int SURUM = 18;
 
     /* 7.7.1: bildirim düğmeleri uygulama kapalıyken de çalışsın diye oturum bilgisi (yenileme jetonu, API anahtarı, uid, proje, köprü, ad,
        görüldü ayarı) uygulamanın kendi ayarlarında saklanır; KadrajYanit Firestore'a ve köprüye doğrudan yazar. Boş çağrı oturumu siler (çıkış). */
@@ -320,18 +320,29 @@ public class KadrajGaleri extends Plugin {
 
     /* 7.8.1: kanal "kadraj_m" sessiz (yalnızca titreşim); ses goster içinde RingtoneManager ile çalınır. Böylece kanalın sesi
        telefonda (ör. Xiaomi'de yeni uygulamalar için varsayılan) kapalı olsa da bildirim sesi gelir; telefon sessizdeyken çalmaz. */
-    static final String KANAL = "kadraj_m";
+    /* 8.9.2: Instagram gibi: sesi ve titreşimi Android kanalı kendisi çalar (telefonun varsayılan sesi, tek titreşim).
+       Eski "kadraj_m" kanalı sessizdi + iki vuruşlu titreşim + elle çalınan ses = "3 kez ötüyor". Eski kanal silinir.
+       Kanalın sesi telefonda kapalıysa (ör. Xiaomi) eskisi gibi elle çalınır ama titreşim yine tek. */
+    static final String KANAL = "kadraj_m2";
     static void kanal(android.content.Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
         android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
-        if (nm == null || nm.getNotificationChannel(KANAL) != null) return;
+        if (nm == null) return;
+        try { if (nm.getNotificationChannel("kadraj_m") != null) nm.deleteNotificationChannel("kadraj_m"); } catch (Exception e) { }
+        if (nm.getNotificationChannel(KANAL) != null) return;
         android.app.NotificationChannel ch = new android.app.NotificationChannel(KANAL, "Mesajlar ve bildirimler", android.app.NotificationManager.IMPORTANCE_HIGH);
         ch.setDescription("Mesajlar, beğeniler, yorumlar ve takipler");
         ch.enableVibration(true);
-        ch.setVibrationPattern(new long[] { 0, 180, 90, 180 });
-        ch.setSound(null, null);
         ch.setShowBadge(true);
         nm.createNotificationChannel(ch);
+    }
+    static boolean kanalSesli(android.content.Context c) {
+        if (Build.VERSION.SDK_INT < 26) return false;
+        try {
+            android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
+            android.app.NotificationChannel ch = nm == null ? null : nm.getNotificationChannel(KANAL);
+            return ch != null && ch.getSound() != null && ch.getImportance() >= android.app.NotificationManager.IMPORTANCE_DEFAULT;
+        } catch (Exception e) { return false; }
     }
 
     static final long SAKIN = 8000;
@@ -475,7 +486,7 @@ public class KadrajGaleri extends Plugin {
             b.addAction(new androidx.core.app.NotificationCompat.Action.Builder(0, "Yanıtla", eylemPi(c, o, "reply", true)).addRemoteInput(ri).setAllowGeneratedReplies(false).build());
         }
         androidx.core.app.NotificationManagerCompat.from(c).notify(tag, 1, b.build());
-        if (!sessiz && !sakin) { ses(c); sonUyari(c); }
+        if (!sessiz && !sakin) { if (!kanalSesli(c)) ses(c); sonUyari(c); }
     }
 
     /* 7.8.2: WhatsApp gibi konuşma bildirimi: gönderenin fotoğrafı solda (MessagingStyle + kişi + uzun ömürlü kısayol; Android 11+ konuşma bölümünde). */
