@@ -1,0 +1,25 @@
+// 9.3.1 Deney tahtası: boş tahta, kareye 3 dokunuş → renk → taş, taşı taşıma, analize geçiş
+const W=+process.argv[2]||390;let ok=0,n=0;const t=(c,m)=>{n++;if(c)ok++;console.log((c?"OK  ":"FAIL ")+m)};
+(async()=>{const {b,p,errors}=await require('/home/user/kadrajapp/testler/betikler/m70/lib.js').open(W,800);
+await p.evaluate(()=>{document.querySelector('#webGate')?.remove();closeAll();go("chess")});await p.waitForTimeout(600);
+t(await p.$('[data-act="deney"]'),'lobide Deney tahtası');await p.click('[data-act="deney"]');await p.waitForFunction(()=>window.ANALIZ&&ANALIZ._ed());
+t(await p.evaluate(()=>ANALIZ._ed().b.every(x=>!x)),'tahta boş');
+const tap3=async s=>{for(let i=0;i<3;i++){await p.click(`[data-ans="${s}"]`);await p.waitForTimeout(60)}};
+await tap3(60);t(await p.$('[data-anec="0"]'),'3 dokunuşta renk seçici');await p.click('[data-anec="0"]');await p.click('[data-anet="6"]');
+await tap3(4);await p.click('[data-anec="8"]');await p.click('[data-anet="6"]');
+await tap3(52);await p.click('[data-anec="0"]');await p.click('[data-anet="5"]');
+t(await p.evaluate(()=>{const b=ANALIZ._ed().b;return b[60]===6&&b[4]===14&&b[52]===5}),'üç taş yerinde');
+await p.click('[data-ans="52"]');await p.click('[data-ans="12"]');await p.waitForTimeout(50);
+t(await p.evaluate(()=>{const b=ANALIZ._ed().b;return b[52]===0&&b[12]===5}),'taş taşındı (e2→e7)');
+await tap3(3);await p.click('[data-anec="0"]');await p.click('[data-anet="1"]');await p.waitForTimeout(50);
+t(await p.evaluate(()=>ANALIZ._ed().b[3]===0),'piyon 8. sıraya konmaz');await p.click('[data-anec="back"]');await p.click('[data-anex="1"]');
+console.log(await p.evaluate(()=>ANALIZ._edFen()));
+await p.click('[data-ane="go"]');await p.waitForTimeout(80);
+t(await p.evaluate(()=>!!ANALIZ._ed()),'siyah şah altındayken beyaz sırası reddedilir');await p.evaluate(()=>closeAll&&document.querySelectorAll('#toasts>*').forEach(x=>x.remove()));await p.click('[data-ane="turn"]');
+await p.click('[data-ane="go"]');await p.waitForTimeout(300);
+t(await p.evaluate(()=>!ANALIZ._ed()&&ANALIZ._s().start.startsWith("4k3/4Q3/8/8/8/8/8/4K3 b")),'analize geçti: '+await p.evaluate(()=>ANALIZ._s().start));
+await p.evaluate(()=>{ANALIZ.open({edit:true})});await p.waitForTimeout(200);await p.click('[data-ane="start"]');
+t(await p.evaluate(()=>ANALIZ._ed().b.filter(Boolean).length===32),'başlangıç dizilişi');
+const ov=await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth);t(!ov,'taşma yok');
+await tap3(36);await p.screenshot({path:'/tmp/claude-0/-home-user/de2b9ee9-f1cc-5362-a195-b9aefa1af271/scratchpad/dn'+W+'.png'});
+t(!errors.length,'hata yok '+errors.join(" | "));console.log(ok+"/"+n);await b.close()})();
