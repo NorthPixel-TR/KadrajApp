@@ -1,0 +1,35 @@
+/* 8.7.0: Kolaj. node t.js <genişlik> [kayıt klasörü] */
+const {open}=require('../m70/lib.js');const W=+process.argv[2]||390,D=process.argv[3];let n=0,ok=0;
+const t=(a,m)=>{n++;if(a)ok++;console.log((a?'OK  ':'FAIL ')+m)};
+(async()=>{const {b,p,errors}=await open(W,800);
+ await p.evaluate(()=>{document.getElementById("webGate")?.remove();closeAll();openCreate()});await p.waitForTimeout(500);
+ let r=await p.evaluate(()=>{const a=[...document.querySelectorAll('#overlay .ctile')].map(e=>e.dataset.ck);return a.indexOf("kolaj")-a.indexOf("photo")});t(r===1,'Oluştur penceresinde Kolaj, Fotoğraf\'tan sonra');
+ await p.evaluate(()=>{window._ph=["#e11d48","#2563eb","#16a34a","#f59e0b"].map(c=>{const v=document.createElement("canvas");v.width=400;v.height=300;const x=v.getContext("2d");x.fillStyle=c;x.fillRect(0,0,400,300);x.fillStyle="#fff";x.fillRect(150,100,100,100);v._id=c;return{img:v,src:null}})});
+ await p.click('#overlay [data-ck="kolaj"]').catch(()=>{});await p.waitForTimeout(300);await p.evaluate(()=>closeAll());
+ await p.evaluate(()=>kjOpen(_ph.slice(0,3)));await p.waitForTimeout(700);
+ r=await p.evaluate(()=>({l:$$('#overlay .kj-lay').length,on:$('#overlay .kj-lay.on')&&$('#overlay .kj-lay.on').textContent}));t(r.l===4&&r.on==="Büyük üstte",'3 fotoğrafta 4 düzen '+JSON.stringify(r));
+ await p.click('#overlay [data-kjl="2"]');await p.waitForTimeout(200);r=await p.evaluate(()=>KJ.lay);t(r===2,'düzen seçilir');
+ /* önizlemede iki kareye dokun: yer değiştir */
+ const before=await p.evaluate(()=>KJ.ph.map(i=>i._id));
+ const box=await p.$eval('#kjC',e=>{const r=e.getBoundingClientRect();return{x:r.left,y:r.top,w:r.width,h:r.height}});
+ await p.mouse.click(box.x+box.w*.15,box.y+box.h/2);await p.waitForTimeout(150);r=await p.evaluate(()=>KJ.sel);t(r===0,'ilk kare seçildi '+r);
+ await p.mouse.click(box.x+box.w*.85,box.y+box.h/2);await p.waitForTimeout(150);
+ const after=await p.evaluate(()=>KJ.ph.map(i=>i._id));t(after[0]===before[2]&&after[2]===before[0]&&after[1]===before[1],'iki kare yer değiştirdi');
+ await p.click('#kjMix');await p.waitForTimeout(150);const mix=await p.evaluate(()=>KJ.ph.map(i=>i._id));t(mix.join()!==after.join(),'Karıştır sırayı değiştirir');
+ await p.click('#overlay [data-kjb="#4F46E5"]');await p.$eval('#kjG',e=>{e.value=40;e.dispatchEvent(new Event("input"))});await p.waitForTimeout(150);
+ r=await p.evaluate(()=>{const c=$('#kjC'),x=c.getContext('2d').getImageData(3,3,1,1).data;return[KJ.bg,KJ.gap,x[0],x[1],x[2]]});t(r[0]==="#4F46E5"&&r[1]===40&&r[4]>200&&r[0]!==undefined&&r[2]<120,'zemin ve boşluk tuvalde '+r);
+ if(D)await p.screenshot({path:D+'/kolaj.png'});
+ await p.click('#kjGo');await p.waitForTimeout(700);
+ r=await p.evaluate(()=>{const i=S.cmp.img;return{k:S.cmp.kind,ar:S.cmp.ar,w:i.width,h:i.height,c:!!$('#overlay [data-layer="composer"]'),kj:!!$('#overlay [data-layer="kolaj"]')}});
+ t(r.k==="photo"&&r.ar==="4/5"&&r.w===1080&&r.h===1350&&r.c&&!r.kj,'İleri: 1080x1350 fotoğraf oluşturucusu '+JSON.stringify(r));
+ if(D)await p.screenshot({path:D+'/kolaj-paylas.png'});
+ await p.evaluate(()=>{closeAll();return kjOpen(_ph)});await p.waitForTimeout(600);
+ r=await p.evaluate(()=>$$('#overlay .kj-lay').length);t(r===4,'4 fotoğrafta 4 düzen');
+ await p.click('#overlay [data-kjf="story"]');await p.click('#kjGo');await p.waitForTimeout(800);
+ r=await p.evaluate(()=>{const i=S.cmp.img;return{k:S.cmp.kind,w:i.width,h:i.height,c:!!$('#overlay [data-layer="composer"]')}});t(r.k==="story"&&r.w===1080&&r.h===1920&&r.c,'Hikâye biçimi 1080x1920 '+JSON.stringify(r));
+ await p.evaluate(()=>closeAll());
+ r=await p.evaluate(()=>{const t=kjOpen([_ph[0]]);return t});await p.waitForTimeout(300);r=await p.evaluate(()=>!!$('#overlay [data-layer="kolaj"]'));t(!r,'tek fotoğrafla kolaj açılmaz');
+ r=await p.evaluate(()=>[FAQ.some(([re])=>re.test("kolaj nasıl yapılır")),WN_ITEMS.filter(i=>i.v===80700).length,VER_NAMES[87]]);t(r[0]&&r[1]===3&&r[2]==="Kızıldağ",'FAQ, Neler yeni, sürüm adı '+r);
+ const ov=await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);t(!ov,'yatay taşma yok');
+ t(!errors.length,'hata yok '+errors.slice(0,2).join(' | '));
+ console.log(ok+'/'+n);await b.close()})();
