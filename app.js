@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90009,APP_VER_RAW="9.0.9";
+const APP_V=90010,APP_VER_RAW="9.0.10";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -1663,7 +1663,7 @@ async function chBot(){if(!CH||CH.over||CH.mode!=="bot"||CH.g.turn===CH.my||CH.t
  chUI();chSave();if(CH.over)setTimeout(chOver,400)}
 /* oyun sonu */
 async function chOver(){if(!CH||!CH.over)return;const o=CH.over;const res=o.result;const me0=CH.my;const myWin=(res==="1-0"&&me0===0)||(res==="0-1"&&me0===8);const draw=res==="1/2";
- let title=draw?"Berabere":CH.mode==="local"?(res==="1-0"?"Beyaz kazandı":"Siyah kazandı"):myWin?(()=>{try{const os=CH.my===0?8:0;if(CH.mode==="online"){const u=P(oppOf(CH.doc||{}));return(u.username||u.name||"Rakip")+" yenildi!"}return ch60Who(os).n+" yenildi!"}catch(e){return"Kazandın!"}})():"Kaybettin";let delta=null;
+ let title=draw?"Berabere":CH.mode==="local"?(res==="1-0"?"Beyaz kazandı":"Siyah kazandı"):myWin?(()=>{try{const os=CH.my===0?8:0;if(CH.mode==="online"){const u=P(oppOf(CH.doc||{}));return"Yendiğiniz Kişi\n"+(u.username||u.name||"Rakip")+"!"}return "Yendiğiniz Kişi\n"+ch60Who(os).n+"!"}catch(e){return"Kazandın!"}})():"Kaybettin";let delta=null;
  if(o.reason==="iptal"){title="İptal edildi";CH.rated=true}
  if(!CH.rated){CH.rated=true;const score=draw?.5:myWin?1:0;
   if(CH.mode==="bot")delta=await chRate(CLEVELS[CH.level].r,score);
@@ -6863,7 +6863,7 @@ function ch60Who(side){const cw=chcOn();
 function ch60End(){if(!CH||!CH.over||chwOn()||CH.mode==="puzzle")return;const ov=$("#cOv");if(!ov||!ov.classList.contains("on")||!ov.querySelector(".cend"))return;
  /* 9.0: chess.com gibi sonuç kartı + Claude'un yorumu (bölge 9000C: c9Coach, c9Sum, c9EndCoach) */
  const o=CH.over,res=o.result,draw=res==="1/2",ipt=o.reason==="iptal",loc=CH.mode==="local";const myWin=(res==="1-0"&&CH.my===0)||(res==="0-1"&&CH.my===8);
- const title=ipt?"İptal edildi":draw?"Berabere":loc?(res==="1-0"?"Beyaz kazandı":"Siyah kazandı"):myWin?(()=>{try{const os=CH.my===0?8:0;if(CH.mode==="online"){const u=P(oppOf(CH.doc||{}));return(u.username||u.name||"Rakip")+" yenildi!"}return ch60Who(os).n+" yenildi!"}catch(e){return"Kazandın!"}})():"Kaybettin";
+ const title=ipt?"İptal edildi":draw?"Berabere":loc?(res==="1-0"?"Beyaz kazandı":"Siyah kazandı"):myWin?(()=>{try{const os=CH.my===0?8:0;if(CH.mode==="online"){const u=P(oppOf(CH.doc||{}));return"Yendiğiniz Kişi\n"+(u.username||u.name||"Rakip")+"!"}return "Yendiğiniz Kişi\n"+ch60Who(os).n+"!"}catch(e){return"Kazandın!"}})():"Kaybettin";
  const cls=ipt||draw?"draw":loc||myWin?"win":"loss";
  const pl=side=>{const w=ch60Who(side);const won=!draw&&!ipt&&((res==="1-0")===(side===0));return`<div class="c6e-p${won?" won":""}"><span class="c6e-av">${w.av}</span><b>${esc(w.n)}</b>${w.r!=null?`<small>${w.r}</small>`:""}<span class="c6e-a" data-acc="${side}" hidden></span></div>`};
  const d=CH._d60;const cw=chcOn();const rt=!loc&&!ipt&&d!=null&&d!==0?`<div class="c6e-rt">${cw?"Clawd puanın":"Puanın"} <b>${(cw?chcStats(S.uid):chessStats(S.uid)).r}</b> <em class="${d>0?"up":"dn"}">${d>0?"+":""}${d}</em></div>`:"";
@@ -6871,7 +6871,7 @@ function ch60End(){if(!CH||!CH.over||chwOn()||CH.mode==="puzzle")return;const ov
  ov.innerHTML=`<div class="cend c6end c9end ${cls}${sm?" sm":""}" role="dialog" aria-label="${esc(title)}"><button type="button" class="c6e-x" data-chs="review" aria-label="Kapat, tahtaya bak">${I("close")}</button>
  <div class="c6e-hd"><span class="c6e-ic">${I(cls==="win"?"trophy":cls==="loss"?"flag":"hand")}</span><span class="c6e-tt"><b>${esc(title)}</b><small>${esc(REASON[o.reason]||o.reason||"")}</small></span></div>
  <div class="c6e-vs">${pl(0)}<span class="c6e-sc">${sc}</span>${pl(8)}</div>${rt}
- <div class="c9e-co">${c9Coach(40)}<p class="c9e-say"><span id="c9Say"></span></p></div><small class="c6e-w" id="c6EW" hidden></small>
+ <div class="c9e-co">${c9Coach(40)}<p class="c9e-say"><span id="c9Say"></span></p></div><div class="c9ld" aria-hidden="true"><span class="c9ld-bd">${rvIcon("br")}${rvIcon("bk")}${rvIcon("be")}</span><span class="c9ld-tb"><i></i><i></i><i></i><i></i><b class="n">♞</b><b class="q">♛</b></span></div><small class="c6e-w" id="c6EW" hidden></small>
  <div class="cbtns">${mv?`<button class="btn c9g" data-act="c9rv">${rvIcon("be")}Oyunu incele</button>`:""}<div class="c6e-2"><button class="btn sec" data-act="c9new">${I("add")}Yeni oyun</button><button class="btn sec" data-chs="${on?"rematch":"again"}">${I("rotate")}Rövanş</button></div><button class="btn ghost" data-chs="share">${I("send")}Paylaş</button></div></div>`;
  ch60EndAcc()}
 function ch60EndAcc(){const card=$("#cOv .c6end");if(!card||!CH)return;let st=null,done=0,n=0;
