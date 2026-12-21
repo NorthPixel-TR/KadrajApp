@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90304,APP_VER_RAW="9.3.4";
+const APP_V=90305,APP_VER_RAW="9.3.5";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -1610,7 +1610,7 @@ function chUI(){if(!CH||!$("#cBoard"))return;const top=CH.flip?0:8;const bot=top
  const mv=$("#cMoves");let h="";CH.moves.forEach((x,i)=>{if(i%2===0)h+=`<span class="cn">${i/2+1}.</span>`;const cur=CH.view==null?i===CH.moves.length-1:i===CH.view-1;h+=`<button class="cmv ${cur?"cur":""}" data-cply="${i+1}">${esc(x.san)}${x.q?`<em class="q${x.q.length>1?"2":x.q==="!"?"g":"1"}">${x.q}</em>`:""}</button>`});
  mv.innerHTML=h||`<span class="muted" style="font-size:.85rem;padding:0 4px">${CH.mode==="bot"?"İlk hamle "+(CH.my===0?"senden":"Rota'dan"):"Beyaz başlar"}</span>`;const cur=mv.querySelector(".cur");if(cur)mvCenter(mv,cur);
  const B=(a,ic,l,dis)=>`<button data-chs="${a}" ${dis?"disabled":""}>${I(ic)}<span>${l}</span></button>`;const n=CH.moves.length;const v=CH.view==null?n:CH.view;
- let c="";if(CH.mode==="bot")c=B("undo","undo","Geri al",CH.thinking||!n)+B("hint","bulb","İpucu",CH.thinking||!!CH.over||CH.g.turn!==CH.my);
+ let c="";if(CH.mode==="bot")c=B("undo","undo","Geri al",CH.thinking||!n)+B("hint","bulb","İpucu",CH.thinking||!!CH.over||CH.g.turn!==CH.my||chHintLeft()<=0).replace("<span>İpucu</span>",`<span>İpucu</span>${chHintLeft()>0?`<i class="hb93">${chHintLeft()}</i>`:""}`);
  else if(CH.mode==="local")c=B("undo","undo","Geri al",!n);
  else{const d=CH.doc||{};const act=d.status==="active"&&!CH.over;c=(d.drawOffer&&d.drawOffer!==S.uid&&act?B("drawyes","check","Berabere kabul"):B("draw","hand","Berabere",!act||d.drawOffer===S.uid))+B("resign","flag","Teslim",!act)}
  c+=B("flip","rotate","Çevir")+B("prev","prev","Önceki",v<=0)+B("next","next","Sonraki",v>=n)+B("menu","more","Seçenekler");
@@ -1688,7 +1688,7 @@ async function chessAct(a,t){if(!CH&&!["botnew","botresume","invite","pass","pas
   if(v>=n)return;const m=CH.moves[v].m;v++;CH.view=v>=n?null:v;chAnim(m);CSND.play(m.c?"capture":"move");chMarks();return chUI()}
  if(a==="undo"){if(CH.thinking)return;const ov=$("#cOv");if(ov){ov.classList.remove("on");ov.innerHTML=""}const k=CH.mode==="bot"?(CH.g.turn===CH.my?2:1):1;const list=CH.moves.slice(0,Math.max(0,CH.moves.length-k)).map(x=>x.u);
   const keep={mode:CH.mode,my:CH.my,level:CH.level,flip:CH.flip,eval:CH.eval,rated:CH.rated};chNew(keep.mode,{my:keep.my,level:keep.level});CH.flip=keep.flip;CH.eval=keep.eval;CH.rated=keep.rated;chReplay(list);CH.over=null;chSave();chDraw();if(CH.mode==="bot"){chBubble(pick(["Tamam, geri alalım.","Bir şans daha!","Peki, tekrar düşün."]));if(CH.g.turn!==CH.my)setTimeout(chBot,400)}return}
- if(a==="hint"){if(!chCanMove())return;$$('[data-chs="hint"]').forEach(b=>b.disabled=true);chBubble("Bir bakayım…",2000);const r=await engineRun(CC.toFen(CH.g),{depth:4,time:1200,keys:CH.keys});const m=r.u&&CC.fromUci(CH.g,r.u);if(!m||!CH)return chUI();CH.hint={f:m.f,t:m.t};chMarks();chArrow();chUI();chBubble(`Ben olsam ${CC.san(CH.g,m)} oynardım.`,4500);return}
+ if(a==="hint"){if(!chCanMove()||chHintLeft()<=0)return;CH.hu=(CH.hu||0)+1;chSave();$$('[data-chs="hint"]').forEach(b=>b.disabled=true);chBubble("Bir bakayım…",2000);const r=await engineRun(CC.toFen(CH.g),{depth:4,time:1200,keys:CH.keys});const m=r.u&&CC.fromUci(CH.g,r.u);if(!m||!CH)return chUI();CH.hint={f:m.f,t:m.t};chMarks();chArrow();chUI();chBubble(`Ben olsam ${CC.san(CH.g,m)} oynardım.`,4500);return}
  if(a==="again"){const ov=$("#cOv");ov.classList.remove("on");ov.innerHTML="";if(CH.mode==="local"){chNew("local");chSave();return chDraw()}return chStartBot()}
  if(a==="review"){const ov=$("#cOv");ov.classList.remove("on");ov.innerHTML="";return}
  if(a==="share")return chShare();
@@ -13120,3 +13120,11 @@ function liGo(){liLoad().then(()=>LICHESS.open()).catch(()=>toast("Açılamadı,
 ACT.lichess=()=>liGo();
 try{if(/[?&]code=/.test(location.search)&&LS.get("kadraj_li_pk",null))HOOKS.enter.push(()=>setTimeout(()=>{if(S.route.name!=="chess")go("chess");liLoad().then(()=>LICHESS.finish()).catch(()=>{})},600))}catch(e){}
 /*}@js:9304*/
+/*@js:9305{*/
+/* 9.3.5 İpucu hakkı: oyuncunun puanına göre oyun başına ipucu (600 altı 5, 1000 altı 3, 1400 altı 2, 1800 altı 1, üstü 0).
+   Düğmede kalan hak rozeti; bitince düğme Geri al gibi gri (disabled). Kullanılan sayı CH.hu, kayıtlı oyunda hu alanıyla saklanır. */
+function chHintMax(){const r=+((chessStats(S.uid)||{}).r)||800;return r<600?5:r<1000?3:r<1400?2:r<1800?1:0}
+function chHintLeft(){return Math.max(0,chHintMax()-((CH&&CH.hu)||0))}
+{const f=chSave;chSave=function(){f.apply(this,arguments);try{if(!CH||CH.mode!=="bot")return;const k="kadraj_chess_bot_"+S.uid;const d=LS.get(k);if(d){d.hu=CH.hu||0;LS.set(k,d)}}catch(e){}}}
+{const f=chLoad;chLoad=function(mode){const d=LS.get("kadraj_chess_"+mode+"_"+S.uid);const r=f.apply(this,arguments);try{if(r&&d)r.hu=+d.hu||0}catch(e){}return r}}
+/*}*/

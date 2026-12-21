@@ -1,0 +1,15 @@
+const W=+process.argv[2]||390;const L=require('/home/user/kadrajapp/testler/betikler/m70/lib.js');
+(async()=>{const{b,p,errors}=await L.open(W,844);let ok=0,n=0;const t=(c,m)=>{n++;if(c)ok++;else console.log("FAIL",m)};
+await p.evaluate(()=>{document.querySelector('#webGate')?.remove();closeAll();window.achCheck=()=>{};
+ const pr=S.profiles[S.uid];pr.chess={r:792,w:1,l:1,d:0,g:2};settings.chessColor="w";chNew("bot",{my:"w",level:0});go("chessgame")});
+await p.waitForTimeout(1200);await p.evaluate(()=>{document.querySelectorAll(".ach-pop,.cfall,[class*=confetti]").forEach(e=>e.remove());CH.thinking=false;CH.my=CH.g.turn;chUI()});
+const g=()=>p.evaluate(()=>{const h=document.querySelector('#cCtl [data-chs="hint"]');return{dis:h.disabled,b:h.querySelector('.hb93')?.textContent||"",max:chHintMax()}});
+let r=await g();t(r.max===3&&r.b==="3"&&!r.dis,"başta 3 "+JSON.stringify(r));
+await p.screenshot({path:process.env.SHOT||'/tmp/claude-0/-home-user/de2b9ee9-f1cc-5362-a195-b9aefa1af271/scratchpad/h1.png'});
+await p.evaluate(()=>{CH.hu=3;chUI()});r=await g();t(r.dis&&r.b==="","bitti gri "+JSON.stringify(r));
+await p.evaluate(()=>{CH.hu=1;chSave();const k="kadraj_chess_bot_"+S.uid;return LS.get(k).hu});
+r=await p.evaluate(()=>{chLoad("bot");return CH.hu});t(r===1,"kayıt "+r);
+r=await p.evaluate(()=>{S.profiles[S.uid].chess.r=1900;return chHintMax()});t(r===0,"1900 → 0");
+r=await p.evaluate(()=>{S.profiles[S.uid].chess.r=500;return chHintMax()});t(r===5,"500 → 5");
+await p.screenshot({path:'/tmp/claude-0/-home-user/de2b9ee9-f1cc-5362-a195-b9aefa1af271/scratchpad/h2.png'});
+t(!errors.length,"hata "+errors.join("|"));console.log(ok+"/"+n);await b.close()})();
