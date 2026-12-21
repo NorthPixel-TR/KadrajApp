@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90200,APP_VER_RAW="9.2.0";
+const APP_V=90201,APP_VER_RAW="9.2.1";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -13045,7 +13045,7 @@ HOOKS.after.push(()=>{try{if(S.route&&/^chess/.test(S.route.name))sfInit()}catch
    sonra karenin köşesine rozet: kaybedene kırmızı daire içinde yatık siyah şah (mat) ya da bayrak, kazanana altın onur rozeti (taç + defne). */
 const K92_FALL=`<svg viewBox="0 0 24 24"><g transform="rotate(62 12 13)" fill="#1b1b1b"><path d="M11 1.5h2v2h2v2h-2v2.3c2.6.5 4.6 2.4 4.6 4.8 0 1.6-.9 3-2.3 3.9l.7 2.5H8l.7-2.5c-1.4-.9-2.3-2.3-2.3-3.9 0-2.4 2-4.3 4.6-4.8V5.5H9v-2h2z"/><rect x="6.5" y="19.5" width="11" height="2.5" rx="1"/></g></svg>`;
 const K92_FLAG=`<svg viewBox="0 0 24 24"><path d="M6 22V3h12l-2.5 4.5L18 12H8v10z" fill="#1b1b1b"/></svg>`;
-const K92_HONOR=`<svg viewBox="0 0 24 24"><path d="M5.2 6.5c-2.6 3.3-2.4 8.6 1.5 11.8M18.8 6.5c2.6 3.3 2.4 8.6-1.5 11.8" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="2.2 1.6"/><path d="M7 9l2.6 2.4L12 6.6l2.4 4.8L17 9l-1.2 7H8.2z" fill="#fff"/><rect x="8.2" y="16.8" width="7.6" height="1.8" rx=".6" fill="#fff"/></svg>`;
+const K92_HONOR=`<svg viewBox="0 0 24 24"><path d="M5 8.5l3.6 3L12 6l3.4 5.5L19 8.5 17.6 17H6.4z" fill="#fff"/></svg>`;
 {const f=chEndFx;chEndFx=function(...a){const r=f.apply(this,a);try{k92Fx()}catch(e){console.warn("k92",e)}return r}}
 function k92Fx(){const fx=$("#cFx");if(!fx||!CH||!CH.over||!CH.g)return;const o=CH.over,g=CH.g;
  fx.querySelectorAll(".k92sq").forEach(e=>e.remove());
