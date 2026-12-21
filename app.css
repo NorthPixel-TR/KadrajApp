@@ -8,30 +8,30 @@ img{max-width:100%}
 
 /* Layout: tek sütun telefon kabuğu (max 520px). Üstte büyük başlık, ortada kartlı akış, altta yüzen dok + ortada Oluştur. Yuvarlak-kare (squircle) avatarlar, güneş sarısı hikâye çerçevesi. */
 :root{
-  --bg:#F6F6F8; --surface:#FFFFFF; --surface-2:#ECEDF1; --line:#DFE1E6; --fg:#0B0B10; --muted:#676B76;
-  --accent:#4F46E5; --accent-ink:#FFFFFF; --accent-soft:#E7E6FF; --sun:#FF8A4C; --heart:#E23E57; --ok:#14A06B;
-  --scrim:rgba(8,8,14,.5); --shadow:0 12px 32px rgba(12,12,24,.14); --shadow-s:0 4px 16px rgba(12,12,24,.08);
-  --f-display:"Plus Jakarta Sans","Segoe UI",system-ui,-apple-system,sans-serif;
-  --f-body:"Plus Jakarta Sans","Segoe UI",system-ui,-apple-system,sans-serif;
+  --bg:#FFFFFF; --surface:#FFFFFF; --surface-2:#EFEFEF; --line:#DBDBDB; --fg:#0C1014; --muted:#737373;
+  --accent:#0095F6; --accent-ink:#FFFFFF; --accent-soft:#E0F1FE; --sun:#F08A24; --heart:#FF3040; --ok:#1E9E5A;
+  --scrim:rgba(0,0,0,.45); --shadow:0 0 0 1px rgba(0,0,0,.08),0 2px 10px rgba(0,0,0,.06); --shadow-s:0 0 0 1px rgba(0,0,0,.06);
+  --f-display:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-body:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
-  --r:18px; --scale:1;
+  --r:12px; --scale:1;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
-  --bg:#000000; --surface:#111114; --surface-2:#1B1B20; --line:#2A2A31; --fg:#F4F4F7; --muted:#9A9AA6;
-  --accent:#918CFF; --accent-ink:#0B0B12; --accent-soft:#232246; --sun:#FF9A62; --heart:#FF6A7F; --ok:#3FD3AB;
-  --scrim:rgba(0,0,0,.62); --shadow:0 12px 32px rgba(0,0,0,.5); --shadow-s:0 4px 16px rgba(0,0,0,.35); color-scheme:dark }}
+  --bg:#000000; --surface:#121212; --surface-2:#262626; --line:#262626; --fg:#F5F5F5; --muted:#A8A8A8;
+  --accent:#4C8DF6; --accent-ink:#FFFFFF; --accent-soft:#0E2440; --sun:#F59A3C; --heart:#FF3040; --ok:#3CC27A;
+  --scrim:rgba(0,0,0,.65); --shadow:0 0 0 1px #262626; --shadow-s:0 0 0 1px #262626; color-scheme:dark }}
 :root[data-theme="dark"]{
-  --bg:#000000; --surface:#111114; --surface-2:#1B1B20; --line:#2A2A31; --fg:#F4F4F7; --muted:#9A9AA6;
-  --accent:#918CFF; --accent-ink:#0B0B12; --accent-soft:#232246; --sun:#FF9A62; --heart:#FF6A7F; --ok:#3FD3AB;
-  --scrim:rgba(0,0,0,.62); --shadow:0 12px 32px rgba(0,0,0,.5); --shadow-s:0 4px 16px rgba(0,0,0,.35); color-scheme:dark }
+  --bg:#000000; --surface:#121212; --surface-2:#262626; --line:#262626; --fg:#F5F5F5; --muted:#A8A8A8;
+  --accent:#4C8DF6; --accent-ink:#FFFFFF; --accent-soft:#0E2440; --sun:#F59A3C; --heart:#FF3040; --ok:#3CC27A;
+  --scrim:rgba(0,0,0,.65); --shadow:0 0 0 1px #262626; --shadow-s:0 0 0 1px #262626; color-scheme:dark }
 html:root[data-app-theme="light"]{
-  --bg:#F6F6F8; --surface:#FFFFFF; --surface-2:#ECEDF1; --line:#DFE1E6; --fg:#0B0B10; --muted:#676B76;
-  --accent:#4F46E5; --accent-ink:#FFFFFF; --accent-soft:#E7E6FF; --sun:#FF8A4C; --heart:#E23E57; --ok:#14A06B;
-  --scrim:rgba(8,8,14,.5); --shadow:0 12px 32px rgba(12,12,24,.14); --shadow-s:0 4px 16px rgba(12,12,24,.08); color-scheme:light }
+  --bg:#FFFFFF; --surface:#FFFFFF; --surface-2:#EFEFEF; --line:#DBDBDB; --fg:#0C1014; --muted:#737373;
+  --accent:#0095F6; --accent-ink:#FFFFFF; --accent-soft:#E0F1FE; --sun:#F08A24; --heart:#FF3040; --ok:#1E9E5A;
+  --scrim:rgba(0,0,0,.45); --shadow:0 0 0 1px rgba(0,0,0,.08),0 2px 10px rgba(0,0,0,.06); --shadow-s:0 0 0 1px rgba(0,0,0,.06); color-scheme:light }
 html:root[data-app-theme="dark"]{
-  --bg:#000000; --surface:#111114; --surface-2:#1B1B20; --line:#2A2A31; --fg:#F4F4F7; --muted:#9A9AA6;
-  --accent:#918CFF; --accent-ink:#0B0B12; --accent-soft:#232246; --sun:#FF9A62; --heart:#FF6A7F; --ok:#3FD3AB;
-  --scrim:rgba(0,0,0,.62); --shadow:0 12px 32px rgba(0,0,0,.5); --shadow-s:0 4px 16px rgba(0,0,0,.35); color-scheme:dark }
+  --bg:#000000; --surface:#121212; --surface-2:#262626; --line:#262626; --fg:#F5F5F5; --muted:#A8A8A8;
+  --accent:#4C8DF6; --accent-ink:#FFFFFF; --accent-soft:#0E2440; --sun:#F59A3C; --heart:#FF3040; --ok:#3CC27A;
+  --scrim:rgba(0,0,0,.65); --shadow:0 0 0 1px #262626; --shadow-s:0 0 0 1px #262626; color-scheme:dark }
 
 html{height:100%;height:var(--vvh,100%);box-sizing:border-box;font-size:calc(16px * var(--scale))}
 *,*::before,*::after{box-sizing:border-box}
@@ -5419,3 +5419,106 @@ html,body{overscroll-behavior:none}
 #main .yolc.pn89c{margin:0 16px 14px;cursor:pointer}.pn89c>.i{flex:none;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.pn89-bar{animation:none}}
 /*}@css:8900*/
+/*@css:9000U{*/
+/* w9 arayüz: "yapay zekâ yapmış gibi" görünen süsler kaldırıldı (çivit/mor degradeler, turuncu pikseller, her şeyin yuvarlak kartta olması, renkli ikon kutuları,
+   gölgeler, büyük köşeler, SaaS yazı tipi). Instagram'a yakın, düz ve sade: tek mavi vurgu, düz siyah/beyaz zemin, ince #262626/#DBDBDB çizgiler, sistem yazı tipi,
+   küçük köşeler (düğme 8px, kutu 10-12px), düz liste satırları. Belirteçler app.css başındaki :root'ta. Davranış değişmedi; yalnızca görünüm. */
+:root{--k6-ring:conic-gradient(from 210deg,#FEDA75,#FA7E1E,#D62976,#962FBF,#4F5BD5,#FEDA75)!important;--w9-r:8px;--w9-rb:12px}
+:root[data-ui]{--k6-ring:conic-gradient(from 210deg,#FEDA75,#FA7E1E,#D62976,#962FBF,#4F5BD5,#FEDA75)!important}
+html body{font-family:var(--f-body);letter-spacing:0}
+:root[data-ui] h1,:root[data-ui] h2,:root[data-ui] h3,:root[data-ui] .sec-h{font-family:var(--f-body);letter-spacing:-.01em}
+/* düğmeler ve çipler */
+:root[data-ui] .btn{border-radius:var(--w9-r)!important;box-shadow:none!important;font-weight:600;letter-spacing:0;background-image:none}
+:root[data-ui] .btn:not(.ghost):not(.sec):not(.danger):not(.warn){background-color:var(--accent);color:var(--accent-ink)}
+:root[data-ui] .btn.sec,:root[data-ui] .btn.ghost{box-shadow:none!important}
+:root[data-ui] .chip{border-radius:var(--w9-r)!important;box-shadow:none!important;font-weight:600}
+:root[data-ui] .ib{box-shadow:none!important}
+:root[data-ui] input:not([type=range]):not([type=checkbox]):not([type=radio]),:root[data-ui] textarea,:root[data-ui] select{border-radius:var(--w9-r)}
+:root[data-ui] .search,:root[data-ui] .search input,:root[data-ui] .sr-in,:root[data-ui] .setq{border-radius:10px!important;box-shadow:none!important}
+/* kutular: degrade yok, gölge yok, küçük köşe, ince çizgi */
+:root[data-ui] #main :is(.banner,.yolc,.zrc,.gqc,.hmc,.pdk,.square,.chesscard,.jar88,.setprof,.sr-sug,.okc,.k6-cover,.ach-v,.poll,.box>.row,.k84-me,.c6an,.c6h86,.c6chf){border-radius:var(--w9-rb)!important;box-shadow:none!important}
+:root[data-ui] #main :is(.banner,.yolc,.zrc,.gqc,.hmc,.pdk,.square,.chesscard,.jar88,.okc){background:var(--surface)!important;background-image:none!important;border:1px solid var(--line)!important;color:var(--fg)}
+:root[data-ui] #main :is(.square,.chesscard,.hmc,.zrc,.okc) :is(b,h3,h4,strong,span:not(.cnt-badge),small,p){color:inherit}
+:root[data-ui] #main :is(.square,.chesscard,.hmc,.okc) small{color:var(--muted)!important}
+:root[data-ui] #main :is(.square,.chesscard,.hmc,.zrc,.okc)::before,:root[data-ui] #main :is(.square,.chesscard,.hmc,.zrc,.okc)::after{background-image:none!important;opacity:0}
+:root[data-ui][data-mode="dark"] #main :is(.banner,.yolc,.zrc,.gqc,.hmc,.pdk,.square,.chesscard,.jar88,.okc){background:transparent!important}
+/* renkli ikon kutuları → düz ikon */
+:root[data-ui] :is(#main,#overlay) .sic{background:none!important;color:var(--fg)!important;box-shadow:none!important}
+:root[data-ui] #main .banner>svg.i,:root[data-ui] #main .empty .ic{background:none!important;color:var(--fg)!important}
+/* üst çubuk */
+:root[data-ui] #top{background:var(--bg)!important;box-shadow:none!important;border-bottom:0}
+:root[data-ui] .hd .wordmark{font-family:var(--f-body)!important;font-weight:700!important;letter-spacing:-.02em!important}
+:root[data-ui="vizor"] .hd .wordmark[data-meta]::after,:root[data-ui="vizor"] .hd h1[data-meta]::after{display:none!important}
+:root[data-ui] .hd .brand .vfmark{color:var(--fg)}
+/* alt menü: düz çubuk, ince üst çizgi, turuncu piksel yok */
+:root[data-ui] #dock{padding:0!important;background:var(--bg)!important;border-top:1px solid var(--line)}
+:root[data-ui] #dock nav{border-radius:0!important;border:0!important;box-shadow:none!important;background:var(--bg)!important;max-width:none!important;padding:2px 4px calc(2px + env(safe-area-inset-bottom,0px))!important;backdrop-filter:none!important}
+:root[data-ui] #dock .vz-focus,:root[data-ui] #dock .create::after,:root[data-ui] #dock .vz-iris{display:none!important}
+:root[data-ui] #dock nav button{border-radius:var(--w9-r)!important;background:none!important}
+:root[data-ui] #dock nav button .dl{display:none!important}
+:root[data-ui] #dock .create{background:none!important;color:var(--fg)!important;border:2px solid currentColor;border-radius:8px!important;width:26px!important;height:26px!important;box-shadow:none!important}
+:root[data-ui] #dock .create svg.i{width:18px;height:18px;stroke-width:2.2}
+:root[data-ui] #dock nav button[aria-current] svg.i{stroke-width:2.4}
+:root[data-ui] #dock nav button:not([aria-current]) svg.i{stroke-width:1.8}
+:root[data-ui] #dock .me{box-shadow:none!important}
+:root[data-ui] #dock nav button[aria-current] .me{outline:2px solid var(--fg);outline-offset:1px}
+:root[data-ui] .cnt-badge,:root[data-ui] .dock .cnt-badge{background:var(--heart)!important;color:#fff!important;border-color:var(--bg)!important}
+/* hikâye halkası: Instagram degradesi (halka yalnızca hikâyesi olana) */
+/* pencereler */
+:root[data-ui] .sheet{border-radius:12px 12px 0 0!important;box-shadow:none!important;background:var(--surface)!important}
+:root[data-ui] .sheet .opt{border-radius:0!important;box-shadow:none!important}
+:root[data-ui] .dialog{border-radius:12px!important;box-shadow:none!important}
+:root[data-ui][data-mode="dark"] .sheet,:root[data-ui][data-mode="dark"] .dialog{background:#262626!important}
+:root[data-ui][data-mode="dark"] .sheet .sheet-h,:root[data-ui][data-mode="dark"] .sheet .opt{background:transparent}
+/* sohbet: benim balonum düz mavi, karşı taraf gri */
+:root[data-ui] .msgs:not([data-bub]) .mrow.me .msg{background:#3797F0!important;background-image:none!important;color:#fff!important;border-color:transparent!important}
+:root[data-ui] .mrow:not(.me) .msg{box-shadow:none!important}
+:root[data-ui] .mrow .msg{box-shadow:none!important}
+/* ayarlar */
+:root[data-ui] #main .setprof{background:transparent!important;border:0!important}
+:root[data-ui] #main .sg{box-shadow:none!important}
+/* açılış: el çizimi logo kalemle bir kez çizilir */
+#intro .in-glow{display:none!important}
+#intro .in-vf.hm9{width:6.6rem;height:6.6rem;animation:none!important;color:var(--fg)}
+#intro .in-vf.hm9 .hm-f{fill:currentColor!important;stroke:none!important;animation:none!important;stroke-dasharray:none!important}
+#intro .in-vf.hm9 .hm-l{fill:none!important;stroke:#fff!important;stroke-width:4.4!important;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-opacity:1;animation:hm9Draw .34s cubic-bezier(.5,0,.4,1) both}
+#intro .in-vf.hm9 .hm-l:nth-of-type(2){animation-delay:.3s}#intro .in-vf.hm9 .hm-l:nth-of-type(3){animation-delay:.52s}#intro .in-vf.hm9 .hm-l:nth-of-type(4){animation-delay:.74s;animation-duration:.26s}#intro .in-vf.hm9 .hm-l:nth-of-type(5){animation-delay:.92s;animation-duration:.26s}
+@keyframes hm9Draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.hm9 .hm-f{fill:currentColor!important;stroke:none!important;animation:none!important;stroke-dasharray:none!important}
+.hm9 .hm-l{fill:none!important;stroke:#fff!important;stroke-width:4.4!important;stroke-linecap:round;stroke-linejoin:round}
+.wn-mark.hm9{color:#fff;animation:none!important}
+.k70s-vf.hm9{color:#fff}
+@media (prefers-reduced-motion:reduce){#intro .in-vf.hm9 .hm-l{animation:none!important;stroke-dashoffset:0}}
+html.reduce-motion #intro .in-vf.hm9 .hm-l{animation:none!important;stroke-dashoffset:0}
+/* NorthPixel imzası tek renk */
+.np-from .np-logo rect,#intro .np-logo rect{fill:currentColor!important}
+.np-from .np-l{color:var(--fg)}
+.np-ab .np-big{color:var(--fg)}
+/* Kurucular */
+.fd9{display:flex;flex-direction:column}
+.fd9-r{display:flex;align-items:center;gap:12px;padding:10px 0;width:100%;text-align:left;border-bottom:1px solid var(--line)}
+.fd9-r:last-child{border-bottom:0}
+.fd9-r .av{width:44px;height:44px;flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center}
+.fd9-ini{background:var(--surface-2);color:var(--fg);font-weight:700}
+.fd9-cl img{width:100%;height:100%;object-fit:cover;display:block}
+.fd9-t{display:flex;flex-direction:column;min-width:0}
+.fd9-t b{font-weight:600}
+.fd9-t small{color:var(--muted);font-size:.8rem;line-height:1.35}
+.fd9-n{color:var(--muted);font-size:.85rem;margin:12px 0 4px}
+/* tablet (≥900 px): Instagram gibi solda dikey simge menüsü */
+@media (min-width:900px){
+ :root[data-ui] #dock{position:fixed!important;left:0!important;right:auto!important;top:0!important;bottom:0!important;width:76px!important;height:auto!important;border-top:0;border-right:1px solid var(--line);display:flex;align-items:center}
+ :root[data-ui] #dock nav{display:flex!important;flex-direction:column;justify-content:center;gap:14px;width:100%;height:100%;padding:16px 0!important}
+ :root[data-ui] #dock nav button{width:56px!important;height:52px;margin:0 auto;padding:0!important;place-items:center}
+ :root[data-ui] #dock nav button:hover{background:var(--surface-2)!important}
+ :root[data-ui] #dock .cnt-badge{right:6px!important;top:6px!important}
+}
+/* açık temada karşı balon gri, ayraçsız (Instagram gibi) */
+:root[data-ui] .msgs:not([data-bub]) .mrow:not(.me) .msg{background:var(--surface-2)!important;border-color:transparent!important;color:var(--fg)}
+:root[data-ui] #main .k84-me{background:transparent!important;border:0!important}
+:root[data-ui] #main .srow .chev,:root[data-ui] #main .box .chev{color:var(--muted)!important}
+:root[data-ui] .vbadge svg path:first-child{fill:#0095F6!important}
+:root[data-ui] .tag{border-radius:4px!important;background:var(--surface-2)!important;color:var(--muted)!important}
+#webGate .wg-mk{background:none!important;border-radius:0!important;color:var(--fg)!important}
+#webGate .wg-mk svg{width:56px!important;height:56px!important;color:var(--fg)!important}
+/*}@css:9000U*/

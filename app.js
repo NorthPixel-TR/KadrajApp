@@ -117,7 +117,11 @@ prev:'<path d="m15 6-6 6 6 6"/>',
 next:'<path d="m9 6 6 6-6 6"/>'};
 const I=(n,cls="")=>`<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${IP[n]||""}</svg>`;
 /* 4.4.4: uygulama simgesiyle aynı: vizör köşeleri içinde K ve turuncu nokta */
-const VF=`<svg class="vfmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.2v13.6M8 14.6 16 8M11.3 11.9 16.8 18.8"/><rect x="13.85" y="5.85" width="4.3" height="4.3" rx="2.15" fill="#FF8A4C" stroke="none"/></svg>`;
+/* w9 (9000U): el çizimi logo: fırçayla yazılmış k + iki kadraj köşesi. HM9_F dolgu (tek renk, currentColor), HM9_L kalem çizgileri (açılışta maske olarak çizilir). Üretici scratchpad u9/logo/gen.py. */
+const HM9_F="M6.9 4.7L7.1 5.5L7.2 6.4L7.3 7.3L7.3 8.2L7.4 9.2L7.4 10.2L7.4 11.2L7.5 12.3L7.5 13.4L7.5 14.5L7.5 15.6L7.5 16.8L7.5 18.1L7.5 19.3Q8.29 20.92 9.3 19.5L9.5 18.2L9.6 17.0L9.8 15.8L9.9 14.6L10.0 13.5L10.1 12.3L10.2 11.3L10.2 10.2L10.2 9.2L10.2 8.1L10.2 7.2L10.2 6.2L10.1 5.2L10.1 4.3Q8.38 3.43 6.9 4.7ZM10.1 14.0L10.5 13.6L10.9 13.2L11.3 12.8L11.8 12.4L12.2 11.9L12.7 11.5L13.2 11.1L13.6 10.7L14.1 10.2L14.6 9.8L15.1 9.3L15.6 8.8L16.2 8.3L16.7 7.8Q17.03 6.66 15.9 6.6L15.2 7.0L14.6 7.4L13.9 7.8L13.3 8.1L12.8 8.5L12.2 8.9L11.7 9.3L11.2 9.7L10.7 10.2L10.2 10.6L9.7 11.0L9.2 11.4L8.8 11.8L8.3 12.2Q8.68 13.59 10.1 14.0ZM9.9 12.3L10.2 12.9L10.6 13.4L11.0 13.9L11.4 14.4L11.9 15.0L12.3 15.5L12.7 16.0L13.2 16.6L13.6 17.1L14.1 17.6L14.6 18.2L15.2 18.7L15.8 19.2L16.3 19.7Q17.53 19.74 17.5 18.5L17.0 18.0L16.6 17.4L16.1 16.8L15.7 16.3L15.3 15.7L14.9 15.2L14.5 14.7L14.1 14.1L13.8 13.6L13.4 13.0L13.1 12.5L12.8 12.0L12.4 11.4L12.1 10.9Q10.58 10.96 9.9 12.3ZM3.7 8.8L3.7 8.4L3.7 7.9L3.7 7.4L3.7 7.0L3.7 6.6L3.7 6.2L3.7 5.8L3.7 5.4L3.8 5.0L3.8 4.7L3.9 4.3L3.9 4.0L4.0 3.7L3.9 3.7L3.9 3.8L4.2 3.7L4.5 3.7L4.8 3.6L5.1 3.5L5.4 3.5L5.8 3.5L6.1 3.5L6.4 3.5L6.7 3.5L7.1 3.5L7.4 3.5L7.8 3.5L8.1 3.5Q8.66 3.00 8.3 2.4L7.9 2.3L7.5 2.3L7.1 2.2L6.8 2.2L6.4 2.2L6.0 2.2L5.7 2.2L5.3 2.2L5.0 2.3L4.6 2.3L4.3 2.3L3.9 2.4L3.6 2.4L2.9 2.7L2.6 3.3L2.5 3.7L2.4 4.0L2.3 4.4L2.2 4.8L2.2 5.2L2.2 5.7L2.1 6.1L2.1 6.6L2.1 7.0L2.2 7.5L2.2 8.0L2.2 8.5L2.3 9.0Q3.05 9.49 3.7 8.8ZM20.3 15.5L20.3 15.9L20.3 16.3L20.3 16.7L20.4 17.1L20.4 17.5L20.4 17.9L20.4 18.3L20.4 18.7L20.3 19.0L20.3 19.4L20.3 19.7L20.2 20.1L20.1 20.4L20.2 20.4L20.2 20.3L19.9 20.4L19.6 20.4L19.3 20.5L19.0 20.5L18.7 20.6L18.3 20.6L18.0 20.6L17.7 20.6L17.3 20.6L17.0 20.6L16.7 20.6L16.3 20.6L15.9 20.6Q15.46 21.12 15.9 21.7L16.2 21.7L16.6 21.8L17.0 21.8L17.3 21.8L17.7 21.8L18.0 21.8L18.4 21.8L18.8 21.8L19.1 21.8L19.5 21.8L19.8 21.7L20.2 21.7L20.5 21.6L21.2 21.4L21.5 20.8L21.6 20.4L21.7 20.0L21.7 19.6L21.8 19.2L21.9 18.8L21.9 18.4L21.9 17.9L21.9 17.5L21.9 17.1L21.9 16.6L21.9 16.2L21.8 15.8L21.7 15.3Q20.94 14.89 20.3 15.5Z";
+const HM9_L=["M8.5 4.5L8.7 7.2L8.8 10.2L8.8 13.4L8.6 16.9L8.4 19.4", "M9.2 13.1L10.5 11.9L11.9 10.6L13.4 9.4L15.1 8.1L16.3 7.2", "M11.0 11.6L12.1 13.2L13.2 14.8L14.5 16.4L15.9 18.0L16.9 19.1", "M3.0 8.9L2.9 7.5L2.9 6.1L3.0 4.9L3.2 3.8L3.7 3.1L4.7 2.9L5.7 2.8L6.7 2.8L7.8 2.9L8.2 3.0", "M21.0 15.4L21.1 16.7L21.1 17.9L21.1 19.1L20.9 20.2L20.4 21.0L19.4 21.1L18.4 21.2L17.3 21.2L16.3 21.2L15.9 21.1"];
+function hm9Svg(cls,mid){return`<svg class="${cls} hm9" viewBox="0 0 24 24" aria-hidden="true"><mask id="${mid}" maskUnits="userSpaceOnUse" x="-2" y="-2" width="28" height="28">${HM9_L.map(l=>`<path class="hm-l" pathLength="1" d="${l}"/>`).join("")}</mask><path class="hm-f" d="${HM9_F}" mask="url(#${mid})"/></svg>`}
+const VF=`<svg class="vfmark" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="${HM9_F}"/></svg>`;
 
 /* ============ Avatarlar ============ */
 const ROTA_AV="data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16a585"/><stop offset="1" stop-color="#0a4f73"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/><circle cx="50" cy="50" r="31" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"/><g stroke="#fff" stroke-opacity=".6" stroke-width="2.5"><path d="M50 13v8M50 79v8M13 50h8M79 50h8"/></g><path d="M50 22 58 50H42z" fill="#ffcf4d"/><path d="M50 78 42 50h16z" fill="#fff"/><circle cx="50" cy="50" r="4.5" fill="#0a4f73" stroke="#fff" stroke-width="2"/></svg>`);
@@ -1954,7 +1958,7 @@ HOOKS.after.push(r=>{if(r!=="admin")return;archWire();if(S.archTried)return;S.ar
   for(const c of list||[]){const m=String(c&&c.commit&&c.commit.message||"").match(/^(\d+\.\d+\.\d+):/);if(!m||seen.has(m[1])||/^(750f2d81|97475240)/.test(c.sha||""))continue;seen.add(m[1]);ex.push([m[1],c.sha,String(c.commit.author&&c.commit.author.date||"").slice(0,10)])}
   if(!ex.length)return;S.archExtra=ex;const el=$("#archBox");if(el){el.outerHTML=archBox();archWire()}}).catch(()=>{})});
 /* 4.4.6: ana ekrandaki simgeyi telefon tutar ve kendisi yenilemez. Uygulamadan (ana ekrandan) girenlere yeni logo için bir kez yol gösterilir. */
-HOOKS.enter.push(()=>setTimeout(()=>{try{if(!isStandalone()||kgal()||LS.get("kadraj_icon_tip_7110"))return;if($("#overlay")&&$("#overlay").children.length)return;LS.set("kadraj_icon_tip_7110",now());
+HOOKS.enter.push(()=>setTimeout(()=>{try{if(!isStandalone()||kgal()||LS.get("kadraj_icon_tip_9000"))return;if($("#overlay")&&$("#overlay").children.length)return;LS.set("kadraj_icon_tip_9000",now());
  dialog("Kadraj'ın yeni logosu",`Kadraj'ın logosu ve simgesi yenilendi (siyah zemin, beyaz K, turuncu piksel). Ana ekrandaki simgeyi ise telefonun kendisi saklar ve kendiliğinden değiştirmez.<br><br>Yeni simge için:<br>1. Ana ekranda Kadraj simgesine basılı tut, <b>Kaldır</b>'a dokun.<br>2. Chrome'da <b>northpixel-tr.github.io/KadrajApp</b> adresini aç.<br>3. Sağ üstteki ⋮ menüsünden <b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>'ye dokun.<br><br>Hesabın ve mesajların silinmez.`,[{label:"Tamam"}])}catch(e){}},4000));
 /* ===== 4.5: sohbette arama, mesaj iletme, sohbet sabitleme, hikâyeye tepki, sesli mesaj hızı, Klaket süresi ===== */
 /* Klaket ilerleme çubuğu: bulut videoyu ilk açılışta parça parça hazırlarken süre yanlış (kısa) görünür; kayıtlı süre ya da sabitlenmiş süre kullanılır */
@@ -2529,7 +2533,7 @@ function verBar(v,force){let el=$("#verBar");
 const VB_ART=`<svg viewBox="0 0 176 150" aria-hidden="true"><circle class="a1" cx="88" cy="78" r="64"/>
  <path class="a8 tw" d="M26 34l2.4 6 6 2.4-6 2.4-2.4 6-2.4-6-6-2.4 6-2.4z"/><path class="a5 tw" style="animation-delay:.7s" d="M150 46l1.8 4.4 4.4 1.8-4.4 1.8-1.8 4.4-1.8-4.4-4.4-1.8 4.4-1.8z"/><circle class="a9 tw" style="animation-delay:1.2s" cx="152" cy="130" r="3.5"/><circle class="a5 tw" style="animation-delay:.3s" cx="30" cy="110" r="3"/>
  <rect class="a2" x="58" y="18" width="60" height="108" rx="15"/><rect class="a3" x="77" y="25" width="22" height="4.5" rx="2.25"/>
- <svg x="68" y="50" width="40" height="40" viewBox="0 0 24 24"><path class="a4" d="M8 5.2v13.6M8 14.6 16 8M11.3 11.9 16.8 18.8"/><rect class="a5" x="13.85" y="5.85" width="4.3" height="4.3" rx="2.15" style="fill:var(--sun)"/></svg>
+ <svg x="68" y="50" width="40" height="40" viewBox="0 0 24 24"><path d="${HM9_F}" style="fill:var(--fg);stroke:none"/></svg>
  <rect class="a3" x="72" y="101" width="32" height="5" rx="2.5"/><rect class="a3" x="78" y="111" width="20" height="5" rx="2.5"/>
  <circle class="a6" cx="118" cy="110" r="22"/><svg x="104" y="96" width="28" height="28" viewBox="0 0 24 24"><g class="bob"><path class="a7" d="M12 18.5V6M6.5 11.5 12 6l5.5 5.5"/></g></svg></svg>`;
 function showVersionBlock(r){if(VER.skip)return;VER.blocked=true;verBar(null);if(VER.unsub){try{VER.unsub()}catch{}VER.unsub=null}
@@ -2562,7 +2566,7 @@ const WN_ITEMS=[
   {v:80900,ic:"clock",g:"linear-gradient(135deg,#7C2D12,#EA580C 55%,#FDBA74)",t:"Geri sayım ve hatırlatma",d:"En yakın plan sohbetin üstünde geri sayımla durur. 30 dakika kala ve başlarken Kadraj hatırlatır.",go:"pn"},
   {v:80900,ic:"jar88",g:"linear-gradient(135deg,#05051A,#312E81 55%,#FF8A4C)",t:"Dilek kavanozu",d:"Arkadaşlarının kavanozuna yeni yıl dileği at. Kavanozlar 1 Ocak 00:00'da açılır.",go:"jar"}
 ];
-const WN_MARK=`<svg class="wn-mark" viewBox="0 0 24 24" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path pathLength="1" d="M8 5.2v13.6"/><path pathLength="1" d="M8 14.6 16 8M11.3 11.9 16.8 18.8"/><rect x="13.85" y="5.85" width="4.3" height="4.3" rx="2.15"/></svg>`;
+const WN_MARK=hm9Svg("wn-mark","hm9w");
 function showWhatsNew(force){if($('#overlay [data-layer="whatsnew"]'))return;if(!force&&verLvl(LS.get("kadraj_seen_ver",0)||0)>=verLvl(APP_V))return;
  const items=WN_ITEMS.filter(x=>verLvl(x.v)===verLvl(APP_V)).map((x,i)=>`<button type="button" class="wn-item" data-act="wnGo" data-r="${x.go}" style="--i:${i};--g:${x.g}"><span class="wn-ic">${I(x.ic)}</span><span class="wn-t"><b>${esc(x.t)}</b><span>${esc(x.d)}</span></span>${I("next")}</button>`).join("");
  openLayer("whatsnew",`<div class="full wn" role="dialog" aria-modal="true" aria-label="Kadraj ${esc(APP_VER)} ile gelenler"><button class="ib plain wn-x" data-act="close" aria-label="Kapat">${I("close")}</button>
@@ -2606,7 +2610,8 @@ Object.assign(IP,{
 /* ---------- vurgu renkleri ---------- */
 /* l/d: [accent, accent-ink, accent-soft] (açık / koyu). Yazı ile zemin kontrastı her ikisinde en az 4.5. h/m: zemin tonları için renk açısı ve doygunluk çarpanı. */
 function accentPal(){return accentPal.t||(accentPal.t={
- kadraj:{n:"Kadraj",h:244,m:1,keep:1,l:["#4F46E5","#FFFFFF","#E7E6FF"],d:["#918CFF","#0B0B12","#232246"]},
+ kadraj:{n:"Kadraj",h:212,m:1,keep:1,l:["#0095F6","#FFFFFF","#E0F1FE"],d:["#4C8DF6","#FFFFFF","#0E2440"]},
+ mor9:{n:"Çivit (eski Kadraj)",h:244,m:1,keep:1,l:["#4F46E5","#FFFFFF","#E7E6FF"],d:["#918CFF","#0B0B12","#232246"]},
  cam:{n:"Çam (eski Kadraj)",h:160,m:1,l:["#0C7A63","#FFFFFF","#D9F0E8"],d:["#3FD3AB","#04140F","#12302A"]},
  okyanus:{n:"Okyanus",h:214,m:1,l:["#1A5FD0","#FFFFFF","#DDE8FA"],d:["#6CB4FF","#03121F","#10243D"]},
  gunbatimi:{n:"Gün batımı",h:22,m:.62,l:["#C2410C","#FFFFFF","#FCE6D8"],d:["#FF9A5A","#1F0D02","#3A2214"]},
@@ -10085,9 +10090,9 @@ const K70W={list:0,st:null};
  if(!K70W.list&&!kbReduce()){try{if(wnStory())return}catch(e){console.warn("wn70",e);closeLayer("whatsnew")}}
  return f.call(this,force,...a)}}
 function wnItems(){return WN_ITEMS.filter(x=>verLvl(x.v)===verLvl(APP_V))}
-const K70_MARK=`<svg class="k70s-vf" viewBox="0 0 24 24" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path pathLength="1" d="M8 5.2v13.6"/><path pathLength="1" d="M8 14.6 16 8M11.3 11.9 16.8 18.8"/><rect class="k70s-dot" x="13.85" y="5.85" width="4.3" height="4.3" rx="2.15"/></svg>`;
+const K70_MARK=hm9Svg("k70s-vf","hm9k");
 function wnStory(){const items=wnItems();if(!items.length)return false;
- const n=items.length;const cards=[{k:"cover",g:"linear-gradient(150deg,#4F46E5,#2A1F7A 55%,#0B0B10)"},...items.map((x,i)=>({k:"item",x,i,g:x.g||"linear-gradient(135deg,#4F46E5,#7C5CFF)"})),{k:"end",g:"linear-gradient(160deg,#1b1340,#0C7A63)"}];
+ const n=items.length;const cards=[{k:"cover",g:"#000"},...items.map((x,i)=>({k:"item",x,i,g:"#121212"})),{k:"end",g:"#000"}];/* w9: düz zemin, degrade yok */
  const spk=`<i class="k70s-sp s1"></i><i class="k70s-sp s2"></i><i class="k70s-sp s3"></i><i class="k70s-sp s4"></i>`;
  const body=c=>{if(c.k==="cover")return`<div class="k70s-cv">${K70_MARK}<div class="k70s-badge">Yeni sürüm</div><h2>Kadraj ${esc(APP_VER)}</h2>${APP_NAME?`<div class="k70s-name">${esc(APP_NAME)} güncellemesi</div>`:""}<p>${n} yenilik seni bekliyor. Dokunarak ilerle.</p></div>`;
   if(c.k==="end")return`<div class="k70s-cv k70s-end"><div class="k70s-mini">${items.map((x,i)=>`<span style="--g:${esc(x.g||"")};--i:${i}">${I(x.ic)}</span>`).join("")}</div><h2>Hepsi bu kadar</h2><p>Hepsine istediğin zaman Ayarlar › Yardım ve hakkında › Neler yeni'den bakabilirsin.</p><button type="button" class="k70s-go" data-act="wnOk">Hadi başlayalım${I("next")}</button><button type="button" class="k70s-ls" data-k70l>Liste olarak gör</button></div>`;
@@ -10736,14 +10741,14 @@ ACT.k714=()=>k714Sheet();
    kurar (bir kez, hareket azaltılmışsa yok), slogan, kısa hikâye, ürünler (Kadraj sürümü, Cephe, Masa Oyunları, Satranç), kurucu
    (@bilolotr, profil varsa dokununca açılır), Kadraj'ın yolu (VER_NAMES'ten güncelleme adları, sonda 31 Mart 2027 Zirve). Firebase yok. */
 function npAbout(){const own=Object.values(S.profiles||{}).find(p=>p&&p.username===K51_OWNER);
- const big=`<svg class="np-big${kbReduce()?" np-rm":""}" viewBox="0 0 7 7" aria-hidden="true">${NP_PX.map(([x,y],i)=>`<rect x="${x+.07}" y="${y+.07}" width=".86" height=".86" rx=".2" style="--i:${i}" fill="${y===0?"#FF8A4C":"var(--accent)"}"/>`).join("")}</svg>`;
+ const big=`<svg class="np-big${kbReduce()?" np-rm":""}" viewBox="0 0 7 7" aria-hidden="true">${NP_PX.map(([x,y],i)=>`<rect x="${x+.07}" y="${y+.07}" width=".86" height=".86" rx=".2" style="--i:${i}" fill="currentColor"/>`).join("")}</svg>`;
  const vers=Object.keys(VER_NAMES).map(Number).sort((a,b)=>a-b).map(k=>`<li><b>${esc(verShow(`${Math.floor(k/10)}.${k%10}.0`))}</b> ${esc(VER_NAMES[k])}</li>`).join("")+`<li class="zr"><b>31 Mart 2027</b> Zirve</li>`;
  const prod=[["Kadraj",APP_FULL,"image"],["Cephe","Piksel savaş oyunu","flag"],["Masa Oyunları","Okey, Dörtrenk, Pişti, Amiral Battı, Bilgi Yarışması","grid"],["Kadraj Satrancı","Bulmacalar ve analiz tahtası","knight"]];
  const l=openLayer("npabout",`<div class="full np-ab" role="dialog" aria-label="NorthPixel"><button class="np-x" type="button" data-act="close" aria-label="Kapat">${I("close")}</button>
   <div class="np-hero">${big}<h2>NorthPixel</h2><p>Kuzeyi gösteren küçük piksel.</p></div>
   <div class="np-sec"><p>NorthPixel, Kadraj'ı yapan küçük bir Türk yazılım stüdyosu. 2026'da bir grup arkadaş kendi sosyal uygulamaları olsun diye kuruldu: reklam yok, takip yok, yalnızca arkadaşlar.</p></div>
   <div class="np-sec"><h3>Ürünler</h3>${prod.map(([a,b,ic])=>`<div class="np-pr"><span class="sic" style="--c:var(--accent)">${I(ic)}</span><span><b>${esc(a)}</b><small>${esc(b)}</small></span></div>`).join("")}</div>
-  <div class="np-sec"><h3>Kurucu</h3>${own?`<button class="np-pr" type="button" data-prof="${esc(own.uid)}">${avatar(own.uid,36,{ring:false,online:false})}<span><b>@${esc(K51_OWNER)}</b><small>NorthPixel kurucusu</small></span></button>`:`<div class="np-pr"><span><b>@${esc(K51_OWNER)}</b><small>NorthPixel kurucusu</small></span></div>`}<small class="np-cr">${esc(K51_CRED)}</small></div>
+  <div class="np-sec"><h3>Kurucular</h3>${fdRows()}</div>
   <div class="np-sec"><h3>Kadraj'ın yolu</h3><ol class="np-tl">${vers}</ol></div>
   <div class="np-ft">© ${new Date().getFullYear()} NorthPixel</div></div>`);
  return l}
@@ -12534,7 +12539,7 @@ function kjLoad(src){if(src&&typeof src==="object")return Promise.resolve(src);r
 function kjSvg(rs){return`<svg viewBox="0 0 40 50" aria-hidden="true">${rs.map(r=>`<rect x="${(2+r[0]*36+.8).toFixed(1)}" y="${(2+r[1]*46+.8).toFixed(1)}" width="${(r[2]*36-1.6).toFixed(1)}" height="${(r[3]*46-1.6).toFixed(1)}" rx="2"/>`).join("")}</svg>`}
 function kjCells(W,H){const k=KJ,g=k.gap*W/1080,rs=KJ_LAY[k.ph.length][k.lay][1],iw=W-2*g,ih=H-2*g,e=1e-6;
  return rs.map(r=>{const x0=g+r[0]*iw+(r[0]>e?g/2:0),y0=g+r[1]*ih+(r[1]>e?g/2:0),x1=g+(r[0]+r[2])*iw-(r[0]+r[2]<1-e?g/2:0),y1=g+(r[1]+r[3])*ih-(r[1]+r[3]<1-e?g/2:0);return[x0,y0,x1-x0,y1-y0]})}
-function kjMark(x,s,col){x.save();x.scale(s,s);x.lineCap="round";x.lineWidth=2.7;x.strokeStyle=col;x.stroke(new Path2D("M8 5.2v13.6M8 14.6 16 8M11.3 11.9 16.8 18.8"));x.fillStyle="#FF8A4C";x.beginPath();x.arc(16,8,2.15,0,7);x.fill();x.restore()}
+function kjMark(x,s,col){x.save();x.scale(s,s);x.fillStyle=col;x.fill(new Path2D(HM9_F));x.restore()}
 function kjDraw(cv,W,H,sel){const k=KJ,x=cv.getContext("2d");cv.width=W;cv.height=H;x.fillStyle=k.bg;x.fillRect(0,0,W,H);
  const rad=k.rad*W/1080,cs=kjCells(W,H);
  cs.forEach(([cx,cy,cw,ch],i)=>{const im=k.ph[i];x.save();x.beginPath();if(x.roundRect)x.roundRect(cx,cy,cw,ch,Math.min(rad,cw/2,ch/2));else x.rect(cx,cy,cw,ch);x.clip();x.translate(cx,cy);if(im)coverDraw(x,im,cw,ch);x.restore();
@@ -12772,5 +12777,30 @@ kAfter("plusMenu",function(){try{const key=pnKey();if(!key||!pnK(key))return;con
 ACT.pn89=()=>{const k=pnKey();if(k)pnSheet(k)};
 {const f=ACT.wnGo;ACT.wnGo=(t,d)=>{if(d&&d.r==="pn"){closeLayer("whatsnew");const x=pnUpcoming()[0];if(x)return pnOpenCid(x.cid);if(S.authed)tab("chats");toast("Bir sohbet aç, + › Plan yap");return}return f(t,d)}}
 /*}@js:8900*/
+
+/*@js:9000U{*/
+/* w9 arayüz (sahibi: "yapay zekâ yapmış gibi belli oluyor, insan eliyle yapılmış gibi yeniden tasarla; logoyu insan eli gibi değiştir; kuruculara Claude Opus ve BiloloTR").
+   Görünüm app.css bölge 9000U'da (ve app.css başındaki :root belirteçlerinde). Burada yalnızca: düz, Instagram'a yakın alt menü ikonları, sakin baş harf renkleri,
+   Kurucular satırları (npAbout + Ayarlar › Kurucular penceresi). Davranış değişmedi. Logo HM9_F/hm9Svg (app.js başı, VF'nin yanında). */
+Object.assign(IP,{
+ home:'<path d="M3.5 10.2 12 3.4l8.5 6.8V19.5a1.5 1.5 0 0 1-1.5 1.5h-4.2v-6.2H9.2V21H5a1.5 1.5 0 0 1-1.5-1.5z"/>',
+ search:'<circle cx="10.6" cy="10.6" r="7.1"/><path d="m16 16 5 5"/>',
+ chat:'<path d="M12 3.2c-4.9 0-8.8 3.6-8.8 8.1 0 2.5 1.2 4.7 3.1 6.2v3.3l3.1-1.7c.8.2 1.7.3 2.6.3 4.9 0 8.8-3.6 8.8-8.1S16.9 3.2 12 3.2z"/><path d="m7.6 13.3 3-3.2 2.4 2 3.4-2.8-3 3.3-2.4-2z"/>',
+ reels:'<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M3.2 8.5h17.6M8.6 3.2l2.8 5.2M14.1 3.2l2.8 5.2"/><path d="m10.2 12.3 4.6 2.7-4.6 2.7z"/>'});
+IP.vzfeed=IP.home;IP.vzlens=IP.search;
+PALETTE.splice(0,PALETTE.length,"#4A5D55","#7A5340","#465A7C","#6E4459","#55613F","#5C4E74","#7C6440","#3F6369");
+const FD9_CLAUDE="img/claude.jpg";
+function fdRows(){const own=Object.values(S.profiles||{}).find(p=>p&&p.username===K51_OWNER);
+ const bAv=own?avatar(own.uid,44,{ring:false,online:false}):`<span class="av fd9-ini" aria-hidden="true">B</span>`;
+ const b=`<span class="fd9-t"><b>BiloloTR</b><small>Kurucu · @${esc(K51_OWNER)}</small></span>`;
+ const c=`<span class="av fd9-cl" aria-hidden="true"><img src="${FD9_CLAUDE}" alt="" loading="lazy"></span><span class="fd9-t"><b>Claude Opus</b><small>Yazılım ortağı · Anthropic'in yapay zekâsı; Kadraj'ın kodunu birlikte yazdık</small></span>`;
+ return`<div class="fd9">${own?`<button class="fd9-r" type="button" data-prof="${esc(own.uid)}">${bAv}${b}</button>`:`<div class="fd9-r">${bAv}${b}</div>`}<div class="fd9-r">${c}</div></div>`}
+function foundersSheet(){return sheet("kurucular","Kurucular",`${fdRows()}<p class="fd9-n">Kadraj'ı ${esc(K51_OWNER)} tasarladı ve yönetiyor; kodu Claude Opus ile birlikte yazıldı. NorthPixel'in ilk ürünü.</p>`)}
+ACT.kurucular=()=>{closeAll();foundersSheet()};
+document.addEventListener("click",e=>{const r=e.target.closest&&e.target.closest("#overlay .fd9 [data-prof]");if(r)closeAll()},true);
+HOOKS.after.push(r=>{if(r!=="settings")return;try{const m=$("#main");if(!m||m.querySelector("#k9F"))return;const d=document.createElement("div");d.className="box";d.id="k9F";d.style.margin="12px 0";
+ d.innerHTML=`<button class="srow" type="button" data-act="kurucular"><span class="sic">${I("users")}</span><span class="t">Kurucular<small>BiloloTR ve Claude Opus</small></span>${I("next","chev")}</button>`;
+ const k=m.querySelector("#k715N");if(k)k.after(d);else m.appendChild(d)}catch(e){}});
+/*}@js:9000U*/
 
 boot();
