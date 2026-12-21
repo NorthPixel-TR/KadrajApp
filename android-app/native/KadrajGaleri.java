@@ -244,7 +244,7 @@ public class KadrajGaleri extends Plugin {
 
     /* Uygulamanın yerel sürümü: Java tarafı değişince SURUM'u artır, index.html'deki APK_NATIVE da aynı sayı olsun.
        Sayfa küçükse "Güncelleme var" penceresi çıkar. */
-    static final int SURUM = 16;
+    static final int SURUM = 17;
 
     /* 7.7.1: bildirim düğmeleri uygulama kapalıyken de çalışsın diye oturum bilgisi (yenileme jetonu, API anahtarı, uid, proje, köprü, ad,
        görüldü ayarı) uygulamanın kendi ayarlarında saklanır; KadrajYanit Firestore'a ve köprüye doğrudan yazar. Boş çağrı oturumu siler (çıkış). */
@@ -334,6 +334,13 @@ public class KadrajGaleri extends Plugin {
         nm.createNotificationChannel(ch);
     }
 
+    static final long SAKIN = 8000;
+    static boolean sakinMi(android.content.Context c) {
+        try { long t = c.getSharedPreferences("kadraj_bld", 0).getLong("son", 0); long n = System.currentTimeMillis(); return n - t >= 0 && n - t < SAKIN; } catch (Exception e) { return false; }
+    }
+    static void sonUyari(android.content.Context c) {
+        try { c.getSharedPreferences("kadraj_bld", 0).edit().putLong("son", System.currentTimeMillis()).apply(); } catch (Exception e) { }
+    }
     private static long sonSes = 0;
     static void ses(android.content.Context c) {
         try {
@@ -456,6 +463,10 @@ public class KadrajGaleri extends Plugin {
             if (!fr.isEmpty()) konusma(c, b, fr, key, title, body, kim);
             else if (kim != null) b.setLargeIcon(kim);
         } catch (Exception e) { }
+        /* 8.9.1: Instagram gibi art arda gelen bildirimlerde yalnızca ilki öter; sesten sonraki SAKIN ms içinde gelenler
+           sessiz ve titreşimsiz düşer (ses RingtoneManager ile çalındığı için Android'in kendi susturması işlemiyordu). */
+        boolean sakin = !sessiz && sakinMi(c);
+        if (sakin) b.setOnlyAlertOnce(true).setSilent(true);
         if (sessiz) b.setOnlyAlertOnce(true).setSilent(true).setPriority(androidx.core.app.NotificationCompat.PRIORITY_LOW);
         else b.setPriority(androidx.core.app.NotificationCompat.PRIORITY_HIGH).setDefaults(androidx.core.app.NotificationCompat.DEFAULT_ALL);
         if (!sessiz && "msg".equals(o.optString("kind", "")) && (key.startsWith("u:") || key.startsWith("g:") || key.equals("meydan"))) {
@@ -464,7 +475,7 @@ public class KadrajGaleri extends Plugin {
             b.addAction(new androidx.core.app.NotificationCompat.Action.Builder(0, "Yanıtla", eylemPi(c, o, "reply", true)).addRemoteInput(ri).setAllowGeneratedReplies(false).build());
         }
         androidx.core.app.NotificationManagerCompat.from(c).notify(tag, 1, b.build());
-        if (!sessiz) ses(c);
+        if (!sessiz && !sakin) { ses(c); sonUyari(c); }
     }
 
     /* 7.8.2: WhatsApp gibi konuşma bildirimi: gönderenin fotoğrafı solda (MessagingStyle + kişi + uzun ömürlü kısayol; Android 11+ konuşma bölümünde). */
