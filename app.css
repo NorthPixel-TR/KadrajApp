@@ -5737,3 +5737,4 @@ html.reduce-motion #intro .in-vf.hm9 .hm-l{animation:none!important;stroke-dasho
 /*@css:9021{*/.c9end .c9ld-tb{border-radius:8px;box-shadow:none}
 .c9end .c9ld-tb i{background:#5b5955!important}.c9end .c9ld-tb i:nth-child(odd){background:#6f6d69!important}
 .c9end .c9ld-tb img{transition:transform .32s ease!important}/*}*/
+/*@css:9100{*/img.sfav{border-radius:22%;object-fit:cover;display:block}#cBub{display:none}html:has(#main .chess.c9) .c6bf img.sfav{width:64px;height:64px}/*}*/
