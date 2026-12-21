@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90013,APP_VER_RAW="9.0.13";
+const APP_V=90014,APP_VER_RAW="9.0.14";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -6871,7 +6871,7 @@ function ch60End(){if(!CH||!CH.over||chwOn()||CH.mode==="puzzle")return;const ov
  ov.innerHTML=`<div class="cend c6end c9end ${cls}${sm?" sm":""}" role="dialog" aria-label="${esc(title)}"><button type="button" class="c6e-x" data-chs="review" aria-label="Kapat, tahtaya bak">${I("close")}</button>
  <div class="c6e-hd"><span class="c6e-ic">${I(cls==="win"?"trophy":cls==="loss"?"flag":"hand")}</span><span class="c6e-tt"><b>${esc(title)}</b><small>${esc(REASON[o.reason]||o.reason||"")}</small></span></div>
  <div class="c6e-vs">${pl(0)}<span class="c6e-sc">${sc}</span>${pl(8)}</div>${rt}
- <div class="c9e-co">${c9Coach(40)}<p class="c9e-say"><span id="c9Say"></span></p></div><div class="c9ld" aria-hidden="true"><span class="c9ld-bd" id="c9LdB"></span><span class="c9ld-tb"><i></i><i></i><i></i><i></i><b class="n">♞</b><b class="q">♛</b></span></div><small class="c6e-w" id="c6EW" hidden></small>
+ <div class="c9e-co">${c9Coach(40)}<p class="c9e-say"><span id="c9Say"></span></p></div><div class="c9ld" aria-hidden="true"><span class="c9ld-bd" id="c9LdB"></span><span class="c9ld-tb" id="c9LdT">${"<i></i>".repeat(9)}${[0,1,2].map(()=>`<img src="${PIMG[2]}" alt="">`).join("")}</span></div><small class="c6e-w" id="c6EW" hidden></small>
  <div class="cbtns">${mv?`<button class="btn c9g" data-act="c9rv">${rvIcon("be")}Oyunu incele</button>`:""}<div class="c6e-2"><button class="btn sec" data-act="c9new">${I("add")}Yeni oyun</button><button class="btn sec" data-chs="${on?"rematch":"again"}">${I("rotate")}Rövanş</button></div><button class="btn ghost" data-chs="share">${I("send")}Paylaş</button></div></div>`;
  ch60EndAcc()}
 function ch60EndAcc(){const card=$("#cOv .c6end");if(!card||!CH)return;let st=null,done=0,n=0;
@@ -13014,7 +13014,10 @@ setTimeout(()=>{try{const o=c9Snd();for(const k in o)if(o[k])load(o[k])}catch(e)
 /*@js:9011{*/ /* 9.0.11: sonuç kartı başlığı rakibin kullanıcı adı; analiz sürerken son incelenen 3 hamlenin rozeti değişir, bitince En iyi / Mükemmel / en sık hata sayıları */
 function c9Opp(){try{const os=CH.my===0?8:0;if(CH.mode==="online"){const u=P(oppOf(CH.doc||{}));return u.username||u.name||"Rakip"}return ch60Who(os).n}catch(e){return"Rakip"}}
 {const f=ch60EndAcc;ch60EndAcc=function(){const r=f.apply(this,arguments);try{const b=$("#c9LdB"),P=CH&&CH._rvP;if(!b||!P||!P.n)return r;const me=CH.my===8?8:0,{st,done}=rvStats(P),busy=done<P.n,ld=b.closest(".c9ld");
- if(busy){const L=[];for(let i=P.n-1;i>=0&&L.length<3;i--){const x=rvR(P,i);if(x)L.unshift(x.c)}while(L.length<3)L.unshift("be");if(!b._t){const Z=["br","gr","be","ex","go","bk","in","mi","ms","bl"];let q=0;b.innerHTML=[0,1,2].map(()=>`<span class="c9b"></span>`).join("");const S=[...b.children];b._t=setInterval(()=>{if(!b.isConnected||b._done){clearInterval(b._t);return}for(const x of S)x.innerHTML=rvIcon(Z[(Math.random()*Z.length)|0]);q++},200)}ld.classList.remove("dn")}
+ if(busy){const L=[];for(let i=P.n-1;i>=0&&L.length<3;i--){const x=rvR(P,i);if(x)L.unshift(x.c)}while(L.length<3)L.unshift("be");if(!b._t){const Z=["br","gr","be","ex","go","bk","in","mi","ms","bl"],T=$("#c9LdT"),N=T?[...T.querySelectorAll("img")]:[],R=[[0,0],[1,2],[2,0],[0,1],[2,2],[1,0],[0,2],[2,1]],at=[0,3,5];let q=0;
+ const pl=()=>N.forEach((n,i)=>{const[r,c]=R[at[i]];n.style.transform=`translate(${c*100}%,${r*100}%)`});pl();
+ const tick=()=>{if(!b.isConnected||b._done){clearInterval(b._t);return}b.innerHTML=[0,1,2].map(()=>`<span class="c9b">${rvIcon(Z[(Math.random()*Z.length)|0])}</span>`).join("");
+  if(q%2===0&&N.length){const k=(q/2)%3,nx=(at[k]+1)%8;if(!at.includes(nx)){at[k]=nx;pl()}}q++};tick();b._t=setInterval(tick,200)}ld.classList.remove("dn")}
  else{const c=st[me].c,e=["bl","ms","mi","in"].find(k=>c[k])||Object.keys(c).filter(k=>!["be","ex","fo"].includes(k)&&RVC[k]).sort((x,y)=>c[y]-c[x])[0]||"bk",K=["be","ex",e],h0=(b._done=1,clearInterval(b._t),0),h=K.map(k=>`<span class="c9b f">${rvIcon(k)}<b style="color:${RVC[k][1]}">${c[k]||0}</b><small style="color:${RVC[k][1]}">${RVC[k][0]}</small></span>`).join("");if(b._h!==h){b._h=h;b.innerHTML=h}ld.classList.add("dn")}}catch(e){}return r}}
 /*}*/
 /*@js:9011b{*/ /* açılış adı hamle sırasından bağımsız: iki tarafın hamle kümesi aynıysa (sıra değişik oynansa da) aynı açılış */
