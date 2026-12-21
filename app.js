@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90301,APP_VER_RAW="9.3.1";
+const APP_V=90302,APP_VER_RAW="9.3.2";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -12174,17 +12174,24 @@ function hvPlay(k){if(kbReduce()||document.hidden)return;if(now()-(HV.last[k]||0
  if(k!=="kar"&&k!=="yagmur")return;
  const c=document.createElement("canvas");c.id="hv83c";c.className="hv83c";document.body.appendChild(c);const x=c.getContext("2d");if(!x){hvStop();return}
  const dpr=Math.min(2,window.devicePixelRatio||1),W=innerWidth,Hh=innerHeight;c.width=W*dpr;c.height=Hh*dpr;x.scale(dpr,dpr);
- const snow=k==="kar",N=snow?Math.min(90,Math.round(W/5)):Math.min(110,Math.round(W/4)),P=[];
- for(let i=0;i<N;i++)P.push({x:Math.random()*W,y:Math.random()*Hh-Hh,r:snow?1.2+Math.random()*2.6:0,v:snow?.5+Math.random()*1.1:7+Math.random()*6,w:Math.random()*6.28,l:snow?0:10+Math.random()*12});
+ const snow=k==="kar",N=snow?Math.min(90,Math.round(W/5)):Math.min(170,Math.round(W/2.6)),P=[];
+ for(let i=0;i<N;i++)P.push({x:Math.random()*W,y:Math.random()*Hh-Hh,r:snow?1.2+Math.random()*2.6:0,v:snow?.5+Math.random()*1.1:7+Math.random()*6,w:Math.random()*6.28,l:snow?0:16+Math.random()*18});
+ const FL=snow?[]:[2200+Math.random()*1800,7200+Math.random()*2600].map(t=>({t,b:hvBolt(W,Hh)}));
  const t0=performance.now(),DUR=14000,de=document.documentElement,dark=de.getAttribute("data-theme")==="dark"||de.getAttribute("data-app-theme")==="dark"||(!de.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme: dark)").matches);
- const col=snow?(dark?"255,255,255":"150,165,192"):(dark?"170,190,230":"90,120,180");HV.run=1;
+ const col=snow?(dark?"255,255,255":"150,165,192"):(dark?"185,205,245":"70,105,170");HV.run=1;
  const step=ts=>{if(c._stop||!c.isConnected)return;if(document.hidden||S.route.name!=="feed"){hvStop();return}
   const e=ts-t0;if(e>DUR){hvStop();return}const fade=e<800?e/800:e>DUR-2500?Math.max(0,(DUR-e)/2500):1;
-  x.clearRect(0,0,W,Hh);x.fillStyle=x.strokeStyle=`rgba(${col},${(snow?.85:.55)*fade})`;x.lineWidth=1.2;if(!snow)x.beginPath();
+  x.clearRect(0,0,W,Hh);x.fillStyle=x.strokeStyle=`rgba(${col},${(snow?.85:.85)*fade})`;x.lineWidth=snow?1.2:1.7;if(!snow)x.beginPath();
   for(const p of P){p.y+=p.v;if(snow){p.w+=.02;p.x+=Math.sin(p.w)*.5}else p.x-=p.v*.18;
    if(p.y>Hh+20&&e<DUR-3000){p.y=-10;p.x=Math.random()*W}
    if(snow){x.beginPath();x.arc(p.x,p.y,p.r,0,6.283);x.fill()}else{x.moveTo(p.x,p.y);x.lineTo(p.x+p.l*.18,p.y-p.l)}}
-  if(!snow)x.stroke();requestAnimationFrame(step)};requestAnimationFrame(step)}
+  if(!snow){x.stroke();for(const f of FL){const d=e-f.t;if(d<0||d>420)continue;const a=d<60?1:d<120?.35:d<190?.9:Math.max(0,1-(d-190)/230);
+   x.fillStyle=`rgba(${dark?"200,215,255":"235,240,255"},${.42*a})`;x.fillRect(0,0,W,Hh);x.save();x.lineJoin="round";x.lineCap="round";
+   for(const[w,c]of[[9,`rgba(150,180,255,${.35*a})`],[2.6,`rgba(255,255,255,${a})`]]){x.strokeStyle=c;x.lineWidth=w;x.beginPath();for(const pt of f.b)pt.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke()}x.restore();
+   if(d<16&&!f.v){f.v=1;try{settings.haptics!==false&&navigator.vibrate&&navigator.vibrate(30)}catch{}}}}
+  requestAnimationFrame(step)};requestAnimationFrame(step)}
+function hvBolt(W,H){let px=W*(.2+Math.random()*.6),py=0;const b=[[px,py]],end=H*(.35+Math.random()*.25);while(py<end){py+=14+Math.random()*26;px+=(Math.random()-.5)*44;b.push([px,py])}
+ const k=2+Math.floor(Math.random()*Math.max(1,b.length-4));let bx=b[k][0],by=b[k][1];const br=[[bx,by]];for(let i=0;i<4;i++){by+=14+Math.random()*18;bx+=(Math.random()<.5?-1:1)*(8+Math.random()*16);br.push([bx,by])}return[b,br]}
 function hvPaint(d){const m=$("#main");if(!m||S.route.name!=="feed"||settings.hv83===false||d.k!==(hvLoc()||{}).key)return;let el=m.querySelector(".hv83");
  const k=hvKind(d.c,d.day),h=`${hvIcon(k)}<b>${esc(d.n)}</b><span>${d.t}°</span><span class="hv83-s">${HV_TXT[k]}</span>`;
  if(!el){el=document.createElement("button");el.type="button";el.className="hv83";el.dataset.act="hv83";el.setAttribute("aria-label","Hava efekti");
