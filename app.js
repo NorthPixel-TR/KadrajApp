@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90712,APP_VER_RAW="9.7.12";
+const APP_V=90713,APP_VER_RAW="9.7.13";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -4624,7 +4624,7 @@ function pzOpen(i,inPlace,keep){i=Math.max(0,Math.min(PUZZLES.length-1,i|0));con
  else{chOpen();setTimeout(intro,450)}}
 function pzUI(){const z=PUZZLES[CH.pz.i],me=CH.my,done=CH.pz.done;const N=PUZZLES.length,n=pzSolvedN();
  const T=$("#cplT"),B2=$("#cplB");
- if(T)T.innerHTML=`<div class="cpl-in pzhead"><span class="cbotav ${CH.mood||""}">${botFace(46)}</span><div class="cwho"><div><b>${esc(z.t)}</b></div><span class="pzsub ${CH.bubble?"say":""}" aria-live="polite">${esc(CH.bubble||pzSubText())}</span></div></div>`;
+ if(T)T.innerHTML=`<div class="cpl-in pzhead"><span class="cbotav"><img class="sfav" src="img/anka.png?v=4" alt="Anka" width="46" height="46"></span><div class="cwho"><div><b>${esc(z.t)}</b></div><span class="pzsub ${CH.bubble?"say":""}" aria-live="polite">${esc(CH.bubble||pzSubText())}</span></div></div>`;
  const mine=Math.ceil(CH.moves.length/2);const steps=Array.from({length:z.n},(_,k)=>`<i class="${k<mine?"ok":""}"></i>`).join("");
  if(B2)B2.innerHTML=`<div class="cpl-in pzfoot ${!done&&CH.g.turn===me&&!CH.thinking?"turn":""}"><span class="cside pzside ${me?"b":"w"}"><img src="${chPimg(me|6)}" alt=""></span><div class="cwho"><div><b>Sen</b> <span class="crt">${me?"siyah":"beyaz"} taşlar</span></div><span class="pzsteps" aria-label="Hamleler">${steps}</span></div><span class="pzprog"><b>${n}/${N}</b><small>çözüldü</small></span></div>`;
  const ev=$("#cEval");if(ev)ev.hidden=true;

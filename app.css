@@ -6003,3 +6003,11 @@ a.klk{color:var(--accent);text-decoration:underline;text-underline-offset:2px;te
 /*@css:9712{*/
 #msgs .hero>:not(b) b{font-size:inherit}
 /*}*/
+/*@css:9713{*/
+#main #k9F{margin-left:16px!important;margin-right:16px!important}
+.accg button>span:last-child{white-space:normal;text-align:center;line-height:1.25}
+.cmk .hint{margin:0;padding:0;border-radius:0}
+.sheet .cps[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 22%,var(--surface));color:var(--fg)}
+:root .seg.ctcs{display:grid!important;grid-auto-flow:row!important;grid-auto-columns:auto!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;border-radius:18px!important;gap:2px}
+:root .seg.ctcs button{border-radius:14px;min-width:0;min-height:38px}
+/*}*/
