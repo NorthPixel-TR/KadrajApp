@@ -6068,3 +6068,7 @@ body:has(.auth) #k51Ver{display:none}
 #main .gbk .gbs.none .gbadd{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;text-align:left}
 #main .gbk .gbs.none .gbadd svg{width:1.2rem;height:1.2rem;margin:0;flex:none}#main .gbk .gbs.none .gbadd small{margin:0 0 0 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#main .gbk .gbs.none .gbadd b{flex:none}
 /*}*/
+/*@css:9724{*/
+.cm-cap{padding-bottom:12px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.cm-ct{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;white-space:pre-line}.cm-cap.open .cm-ct{display:block}
+/*}*/
