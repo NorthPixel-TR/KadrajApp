@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90609,APP_VER_RAW="9.6.9";
+const APP_V=90700,APP_VER_RAW="9.7.0";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -31,7 +31,7 @@ const versionCode=s=>{const raw=String(s??"");const m=raw.match(/^(\d+)\.(\d+)(?
 const verShow=s=>{const code=versionCode(s),mapped=PUBLIC_VER_MAP[code];if(mapped)return mapped;if(code>=70300&&code<80000){const minor=Math.floor(code/100)%100,patch=code%100;return`4.${minor+27}${patch?"."+patch:""}`}if(code>=80000&&code<90000){const minor=Math.floor(code/100)%100,patch=code%100;return`4.${minor+4}${patch?"."+patch:""}`}if(code>=90000&&code<100000){const minor=Math.floor(code/100)%100,patch=code%100;return`5.${minor}${patch?"."+patch:""}`}return String(s??"").replace(/^(\d+)/,(m,a)=>String(Math.max(0,+a-VER_OFF)))};
 const APP_PUBLIC_VER=PUBLIC_VER_MAP[APP_V]||verShow(APP_VER_RAW),APP_VER=APP_PUBLIC_VER;
 /* Güncelleme adları (sahibinin isteği, 6.0.5): her ara sürümün bir adı var, Türkiye'nin rüzgârları. Yeni ara sürümde buraya sıradakini ekle. */
-const VER_NAMES={96:"Demirkazık",95:"Verçenik",94:"Tendürek",93:"Sandıras",90:"Toros",89:"Spil",88:"Tahtalı",87:"Kızıldağ",86:"Karacadağ",85:"Bozdağ",84:"Akdağ",83:"Ilgaz",82:"Aladağlar",81:"Bolkar",80:"Hasandağı",79:"Munzur",78:"Cilo",77:"Süphan",76:"Palandöken",75:"Nemrut",74:"Ağrı",73:"Kaçkar",72:"Erciyes",71:"Uludağ",70:"Samyeli",60:"Poyraz",61:"Lodos",62:"Karayel",63:"Yıldız",64:"Keşişleme",65:"Kıble",66:"Gündoğusu",67:"Günbatısı",68:"Meltem",69:"Bora"};
+const VER_NAMES={97:"Kızlar Sivrisi",96:"Demirkazık",95:"Verçenik",94:"Tendürek",93:"Sandıras",90:"Toros",89:"Spil",88:"Tahtalı",87:"Kızıldağ",86:"Karacadağ",85:"Bozdağ",84:"Akdağ",83:"Ilgaz",82:"Aladağlar",81:"Bolkar",80:"Hasandağı",79:"Munzur",78:"Cilo",77:"Süphan",76:"Palandöken",75:"Nemrut",74:"Ağrı",73:"Kaçkar",72:"Erciyes",71:"Uludağ",70:"Samyeli",60:"Poyraz",61:"Lodos",62:"Karayel",63:"Yıldız",64:"Keşişleme",65:"Kıble",66:"Gündoğusu",67:"Günbatısı",68:"Meltem",69:"Bora"};
 const APP_NAME=VER_NAMES[Math.floor(APP_V/10000)*10+Math.floor(APP_V/100)%100]||"";
 const APP_FULL=APP_NAME?`${APP_VER} ${APP_NAME}`:APP_VER;
 const verNorm=x=>{x=Math.max(0,Math.floor(+x||0));return x<1000?Math.floor(x/10)*10000+(x%10)*100:x};
@@ -174,7 +174,7 @@ const LocalDB=(()=>{
  function save(){const ok=LS.set(KEY,data);if(!ok)toast("Cihaz depolaması doldu. Birkaç eski paylaşımı sil.");return ok}
  function notify(p){for(const s of subs)s.check(p)}
  function merge(a,b){const o={...a};for(const[k,v]of Object.entries(b)){if(v&&typeof v==="object"&&!Array.isArray(v)&&o[k]&&typeof o[k]==="object"&&!Array.isArray(o[k]))o[k]=merge(o[k],v);else o[k]=v}return o}
- function match(v,w){if(!w)return true;const[f,op,val]=w;if(op==="array-contains")return Array.isArray(v[f])&&v[f].includes(val);if(op==="==")return v[f]===val;if(op==="<")return v[f]<val;return true}
+ function match(v,w){if(!w)return true;const[f,op,val]=w;if(op==="array-contains")return Array.isArray(v[f])&&v[f].includes(val);if(op==="==")return v[f]===val;if(op==="<")return v[f]<val;if(op===">")return v[f]>val;return true}
  addEventListener("storage",e=>{if(e.key===KEY){data=LS.get(KEY,{})||{};for(const s of subs)s.all()}});
  return{
   async get(p){return data[p]?clone(data[p]):null},
@@ -312,6 +312,18 @@ function chatListOld(){const out=[];const hid=(S.hidden&&S.hidden.chats)||{};con
   out.push({key:"u:"+other,other,last:c.last,at:c.updatedAt||0,unread:!!(c.last&&c.last.from!==S.uid&&c.last.at>((c.reads||{})[S.uid]||0))})}
  for(const[k,c]of Object.entries(S.botchats)){const b=BOTS.find(x=>x.key===k);if(!b||!c.msgs?.length)continue;const l=c.msgs[c.msgs.length-1];out.push({key:"u:"+b.uid,other:b.uid,last:{text:l.text,from:l.from,at:l.at},at:l.at,unread:l.from!==S.uid&&l.at>(c.readAt||0)})}
  return out.sort((a,b)=>b.at-a.at)}
+/* 9.7.0 okunmamış sayısı: son okumamdan sonraki mesajlar Firestore'un sayma sorgusuyla (sohbet başına 1 okuma) sayılır; yalnızca Sohbetler açıkken ve o sohbette
+   yeni mesaj varsa. UNC[cid]={k,n}: k okuma anı + son mesaj. Sayılamazsa (çevrimdışı) eski nokta kalır. Botlarda cihazdaki mesajlardan sayılır. */
+const UNC={};let UNT=0,UNB=0;
+const uncCid=c=>c.group?c.key.slice(2):cidFor(S.uid,c.other),uncAt=c=>((S.chats[uncCid(c)]||{}).reads||{})[S.uid]||0,uncKey=c=>uncAt(c)+":"+((c.last||{}).at||0);
+function uncOf(c){if(!c.unread)return 0;if(BOT[c.other]){const b=S.botchats[BOT[c.other].key];return b?(b.msgs||[]).filter(m=>m.from!==S.uid&&m.at>(b.readAt||0)).length:0}const u=UNC[uncCid(c)];return u&&u.k.split(":")[0]===String(uncAt(c))?u.n:0}
+function unDot(c){const n=uncOf(c);return`<i class="udot${n?" n":""}" data-uc="${esc(c.key)}" aria-label="${n?n+" okunmamış mesaj":"Okunmamış"}">${n?n>99?"99+":n:""}</i>`}
+async function uncRun(){UNT=0;if(UNB||S.route.name!=="chats"||navigator.onLine===false)return;UNB=1;try{const L=chatList().filter(c=>c.unread&&!BOT[c.other]&&c.last&&c.last.at>uncAt(c)&&(UNC[uncCid(c)]||{}).k!==uncKey(c)).slice(0,12);
+  for(const c of L){if(S.route.name!=="chats")break;const cid=uncCid(c),k=uncKey(c),t=uncAt(c);let n=-1;
+   if(S.mode==="cloud"&&FB&&FB.F){const{F,db}=FB;if(!F.getCountFromServer)break;const q=await withTimeout(F.getCountFromServer(F.query(F.collection(db,`chats/${cid}/msgs`),F.where("at",">",t))),8000);if(q){n=q.data().count;KU.r++}}
+   else n=(await admOnceW(`chats/${cid}/msgs`,{where:["at",">",t],orderBy:["at","desc"],limit:200})||[]).length;
+   if(n<0)break;UNC[cid]={k,n};const x=chatList().find(y=>y.key===c.key);for(const e of $$(`#main .udot[data-uc="${CSS.escape(c.key)}"]`)){if(x&&x.unread)e.outerHTML=unDot(x)}}}catch(e){console.warn("sayı",e)}UNB=0}
+HOOKS.after.push(r=>{if(r==="chats"&&!UNT&&!UNB)UNT=setTimeout(uncRun,350)});
 const groupAv=(c,id)=>(c&&c.photo)||initialsAv((c&&c.name)||"Grup",id);
 /* aktiflik (4.0): ayarlarda "Aktiflik durumu" kapalıysa (settings.showActive===false) kimsenin durumu gösterilmez */
 const lastSeenAt=uid=>(S.lastSeen||{})[uid]||0;
@@ -346,8 +358,8 @@ function vChats(){const all=chatList();const list=all.filter(c=>c.key!=="u:bot:r
  h+=`<div class="box"><button class="row ${rota?.unread?"unread":""}" data-msg="bot:rota" data-crow="u:bot:rota">${avatar("bot:rota",50,{click:false})}<div class="t"><div><b>Rota</b>${badge("bot:rota")}</div><div class="s">${esc(rota?.last?.text||"Bir şey sor: uygulama, fotoğraf, kod, satranç…")}</div></div>${rota?.unread?'<i class="udot"></i>':""}</button></div>`;
  h+=`<h3 class="sec-h"><span>Sohbetler</span>${list.length?'<span class="muted" style="font:500 .75rem var(--f-body)">Silmek için basılı tut</span>':""}</h3>`;
  if(!list.length)h+=`<div class="empty" style="padding:20px 24px"><b>Henüz sohbet yok</b>Bir arkadaşına yaz, grup kur ya da Meydan'a uğra.</div>`;
- else h+=`<div class="box">${list.map(c=>{if(c.group)return`<button class="row ${c.unread?"unread":""}" data-chat="${esc(c.key)}" data-crow="${esc(c.key)}"><span class="av" style="--s:50px"><img src="${esc(groupAv(c,c.key.slice(2)))}" alt=""></span><div class="t"><div><b>${esc(c.name)}</b>${c.pinned?`<span class="pinic">${I("pin")}</span>`:""} <span class="muted" style="font-size:.78rem">${c.members.length} kişi</span></div><div class="s">${esc(c.last?((c.last.from===S.uid?"Sen":P(c.last.from).username)+": "+c.last.text):"")} · ${ago(c.at)}</div></div>${c.unread?'<i class="udot"></i>':""}</button>`;
-  const p=P(c.other);const typing=S.typing[c.other]===cidFor(S.uid,c.other);const last=typing?"yazıyor…":(c.last?.from===S.uid?"Sen: ":"")+(c.last?.text||"");return`<button class="row ${c.unread?"unread":""}" data-chat="${esc(c.key)}" data-crow="${esc(c.key)}">${avatar(c.other,50,{click:false})}<div class="t"><div><b>${esc(p.name)}</b>${badge(c.other)}${c.pinned?`<span class="pinic">${I("pin")}</span>`:""}</div><div class="s">${esc(last)} · ${ago(c.at)}</div></div>${c.unread?'<i class="udot"></i>':""}</button>`}).join("")}</div>`;
+ else h+=`<div class="box">${list.map(c=>{if(c.group)return`<button class="row ${c.unread?"unread":""}" data-chat="${esc(c.key)}" data-crow="${esc(c.key)}"><span class="av" style="--s:50px"><img src="${esc(groupAv(c,c.key.slice(2)))}" alt=""></span><div class="t"><div><b>${esc(c.name)}</b>${c.pinned?`<span class="pinic">${I("pin")}</span>`:""} <span class="muted" style="font-size:.78rem">${c.members.length} kişi</span></div><div class="s">${esc(c.last?((c.last.from===S.uid?"Sen":P(c.last.from).username)+": "+c.last.text):"")} · ${ago(c.at)}</div></div>${c.unread?unDot(c):""}</button>`;
+  const p=P(c.other);const typing=S.typing[c.other]===cidFor(S.uid,c.other);const last=typing?"yazıyor…":(c.last?.from===S.uid?"Sen: ":"")+(c.last?.text||"");return`<button class="row ${c.unread?"unread":""}" data-chat="${esc(c.key)}" data-crow="${esc(c.key)}">${avatar(c.other,50,{click:false})}<div class="t"><div><b>${esc(p.name)}</b>${badge(c.other)}${c.pinned?`<span class="pinic">${I("pin")}</span>`:""}</div><div class="s">${esc(last)} · ${ago(c.at)}</div></div>${c.unread?unDot(c):""}</button>`}).join("")}</div>`;
  const bots=BOTS.filter(b=>!b.ai&&!S.botchats[b.key]?.msgs?.length);
  if(bots.length)h+=`<h3 class="sec-h"><span>Botlarla dene</span></h3><div class="hrow">${bots.map(b=>`<div class="pcard"><button data-msg="${esc(b.uid)}">${avatar(b.uid,52,{click:false,ring:false})}</button><div class="n"><b>${esc(b.username)}</b></div><button class="btn sm sec block" data-msg="${esc(b.uid)}">Yaz</button></div>`).join("")}</div>`;
  return h}
@@ -2335,6 +2347,7 @@ const RULES=rulesText([]);
 /* ============ Botlar & Rota ============ */
 const APP_GUIDE=`5.4.2: İnternet yokken yazılan mesaj saat işaretiyle bekler, bağlantı gelince kendiliğinden gider ve karşı tarafa bildirimi düşer (uygulama kapansa da).
 5.4 Tendürek: Satrançta Kadraj'ın kendi motoru Anka çok güçlendi (seviyeleri Kül, Kıvılcım, Alev, Lav, Kıyamet); Anka – Stockfish maçı izlenebilir. Sohbette mesaja basılı tut › Seç: birden çok mesajı birlikte ilet, kopyala, yıldızla, sil; İlet'te en çok 5 sohbet seçilir.
+- 5.7: Sohbetler listesinde okunmamış mesajların sayısı yazar.
 - 5.6: profilden ya da kaydedilenlerden bir paylaşım açınca aşağı kaydırarak sonrakiler görülür, geri dönmek gerekmez.
 - 5.6: paylaşımı arkadaşına gönderirken birden çok kişi seçilir (en çok 10), arama yapılır ve yanına mesaj eklenir; aynı pencerede Hikâyende paylaş da var.
 - 5.6: profil ya da grup fotoğrafı seçince kırpma ekranı açılır: sürükle, iki parmakla yakınlaştır, döndür, Tamam.
@@ -2779,9 +2792,10 @@ setTimeout(verTidyCache,9000);
 /* ---- A · Neler yeni ---- */
 /* Yalnızca şu anki ara sürümün maddeleri gösterilir (v: o sürümün APP_V'si); yeni sürümde eski maddeleri silip yenilerini yaz. */
 const WN_ITEMS=[
-  {v:90600,ic:"image",g:"#0095F6",t:"Göndermeden önce bak",d:"Sohbette fotoğraf seçince artık hemen gitmiyor: önce görürsün, altına yazı eklersin, vazgeçersen kapatırsın.",go:"chats"},
-  {v:90600,ic:"pen",g:"#E1306C",t:"Fotoğrafın üstüne çiz",d:"Kalemle çiz, yan çekilmişse döndür. Birden çok fotoğrafta her birine ayrı yazı yazabilirsin.",go:"chats"},
-  {v:90600,ic:"chat",g:"#1F9D55",t:"Eski mesajlar kaybolmuyor",d:"Sohbette yukarı çıktıkça en baştaki mesajlara kadar gidebilirsin; aramada da eskilere bakabilirsin.",go:"chats"}
+  {v:90700,ic:"send",g:"#0095F6",t:"Bir kerede herkese gönder",d:"Paylaşımı gönderirken birden çok kişi seç, ara, yanına mesaj ekle.",go:"feed"},
+  {v:90700,ic:"mic",g:"#FF3B30",t:"Sesli mesajı önce dinle",d:"Kaydederken ses dalgan görünür. Duraklat, dinle, beğenmezsen sil ya da devam et.",go:"chats"},
+  {v:90700,ic:"comment",g:"#1F9D55",t:"Yorumlar canlandı",d:"@ yazınca kişiler çıkar. Yorumuna yanıt gelince ya da senden bahsedilince bildirim alırsın.",go:"activity"},
+  {v:90700,ic:"user97",g:"#E1306C",t:"Profil fotoğrafını kendin ayarla",d:"Fotoğrafı seçince sürükle, yakınlaştır, döndür; yüzün kesilmesin.",go:"edit"}
 ];
 const WN_MARK=hm9Svg("wn-mark","hm9w");
 function showWhatsNew(force){if($('#overlay [data-layer="whatsnew"]'))return;if(!WN_ITEMS.some(x=>verLvl(x.v)===verLvl(APP_V))){LS.set("kadraj_seen_ver",APP_V);return}if(!force&&verLvl(LS.get("kadraj_seen_ver",0)||0)>=verLvl(APP_V))return;
@@ -13528,7 +13542,7 @@ const pzGez=e=>{if(!PZ)return;if(e.touches.length<2)return pzEnd();if(e.cancelab
 /* 9.6.0 Göndermeden önce önizleme (katman "kpv"). kvChatSend(key,items) önce kpvOpen'ı bekler: öğe başına yazı (cap), döndürme (90°) ve kalem.
    Çizgiler (st) döndürülmüş resmin 0-1 koordinatlarında, kalınlık uzun kenara oranla; gönderirken kpvBake tuvale işler (en çok 1600 px, "Net" kopya da
    bundan çıkar). Dokunulmamış fotoğraf olduğu gibi gider. Kapatınca null döner, hiçbir şey gönderilmez. */
-Object.assign(IP,{at96:'<circle cx="12" cy="12" r="3.8"/><path d="M15.8 8.2v5a2.6 2.6 0 0 0 5.2 0V12a9 9 0 1 0-3.6 7.2"/>',crop96:'<path d="M7 2v13a2 2 0 0 0 2 2h13"/><path d="M2 7h13a2 2 0 0 1 2 2v13"/>',once96:'<path d="M11 8.5 13 7.5V16.5"/><path d="M12 3a9 9 0 0 1 0 18"/><path d="M12 21a9 9 0 0 1 0-18" stroke-dasharray="2.6 3.2"/>'});
+Object.assign(IP,{user97:'<circle cx="12" cy="8.5" r="3.7"/><path d="M4.8 20a7.3 7.3 0 0 1 14.4 0"/>',at96:'<circle cx="12" cy="12" r="3.8"/><path d="M15.8 8.2v5a2.6 2.6 0 0 0 5.2 0V12a9 9 0 1 0-3.6 7.2"/>',crop96:'<path d="M7 2v13a2 2 0 0 0 2 2h13"/><path d="M2 7h13a2 2 0 0 1 2 2v13"/>',once96:'<path d="M11 8.5 13 7.5V16.5"/><path d="M12 3a9 9 0 0 1 0 18"/><path d="M12 21a9 9 0 0 1 0-18" stroke-dasharray="2.6 3.2"/>'});
 const KPV_C=["#FFFFFF","#111111","#FF3B30","#FFCC00","#34C759","#0A84FF","#FF2D92"],KPV_MAX=1000;
 const kpvSize=x=>{const w=x.img.naturalWidth||x.img.width,h=x.img.naturalHeight||x.img.height;return x.rot%2?[h,w]:[w,h]};
 function kpvBase(c,x,W,H){c.width=W;c.height=H;const g=c.getContext("2d"),q=x.rot%2;g.imageSmoothingQuality="high";g.translate(W/2,H/2);g.rotate(x.rot*Math.PI/2);g.drawImage(x.img,-(q?H:W)/2,-(q?W:H)/2,q?H:W,q?W:H);g.setTransform(1,0,0,1,0,0);return g}
