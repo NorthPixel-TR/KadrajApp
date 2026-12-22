@@ -5991,3 +5991,12 @@ a.klk{color:var(--accent);text-decoration:underline;text-underline-offset:2px;te
 :root[data-ui] #msgs .mrow.jm .msg{background:none!important;border-color:transparent!important;box-shadow:none!important;padding:2px 4px;font-size:2.3rem;line-height:1.2;white-space:nowrap}
 :root[data-ui] #msgs .mrow.jm1 .msg{font-size:3.1rem}
 /*}*/
+/*@css:9711{*/
+@media (min-width:640px){
+.c6tile.c6an{flex-direction:row;align-items:center;min-height:0}
+.full.cinfo .body>*{max-width:640px;margin-left:auto;margin-right:auto}
+:root .cinfo .ci-list{margin-left:auto;margin-right:auto}
+#overlay .full .body>.form,#cmpB>:has(>.note){max-width:640px;margin-left:auto;margin-right:auto;width:100%;box-sizing:border-box}
+.sv .ft{width:100%;max-width:640px;margin-left:auto;margin-right:auto}
+}
+/*}*/
