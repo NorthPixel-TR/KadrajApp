@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90501,APP_VER_RAW="9.5.1";
+const APP_V=90502,APP_VER_RAW="9.5.2";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -730,7 +730,8 @@ document.addEventListener("click",async e=>{const t=e.target.closest("button,[da
 });
 /* çift dokunuş: beğeni ve mesaja kalp */
 let lastTap={id:null,t:0};
-document.addEventListener("pointerup",e=>{const m=e.target.closest("[data-dbl]");if(m){const id=m.dataset.dbl;const t=now();if(lastTap.id===id&&t-lastTap.t<320){lastTap={id:null,t:0};burst(m);if(!iLike(id))toggleLike(id,true)}else lastTap={id,t};return}
+let PZT=0;/* son iki parmak hareketi (bölge 9502): iki parmağın kalkması çift dokunma beğenisi sayılmasın */
+document.addEventListener("pointerup",e=>{const m=e.target.closest("[data-dbl]");if(m){if(e.isPrimary===false||now()-PZT<450){lastTap={id:null,t:0};return}const id=m.dataset.dbl;const t=now();if(lastTap.id===id&&t-lastTap.t<320){lastTap={id:null,t:0};burst(m);if(!iLike(id))toggleLike(id,true)}else lastTap={id,t};return}
  const msg=!e.target.closest("[data-rxl]")&&e.target.closest(".msg[data-mid]");if(msg){const id="m:"+msg.dataset.mid;const t=now();if(lastTap.id===id&&t-lastTap.t<320){lastTap={id:null,t:0};reactMsg(msg.dataset.mid)}else lastTap={id,t}}});
 document.addEventListener("click",e=>{const im=e.target.closest("img[data-view]");if(im)fvOpen(im)});
 document.addEventListener("dblclick",e=>{const r=e.target.closest(".reel");if(!r||e.target.closest("button")||e.target.closest(".rprog"))return;burst(r);const id=r.dataset.pid;if(!iLike(id))toggleLike(id,true)});
@@ -2219,6 +2220,7 @@ const RULES=rulesText([]);
 /* ============ Botlar & Rota ============ */
 const APP_GUIDE=`5.4.2: İnternet yokken yazılan mesaj saat işaretiyle bekler, bağlantı gelince kendiliğinden gider ve karşı tarafa bildirimi düşer (uygulama kapansa da).
 5.4 Tendürek: Satrançta Kadraj'ın kendi motoru Anka çok güçlendi (seviyeleri Kül, Kıvılcım, Alev, Lav, Kıyamet); Anka – Stockfish maçı izlenebilir. Sohbette mesaja basılı tut › Seç: birden çok mesajı birlikte ilet, kopyala, yıldızla, sil; İlet'te en çok 5 sohbet seçilir.
+- Akış'ta ve paylaşım sayfasında fotoğrafı iki parmakla aç: yakınlaşır, bırakınca yerine döner.
 - 5.5: sohbette art arda atılan fotoğraflar ızgarada yan yana durur. Fotoğrafa dokununca tam ekran açılır: yana kaydır (diğer fotoğraflar), iki parmak ya da çift dokunma (yakınlaştır), aşağı ya da yukarı çek (kapat); altta Kaydet, İlet, Yanıtla. Büyük fotoğrafların net hâli tam ekranda kendiliğinden iner (üstte "Net" yazar); veri tasarrufu açıksa inmez.
 5.3 Sandıras: Sohbet ayrıntıları › Sohbet karnesi (kim çok yazıyor, en sık kelimeler, saat haritası, cevap hızı; sohbete gönderilebilir).
 Kadraj bir sosyal uygulamadır (Firebase üzerinde çalışır, herkes kendi e-postasıyla hesap açar). Alt dok: Akış, Keşfet, ortada + (Oluştur), Sohbet, Ben.
@@ -13368,3 +13370,20 @@ function fvOpen(im){const[L,i0]=fvList(im);let i=i0,sc=1,tx=0,ty=0,dx=0,dy=0,ax=
   if(a==="f")return fwdSheet(x.m);if(a==="r"){closeAll();S.replyTo={mid:x.m.id,from:x.m.from,text:msgPreview(x.m)};drawReply();const n=$("#msgIn");if(n)n.focus()}});
  draw()}
 /*}@js:9500*/
+/*@js:9502{*/
+/* 9.5.2 Akış'taki fotoğrafı iki parmakla yakınlaştırma (Instagram gibi): fotoğrafın kopyası (.pz) her şeyin üstünde büyür ve parmakları izler, bırakınca
+   yerine döner. Yalnızca .media içindeki fotoğraflar (çoklu fotoğrafta ekrandaki); klaket kapağı değil. touchmove'u kesebilmek için passive:false. */
+let PZ=null;
+function pzImg(e){const[a,b]=e.touches,m=a.target.closest&&a.target.closest("#main .media");if(!m||!b.target.closest||b.target.closest(".media")!==m||m.matches("button"))return null;
+ const tr=m.querySelector(".phc-tr");return tr?tr.children[Math.max(0,Math.min(tr.children.length-1,Math.round(tr.scrollLeft/(tr.clientWidth||1))))]:m.querySelector("img")}
+const pzMid=t=>({x:(t[0].clientX+t[1].clientX)/2,y:(t[0].clientY+t[1].clientY)/2,d:Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)||1});
+function pzEnd(){const z=PZ;if(!z)return;PZ=null;PZT=now();const out=()=>{z.el.remove();z.im.style.visibility=""};if(kbReduce())return out();
+ z.el.classList.add("don");z.c.style.transform="";z.bg.style.opacity=0;setTimeout(out,220)}
+document.addEventListener("touchstart",e=>{if(PZ||e.touches.length!==2)return;const im=pzImg(e);if(!im||!im.complete||!im.naturalWidth)return;const q=im.closest(".media").getBoundingClientRect(),el=document.createElement("div");el.className="pz";
+ el.innerHTML='<i></i><img alt="">';const c=el.lastChild;c.src=im.currentSrc||im.src;c.style.cssText=`left:${q.left}px;top:${q.top}px;width:${q.width}px;height:${q.height}px;border-radius:${getComputedStyle(im.closest(".media")).borderRadius}`;if(im.style.filter)c.style.filter=im.style.filter;
+ const s=pzMid(e.touches);c.style.transformOrigin=`${s.x-q.left}px ${s.y-q.top}px`;document.body.appendChild(el);im.style.visibility="hidden";PTR.on=0;PZ={el,c,bg:el.firstChild,im,s};PZT=now();
+ /* Akış o sırada yenilenirse dokunulan öğe sayfadan kopar ve olayları document'e ulaşmaz; bu yüzden doğrudan öğeye de bağlanır */
+ for(const x of new Set([e.touches[0].target,e.touches[1].target])){x.addEventListener("touchmove",pzGez,{passive:false});for(const ev of["touchend","touchcancel"])x.addEventListener(ev,()=>{x.removeEventListener("touchmove",pzGez);pzEnd()},{once:true})}},{passive:true});
+const pzGez=e=>{if(!PZ)return;if(e.touches.length<2)return pzEnd();if(e.cancelable)e.preventDefault();const n=pzMid(e.touches),k=Math.max(1,Math.min(4,n.d/PZ.s.d));PZT=now();
+ PZ.c.style.transform=`translate(${n.x-PZ.s.x}px,${n.y-PZ.s.y}px) scale(${k})`;PZ.bg.style.opacity=Math.min(.7,(k-1)*.7)};
+/*}@js:9502*/
