@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90720,APP_VER_RAW="9.7.20";
+const APP_V=90721,APP_VER_RAW="9.7.21";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -2433,7 +2433,7 @@ Kadraj bir sosyal uygulamadır (Firebase üzerinde çalışır, herkes kendi e-p
 - 6.1 Rota resim çizer: Rota'ya "kedi çiz", "çiz: deniz kenarında gün batımı" ya da "bana uzayda bir kedi çizer misin" yaz; Rota resmi çizip sohbete gönderir (yapay zekâ bağlantısı gerekir, günde 10 resim; uygunsuz istekler çizilmez, Çocuk Modu'nda daha sıkı). "Henüz öğrenmedim" derse yapay zekâ köprüsünün güncellenmesi gerekiyordur.
 - 6.1 Kadraj kütüphanen: Fotoğraf eklerken açılan Kadraj penceresinde ilk kutucuk "Kütüphanen": Kadraj'da seçtiğin, çektiğin ve çizdiğin fotoğraflar (bu cihazda, en fazla 240) ve paylaşımlarındaki fotoğraflar aylara göre ızgarada durur; dokunup seçersin, çoklu seçimde işaretleyip Ekle. Yeni fotoğraf için "Telefondan fotoğraf ekle" telefonun kendi seçicisini açar (Android telefon galerisini uygulamalara yalnızca kendi ekranıyla verir). "Son seçtiklerin" satırındaki Tümü de kütüphaneyi açar.
 - 6.1 Kadraj Android uygulaması: Ayarlar'daki "Kadraj Android uygulaması" satırından (yalnızca Android telefonda) APK indirilip kurulur; kurulumda "bilinmeyen kaynak" izni ve Play Protect uyarısı çıkabilir ("Yine de yükle"). Uygulamada fotoğraf eklerken ilk kutucuk "Galerin": telefondaki bütün fotoğraflar ve albümler Kadraj'ın kendi ekranında; ilk açılışta fotoğraf izni ister. Site güncellemeleri uygulamaya kendiliğinden gelir.
-- 6.2 paylaşım taslakları: Fotoğraf, not ya da anket oluştururken paylaşmadan kapatırsan "Taslaklara kaydedildi" der; + (oluştur) penceresinin altındaki "Taslaklar"dan ya da Ayarlar › Paylaşım taslakları'ndan açıp kaldığın yerden devam edersin (fotoğraflar, filtre, oran, açıklama korunur), paylaşınca taslak silinir. Çöp kutusu siler. Taslaklar yalnızca o cihazda durur, en fazla 20. Klaket ve hikâye taslak olmaz.
+- 6.2 paylaşım taslakları: Fotoğraf, hikâye, not ya da anket oluştururken paylaşmadan kapatırsan "Taslaklara kaydedildi" der; + (oluştur) penceresinin altındaki "Taslaklar"dan ya da Ayarlar › Paylaşım taslakları'ndan açıp kaldığın yerden devam edersin (fotoğraflar, filtre, oran, açıklama korunur), paylaşınca taslak silinir. Çöp kutusu siler. Taslaklar yalnızca o cihazda durur, en fazla 20. Klaket ve hikâye taslak olmaz.
 - 6.2 hikâye arşivi: Paylaştığın hikâyelerin resmi 24 saat geçince de Ayarlar › Hikâye arşivi'nde kalır (aylara göre, yalnızca o cihazda, en fazla 120). Birine dokun: Yeniden paylaş (hikâye olarak), Öne çıkar (profildeki öne çıkanlara ekle) ya da Sil. Anket ve soru çıkartmaları arşivde görünmez.
 - 6.2 Akış'ta yeni paylaşımlar: Akış'ta aşağıdayken başkasının yeni paylaşımı gelirse üstte yeşil "Yeni paylaşımlar" düğmesi çıkar, dokununca en üste kayar.
 - 6.2 okunmadı olarak işaretle: Sohbet listesinde bir sohbete basılı tut (ya da uzun bas) › "Okunmadı olarak işaretle": sohbet okunmamış görünür ve Sohbet sekmesindeki sayıya eklenir; sohbeti açınca kalkar. İşaretliyken aynı menüde "Okundu olarak işaretle".
@@ -8052,7 +8052,7 @@ function stComposer(c,b,l){c.st=c.st||[];if(c.ty==null){c.tx=360;c.ty=640}
  $("#cTx",l).onclick=e=>{const k=e.target.closest("[data-stc]");if(k){c.tk=+k.dataset.stc;tp();redraw()}};$("#cTb",l).onclick=()=>{c.tb=((c.tb|0)+1)%3;tp();redraw()};$("#cTs",l).onclick=tsz;tp();if(c.text)requestAnimationFrame(fit);
  const tg=$("#cCf",l);let lp=0,lpd=false;tg.onpointerdown=()=>{lpd=false;clearTimeout(lp);lp=setTimeout(()=>{lpd=true;cfSheet(cfn)},550)};tg.onpointerup=tg.onpointerleave=()=>clearTimeout(lp);
  tg.onclick=()=>{if(lpd){lpd=false;return}c.cf=c.cf?0:1;tg.setAttribute("aria-pressed",!!c.cf);cfn();if(c.cf&&!cfCount())cfSheet(cfn)};
- tin.oninput=()=>{c.text=tin.value;tp();fit();redraw()};$("#cRe",l).onclick=async()=>{const r=await pickImage();if(r){c.img=r.img;drawComposer()}};$("#cStk",l).onclick=()=>stAdd(c,redraw);
+ tin.oninput=()=>{c.text=tin.value;tp();fit();redraw()};$("#cRe",l).onclick=async()=>{const r=await pickImage();if(r){c.img=r.img;c.src=r.src||null;drawComposer()}};$("#cStk",l).onclick=()=>stAdd(c,redraw);
  const pt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*720/r.width,y:(e.clientY-r.top)*1280/r.height}};let dr=null;
  cv.onpointerdown=e=>{const p=pt(e);const h=[...(c._bb||[])].reverse().find(b=>p.x>=b.x0&&p.x<=b.x1&&p.y>=b.y0&&p.y<=b.y1);if(!h)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch{}const k=h.i<0?null:c.st[h.i];dr={h,k,sx:p.x,sy:p.y,ox:k?k.x:c.tx,oy:k?k.y:c.ty,mv:false}};
  cv.onpointermove=e=>{if(!dr)return;const p=pt(e);const dx=p.x-dr.sx,dy=p.y-dr.sy;if(!dr.mv&&Math.hypot(dx,dy)<14)return;dr.mv=true;const nx=Math.max(20,Math.min(700,dr.ox+dx)),ny=Math.max(40,Math.min(1240,dr.oy+dy));if(dr.k){dr.k.x=nx;dr.k.y=ny}else{c.tx=nx;c.ty=ny}redraw()};
@@ -8135,21 +8135,24 @@ function k62Blob(src,max=1600,q=.86){const iw=src&&(src.naturalWidth||src.width)
 const k62Url=b=>{try{return URL.createObjectURL(b)}catch{return""}};
 const k62Free=urls=>()=>urls.forEach(u=>{try{URL.revokeObjectURL(u)}catch{}});
 /* taslaklar */
-function dftHas(c){if(!c)return false;if(c.kind==="photo")return!!((c.imgs&&c.imgs.length)||c.img);if(c.kind==="note")return!!(c.text||"").trim();if(c.kind==="poll")return!!((c.question||"").trim()||(c.options||[]).some(o=>(o||"").trim()));return false}
+/* 9.7.21: hikâye taslağı (fotoğraflı; yazı ya da çıkartma eklendiyse). ST_DF: hikâyeye özgü alanlar */
+const ST_DF=["tx","ty","tk","tb","ts","cf","mus"];
+function dftHas(c){if(!c)return false;if(c.kind==="story")return!!(c.img&&!c.video&&((c.text||"").trim()||(c.st||[]).length));if(c.kind==="photo")return!!((c.imgs&&c.imgs.length)||c.img);if(c.kind==="note")return!!(c.text||"").trim();if(c.kind==="poll")return!!((c.question||"").trim()||(c.options||[]).some(o=>(o||"").trim()));return false}
 async function dftSave(c){if(!dftHas(c)||S.guest||!S.uid)return;const imgs=[];
- if(c.kind==="photo"){for(const it of(c.imgs&&c.imgs.length?c.imgs:[{img:c.img,src:c.src}])){if(it.src){imgs.push({src:it.src});continue}const b=it.img&&await k62Blob(it.img);if(b)imgs.push({blob:b})}if(!imgs.length)return}
+ if(c.kind==="photo"||c.kind==="story"){for(const it of(c.imgs&&c.imgs.length?c.imgs:[{img:c.img,src:c.src}])){if(it.src){imgs.push({src:it.src});continue}const b=it.img&&await k62Blob(it.img);if(b)imgs.push({blob:b})}if(!imgs.length)return}
  const rec={id:c._dft||(S.uid+"|"+rid()),uid:S.uid,at:now(),kind:c.kind,caption:c.caption||"",loc:c.loc||"",filter:c.filter|0,adj:adjClean(c.adj),ar:c.ar||"1/1",text:c.text||"",bg:c.bg|0,question:c.question||"",options:(c.options||[]).slice(0,4),noKids:c.noKids?1:0,imgs};
+ if(c.kind==="story")try{rec.sty=JSON.parse(JSON.stringify({st:c.st||[],...Object.fromEntries(ST_DF.filter(k=>c[k]!=null).map(k=>[k,c[k]]))}))}catch{}
  if(await K62.put("taslak",rec)){K62.trim("taslak",DFT_MAX);toast("Taslaklara kaydedildi")}}
 async function dftOpen(r){if(!guard())return;
  const c={kind:r.kind,filter:r.filter|0,adj:adjClean(r.adj),ar:r.ar||"1/1",slides:[],fx:"zoom",music:"lofi",text:r.text||"",bg:r.bg|0,options:(r.options&&r.options.length>=2?r.options:["",""]).slice(),mode:"slides",caption:r.caption||"",loc:r.loc||"",question:r.question||"",_dft:r.id,...(r.noKids?{noKids:1}:{})};
- if(r.kind==="photo"){const imgs=[];for(const i of r.imgs||[]){try{if(i.src)imgs.push({img:await loadImg(R(i.src)),src:i.src});else{const u=k62Url(i.blob);const img=await loadImg(u);setTimeout(()=>{try{URL.revokeObjectURL(u)}catch{}},60000);imgs.push({img,src:null})}}catch{}}
-  if(!imgs.length)return toast("Taslağın fotoğrafı açılamadı.");c.imgs=imgs;c.cur=0;c.img=imgs[0].img;c.src=imgs[0].src}
+ if(r.kind==="photo"||r.kind==="story"){const imgs=[];for(const i of r.imgs||[]){try{if(i.src)imgs.push({img:await loadImg(R(i.src)),src:i.src});else{const u=k62Url(i.blob);const img=await loadImg(u);setTimeout(()=>{try{URL.revokeObjectURL(u)}catch{}},60000);imgs.push({img,src:null})}}catch{}}
+  if(!imgs.length)return toast("Taslağın fotoğrafı açılamadı.");if(r.kind==="photo"){c.imgs=imgs;c.cur=0}else{const y=r.sty||{};c.st=Array.isArray(y.st)?y.st:[];for(const k of ST_DF)if(y[k]!=null)c[k]=y[k]}c.img=imgs[0].img;c.src=imgs[0].src}
  S.cmp=c;drawComposer()}
-async function dftSheet(){const a=await K62.list("taslak");const urls=[];const lab={photo:"Fotoğraf",note:"Not",poll:"Anket"};
- const th=r=>{if(r.kind==="photo"){const i=r.imgs[0]||{};const u=i.src?R(i.src):k62Url(i.blob);if(!i.src)urls.push(u);return`<img src="${esc(u)}" alt="">`}
+async function dftSheet(){const a=await K62.list("taslak");const urls=[];const lab={photo:"Fotoğraf",story:"Hikâye",note:"Not",poll:"Anket"};
+ const th=r=>{if(r.kind==="photo"||r.kind==="story"){const i=r.imgs[0]||{};const u=i.src?R(i.src):k62Url(i.blob);if(!i.src)urls.push(u);return`<img src="${esc(u)}" alt="">`}
   if(r.kind==="note")return`<span class="dft-n" style="background:${NOTE_BG[r.bg|0]||NOTE_BG[0]}">${esc((r.text||"").slice(0,48))}</span>`;return`<span class="dft-n dft-p">${I("poll")}<small>${esc((r.question||"").slice(0,40))}</small></span>`};
  const l=sheet("dft","Taslaklar",a.length?`<div class="dft-g">${a.map(r=>`<div class="dft-i"><button class="dft-o" data-dfo="${esc(r.id)}" aria-label="Taslağı aç">${th(r)}</button><div class="dft-m"><b>${lab[r.kind]||""}${r.kind==="photo"&&r.imgs.length>1?` · ${r.imgs.length} fotoğraf`:""}</b><small>${esc(ago(r.at))}</small></div><button class="ib plain dft-x" data-dfx="${esc(r.id)}" aria-label="Taslağı sil">${I("trash")}</button></div>`).join("")}</div><p class="muted k62-note">Taslaklar yalnızca bu cihazda durur.</p>`
-  :`<p class="muted k62-note">Henüz taslak yok. Paylaşmadan kapattığın fotoğraf, not ve anketler burada saklanır.</p>`,{tall:a.length>4,onClose:k62Free(urls)});
+  :`<p class="muted k62-note">Henüz taslak yok. Paylaşmadan kapattığın fotoğraf, hikâye, not ve anketler burada saklanır.</p>`,{tall:a.length>4,onClose:k62Free(urls)});
  $$("[data-dfo]",l).forEach(b=>b.onclick=()=>{const r=a.find(x=>x.id===b.dataset.dfo);if(r){closeLayer("dft");dftOpen(r)}});
  $$("[data-dfx]",l).forEach(b=>b.onclick=async()=>{await K62.del("taslak",b.dataset.dfx);const it=b.closest(".dft-i");if(it)it.remove();toast("Taslak silindi")})}
 {const f=closeLayer;closeLayer=function(name,...r){try{const c=S.cmp;if(name==="composer"&&c&&$('#overlay [data-layer="composer"]')){if(c._pub)c._pubX=1;else if(!c._dfs){c._dfs=1;dftSave(c)}}}catch{}return f.call(this,name,...r)}}
