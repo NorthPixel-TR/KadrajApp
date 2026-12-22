@@ -31,3 +31,4 @@ Sihirli bitboard denendi (`--features magic`): masaüstünde arama ~%8 hızlı, 
 - `net:false` ağsız arar ve düğüm düğüm eskisiyle aynıdır (4 konum, derinlik 9); app.js `engineRun` süresiz (sabit derinlik) seviyelerde bunu kullanır.
 - **9.7.12: c1 beyni.** Aynı yöntem ve boy (H=128), veri iki katına çıktı: önceki 5,58 milyon konuma b2 beyinli Anka'nın kendi oyunlarından yaklaşık 4,96 milyon konum eklendi. b2'ye karşı 100 ms/hamle: 240 oyun 92G 98B 50M (%58,75, ≈ +61 Elo; 60 oyunluk dört parçanın hepsinde önde). H=256 (doğrulama hatası 0,01268, H=128'de 0,01254) ezberliyor, alınmadı.
 - Kıyamet koşulu (c1, 2 sn/hamle) Stockfish Orta (1400) karşısında: 24 oyun 17G 6B 1M (%83, ≈ +280 Elo → yaklaşık 1680). Telefon daha yavaş olabileceği için uygulamada 1650 yazıldı.
+- Aynı koşul (c1, 2 sn/hamle) Stockfish Zor (Skill 14) karşısında: 24 oyun 0G 13B 11M (%27, ≈ −172 Elo); b2 beyni 1 sn/hamleyle 20 oyunda 0G 7B 13M almıştı.
