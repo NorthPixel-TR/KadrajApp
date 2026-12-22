@@ -6056,3 +6056,8 @@ body:has(.auth) #k51Ver{display:none}
 /*@css:9720{*/
 .pzlist b{white-space:normal;overflow:visible;overflow-wrap:break-word}
 /*}*/
+/*@css:9722{*/
+.svst .stk-poll .st-os button{align-content:center;row-gap:2px;padding:6px 0}
+[data-layer="views"] button.row{width:100%;text-align:left;color:inherit}[data-layer="views"] button.row .t>span{display:block}
+.gr-oy{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 10px;border-radius:999px;background:var(--surface-2);font-size:.8rem;font-weight:600}
+/*}*/
