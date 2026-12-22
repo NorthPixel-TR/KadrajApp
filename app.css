@@ -154,7 +154,7 @@ textarea.in{min-height:5.5rem;padding:12px 14px;resize:vertical}
 .popt{position:relative;display:flex;align-items:center;gap:10px;min-height:3rem;padding:0 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);overflow:hidden;font-weight:600;width:100%;text-align:left}
 .popt .bar{position:absolute;inset:0 auto 0 0;background:var(--accent-soft);transition:width .5s ease}
 .popt span{position:relative}
-.popt .pc{margin-left:auto;font-variant-numeric:tabular-nums}
+.popt .pcn{margin-left:auto;font-variant-numeric:tabular-nums}
 .popt.mine{border-color:var(--accent)}
 .poll .tot{font-size:.8rem;color:var(--muted)}
 .pills{display:flex;align-items:center;gap:8px;padding:10px 12px 2px}
@@ -419,8 +419,7 @@ main.chatmode:has(textarea:focus) .cchips{display:none}
 .sv .shd .n{flex:1;font-weight:700;font-size:.9rem}
 .sv .shd .n small{font-weight:400;opacity:.75;margin-left:6px}
 .sv .img{position:absolute;inset:0}
-.sv .img img{width:100%;height:100%;object-fit:cover}
-@media (min-aspect-ratio:3/4){.sv .img img{object-fit:contain;background:#000}}
+.sv .img img{display:block;width:100%;height:100%;object-fit:contain}
 .sv .tap{position:absolute;top:80px;bottom:90px;width:35%;z-index:1}
 .sv .tap.l{left:0}.sv .tap.r{right:0;width:65%}
 .sv .ft{margin-top:auto;position:relative;z-index:2;display:flex;gap:10px;padding:12px 12px calc(14px + env(safe-area-inset-bottom,0px))}
@@ -5010,7 +5009,6 @@ body:has(#acil) #overlay [data-layer="acz"]{display:none}
 :root.reduce-motion .yz .yz-cl,:root.reduce-motion .yz .yz-car,:root.reduce-motion .yz .yz-tw{animation:none!important}
 /*}@css:7910*/
 /*@css:7920{*/
-.sv .img{position:relative}
 .sv .img video.sv-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 .sv .img .sv-snd{position:absolute;right:12px;bottom:84px;z-index:3;background:rgba(0,0,0,.45);color:#fff;border-radius:50%}
 .svc{position:relative;width:min(100%,340px);aspect-ratio:9/16;margin:8px auto 0;border-radius:18px;overflow:hidden;background:#000}
@@ -5963,4 +5961,8 @@ button.act-q{border:0;text-align:left;font-family:inherit;font-weight:inherit;li
 .yolc:has(>.ib)>.btn{grid-column:2;justify-self:start}
 :root[data-ui] #main .yolc>.ib{position:absolute;top:4px;right:4px;width:2.2rem;height:2.2rem;min-width:0;min-height:0;border:0;background:none;box-shadow:none;color:var(--muted)}
 .yolc>.ib svg.i{width:1.05rem;height:1.05rem}
+/*}*/
+/*@css:9707{*/
+.ach-pop{width:max-content;max-width:calc(100vw - 24px);text-align:left}
+.sv .ft,.sv .svrx{align-items:center}
 /*}*/
