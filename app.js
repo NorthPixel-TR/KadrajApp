@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90324,APP_VER_RAW="9.3.24";
+const APP_V=90325,APP_VER_RAW="9.3.25";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -2677,12 +2677,14 @@ document.addEventListener("pointerdown",e=>{kbPtr={x:e.clientX,y:e.clientY,t:Dat
 function kbReduce(){if(settings.reduceMotion===true)return true;try{return matchMedia("(prefers-reduced-motion: reduce)").matches}catch{return false}}
 /* fn: arayüzü yeni temaya geçiren işlev. opts.fade: çapraz geçiş (uzaktan gelen değişiklikler), yoksa son dokunulan noktadan büyüyen daire. */
 function themeSwitch(fn,o={}){const run=()=>{try{fn()}catch(e){console.warn("tema",e)}};const r=document.documentElement;
- if(kbReduce()||document.visibilityState==="hidden"){run();return}
+ /* önceki geçiş sürerken ikinci bir view transition başlatma: tarayıcı sekmesi çökebiliyor (9.3.25) */
+ if(kbReduce()||themeSwitch.on||document.visibilityState==="hidden"){run();return}
  const tok=themeSwitch.n=(themeSwitch.n||0)+1;const clean=()=>{if(themeSwitch.n===tok)r.classList.remove("vt-circle","vt-fade","th-anim","theme-fade")};
  if(typeof document.startViewTransition==="function"){const circle=!o.fade;
   let p=null;if(circle)p=o.x!=null?{x:o.x,y:o.y}:(kbPtr&&Date.now()-kbPtr.t<2500?kbPtr:{x:innerWidth-40,y:40});
   r.classList.remove("vt-circle","vt-fade");r.classList.add(circle?"vt-circle":"vt-fade","th-anim");
   let vt;try{vt=document.startViewTransition(run)}catch(e){clean();run();return}
+  themeSwitch.on=true;const off=()=>{themeSwitch.on=false};vt.finished.then(off,off);
   vt.ready.then(()=>{if(!circle)return;const R=Math.hypot(Math.max(p.x,innerWidth-p.x),Math.max(p.y,innerHeight-p.y))+8;
    try{r.animate({clipPath:[`circle(0px at ${p.x}px ${p.y}px)`,`circle(${R}px at ${p.x}px ${p.y}px)`]},{duration:560,easing:"cubic-bezier(.4,0,.2,1)",pseudoElement:"::view-transition-new(root)"})}catch{}}).catch(()=>{});
   vt.finished.then(()=>setTimeout(clean,60),()=>setTimeout(clean,60));if(vt.updateCallbackDone)vt.updateCallbackDone.catch(()=>{});return}
