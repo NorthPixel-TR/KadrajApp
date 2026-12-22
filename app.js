@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90309,APP_VER_RAW="9.3.9";
+const APP_V=90310,APP_VER_RAW="9.3.10";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -13168,6 +13168,30 @@ function liProf(uid){const x=window.LIP&&LIP[uid];if(!x)return;const yr=x.at?new
  <div class="lip-st"><div><b>${esc(String(x.rr||x.chess.r||"?"))}</b><span>Rapid puanı</span></div><div><b>${esc(String(x.ng||"?"))}</b><span>Oyun</span></div><div><b>${yr||"?"}</b><span>Katıldı</span></div></div>
  ${x.bio?`<p class="lip-b">${esc(x.bio)}</p>`:""}${x.li?`<a class="btn block sec" href="https://lichess.org/@/${encodeURIComponent(x.li)}" target="_blank" rel="noopener">Lichess profilini aç</a>`:""}</div>`)}
 /*}@js:9304*/
+/*@js:9310{*/
+/* 9.3.10 Sesli mesajda gerçek ses dalgası: kayıtta 40 çubukluk dalga (m.wf, "0"-"9" dizisi) mesaja yazılır; eski mesajlarda ses cihazda çözülüp
+   hesaplanır (bellek + LS kadraj_wf, en çok 300). Dalga .bar'a kendi SVG maskesi olarak verilir (ilerleme çubuğu aynı kalır); dalgaya dokununca o yere sarar. */
+const WF_N=40,WFC=LS.get("kadraj_wf",{})||{},WFB={};let WFQ=Promise.resolve();
+function wfOf(m){if(!m)return"";const w=m.wf||WFC[m.id];return typeof w==="string"&&/^[0-9]{8,80}$/.test(w)?w:""}
+function wfMask(w){const n=w.length,W=n*4,b=[...w].map((c,i)=>{const h=Math.max(3,Math.round((+c+1)/10*22));return`<rect x="${i*4+.6}" y="${(22-h)/2}" width="2.6" height="${h}" rx="1.3"/>`}).join("");
+ const u="data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="22" viewBox="0 0 ${W} 22" preserveAspectRatio="none">${b}</svg>`);
+ return`-webkit-mask:url('${u}') 0 0/100% 100% no-repeat;mask:url('${u}') 0 0/100% 100% no-repeat`}
+async function wfCalc(src){const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!AC||!src)return"";
+ const buf=await (await fetch(src)).arrayBuffer();const ctx=new AC(1,1,22050);const ab=await new Promise((ok,no)=>{const p=ctx.decodeAudioData(buf,ok,no);if(p&&p.then)p.then(ok,no)});
+ const d=ab.getChannelData(0),step=Math.max(1,Math.floor(d.length/WF_N)),v=[];for(let i=0;i<WF_N;i++){let s=0,c=0;for(let j=i*step,e=Math.min(d.length,j+step);j<e;j+=4){s+=d[j]*d[j];c++}v.push(Math.sqrt(s/(c||1)))}
+ const mx=Math.max(...v)||1;return v.map(x=>Math.min(9,Math.round(Math.sqrt(x/mx)*9))).join("")}
+function wfPaint(mid){const w=WFC[mid];if(!w)return;const b=document.querySelector(`#msgs .bar[data-wb="${CSS.escape(mid)}"]`);if(b&&!b.dataset.wf){b.setAttribute("style",wfMask(w));b.dataset.wf=1;b.classList.add("awf")}}
+function wfLazy(){const L=(S.msgs||[]).filter(m=>m&&m.audio&&!m.del&&m.id&&!wfOf(m)&&!WFB[m.id]).slice(-30);
+ for(const m of L){WFB[m.id]=1;WFQ=WFQ.then(async()=>{try{const w=await Promise.race([wfCalc(m.audio),new Promise(r=>setTimeout(()=>r(""),6000))]);
+  if(w){WFC[m.id]=w;const k=Object.keys(WFC);if(k.length>300)k.slice(0,k.length-300).forEach(x=>delete WFC[x]);LS.set("kadraj_wf",WFC);wfPaint(m.id)}}catch(e){}})}}
+{const f=audHtml;audHtml=function(m){const h=f.apply(this,arguments),w=wfOf(m),id=esc(m&&m.id||"");return h.replace('<span class="bar">',`<span class="bar${w?" awf":""}" data-wb="${id}"${w?` data-wf="1" style="${wfMask(w)}"`:""}>`)}}
+kAfter("renderMsgs",function(r){try{if((S.msgs||[]).some(m=>m&&m.audio))setTimeout(wfLazy,300)}catch(e){}return r});
+{const f=sendMessage;sendMessage=async function(key,payload,...r){if(payload&&payload.audio&&!payload.wf){try{const w=await Promise.race([wfCalc(payload.audio),new Promise(z=>setTimeout(()=>z(""),1500))]);if(w)payload={...payload,wf:w}}catch(e){}}return f.call(this,key,payload,...r)}}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#msgs .audm .bar[data-wb]");if(!b)return;const mid=b.dataset.wb,m=(S.msgs||[]).find(x=>x.id===mid);if(!m||!m.audio)return;
+ e.preventDefault();e.stopPropagation();const rc=b.getBoundingClientRect(),q=Math.max(0,Math.min(.99,(e.clientX-rc.left)/rc.width));
+ const seek=()=>{const d=AUD.duration&&isFinite(AUD.duration)?AUD.duration:(m.dur||0);if(d)try{AUD.currentTime=q*d}catch(x){}};
+ if(PLAYING===mid&&AUD){seek();return}playAudio(mid);if(AUD){if(AUD.readyState>=1)seek();else AUD.addEventListener("loadedmetadata",seek,{once:true})}},true);
+/*}@js:9310*/
 /*@js:9305{*/
 /* 9.3.5 İpucu hakkı: oyuncunun puanına göre oyun başına ipucu (600 altı 5, 1000 altı 3, 1400 altı 2, 1800 altı 1, üstü 0).
    Düğmede kalan hak rozeti; bitince düğme Geri al gibi gri (disabled). Kullanılan sayı CH.hu, kayıtlı oyunda hu alanıyla saklanır. */
