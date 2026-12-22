@@ -5958,3 +5958,6 @@ button.act-q{border:0;text-align:left;font-family:inherit;font-weight:inherit;li
 .k70l .row.msr .s{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.msr mark{background:color-mix(in srgb,var(--accent) 24%,transparent);color:var(--fg);border-radius:3px;font-weight:600}
 .msr-m{display:block;margin:10px auto 20px}
 /*}*/
+/*@css:9703{*/
+.sv .bars,.sv .shd,.sv .ft{transition:opacity .15s}.sv.sv-hold :is(.bars,.shd,.ft,.sv-mus){opacity:0;pointer-events:none}.sv .tap{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+/*}*/
