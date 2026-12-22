@@ -5828,3 +5828,4 @@ html.reduce-motion #intro .in-vf.hm9 .hm-l{animation:none!important;stroke-dasho
 .kvfs .kvp.kvp-crop{width:min(100vw,calc(100dvh * var(--kvp-ar)));height:auto;aspect-ratio:var(--kvp-ar)}
 /*}*/
 /*@css:9318b{*/.c6bot{grid-template-columns:minmax(0,1fr)}/*}*/
+/*@css:9320{*/.chwbar{flex-wrap:wrap;justify-content:center;padding:6px 8px}.chw-sc{flex:none}.chw-p img.sfav{border-radius:22%}/*}*/
