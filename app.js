@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90504,APP_VER_RAW="9.5.4";
+const APP_V=90600,APP_VER_RAW="9.6.0";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -31,7 +31,7 @@ const versionCode=s=>{const raw=String(s??"");const m=raw.match(/^(\d+)\.(\d+)(?
 const verShow=s=>{const code=versionCode(s),mapped=PUBLIC_VER_MAP[code];if(mapped)return mapped;if(code>=70300&&code<80000){const minor=Math.floor(code/100)%100,patch=code%100;return`4.${minor+27}${patch?"."+patch:""}`}if(code>=80000&&code<90000){const minor=Math.floor(code/100)%100,patch=code%100;return`4.${minor+4}${patch?"."+patch:""}`}if(code>=90000&&code<100000){const minor=Math.floor(code/100)%100,patch=code%100;return`5.${minor}${patch?"."+patch:""}`}return String(s??"").replace(/^(\d+)/,(m,a)=>String(Math.max(0,+a-VER_OFF)))};
 const APP_PUBLIC_VER=PUBLIC_VER_MAP[APP_V]||verShow(APP_VER_RAW),APP_VER=APP_PUBLIC_VER;
 /* Güncelleme adları (sahibinin isteği, 6.0.5): her ara sürümün bir adı var, Türkiye'nin rüzgârları. Yeni ara sürümde buraya sıradakini ekle. */
-const VER_NAMES={95:"Verçenik",94:"Tendürek",93:"Sandıras",90:"Toros",89:"Spil",88:"Tahtalı",87:"Kızıldağ",86:"Karacadağ",85:"Bozdağ",84:"Akdağ",83:"Ilgaz",82:"Aladağlar",81:"Bolkar",80:"Hasandağı",79:"Munzur",78:"Cilo",77:"Süphan",76:"Palandöken",75:"Nemrut",74:"Ağrı",73:"Kaçkar",72:"Erciyes",71:"Uludağ",70:"Samyeli",60:"Poyraz",61:"Lodos",62:"Karayel",63:"Yıldız",64:"Keşişleme",65:"Kıble",66:"Gündoğusu",67:"Günbatısı",68:"Meltem",69:"Bora"};
+const VER_NAMES={96:"Demirkazık",95:"Verçenik",94:"Tendürek",93:"Sandıras",90:"Toros",89:"Spil",88:"Tahtalı",87:"Kızıldağ",86:"Karacadağ",85:"Bozdağ",84:"Akdağ",83:"Ilgaz",82:"Aladağlar",81:"Bolkar",80:"Hasandağı",79:"Munzur",78:"Cilo",77:"Süphan",76:"Palandöken",75:"Nemrut",74:"Ağrı",73:"Kaçkar",72:"Erciyes",71:"Uludağ",70:"Samyeli",60:"Poyraz",61:"Lodos",62:"Karayel",63:"Yıldız",64:"Keşişleme",65:"Kıble",66:"Gündoğusu",67:"Günbatısı",68:"Meltem",69:"Bora"};
 const APP_NAME=VER_NAMES[Math.floor(APP_V/10000)*10+Math.floor(APP_V/100)%100]||"";
 const APP_FULL=APP_NAME?`${APP_VER} ${APP_NAME}`:APP_VER;
 const verNorm=x=>{x=Math.max(0,Math.floor(+x||0));return x<1000?Math.floor(x/10)*10000+(x%10)*100:x};
@@ -381,7 +381,7 @@ function renderMsgs(){const box=$("#msgs");if(!box||S.route.name!=="chat")return
    if(m.text)body+=isAI&&!mine?md(m.text):esc(m.text);
    if(m.edited)body+=`<span class="edl">düzenlendi</span>`;if(m.sch&&m.at>now())body+=`<span class="edl schl">${I("bell")}Zamanlandı · ${esc(schLabel(m.at))}</span>`}
   const hearts=Object.keys(msgReacts(m)).length;
-  h+=`<div class="mrow ${mine?"me":""} ${hearts?"has-react":""} ${isNew?"nw":""}${G?" pg "+G.c:pgOk(m)?" pf":""}" data-k="${esc(mk)}">${G&&G.c==="pgb"?"":multi&&!mine?(showSender?`<button class="avb" data-prof="${esc(m.from)}" aria-label="${esc(P(m.from).name)} profili">${avatar(m.from,32,{click:false,ring:false,online:false})}</button>`:'<span style="width:32px;flex:none"></span>'):k.type==="dm"&&!mine?(dmAv?`<button class="avb dmav" data-prof="${esc(m.from)}" aria-label="${esc(P(m.from).name)} profili">${avatar(m.from,28,{click:false,ring:false,online:false})}</button>`:'<span class="dmav-sp" style="width:28px;flex:none"></span>'):""}<div class="mcol">${showSender?`<button class="sender" data-prof="${esc(m.from)}">${esc(P(m.from).name||P(m.from).username)}${BOT[m.from]?badge(m.from):""} <span class="muted">@${esc(P(m.from).username)}</span></button>`:""}<div class="msg ${isAI&&!mine?"ai":""} ${m.del?"del":""}" ${m.id&&k.type!=="bot"?`data-mid="${esc(m.id)}" id="m-${esc(m.id)}"`:k.type==="bot"&&!m.del&&msgCopyText(m)?`data-bmc="${m.at}"`:""}>${body}${hearts?reactChip(m):""}</div></div></div>`;
+  h+=`<div class="mrow ${mine?"me":""} ${hearts?"has-react":""} ${isNew?"nw":""}${G?" pg "+G.c:pgOk(m)?" pf":m.img&&m.text&&!m.once&&!m.del&&!m.alb?" cp":""}" data-k="${esc(mk)}">${G&&G.c==="pgb"?"":multi&&!mine?(showSender?`<button class="avb" data-prof="${esc(m.from)}" aria-label="${esc(P(m.from).name)} profili">${avatar(m.from,32,{click:false,ring:false,online:false})}</button>`:'<span style="width:32px;flex:none"></span>'):k.type==="dm"&&!mine?(dmAv?`<button class="avb dmav" data-prof="${esc(m.from)}" aria-label="${esc(P(m.from).name)} profili">${avatar(m.from,28,{click:false,ring:false,online:false})}</button>`:'<span class="dmav-sp" style="width:28px;flex:none"></span>'):""}<div class="mcol">${showSender?`<button class="sender" data-prof="${esc(m.from)}">${esc(P(m.from).name||P(m.from).username)}${BOT[m.from]?badge(m.from):""} <span class="muted">@${esc(P(m.from).username)}</span></button>`:""}<div class="msg ${isAI&&!mine?"ai":""} ${m.del?"del":""}" ${m.id&&k.type!=="bot"?`data-mid="${esc(m.id)}" id="m-${esc(m.id)}"`:k.type==="bot"&&!m.del&&msgCopyText(m)?`data-bmc="${m.at}"`:""}>${body}${hearts?reactChip(m):""}</div></div></div>`;
   if(seenAt[idx])h+=`<div class="seenrow">${seenAt[idx].slice(0,8).map(([u,t])=>`<button class="seenav ${S.seenKeys&&!S.seenKeys.has(u+":"+(m.id||m.at))&&!fresh?"nw":""}" data-seen="${esc(u)}" data-t="${t}" aria-label="${esc(P(u).username)} gördü"><img src="${esc(P(u).avatar)}" alt=""></button>`).join("")}</div>`;
   if(seenAt[idx]){S.seenKeys=S.seenKeys||new Set();seenAt[idx].forEach(([u])=>S.seenKeys.add(u+":"+(m.id||m.at)))}
   S.knownMids.add(mk)});
@@ -2237,6 +2237,7 @@ const RULES=rulesText([]);
 /* ============ Botlar & Rota ============ */
 const APP_GUIDE=`5.4.2: İnternet yokken yazılan mesaj saat işaretiyle bekler, bağlantı gelince kendiliğinden gider ve karşı tarafa bildirimi düşer (uygulama kapansa da).
 5.4 Tendürek: Satrançta Kadraj'ın kendi motoru Anka çok güçlendi (seviyeleri Kül, Kıvılcım, Alev, Lav, Kıyamet); Anka – Stockfish maçı izlenebilir. Sohbette mesaja basılı tut › Seç: birden çok mesajı birlikte ilet, kopyala, yıldızla, sil; İlet'te en çok 5 sohbet seçilir.
+- 5.6: sohbette fotoğraf ya da video seçince (ya da yapıştırınca, sürükleyince) göndermeden önce önizleme açılır: Yazı ekle kutusu (her fotoğrafa ayrı), Döndür, Çiz (renkli kalem, Geri al), birden çoksa küçük resimlerden geçiş ve çıkarma; sağ alttaki düğme gönderir, sol üstteki çarpı hiçbir şey göndermeden kapatır.
 - Sohbet ayrıntılarında Medya, Paylaşımlar ve Bağlantılar'ın altındaki Daha eskileri getir düğmesi eski fotoğrafları ve bağlantıları da gösterir.
 - Sohbette en üste çıkınca daha eski mesajlar kendiliğinden gelir (sohbetin başına kadar); Sohbette ara'da "Daha eskilerde ara" düğmesi var.
 - Akış'ta ve paylaşım sayfasında fotoğrafı iki parmakla aç: yakınlaşır, bırakınca yerine döner.
@@ -2673,9 +2674,9 @@ setTimeout(verTidyCache,9000);
 /* ---- A · Neler yeni ---- */
 /* Yalnızca şu anki ara sürümün maddeleri gösterilir (v: o sürümün APP_V'si); yeni sürümde eski maddeleri silip yenilerini yaz. */
 const WN_ITEMS=[
-  {v:90500,ic:"image",g:"#0095F6",t:"Fotoğraflar yan yana",d:"Sohbette art arda gelen fotoğraflar artık alt alta uzamıyor, derli toplu bir ızgarada duruyor.",go:"chats"},
-  {v:90500,ic:"eye",g:"#302e2b",t:"Yeni fotoğraf ekranı",d:"Fotoğrafa dokun: yana kaydırıp diğerlerine geç, iki parmakla yakınlaştır, aşağı çekip kapat. Kaydet, İlet ve Yanıtla altta.",go:"chats"},
-  {v:90500,ic:"check",g:"#1F9D55",t:"Birden çok mesaj seç",d:"Mesaja basılı tut, Seç'e dokun: hepsini birden ilet, kopyala, yıldızla ya da sil.",go:"chats"}
+  {v:90600,ic:"image",g:"#0095F6",t:"Göndermeden önce bak",d:"Sohbette fotoğraf seçince artık hemen gitmiyor: önce görürsün, altına yazı eklersin, vazgeçersen kapatırsın.",go:"chats"},
+  {v:90600,ic:"pen",g:"#E1306C",t:"Fotoğrafın üstüne çiz",d:"Kalemle çiz, yan çekilmişse döndür. Birden çok fotoğrafta her birine ayrı yazı yazabilirsin.",go:"chats"},
+  {v:90600,ic:"chat",g:"#1F9D55",t:"Eski mesajlar kaybolmuyor",d:"Sohbette yukarı çıktıkça en baştaki mesajlara kadar gidebilirsin; aramada da eskilere bakabilirsin.",go:"chats"}
 ];
 const WN_MARK=hm9Svg("wn-mark","hm9w");
 function showWhatsNew(force){if($('#overlay [data-layer="whatsnew"]'))return;if(!WN_ITEMS.some(x=>verLvl(x.v)===verLvl(APP_V))){LS.set("kadraj_seen_ver",APP_V);return}if(!force&&verLvl(LS.get("kadraj_seen_ver",0)||0)>=verLvl(APP_V))return;
@@ -6067,8 +6068,8 @@ async function kvSendImg(key,img,extra={}){const iw=img.naturalWidth||img.width,
  let h=null;if(keyInfo(key).type!=="bot"&&!extra.once)try{h=await hdMake(img,iw,ih)}catch(e){console.warn("hd",e)}
  S.forceBottom=true;const r=await sendMessage(key,{img:encode(c,150000),text:"",...(h?{hd:h.ref}:{}),...extra});if(h){if(r===true)hdPut(h);else URL.revokeObjectURL(h.url)}return r}
 function kvSendVideo(key,file,extra={}){if(!kvCanSend(key))return false;KVU.push({id:"u"+rid(),key,file,extra,st:"wait",pct:0,poster:"",ar:"9/16",ctl:{aborted:false,xhr:null}});S.forceBottom=true;kvuPaint();kvuPump();return true}
-async function kvChatSend(key,items){const extra=S.replyTo?{reply:S.replyTo}:{};S.replyTo=null;drawReply();let first=true;
- for(const x of items){const ex=first?extra:{};first=false;if(x.video){kvSendVideo(key,x.video,ex);continue}if(x.img)await kvSendImg(key,x.img,ex)}}
+async function kvChatSend(key,items){items=await kpvOpen(key,items);if(!items||!items.length)return;S.forceBottom=true;const extra=S.replyTo?{reply:S.replyTo}:{};S.replyTo=null;drawReply();let first=true;
+ for(const x of items){const ex=first?{...extra}:{};first=false;if(x.cap)ex.text=x.cap;if(x.video){kvSendVideo(key,x.video,ex);continue}if(x.img)await kvSendImg(key,x.img,ex)}}
 async function kvuPump(){if(kvuBusy)return;kvuBusy=true;try{let u;while((u=KVU.find(x=>x.st==="wait")))await kvuDo(u)}finally{kvuBusy=false}}
 async function kvuDo(u){const alive=()=>!u.ctl.aborted;let ref=null;
  try{u.st="prep";kvuUpd(u);let f=await kmMem(u.file);u.file=null;if(!alive())return;
@@ -9898,9 +9899,8 @@ Object.assign(IP,{chart69:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'});
      DOM'da wireComposer sarmalayıcısıyla kurulur (vChat dizgesi birçok yerde sarıldığı için dokunulmadı). Botlarda eski hal.
    - Üst çubuk: DM/grupta (i) düğmesi yok (başlığa dokununca ayrıntılar açılır); seri ateşi 0 iken başlıkta görünmez.
    - ⊕ menüsü: çubukta olanlar (Fotoğraf, Sesli mesaj, GIF, Çıkartma) çıkarıldı; kalanlar ızgara değil, açıklamasız kısa liste. */
-async function k693SendImg(img,key0){const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;const s=Math.min(1,900/Math.max(iw,ih));const c=document.createElement("canvas");c.width=Math.round(iw*s);c.height=Math.round(ih*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);S.forceBottom=true;const extra=S.replyTo?{reply:S.replyTo}:{};S.replyTo=null;drawReply();return sendMessage(key0||S.route.params.key,{img:encode(c,150000),text:"",...extra})}
 function k693Cam(){if(!guard())return;const key0=S.route.params.key;const i=document.createElement("input");i.type="file";i.accept="image/*";i.setAttribute("capture","environment");i.style.display="none";document.body.appendChild(i);
- i.onchange=async()=>{const f=i.files&&i.files[0];i.remove();if(!f)return;const u=URL.createObjectURL(f);const im=new Image();im.src=u;try{await im.decode()}catch{URL.revokeObjectURL(u);return toast("Fotoğraf açılamadı")}await k693SendImg(im,key0);URL.revokeObjectURL(u)};
+ i.onchange=async()=>{const f=i.files&&i.files[0];i.remove();if(!f)return;const u=URL.createObjectURL(f);const im=new Image();im.src=u;try{await im.decode()}catch{URL.revokeObjectURL(u);return toast("Fotoğraf açılamadı")}if(S.route.name==="chat"&&S.route.params.key===key0)await kvChatSend(key0,[{img:im}]);/* 9.6.0: önizleme + Net kopya */URL.revokeObjectURL(u)};
  i.click();setTimeout(()=>{if(i.isConnected&&!i.files.length)i.remove()},120000)}
 {const f=wireComposer;wireComposer=function(...a){const r=f.apply(this,a);try{const fm=$("#composer"),inp=$("#msgIn");if(!fm||!inp||fm.dataset.k693)return r;const key=S.route.params.key;const k=keyInfo(key);if(k.type==="bot")return r;fm.dataset.k693="1";fm.classList.add("k693");
  const pl=fm.querySelector(".cplus");if(pl){pl.removeAttribute("data-act");pl.classList.add("k693-cam");pl.setAttribute("aria-label","Kamera");pl.innerHTML=I("camera");pl.onclick=e=>{e.preventDefault();e.stopPropagation();k693Cam()}}
@@ -9929,7 +9929,7 @@ kAfter("plusMenu",function(r,...a){try{const l=$('#overlay [data-layer="plus"]')
    3) Sohbet listesi Instagram gibi: üst çubukta kullanıcı adı + ok (k69acc, hesaplar), arama kutusu (#k70Q, yalnızca cihazdaki listeyi
       süzer, sohbeti olmayan kişileri de "Kişiler" altında verir; Firebase'e bir şey okunmaz), notlar şeridi, "Mesajlar" başlığı, yuvarlak
       avatar, çevrimiçi yeşil nokta, okunmamışta kalın + tema rengi nokta, sağda kamera (.k70-cam: telefon kamerası → o sohbete fotoğraf;
-      693'ün k693SendImg'i). Hızlı düğmeler (.quick) üst çubukta zaten olduğu için kaldırıldı. Meydan, Rota, sabit, taslak, okunmadı kalır.
+      kvChatSend önizlemesi). Hızlı düğmeler (.quick) üst çubukta zaten olduğu için kaldırıldı. Meydan, Rota, sabit, taslak, okunmadı kalır.
    4) Sohbet ekranı: balon köşeleri art arda mesajlarda birleşik (yalnızca CSS, :has; CF motoru aynı CSS ile ölçtüğü için kayma yok),
       tarih damgası "Bugün 19:41" / "Dün" / gün adı (yükseklik değişmez), DM'de "Görüldü" yazısı fotoğrafın yanında, sesli mesajda dalga
       çizgisi, çift dokunma tepkisinde balonun üstünde büyük tepki (.k70-burst, sabit konumlu, tek seferlik).
@@ -9979,7 +9979,7 @@ function k70List(){const root=$("#main .k70l");if(!root)return;
 HOOKS.after.push(r=>{if(r==="chats")try{k70List()}catch(e){console.warn("k70list",e)}});
 async function k70CamTo(key){if(!guard())return;const i=document.createElement("input");i.type="file";i.accept="image/*";i.setAttribute("capture","environment");i.style.display="none";document.body.appendChild(i);
  i.onchange=async()=>{const f=i.files&&i.files[0];i.remove();if(!f)return;const u=URL.createObjectURL(f);const im=new Image();im.src=u;try{await im.decode()}catch{URL.revokeObjectURL(u);return toast("Fotoğraf açılamadı")}
-  openChat(key);await new Promise(r=>setTimeout(r,60));if(S.route.name==="chat"&&S.route.params.key===key)await k693SendImg(im);URL.revokeObjectURL(u)};
+  openChat(key);await new Promise(r=>setTimeout(r,60));if(S.route.name==="chat"&&S.route.params.key===key)await kvChatSend(key,[{img:im}]);URL.revokeObjectURL(u)};
  i.click();setTimeout(()=>{if(i.isConnected&&!i.files.length)i.remove()},120000)}
 document.addEventListener("click",e=>{const c=e.target.closest&&e.target.closest("[data-k70cam]");if(!c)return;e.preventDefault();e.stopPropagation();k70CamTo(c.dataset.k70cam)},true);
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches("[data-k70cam]")){e.preventDefault();e.stopPropagation();k70CamTo(e.target.dataset.k70cam)}},true);
@@ -13415,3 +13415,52 @@ document.addEventListener("touchstart",e=>{if(PZ||e.touches.length!==2)return;co
 const pzGez=e=>{if(!PZ)return;if(e.touches.length<2)return pzEnd();if(e.cancelable)e.preventDefault();const n=pzMid(e.touches),k=Math.max(1,Math.min(4,n.d/PZ.s.d));PZT=now();
  PZ.c.style.transform=`translate(${n.x-PZ.s.x}px,${n.y-PZ.s.y}px) scale(${k})`;PZ.bg.style.opacity=Math.min(.7,(k-1)*.7)};
 /*}@js:9502*/
+
+/*@js:9600{*/
+/* 9.6.0 Göndermeden önce önizleme (katman "kpv"). kvChatSend(key,items) önce kpvOpen'ı bekler: öğe başına yazı (cap), döndürme (90°) ve kalem.
+   Çizgiler (st) döndürülmüş resmin 0-1 koordinatlarında, kalınlık uzun kenara oranla; gönderirken kpvBake tuvale işler (en çok 1600 px, "Net" kopya da
+   bundan çıkar). Dokunulmamış fotoğraf olduğu gibi gider. Kapatınca null döner, hiçbir şey gönderilmez. */
+const KPV_C=["#FFFFFF","#111111","#FF3B30","#FFCC00","#34C759","#0A84FF","#FF2D92"],KPV_MAX=1000;
+const kpvSize=x=>{const w=x.img.naturalWidth||x.img.width,h=x.img.naturalHeight||x.img.height;return x.rot%2?[h,w]:[w,h]};
+function kpvBase(c,x,W,H){c.width=W;c.height=H;const g=c.getContext("2d"),q=x.rot%2;g.imageSmoothingQuality="high";g.translate(W/2,H/2);g.rotate(x.rot*Math.PI/2);g.drawImage(x.img,-(q?H:W)/2,-(q?W:H)/2,q?H:W,q?W:H);g.setTransform(1,0,0,1,0,0);return g}
+function kpvInk(g,st,W,H){g.lineCap=g.lineJoin="round";for(const s of st){const p=s.p,n=p.length;g.strokeStyle=g.fillStyle=s.c;g.lineWidth=Math.max(1,s.w*Math.max(W,H));g.beginPath();
+ if(n<3){g.arc(p[0][0]*W,p[0][1]*H,g.lineWidth/2,0,7);g.fill();continue}
+ g.moveTo(p[0][0]*W,p[0][1]*H);for(let i=1;i<n-1;i++)g.quadraticCurveTo(p[i][0]*W,p[i][1]*H,(p[i][0]+p[i+1][0])/2*W,(p[i][1]+p[i+1][1])/2*H);g.lineTo(p[n-1][0]*W,p[n-1][1]*H);g.stroke()}}
+function kpvBake(x){if(!x.rot&&!x.st.length)return x.img;const[w,h]=kpvSize(x),s=Math.min(1,1600/Math.max(w,h)),W=Math.max(1,Math.round(w*s)),H=Math.max(1,Math.round(h*s)),c=document.createElement("canvas");kpvInk(kpvBase(c,x,W,H),x.st,W,H);return c}
+function kpvOpen(key,items){return new Promise(res=>{let done=false,i=0,ink=false,col=KPV_C[2],cur=null,raf=0;
+ const L=items.map(x=>({o:x,img:x.img||null,video:x.video||null,url:x.video instanceof Blob?URL.createObjectURL(x.video):"",rot:0,st:[],cap:"",th:""}));
+ const fin=v=>{if(done)return;done=true;removeEventListener("resize",fit);cancelAnimationFrame(raf);setTimeout(()=>L.forEach(x=>x.url&&URL.revokeObjectURL(x.url)),500);res(v)};
+ let name="";try{const k=keyInfo(key);name=k.type==="group"?(S.chats[k.cid]||{}).name||"Grup":k.type==="meydan"?"Meydan":P(k.uid).name||P(k.uid).username||""}catch{}
+ const l=openLayer("kpv",`<div class="kpv" role="dialog" aria-modal="true" aria-label="Göndermeden önce önizleme"><div class="kpv-h"><button type="button" class="ib plain" data-kpv="x" aria-label="Vazgeç">${I("close")}</button><span class="kpv-n"></span><button type="button" class="ib plain" data-kpv="undo" aria-label="Çizgiyi geri al">${I("undo")}</button><button type="button" class="ib plain" data-kpv="rot" aria-label="Döndür">${I("rotate")}</button><button type="button" class="ib plain" data-kpv="ink" aria-label="Çiz" aria-pressed="false">${I("pen")}</button></div>
+ <div class="kpv-s"></div><div class="kpv-c" role="group" aria-label="Kalem rengi">${KPV_C.map(c=>`<button type="button" data-kpvc="${c}" style="--c:${c}" aria-label="Renk ${c}"></button>`).join("")}</div><div class="kpv-t"></div>
+ <div class="kpv-f"><textarea class="k1l" data-k1own="1" rows="1" maxlength="${KPV_MAX}" placeholder="Yazı ekle…" aria-label="Yazı" autocomplete="off" enterkeyhint="send"></textarea><button type="button" class="kpv-go" data-kpv="go" aria-label="Gönder">${I("send")}</button></div><div class="kpv-to">${esc(name)}</div></div>`,{noScrim:true,onClose:()=>fin(null)});
+ const R0=$(".kpv",l),st=$(".kpv-s",l),ta=$("textarea",l),strip=$(".kpv-t",l),x=()=>L[i];
+ const fit=()=>{const c=$$("canvas",st);if(!c.length)return;const[w,h]=kpvSize(x()),k=Math.min(st.clientWidth/w,st.clientHeight/h),W=Math.max(1,Math.round(w*k)),H=Math.max(1,Math.round(h*k)),d=Math.min(2,devicePixelRatio||1);
+  for(const q of c){q.style.width=W+"px";q.style.height=H+"px"}kpvBase(c[0],x(),Math.round(W*d),Math.round(H*d));c[1].width=Math.round(W*d);c[1].height=Math.round(H*d);paint()};
+ const paint=()=>{raf=0;const c=$$("canvas",st)[1];if(!c)return;const g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);kpvInk(g,cur?[...x().st,cur]:x().st,c.width,c.height)};
+ const tools=()=>{const im=!!x().img;R0.classList.toggle("ink",ink&&im);$('[data-kpv="rot"]',l).hidden=$('[data-kpv="ink"]',l).hidden=!im;$('[data-kpv="ink"]',l).setAttribute("aria-pressed",ink);$('[data-kpv="undo"]',l).hidden=!(im&&x().st.length);
+  $$("[data-kpvc]",l).forEach(b=>b.setAttribute("aria-pressed",b.dataset.kpvc===col));$(".kpv-n",l).textContent=L.length>1?`${i+1} / ${L.length}`:""};
+ const thumb=q=>{if(!q.img)return"";try{const[w,h]=kpvSize(q),s=112/Math.min(w,h),W=Math.round(w*s),H=Math.round(h*s),c=document.createElement("canvas");kpvInk(kpvBase(c,q,W,H),q.st,W,H);return c.toDataURL("image/jpeg",.7)}catch{return q.img.src||""}};
+ const strips=()=>{strip.hidden=L.length<2;if(L.length<2){strip.innerHTML="";return}strip.innerHTML=L.map((q,n)=>{if(!q.th)q.th=thumb(q);return`<span class="kpv-i${n===i?" on":""}"><button type="button" data-kpvi="${n}" aria-label="${n+1}. ${q.img?"fotoğraf":"video"}"${n===i?' aria-current="true"':""}>${q.th?`<img src="${esc(q.th)}" alt="">`:I("film")}</button>${n===i?`<button type="button" class="rm" data-kpv="rm" aria-label="Bunu çıkar">${I("close")}</button>`:""}</span>`}).join("");
+  const on=$(".on",strip);if(on)strip.scrollLeft=on.offsetLeft-(strip.clientWidth-on.offsetWidth)/2};
+ const show=()=>{cur=null;const q=x();st.innerHTML=q.img?`<canvas></canvas><canvas class="ik"></canvas>`:q.url?`<video src="${esc(q.url)}" controls playsinline muted loop></video>`:`<p>Video hazır</p>`;ta.value=q.cap;tools();strips();if(q.img)fit()};
+ const go=()=>{x().cap=ta.value;const out=[];for(const q of L){const cap=q.cap.replace(/\s+/g," ").trim().slice(0,KPV_MAX);if(q.img){let img=q.img;try{img=kpvBake(q)}catch(e){console.warn("kpv",e)}out.push({...q.o,img,cap})}else out.push({...q.o,cap})}fin(out);closeLayer("kpv")};
+ const quit=()=>{if(L.some(q=>q.cap.trim()||q.st.length)||ta.value.trim())return dialog("Vazgeçilsin mi?","Yazdığın ve çizdiğin şeyler silinir, fotoğraf gönderilmez.",[{label:"Vazgeç",cls:"danger",fn:()=>closeLayer("kpv")},{label:"Devam et",cls:"sec"}]);closeLayer("kpv")};
+ l.addEventListener("click",e=>{const b=e.target.closest("[data-kpv],[data-kpvi],[data-kpvc]");if(!b)return;e.stopPropagation();
+  if(b.dataset.kpvc){col=b.dataset.kpvc;tools();return}
+  if(b.dataset.kpvi){x().cap=ta.value;i=+b.dataset.kpvi;show();return}
+  const a=b.dataset.kpv,q=x();if(a==="x")quit();else if(a==="go")go();else if(a==="ink"){ink=!ink;if(ink)ta.blur();tools();fit()}
+  else if(a==="undo"){q.st.pop();q.th="";tools();strips();paint()}
+  else if(a==="rot"){q.rot=(q.rot+1)%4;q.st=q.st.map(s=>({...s,p:s.p.map(([u,v])=>[1-v,u])}));q.th="";strips();fit()}
+  else if(a==="rm"){const[z]=L.splice(i,1);if(z.url)URL.revokeObjectURL(z.url);i=Math.min(i,L.length-1);show()}});
+ ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();go()}});
+ /* kalem */
+ const pt=e=>{const b=$(".ik",st).getBoundingClientRect(),z=v=>Math.round(Math.max(0,Math.min(1,v))*1e4)/1e4;return[z((e.clientX-b.left)/b.width),z((e.clientY-b.top)/b.height)]};
+ st.addEventListener("pointerdown",e=>{if(!ink||cur||!x().img||e.isPrimary===false||!e.target.closest(".ik"))return;e.preventDefault();cur={c:col,w:.009,p:[pt(e)],id:e.pointerId};try{st.setPointerCapture(e.pointerId)}catch{}paint()});
+ st.addEventListener("pointermove",e=>{if(!cur||e.pointerId!==cur.id)return;const p=pt(e),o=cur.p[cur.p.length-1];if(Math.abs(p[0]-o[0])+Math.abs(p[1]-o[1])<.003)return;cur.p.push(p);if(!raf)raf=requestAnimationFrame(paint)});
+ const up=e=>{if(!cur||e.pointerId!==cur.id)return;const c=cur;cur=null;x().st.push({c:c.c,w:c.w,p:c.p});x().th="";tools();strips();paint()};st.addEventListener("pointerup",up);st.addEventListener("pointercancel",up);
+ addEventListener("resize",fit);show()})}
+/* bilgisayarda: sohbet açıkken panodaki fotoğrafı yapıştır */
+document.addEventListener("paste",async e=>{if(S.route.name!=="chat"||!S.uid||$$("#overlay .layer").length)return;const cd=e.clipboardData;if(!cd)return;const fs=[...(cd.files||[])].filter(kmIsImg);if(!fs.length||(cd.getData("text/plain")||"").trim())return;
+ e.preventDefault();e.stopPropagation();const key=S.route.params.key,out=[];for(const f of fs.slice(0,10))try{out.push({img:await loadImg(await readFile(f))})}catch{toast("Fotoğraf açılamadı.")}if(out.length&&S.route.name==="chat"&&S.route.params.key===key)kvChatSend(key,out)},true);
+/*}@js:9600*/
