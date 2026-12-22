@@ -1,0 +1,25 @@
+// 9.7.2 bütün sohbetlerde mesaj arama
+const W = +process.argv[2] || 390, DARK = process.argv[3] === 'dark', { open } = require('../m70/lib.js');
+(async () => {
+  const { b, p, errors } = await open(W, 820, { dark: DARK }); p.setDefaultTimeout(6000); let ok = 0, n = 0;
+  const t = (c, m) => { n++; if (c) ok++; console.log((c ? 'OK  ' : 'FAIL ') + m) }, w = ms => p.waitForTimeout(ms), shot = async a => { if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/${a}${W}.png` }) };
+  await p.evaluate(async () => {
+    document.querySelector('#webGate')?.remove(); window.achCheck = () => { }; closeAll(); const T = now(), c = keyInfo('u:u2').cid, s = (cid, id, at, from, text, x) => DB.set(`chats/${cid}/msgs/${id}`, { from, at, text, ...x });
+    // LocalDB her yazışta bütün dinleyicileri çalıştırır: eski mesajları tek seferde koy
+    for (let i = 0; i < 420; i++) await s(c, 'e' + String(i).padStart(3, '0'), T - 9e8 + i * 1000, i % 2 ? 'u1' : 'u2', i === 5 ? 'Matematik ÖDEVİ sayfa 42, unutma lütfen çünkü öğretmen yarın sabah ilk derste herkesin defterine bakacakmış' : 'dolgu ' + i);
+    await s('gr-1', 'g7', T - 5e5, 'u5', 'ödev bitti mi'); await s('gr-1', 'g8', T - 4e5, 'u1', 'ödevi yarın yaparım'); await s('gr-1', 'gs', T - 3e5, 'u5', 'ödev satırı', { sys: 'grp' }); await s('gr-1', 'gz', T + 9e7, 'u5', 'ödev zamanlı', { sch: 1 }); await s('meydan', 'm1', T - 2e5, 'u3', 'ödev <b>yok</b>');
+    for (let i = 0; i < 12; i++) await s('gr-1', 'k' + i, T - 6e6 - i, 'u3', 'kahve ' + i); await sleep(200); tab('chats');
+  }); await w(700);
+  const R = () => p.evaluate(() => [...document.querySelectorAll('.msr')].map(e => e.querySelector('b').textContent + '|' + e.querySelector('.s').textContent));
+  await p.fill('#k70Q', 'odev'); await w(900); let r = await R(); t(r.length === 4 && r[0] === 'Meydan|Can Demir: ödev <b>yok</b>' && r[1] === 'Sınıf 8-B|Sen: ödevi yarın yaparım' && r[2].endsWith('Mert Şahin: ödev bitti mi') && r[3].startsWith('Ayşe Yılmaz|'), 'sonuçlar ' + JSON.stringify(r).slice(0, 300)); await shot('ara1');
+  r = await p.evaluate(() => [document.querySelectorAll('.msr mark').length, [...document.querySelectorAll('.msr mark')].map(e => e.textContent).join(), document.querySelector('.k70-none').hidden, document.documentElement.scrollWidth <= innerWidth]); t(r[0] === 4 && r[1] === 'ödev,ödev,ödev,ÖDEV' && r[2] && r[3], 'vurgu ' + r);
+  await p.click('[data-msr="e005"]'); await w(2600); r = await p.evaluate(() => { const e = document.getElementById('m-e005'), b = document.querySelector('#msgs'); if (!e) return [S.route.name, 0]; const y = e.getBoundingClientRect(), z = b.getBoundingClientRect(); return [S.route.params.key, y.top > z.top && y.bottom < z.bottom, S.msgs.length] }); t(r[0] === 'u:u2' && r[1], 'çok eski mesaja gitti ' + r); await shot('ara2');
+  await p.evaluate(() => back()); await w(700); r = await R(); t(r.length === 4 && await p.inputValue('#k70Q') === 'odev', 'geri gelince arama duruyor ' + r.length);
+  await p.click('[data-msr="g7"]'); await w(1500); t(await p.evaluate(() => S.route.params.key === 'g:gr-1' && !!document.getElementById('m-g7')), 'gruba gitti'); await p.evaluate(() => back()); await w(500);
+  await p.fill('#k70Q', 'kahve'); await w(400); r = await p.evaluate(() => [document.querySelectorAll('.msr').length, document.querySelector('.msr-n').textContent]); await p.click('[data-msrall]'); await w(200); const a = (await R()).length; t(r[0] === 8 && r[1] === '12 mesaj' && a === 12, 'hepsini göster ' + r + ' ' + a);
+  await p.evaluate(() => DB.set('chats/gr-1/msgs/yeni', { from: 'u5', at: now(), text: 'kahve taze' }).then(() => DB.update('chats/gr-1', { last: { text: 'kahve taze', from: 'u5', at: now() }, updatedAt: now() }))); await w(1200); r = await R(); t(r[0].endsWith('kahve taze'), 'yeni mesaj da bulunuyor ' + r[0]);
+  await p.fill('#k70Q', 'zzqq'); await w(500); t(await p.evaluate(() => !document.querySelector('.k70-none').hidden && !document.querySelector('.msr')), 'sonuç yok'); await p.fill('#k70Q', 'k'); await w(300); t(!(await R()).length, 'tek harfte mesaj aramaz');
+  await p.fill('#k70Q', 'ödev'); await w(300); t(await p.evaluate(() => getComputedStyle(document.querySelector('.k84-me')).display === 'none'), 'Kendine not aramada gizli'); await p.fill('#k70Q', 'kendine'); await w(300); t(await p.evaluate(() => getComputedStyle(document.querySelector('.k84-me')).display !== 'none' && document.querySelector('.k70-none').hidden), 'adıyla bulunuyor');
+  await p.evaluate(async () => { settings.hideW = ['bitti']; await DB.update('profiles/u1', { blocked: { u3: 1 } }); await sleep(100); MSR.k = '' }); await p.fill('#k70Q', 'ödev'); await w(1200); r = await R(); t(!r.some(x => x.startsWith('Meydan')), 'engellenenin mesajı yok ' + r.length); t(r.some(x => x.endsWith('Gizlenen kelime')) && !r.some(x => /bitti/.test(x)), 'gizli kelime örtülü');
+  t(!errors.length, 'hata yok ' + errors.join('|')); console.log(ok + '/' + n); await b.close();
+})().catch(e => { console.log('PATLADI', e.message); process.exit(1) });

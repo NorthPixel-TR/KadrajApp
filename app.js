@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90701,APP_VER_RAW="9.7.1";
+const APP_V=90702,APP_VER_RAW="9.7.2";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -2357,6 +2357,7 @@ const RULES=rulesText([]);
 /* ============ Botlar & Rota ============ */
 const APP_GUIDE=`5.4.2: İnternet yokken yazılan mesaj saat işaretiyle bekler, bağlantı gelince kendiliğinden gider ve karşı tarafa bildirimi düşer (uygulama kapansa da).
 5.4 Tendürek: Satrançta Kadraj'ın kendi motoru Anka çok güçlendi (seviyeleri Kül, Kıvılcım, Alev, Lav, Kıyamet); Anka – Stockfish maçı izlenebilir. Sohbette mesaja basılı tut › Seç: birden çok mesajı birlikte ilet, kopyala, yıldızla, sil; İlet'te en çok 5 sohbet seçilir.
+- 5.7: Sohbetler sayfasındaki arama kutusu mesajların içinde de arar (bütün sohbetler, bu cihazdaki mesajlar); sonuca dokununca o mesaja gider.
 - 5.7: grup kurarken ve üye eklerken yüzlere dokunarak birden çok kişi seçilir; kim eklendi, çıkarıldı, ayrıldı, ad ya da fotoğraf değişti grup sohbetinde küçük bir satırla yazar.
 - 5.7: Sohbetler listesinde okunmamış mesajların sayısı yazar.
 - 5.6: profilden ya da kaydedilenlerden bir paylaşım açınca aşağı kaydırarak sonrakiler görülür, geri dönmek gerekmez.
@@ -10092,9 +10093,9 @@ kAfter("plusMenu",function(r,...a){try{const x=$('#overlay [data-layer="plus"] #
 
 /* ---- sohbet listesi ---- */
 {const f=vChats;vChats=function(...a){let h=f.apply(this,a);try{h=h.replace(/<div class="quick">[\s\S]*?<\/div>/,"").replace("<span>Sohbetler</span>","<span>Mesajlar</span>");
- h=`<div class="k70l"><div class="search k70-sr"><textarea class="in k1l" rows="1" id="k70Q" placeholder="Ara" aria-label="Sohbetlerde ve kişilerde ara" maxlength="40">${esc(K70.q)}</textarea></div>${h}<div class="k70-ppl" hidden></div><div class="empty k70-none" hidden><b>Sonuç yok</b>Başka bir ad dene.</div></div>`}catch(e){console.warn("k70l",e)}return h}}
+ h=`<div class="k70l"><div class="search k70-sr"><textarea class="in k1l" rows="1" id="k70Q" placeholder="Sohbet, kişi ya da mesaj ara" aria-label="Sohbet, kişi ve mesaj ara" maxlength="40">${esc(K70.q)}</textarea></div>${h}<div class="k70-ppl" hidden></div><div class="k70-msr" hidden></div><div class="empty k70-none" hidden><b>Sonuç yok</b>Başka bir ad dene.</div></div>`}catch(e){console.warn("k70l",e)}return h}}
 const k70Fold=s=>String(s||"").toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ı/g,"i");
-function k70Filter(){const root=$("#main .k70l");if(!root)return;const q=k70Fold(K70.q.trim().replace(/^@+/,""));/* hunt: "@kullanıcıadı" yazınca da bulsun */root.classList.toggle("k70-q",!!q);let n=0;
+function k70Filter(){const root=$("#main .k70l");if(!root)return;const q=k70Fold(K70.q.trim().replace(/^@+/,""));/* hunt: "@kullanıcıadı" yazınca da bulsun */root.classList.toggle("k70-q",!!q);let n=0;{const kn=!!q&&"kendine not".includes(q);root.classList.toggle("k70-kn",kn);if(kn)n++}
  for(const r of root.querySelectorAll("[data-crow],[data-chat=\"meydan\"]")){const key=r.dataset.crow||"meydan";let hay=r.querySelector(".t>div:first-child,b")?.textContent||"";
   if(key.startsWith("u:")){const p=P(key.slice(2));hay+=" "+(p.username||"")+" "+(p.name||"")}
   const ok=!q||k70Fold(hay).includes(q);r.hidden=!ok;if(ok&&q)n++}
@@ -10103,11 +10104,36 @@ function k70Filter(){const root=$("#main .k70l");if(!root)return;const q=k70Fold
   const ppl=humans().filter(u=>!have.has(u)&&!BOT[u]&&k70Fold(P(u).username+" "+P(u).name).includes(q)).slice(0,8);n+=ppl.length;
   if(ppl.length)h=`<h3 class="sec-h"><span>Kişiler</span></h3><div class="box">${ppl.map(u=>`<button class="row" data-msg="${esc(u)}">${avatar(u,56,{click:false,ring:false})}<div class="t"><div><b>${esc(P(u).name)}</b>${badge(u)}</div><div class="s">@${esc(P(u).username)}</div></div></button>`).join("")}</div>`}
   if(pp.innerHTML!==h)pp.innerHTML=h;pp.hidden=!h}
- const no=root.querySelector(".k70-none");if(no)no.hidden=!q||n>0}
+ const ms=root.querySelector(".k70-msr"),mr=ms?msrHtml(K70.q.trim()):{n:0,h:""};if(ms){if(ms._h!==mr.h){ms.innerHTML=mr.h;ms._h=mr.h}ms.hidden=!mr.h}
+ const no=root.querySelector(".k70-none");if(no)no.hidden=!q||n+mr.n>0||!!mr.w}
+/* 9.7.2 bütün sohbetlerde mesaj arama. Kaynak: Firestore'un bu cihazdaki önbelleği (getDocsFromCache, sunucudan okuma yok) + bellekteki listeler + bot sohbetleri.
+   MSR.L arama başlayınca bir kez kurulur (sohbet başına son MSR_N mesajın yalnızca yazısı), MSR.t süresi dolunca ya da yeni mesaj gelince yeniden. */
+const MSR={L:null,u:"",k:"",run:0,all:0},MSR_N=600;
+const msrKey=()=>S.uid+":"+Object.values(S.chats).reduce((a,c)=>Math.max(a,(c&&c.updatedAt)||0),0);
+async function msrLoad(){if(MSR.run)return;MSR.run=1;const u=S.uid,k=msrKey(),out=[];try{
+  const hid=(S.hidden&&S.hidden.msgs)||{},hc=(S.hidden&&S.hidden.chats)||{},no=f=>f!==S.uid&&(iBlocked(f)||gzNo(f));
+  const add=(key,cid,list)=>{for(const m of list)if(m&&m.text&&m.at&&!m.del&&!m.sys&&!m.once&&!hid[m.id]&&!(hc[cid]&&m.at<=hc[cid])&&!(m.sch&&m.at>now())&&!no(m.from))out.push({key,id:m.id||"",at:m.at,from:m.from,t:String(m.text),f:kbFold(m.text)})};
+  for(const[bk,c]of Object.entries(S.botchats)){const b=BOTS.find(x=>x.key===bk);if(b)add("u:"+b.uid,"",(c&&c.msgs)||[])}
+  const T=Object.entries(S.chats).sort((a,b)=>(b[1].updatedAt||0)-(a[1].updatedAt||0)).slice(0,40).map(([cid,c])=>{if(c.group)return["g:"+cid,cid];const m=c.members||[],o=m.find(x=>x!==u)||u;return["u:"+o,cid]});if(!isChild(u))T.push(["meydan","meydan"]);
+  for(const[key,cid]of T){let L=null;try{if(S.mode==="cloud"&&FB&&FB.F.getDocsFromCache){const{F,db}=FB;const q=await F.getDocsFromCache(F.query(F.collection(db,`chats/${cid}/msgs`),F.orderBy("at","desc"),F.limit(MSR_N)));L=q.docs.map(d=>({id:d.id,...d.data()}))}else if(S.mode!=="cloud")L=await admOnceW(`chats/${cid}/msgs`,{orderBy:["at","desc"],limit:MSR_N})}catch(e){}
+   const h=MSGC[cid]||[];if(!L||L.length<h.length)L=h;add(key,cid,L);await sleep(0);if(S.uid!==u)return}
+  out.sort((a,b)=>b.at-a.at);MSR.L=out;MSR.k=k}catch(e){console.warn("msr",e);MSR.L=MSR.L||[];MSR.k=k}finally{MSR.run=0;if(S.route.name==="chats")k70Filter()}}
+/* {n: sonuç, h: html, w: hâlâ okunuyor} */
+function msrHtml(q0){const q=kbFold(q0);if(q.length<2){MSR.all=0;return{n:0,h:""}}if(MSR.q!==q){MSR.q=q;MSR.all=0}if(!MSR.L||MSR.k!==msrKey())msrLoad();if(!MSR.L||!MSR.k.startsWith(S.uid+":"))return{n:0,h:"",w:1};
+ const hit=MSR.L.filter(m=>m.f.includes(q)),n=MSR.all?60:8;if(!hit.length)return{n:0,h:"",w:MSR.run};
+ return{n:hit.length,h:`<h3 class="sec-h"><span>Mesajlarda</span><span class="muted msr-n">${hit.length>99?"99+":hit.length} mesaj</span></h3><div class="box">${hit.slice(0,n).map(m=>{const g=m.key.startsWith("g:"),md=m.key==="meydan",c=g?S.chats[m.key.slice(2)]||{}:0,u=g||md?"":m.key.slice(2);
+  const i=m.f.length===m.t.length?m.f.indexOf(q):-1,a=Math.max(0,i-22),sn=m.from!==S.uid&&hwHit(m.t)?"<i>Gizlenen kelime</i>":i<0?esc(m.t.slice(0,90)):(a?"…":"")+esc(m.t.slice(a,i))+"<mark>"+esc(m.t.slice(i,i+q.length))+"</mark>"+esc(m.t.slice(i+q.length,i+q.length+80));
+  return`<button type="button" class="row msr" data-msr="${esc(m.id)}" data-msk="${esc(m.key)}" data-msa="${m.at}">${u?avatar(u,46,{click:false,ring:false,online:false}):`<span class="av" style="--s:46px"><img src="${esc(md?MEYDAN_AV:groupAv(c,m.key.slice(2)))}" alt=""></span>`}<span class="t"><span class="msr-h"><b>${esc(md?"Meydan":g?c.name||"Grup":u===S.uid?"Kendine not":P(u).name)}</b><small>${ago(m.at)}</small></span><span class="s">${m.from===S.uid?"Sen: ":g||md?esc(P(m.from).name||P(m.from).username)+": ":""}${sn}</span></span></button>`}).join("")}</div>${hit.length>n&&!MSR.all?`<button type="button" class="btn sec sm msr-m" data-msrall>Hepsini göster</button>`:""}`}}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-msr],[data-msrall]");if(!t)return;if("msrall"in t.dataset){MSR.all=1;return k70Filter()}goMsg(t.dataset.msk,t.dataset.msr,+t.dataset.msa)});
+/* sohbeti aç ve mesaja git; canlı 300'den eskiyse eskLoad ile oraya kadar okur */
+async function goMsg(key,mid,at){openChat(key);const here=()=>S.route.name==="chat"&&S.route.params.key===key;if(!here()||!mid)return;const has=()=>currentMsgs().some(m=>m.id===mid),bot=keyInfo(key).type==="bot";UNR.at=0;
+ for(let i=0,n=0;i<60&&!has();i++){if(!here())return;const L=S.msgs;if(!bot&&ESK.live&&L.length&&L[0].at>at&&eskCan()&&n<8){n++;const t0=L[0].at,k=await eskLoad(300);if(k<0)break;if(k>0&&S.mw&&!(S.mw.from>0)){S.mw.from=t0;S.mw.keep=1}continue}if(ESK.live&&L.length&&!eskCan()&&i>12)break;await sleep(100)}
+ if(!here())return;if(!has())return toast("Bu mesaj artık görünmüyor.");
+ cfRelease();mwShow(mid);for(const w of[0,180,420]){if(w)await sleep(w);const el=document.getElementById("m-"+mid),b=$("#msgs");if(!here()||!el||!b)return;b._pin=false;CF.bottom=false;const y=el.getBoundingClientRect(),z=b.getBoundingClientRect();if(y.top<z.top+20||y.bottom>z.bottom-90)el.scrollIntoView({block:"center"});if(!w){el.classList.remove("flash");requestAnimationFrame(()=>el.classList.add("flash"))}}}
 function k70List(){const root=$("#main .k70l");if(!root)return;
  for(const r of root.querySelectorAll("[data-crow]")){const key=r.dataset.crow;if(r.querySelector(".k70-cam"))continue;let ok=false;try{const k=keyInfo(key);ok=k.type==="group"||(k.type==="dm"&&!BOT[k.uid])}catch{}if(!ok)continue;
   const c=document.createElement("span");c.className="k70-cam";c.setAttribute("role","button");c.tabIndex=0;c.dataset.k70cam=key;c.setAttribute("aria-label","Kamerayla fotoğraf gönder");c.innerHTML=I("camera");r.appendChild(c)}
- const q=$("#k70Q");if(q&&!q._k70){q._k70=1;q.addEventListener("input",()=>{K70.q=q.value.replace(/\s+/g," ");k70Filter()})}
+ const q=$("#k70Q");if(q&&!q._k70){q._k70=1;q.addEventListener("input",()=>{K70.q=q.value.replace(/\s+/g," ");clearTimeout(MSR.d);if(MSR.L)MSR.d=setTimeout(k70Filter,90);else k70Filter()})}
  k70Filter()}
 HOOKS.after.push(r=>{if(r==="chats")try{k70List()}catch(e){console.warn("k70list",e)}});
 async function k70CamTo(key){if(!guard())return;const i=document.createElement("input");i.type="file";i.accept="image/*";i.setAttribute("capture","environment");i.style.display="none";document.body.appendChild(i);
