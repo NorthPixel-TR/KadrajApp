@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90403,APP_VER_RAW="9.4.3";
+const APP_V=90404,APP_VER_RAW="9.4.4";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -435,13 +435,15 @@ document.addEventListener("focusout",()=>{if(S.dirty){S.dirty=false;setTimeout((
 
 /* ============ Çizim ============ */
 const main=()=>$("#main");
-function render(full){const m=main();const st=m.scrollTop;const r=S.route;
+function render(full){const m=main();const st=full?0:m.scrollTop;const r=S.route;
  $("#top").hidden=!S.authed||r.name==="reels";$("#dock").hidden=!S.authed||r.name==="chat"||r.name==="reels"||r.name==="chessgame";
  if(activeReel)deactivateReel(activeReel);renderTop();renderDock();
  m.className="";let html="";KDUK++;try{
  if(S.authed&&!S.admin&&typeof bakimOn==="function"&&bakimOn()&&r.name!=="settings"){m.innerHTML=vBakim();return}
  switch(r.name){case"feed":html=vFeed();break;case"explore":html=vExplore();break;case"reels":m.className="snap";html=vReels();break;case"profile":html=vProfile(r.params.uid);break;case"post":html=vPost(r.params.id);break;case"activity":html=vActivity();break;case"chats":html=vChats();break;case"chat":m.className="chatmode";html=vChat(r.params.key);break;case"settings":html=vSettings();break;case"edit":html=vEdit();break;case"people":html=vPeople(r.params);break;case"invite":html=vInvite();break;case"chess":html=vChess();break;case"admin":html=vAdmin();break;case"chessgame":m.className="chessmode";html=vChessGame();break;default:html=vFeed()}}finally{KDUK--}
- kHTML(m,html,!full&&m._kr===r&&["feed","explore","profile","activity","post"].includes(r.name));m._kr=r;m.scrollTop=full?0:st;if(full&&!["reels","chat","chessgame"].includes(r.name)){m.classList.add("enter");clearTimeout(m._et);m._et=setTimeout(()=>m.classList.remove("enter"),700)}afterRender()}
+/* 9.4.4: tam geçişte kaydırma, içerik boşken sıfırlanır; dolu sayfada yazmak bütün düzeni boşuna bir kez daha hesaplatıyordu */
+ if(full){m.textContent="";m.scrollTop=0}
+ kHTML(m,html,!full&&m._kr===r&&["feed","explore","profile","activity","post"].includes(r.name));m._kr=r;if(!full)m.scrollTop=st;if(full&&!["reels","chat","chessgame"].includes(r.name)){m.classList.add("enter");clearTimeout(m._et);m._et=setTimeout(()=>m.classList.remove("enter"),700)}afterRender()}
 function renderTop(){if(!S.authed)return;const r=S.route.name;const t=$("#top");let h="";const backBtn=`<button class="ib plain" data-act="back" aria-label="Geri">${I("back")}</button>`;
  /* 5.7.3: üst çubukta satranç ve tema düğmesi yok (tema Ayarlar › Görünüm'de, satranç Keşfet'teki kartta) */
  if(r==="feed"){h=`<div class="brand">${VF}<span class="wordmark">kadraj</span></div>`}
@@ -3886,7 +3888,7 @@ function srOpenTag(tag){tag=srLow(String(tag||"").replace(/^#/,""));if(!tag)retu
  go("explore")}
 
 const afterRenderBase50S=afterRender;
-afterRender=function(...a){const r=afterRenderBase50S(...a);try{if(S.route.name==="explore"){srWire();srChipsFix(0)}else S.srMode=false}catch(e){console.warn("sr",e)}return r};
+afterRender=function(...a){const r=afterRenderBase50S(...a);try{if(S.route.name==="explore"){srWire();requestAnimationFrame(()=>srChipsFix(0))}else S.srMode=false}catch(e){console.warn("sr",e)}return r};
 /* etiketten gelince Keşfet'te geri düğmesi */
 const renderTopBase50S=renderTop;
 renderTop=function(...a){const r=renderTopBase50S(...a);try{if(S.authed&&S.route.name==="explore"&&S.stack.length){const t=$("#top");if(t&&!t.querySelector('[data-act="back"]'))t.insertAdjacentHTML("afterbegin",`<button class="ib plain" data-act="back" aria-label="Geri">${I("back")}</button>`)}}catch{}return r};
@@ -8562,7 +8564,8 @@ function k6Seg(){const still=kbReduce();
 function k6Img(){for(const img of document.querySelectorAll("#main .media img,#main .tile img,#main .sr-fl img")){if(img.complete||img._k6)continue;img._k6=1;
  const box=img.closest(".media,.tile,.sr-fl");if(!box)continue;box.classList.add("k6-ld");const done=()=>box.classList.remove("k6-ld");
  img.addEventListener("load",done,{once:true});img.addEventListener("error",done,{once:true})}}
-HOOKS.after.push(()=>{k6Seg();k6Img()});
+let k6Q=0;/* 9.4.4: ölçüm, ekran çizilmeden hemen önce tek seferde */
+HOOKS.after.push(()=>{if(!k6Q)k6Q=requestAnimationFrame(()=>{k6Q=0;try{k6Seg()}catch(e){console.warn("k6",e)}});k6Img()});
 /* pencere boyu/yönü değişince gösterge yeni yerine animasyonsuz oturur */
 let k6RzT=0;addEventListener("resize",()=>{clearTimeout(k6RzT);k6RzT=setTimeout(()=>{K6.ind={};try{k6Seg()}catch{}},120)});
 const srPaintBase60=srPaint;
@@ -8805,7 +8808,7 @@ try{ADM_EXTRA.push({id:"gunler",title:"Özel günler",desc:"Bayram ve anma gün�
 /* 6.6.1: Akış/Keşfet/profil yeniden çizilince (render(false), her veri gelişinde) HOOKS.after kartları (29 Ekim, doğum günü, Anılar...)
    scrollTop geri yüklendikten SONRA üste ekleniyordu; tarayıcının kaydırma sabitlemesi (scroll anchoring) sayfayı kartların boyu kadar aşağı
    kaydırıyordu (sahibi: "kaydırırken sürekli aşağı ışınlanıyor"). Kancalardan sonra kaydırma yeniden yazılır. */
-{const f=render;render=function(full,...a){const m=main();const st=m?m.scrollTop:0;const r=f.call(this,full,...a);
+{const f=render;render=function(full,...a){const m=main();const st=m&&!full?m.scrollTop:0;const r=f.call(this,full,...a);
  try{const n=S.route&&S.route.name;if(!full&&m&&m===main()&&!["chat","reels","chessgame"].includes(n)&&m.scrollTop!==st)m.scrollTop=st}catch{}return r}}
 /* Tanıtım: tanitim.html (kök klasör) uygulamanın gerçek ekran görüntüleriyle (tanitim/*.jpg) animasyonlu tanıtım sayfası. Davet ekranındaki düğme
    aynı pencerede açar (ana ekran uygulamasında da içeride kalır), davet mesajında bağlantısı var (tanitimUrl). */
