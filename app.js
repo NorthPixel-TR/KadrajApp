@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90719,APP_VER_RAW="9.7.19";
+const APP_V=90720,APP_VER_RAW="9.7.20";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -1051,7 +1051,7 @@ function drawComposer(){const c=S.cmp;const titles={photo:"Yeni fotoğraf",reel:
  const cap=$("#cCap",l);if(cap)cap.oninput=()=>c.caption=cap.value;const loc=$("#cLoc",l);if(loc)loc.oninput=()=>c.loc=loc.value;
  const fm=[...$$(".form",l)].pop();if(fm&&c.kind!=="story"&&!$("#cKid",l)){fm.insertAdjacentHTML("beforeend",`<label class="srow"><span class="t">Çocuk modundakiler göremez<small>Açarsan Çocuk Modu'ndaki kişiler bu paylaşımı hiç görmez</small></span><span class="sw"><input type="checkbox" id="cKid" ${c.noKids?"checked":""}><span></span></span></label>`);$("#cKid",l).onchange=e=>{c.noKids=e.target.checked}}}
 async function publishComposer(){const c=S.cmp;const off=navigator.onLine===false;if(off&&((c.kind==="reel"&&c.mode==="video")||(c.kind==="story"&&c.video)))return toast("Video yüklemek için internet gerekiyor. Bağlanınca tekrar dene.");const l=$('#overlay [data-layer="composer"]');const go=$("#cmpGo",l);const id=rid();const at=now();
- const base={uid:S.uid,at,caption:cleanText((c.caption||"").trim()),loc:(c.loc||"").trim(),...(c.noKids?{noKids:1}:{}),...(c.kind==="reel"&&musClean(c.song)?{song:musClean(c.song)}:{}),...(c.kind==="photo"&&Array.isArray(c.tags)&&c.tags.length?{tags:c.tags.slice(0,10)}:{}),...((c.kind==="photo"||c.kind==="note")&&c.capAt>now()?{cap:c.capAt}:{})};let doc,path="posts/"+id;
+ const base={uid:S.uid,at,caption:cleanText((c.caption||"").trim()),loc:cleanText((c.loc||"").trim()),...(c.noKids?{noKids:1}:{}),...(c.kind==="reel"&&musClean(c.song)?{song:musClean(c.song)}:{}),...(c.kind==="photo"&&Array.isArray(c.tags)&&c.tags.length?{tags:c.tags.slice(0,10)}:{}),...((c.kind==="photo"||c.kind==="note")&&c.capAt>now()?{cap:c.capAt}:{})};let doc,path="posts/"+id;
  try{
   if(c.kind==="photo"&&c.imgs&&c.imgs.length>1){go.disabled=true;doc={...base,...await phPack(c,go)};if(!l.isConnected)return}
   else if(c.kind==="photo"){if(c.src&&c.ar==="1/1")doc={...base,kind:"photo",src:c.src,css:phCss(c),ar:c.ar,exif:phExif(c)};
@@ -1209,7 +1209,7 @@ function wireEdit(f){const D=S.editDraft||(S.editDraft={});const keep=()=>{const
   if(await write(()=>DB.update("profiles/"+S.uid,{avatar:av}))){toast("Profil fotoğrafın güncellendi")}};
  f.onsubmit=async e=>{e.preventDefault();const err=$("#eErr");const name=$("#eName").value.trim(),un=$("#eUser").value.trim().toLowerCase(),bio=$("#eBio").value.trim();
   if(!name)return err.textContent="Adını yaz.";if(!USER_RE.test(un))return err.textContent="Kullanıcı adı 3–24 karakter: küçük harf, rakam, nokta, alt çizgi.";if(takenUsername(un,S.uid))return err.textContent=`“${un}” başka birinde.`;
-  const patch={name,username:un,bio};if(D.av)patch.avatar=D.av;
+  const patch={name:kidClean(name),username:un,bio:kidClean(bio)};if(D.av)patch.avatar=D.av;
   if(await write(()=>DB.update("profiles/"+S.uid,patch))){S.profiles={...S.profiles,[S.uid]:{...S.profiles[S.uid],...patch}};if(S.mode==="local"){const acc=LS.get("kadraj_accounts",{})||{};for(const k in acc)if(acc[k]===S.uid)delete acc[k];acc[un]=S.uid;LS.set("kadraj_accounts",acc)}S.editDraft=null;toast("Profil güncellendi");back()}}}
 async function onSetting(id,v){if(id==="setRemember"&&S.mode==="cloud"){await setPersist(v);toast(v?"Bu cihazda hatırlanacaksın":"Tarayıcıyı kapatınca çıkış yapılacak");return}else if(id==="setNotify"){settings.notify=v;saveSettings();if(v)askNotif(false)}else if(id==="setAutoplay"){settings.autoplay=v;saveSettings()}else if(id==="setRemember"){remember(v);toast(v?"Bu cihazda hatırlanacaksın":"Bir dahaki girişte şifre sorulacak")}
  else if(id==="setPrivate"){if(await write(()=>DB.update("profiles/"+S.uid,{private:v}))){S.profiles={...S.profiles,[S.uid]:{...S.profiles[S.uid],private:v}};toast(v?"Hesabın artık gizli":"Hesabın herkese açık")}}}
@@ -8007,7 +8007,7 @@ function stLines(x,t,max){const out=[];for(const p of String(t).split("\n")){let
    while(x.measureText(w).width>max){let k=Math.max(1,w.length-1);while(k>1&&x.measureText(w.slice(0,k)).width>max)k--;out.push(w.slice(0,k));w=w.slice(k)}l=l?l+" "+w:w}out.push(l)}
  while(out.length&&!out[out.length-1])out.pop();return out.slice(0,10)}
 function stText(x,c){const col=ST_TC[c.tk|0]||ST_TC[0],m=c.tb|0,z=Math.round(60*(c.ts||1)),lh=Math.round(z*1.24);x.save();x.font=`700 ${z}px 'Plus Jakarta Sans', sans-serif`;x.textAlign="center";x.textBaseline="middle";
- const L=stLines(x,c.text,600),w=Math.max(80,...L.map(l=>x.measureText(l).width))+70,h=L.length*lh+46;
+ const L=stLines(x,cleanText(c.text),600),w=Math.max(80,...L.map(l=>x.measureText(l).width))+70,h=L.length*lh+46;
  if(m<2){x.fillStyle=m?col:(c.tk|0)===1?"rgba(255,255,255,.78)":"rgba(0,0,0,.45)";stRR(x,c.tx-w/2,c.ty-h/2,w,h,30);x.fill()}else{x.shadowColor=(c.tk|0)===1?"rgba(255,255,255,.7)":"rgba(0,0,0,.6)";x.shadowBlur=14;x.shadowOffsetY=2}
  x.fillStyle=m===1?stInk(col):col;L.forEach((l,i)=>x.fillText(l,c.tx,c.ty-(L.length-1)*lh/2+i*lh+2));x.restore();c._bb.push({i:-1,x0:c.tx-w/2,y0:c.ty-h/2,x1:c.tx+w/2,y1:c.ty+h/2})}
 function stDraw(x,c,preview){c._bb=[];

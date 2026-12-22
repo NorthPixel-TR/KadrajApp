@@ -6053,3 +6053,6 @@ body:has(.auth) #k51Ver{display:none}
 }
 @media (max-width:345px){.c6tile{gap:8px;padding:12px 9px}.c6tile b{font-size:.82rem}}
 /*}*/
+/*@css:9720{*/
+.pzlist b{white-space:normal;overflow:visible;overflow-wrap:break-word}
+/*}*/
