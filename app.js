@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90600,APP_VER_RAW="9.6.0";
+const APP_V=90601,APP_VER_RAW="9.6.1";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -180,6 +180,7 @@ const LocalDB=(()=>{
   async get(p){return data[p]?clone(data[p]):null},
   async set(p,o){const prev=data[p];data[p]=clone(o);if(!save()){if(prev)data[p]=prev;else delete data[p];throw{code:"quota_exceeded"}}notify(p)},
   async update(p,o){if(!data[p])throw{code:"invalid_argument"};const prev=data[p];data[p]=merge(data[p],clone(o));if(!save()){data[p]=prev;throw{code:"quota_exceeded"}}notify(p)},
+  async merge(p,o){return data[p]?this.update(p,o):this.set(p,o)},
   async del(p){delete data[p];save();notify(p)},
   watchCol(col,cb,opts={}){let q=false;const fire=()=>{q=false;let out=[];for(const[p,v]of Object.entries(data)){if(parent(p)===col&&match(v,opts.where))out.push({id:p.slice(col.length+1),...clone(v)})}
     if(opts.orderBy){const[f,d]=opts.orderBy;out.sort((a,b)=>((a[f]??0)-(b[f]??0))*(d==="desc"?-1:1))}if(opts.limit)out=out.slice(0,opts.limit);cb(out)};
@@ -211,6 +212,7 @@ function FirebaseDB(){const{F,db}=FB;
   async get(p){KU.r++;const s=await F.getDoc(F.doc(db,p));return s.exists()?s.data():null},
   set:(p,o)=>{KU.w++;kuW(p,"w");if(KU_MSG.test(p))KU.ms++;return F.setDoc(F.doc(db,p),o)},
   update(p,o){const args=flat(o);if(!args.length)return Promise.resolve();KU.w++;kuW(p,"w");return F.updateDoc(F.doc(db,p),...args)},
+  merge:(p,o)=>{KU.w++;kuW(p,"w");return F.setDoc(F.doc(db,p),o,{merge:true})},
   del:p=>{KU.d++;kuW(p,"d");if(KU_MSG.test(p))KU.md++;return F.deleteDoc(F.doc(db,p))},
   watchCol(col,cb,opts={}){const cons=[];if(opts.where)cons.push(F.where(...opts.where));if(opts.orderBy)cons.push(F.orderBy(...opts.orderBy));cons.push(F.limit(opts.limit||500));const k=kuSnap();
    return track(F.onSnapshot(F.query(F.collection(db,col),...cons),s=>{k(s);cb(s.docs.map(d=>({id:d.id,...d.data()})))},opts.onError||onErr))},
@@ -243,7 +245,11 @@ function inviteLink(){const c=LS.get("kadraj_fb_cfg");if(!c||c.projectId===EMBED
 function readHashCfg(){const m=location.hash.match(/k=([A-Za-z0-9_-]+)/);if(!m)return null;try{return parseCfg(b64d(m[1]))}catch{return null}}
 
 
-async function write(fn,{quiet=false}={}){if(!S.canWrite){if(!quiet)noWrite();return false}try{await fn();return true}catch(e){console.warn(e);if(quiet)return false;if(e&&e.code==="permission-denied"){toast("Firebase kuralları bu işleme izin vermiyor. Kurulumdaki kuralları yapıştırıp Yayınla'ya bastığından emin ol.");return false}if(e&&e.code==="resource-exhausted"){toast("Firebase'in günlük ücretsiz kotası doldu. Yarın tekrar dene.");return false}
+/* 9.6.1: internet yokken Firestore yazmayı cihaz kuyruğuna alır ama sözünü bağlantı gelene kadar çözmez; write 0,25 sn bekleyip (yerel hata varsa
+   görülsün) true döner, ekran takılmaz. Sunucu onayı gerekiyorsa {wait:true} (sendMessage kendi giden kutusunu yönetir). Geç gelen hata yine uyarı verir. */
+async function write(fn,{quiet=false,wait=false}={}){if(!S.canWrite){if(!quiet)noWrite();return false}
+ const w=(async()=>{try{await fn();return true}catch(e){return writeErr(e,quiet)}})();return wait||navigator.onLine!==false?w:Promise.race([w,sleep(250).then(()=>true)])}
+function writeErr(e,quiet){{console.warn(e);if(quiet)return false;if(e&&e.code==="permission-denied"){toast("Firebase kuralları bu işleme izin vermiyor. Kurulumdaki kuralları yapıştırıp Yayınla'ya bastığından emin ol.");return false}if(e&&e.code==="resource-exhausted"){toast("Firebase'in günlük ücretsiz kotası doldu. Yarın tekrar dene.");return false}
  const msg=(e&&e.message)||"";
  if(e&&(e.code==="invalid_argument"||e.code==="transform_error")){if(/256|KiB|large|size|byte/i.test(msg))toast("Dosya çok büyük. Daha küçük bir fotoğraf dene.");else if(S.mode==="cloud"&&/permission|level|write|denied|granted/i.test(msg)){S.canWrite=false;noWrite()}else toast("Kaydedilemedi: "+(msg||"geçersiz veri"))}
  else if(e&&e.code==="not_granted"){S.canWrite=false;noWrite()}
@@ -275,7 +281,7 @@ function avatar(uid,size=44,opts={}){const p=P(uid);const ring=opts.ring===false
 let badge=uid=>BOT[uid]?(BOT[uid].ai?'<span class="tag">'+I("spark")+'AI</span>':'<span class="tag">bot</span>'):isVerified(uid)?'<span class="vbadge" title="Onaylı hesap" aria-label="Onaylı hesap"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 1.8 3-.2.9 2.9 2.5 1.7-1 2.8 1 2.8-2.5 1.7-.9 2.9-3-.2L12 22l-2.4-1.8-3 .2-.9-2.9-2.5-1.7 1-2.8-1-2.8 2.5-1.7.9-2.9 3 .2z"/><path d="m8 12.3 2.6 2.5L16 9.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>':"";
 const postThumb=p=>R(p.kind==="reel"?(p.poster||(p.slides&&p.slides[0])||p.img||""):(p.src||p.img||""));
 /* beğeni, yorum, oy */
-const metaOf=id=>S.meta[id]||{likes:{},comments:{},votes:{}};
+const metaOf=id=>{const m=S.meta[id];return m&&m.likes&&m.comments&&m.votes?m:{likes:{},comments:{},votes:{},...m}};
 const likers=id=>Object.entries(metaOf(id).likes||{}).filter(([k,v])=>v&&!(k.startsWith("bot:")&&!BOT[k])).sort((a,b)=>b[1]-a[1]).map(([k])=>k);
 const iLike=id=>!!(metaOf(id).likes||{})[S.uid];
 const likeCount=p=>(p.baseLikes||0)+likers(p.id).length;
@@ -284,7 +290,7 @@ function votesOf(p){const base=(Array.isArray(p.baseVotes)?p.baseVotes:(Array.is
 const myVote=id=>{const v=(metaOf(id).votes||{})[S.uid];return v==null?null:v};
 function deepMerge(a,b){for(const[k,v]of Object.entries(b)){if(v&&typeof v==="object"&&!Array.isArray(v)&&a[k]&&typeof a[k]==="object")deepMerge(a[k],v);else a[k]=v}return a}
 async function setMeta(id,patch){const path="meta/"+id;const cur=S.meta[id];const next=deepMerge(cur?clone(cur):{likes:{},comments:{},votes:{}},clone(patch));S.meta={...S.meta,[id]:next};scheduleRefresh();
- return write(async()=>{if(cur)return DB.update(path,patch);try{await DB.update(path,patch)}catch(e){const c=e&&e.code;if(c==="not-found"||c==="invalid_argument")return DB.set(path,next);throw e}})}
+ /* belge bizde yoksa birleştirerek yaz: update, olmayan belgede çevrimdışı kuyruktan sessizce düşerdi (ilk beğeni/yorum kaybolurdu) */return write(()=>cur?DB.update(path,patch):DB.merge(path,patch))}
 async function toggleLike(id,onlyLike){if(!guard())return;const liked=iLike(id);if(onlyLike&&liked)return;vib(15);await setMeta(id,{likes:{[S.uid]:liked?0:now()}})}
 async function addComment(id,text,re){if(!guard())return;text=text.trim().slice(0,600);if(!text)return;if(isChild(S.uid))text=cleanText(text);await setMeta(id,{comments:{[rid()]:{uid:S.uid,text,at:now(),...(re?{re:String(re).slice(0,40)}:{})}}})}
 async function delComment(pid,cid){await setMeta(pid,{comments:{[cid]:null}})}
@@ -763,7 +769,7 @@ function openComments(id){S.sheetPost=id;const l=sheet("comments","Yorumlar",`<d
  S.cmRe=null;const rb=document.createElement("div");rb.className="cm-rb";rb.hidden=true;f.before(rb);
  const setRe=c=>{S.cmRe=c?{id:c.re||c.id,un:P(c.uid).username}:null;rb.hidden=!S.cmRe;rb.innerHTML=S.cmRe?`<span>@${esc(S.cmRe.un)} kişisine yanıt veriyorsun</span><button type="button" aria-label="Yanıtı iptal et">${I("close")}</button>`:"";const x=rb.querySelector("button");if(x)x.onclick=()=>setRe(null)};
  l._cmRe=c=>{setRe(c);const i=$("#cmtIn");if(!i||!c)return;const tag="@"+P(c.uid).username+" ";if(c.uid!==S.uid&&!i.value.startsWith(tag))i.value=tag+i.value;i.focus()};
- f.onsubmit=async ev=>{ev.preventDefault();const i=$("#cmtIn");const v=i.value;const re=S.cmRe&&S.cmRe.id;i.value="";setRe(null);await addComment(id,v,re);renderComments();if(!re){const b=$(".sheet .body",l);b.scrollTop=b.scrollHeight}};
+ f.onsubmit=async ev=>{ev.preventDefault();const i=$("#cmtIn");const v=i.value;const re=S.cmRe&&S.cmRe.id;i.value="";setRe(null);const pr=addComment(id,v,re);renderComments();if(!re){const b=$(".sheet .body",l);b.scrollTop=b.scrollHeight}await pr;renderComments()};
  $("#cmtIn").addEventListener("keydown",ev=>{if(ev.key==="Enter"&&!ev.shiftKey){ev.preventDefault();f.requestSubmit()}});renderComments()}
 function renderComments(){const box=$("#cmtList");if(!box)return;const p=postById(S.sheetPost);if(!p)return;const cs=commentsOf(p);const pin=metaOf(p.id).pin||"";const own=p.uid===S.uid;
  const ids=new Set(cs.map(c=>c.id));const top=cs.filter(c=>!c.re||!ids.has(c.re));const kids=id=>cs.filter(c=>c.re===id);const pc=top.find(c=>c.id===pin);const order=pc?[pc,...top.filter(c=>c!==pc)]:top;
@@ -953,7 +959,7 @@ function drawComposer(){const c=S.cmp;const titles={photo:"Yeni fotoğraf",reel:
    $("#mPlay",l).onclick=()=>{if(Music.on){Music.stop();$("#mPlay",l).innerHTML=I("music")+"Müziği dinle"}else if(c.music!=="none"){Music.start(c.music);$("#mPlay",l).innerHTML=I("mute")+"Müziği durdur"}else toast("Önce bir müzik seç.")}}}
  const cap=$("#cCap",l);if(cap)cap.oninput=()=>c.caption=cap.value;const loc=$("#cLoc",l);if(loc)loc.oninput=()=>c.loc=loc.value;
  const fm=[...$$(".form",l)].pop();if(fm&&c.kind!=="story"&&!$("#cKid",l)){fm.insertAdjacentHTML("beforeend",`<label class="srow"><span class="t">Çocuk modundakiler göremez<small>Açarsan Çocuk Modu'ndaki kişiler bu paylaşımı hiç görmez</small></span><span class="sw"><input type="checkbox" id="cKid" ${c.noKids?"checked":""}><span></span></span></label>`);$("#cKid",l).onchange=e=>{c.noKids=e.target.checked}}}
-async function publishComposer(){const c=S.cmp;const l=$('#overlay [data-layer="composer"]');const go=$("#cmpGo",l);const id=rid();const at=now();
+async function publishComposer(){const c=S.cmp;const off=navigator.onLine===false;if(off&&((c.kind==="reel"&&c.mode==="video")||(c.kind==="story"&&c.video)))return toast("Video yüklemek için internet gerekiyor. Bağlanınca tekrar dene.");const l=$('#overlay [data-layer="composer"]');const go=$("#cmpGo",l);const id=rid();const at=now();
  const base={uid:S.uid,at,caption:cleanText((c.caption||"").trim()),loc:(c.loc||"").trim(),...(c.noKids?{noKids:1}:{}),...(c.kind==="reel"&&musClean(c.song)?{song:musClean(c.song)}:{}),...(c.kind==="photo"&&Array.isArray(c.tags)&&c.tags.length?{tags:c.tags.slice(0,10)}:{}),...((c.kind==="photo"||c.kind==="note")&&c.capAt>now()?{cap:c.capAt}:{})};let doc,path="posts/"+id;
  try{
   if(c.kind==="photo"&&c.imgs&&c.imgs.length>1){go.disabled=true;doc={...base,...await phPack(c,go)};if(!l.isConnected)return}
@@ -967,8 +973,8 @@ async function publishComposer(){const c=S.cmp;const l=$('#overlay [data-layer="
   go.disabled=true;go.textContent="Paylaşılıyor…";
   const ok=await write(()=>DB.set(path,doc));
   if(!ok){if(doc&&doc.video)delChunks(doc.video);go.disabled=false;go.textContent="Paylaş";return}
-  if(c.kind==="story"){S.stories={...S.stories,[id]:{id,...doc}};stMentionSend(c);closeLayer("composer");toast("Hikâyen paylaşıldı");return tab("feed")}
-  S.posts={...S.posts,[id]:{id,...doc}};closeLayer("composer");toast({photo:"Fotoğraf paylaşıldı",note:"Not paylaşıldı",poll:"Anket yayında",reel:"Klaket paylaşıldı"}[c.kind]);
+  if(c.kind==="story"){S.stories={...S.stories,[id]:{id,...doc}};stMentionSend(c);closeLayer("composer");toast(off?"Hikâyen sırada. İnternet gelince paylaşılacak.":"Hikâyen paylaşıldı");return tab("feed")}
+  S.posts={...S.posts,[id]:{id,...doc}};closeLayer("composer");toast(off?"Paylaşımın sırada. İnternet gelince kendiliğinden gidecek.":{photo:"Fotoğraf paylaşıldı",note:"Not paylaşıldı",poll:"Anket yayında",reel:"Klaket paylaşıldı"}[c.kind]);
   if(c.kind==="reel"){S.stack=[{name:"feed",params:{}}];S.route={name:"reels",params:{start:id}};render(true)}else tab("feed")}
  catch(e){console.warn(e);toast(e&&e.code==="quota_exceeded"?"Cihaz depolaması doldu. Daha kısa bir video seç ya da eski paylaşımları sil.":e&&e.name==="NotReadableError"?"Video dosyası okunamadı. “Başka video seç” ile videoyu yeniden seç ve hemen paylaş.":"Paylaşılamadı: "+(e&&e.message?e.message:"bilinmeyen hata"));go.disabled=false;go.textContent="Paylaş"}}
 /* uygulama içi video kaydı (çekim) */
@@ -1328,7 +1334,7 @@ async function sendMessage(key,payload){const k=keyInfo(key);if(k.type==="dm"&&!
  const meta=()=>{if(k.type==="meydan")return write(()=>DB.set("chats/meydan",{last:{text:preview,from:S.uid,at},updatedAt:at}),{quiet:true});
   if(k.type==="group")return write(()=>DB.update("chats/"+k.cid,{last:{text:preview,from:S.uid,at},updatedAt:at,...rd}),{quiet:true});
   const d={members:[S.uid,k.uid].sort(),last:{text:preview,from:S.uid,at},updatedAt:at,...rd};return write(()=>S.chats[k.cid]?DB.update("chats/"+k.cid,d):DB.set("chats/"+k.cid,d),{quiet:true})};
- const w=write(()=>DB.set(`chats/${k.cid}/msgs/${mid}`,msg));OB.queued(mid);
+ const w=write(()=>DB.set(`chats/${k.cid}/msgs/${mid}`,msg),{wait:true});OB.queued(mid);
  /* 9.4.2: bağlantı yoksa (ya da 5 sn yanıt gelmezse) sohbet özeti de hemen sıraya konur; ikisi de Firestore'un cihazdaki kuyruğunda bekler, uygulama kapansa da gider */
  let ok=await Promise.race([w,sleep(navigator.onLine?5000:60)]);
  if(ok===undefined){const mt=meta();
