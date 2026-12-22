@@ -5909,3 +5909,8 @@ main:not(.ms95) #msgs .mrow.pgw .msg img.att{width:calc(var(--pt)*2 + 3px)}
 .composer.rc96 .rec .dot{flex:none}.composer.rc96 .ib{flex:none;width:40px;height:40px;display:grid;place-items:center}.composer.rc96 [hidden]{display:none!important}.composer.rc96 .rec .ib{width:32px;height:32px;margin-left:-6px;background:none;border:0;color:var(--fg)}
 .composer.rc96.dur .rec{color:var(--accent)}.composer.rc96.dur .dot{display:none}.composer.rc96 [data-act="recpause"]{color:var(--heart)}.composer.rc96 .ib:disabled{opacity:.35}
 /*}*/
+/*@css:9604{*/
+.sheet>form.composer{position:relative}
+.mn-box.mn-in{position:static;margin-top:6px;box-shadow:none;max-height:210px}
+button.act-q{border:0;text-align:left;font-family:inherit;font-weight:inherit;line-height:1.35;cursor:pointer}
+/*}*/

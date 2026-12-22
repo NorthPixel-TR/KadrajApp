@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90603,APP_VER_RAW="9.6.3";
+const APP_V=90604,APP_VER_RAW="9.6.4";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -404,8 +404,21 @@ const meydanUnread=()=>{const m=S.meydan;return!!(m&&m.last&&m.last.from!==S.uid
 const unreadCount=()=>chatList().filter(c=>c.unread).length+(meydanUnread()?1:0);
 
 /* ============ Etkinlik ============ */
-function activity(){const out=[];const mine=new Set(Object.values(S.posts).filter(p=>p.uid===S.uid).map(p=>p.id));
- for(const id of mine){const m=metaOf(id);for(const[u,at]of Object.entries(m.likes||{}))if(at&&u!==S.uid)out.push({t:"like",uid:u,at,pid:id});for(const[,c]of Object.entries(m.comments||{}))if(c&&c.uid!==S.uid)out.push({t:"comment",uid:c.uid,at:c.at,pid:id,text:c.text})}
+/* 9.6.4: yorumda yanıt ve bahsetme. cmFor: bu yorum uid'i neden ilgilendirir → "reply" | "men" | "". Yanıtın re'si hep üst yorumdur; yanıtın yanıtında kime
+   yazıldığı baştaki @ad'dan anlaşılır. mnSet: metindeki @adlar. canSeeBy: u bu paylaşımı görebilir mi (gizli hesap, kapsül). */
+const mnSet=t=>{t=String(t||"");return new Set(t.includes("@")?[...t.toLowerCase().matchAll(/(?:^|[^a-z0-9_@.&])@([a-z0-9._]+)/g)].map(m=>m[1].replace(/\.+$/,"")):[])};
+const unOf=u=>String(P(u).username||"").toLowerCase();
+function cmFor(c,all,uid){if(!c||!c.text||c.uid===uid)return"";const un=unOf(uid);if(c.re){const f=/^\s*@([a-z0-9._]+)/i.exec(c.text);if(f?f[1].toLowerCase()===un:((all||{})[c.re]||{}).uid===uid)return"reply"}return mnSet(c.text).has(un)?"men":""}
+function canSeeBy(p,u){if(!p||capLocked(p))return false;const o=S.profiles[p.uid];return p.uid===u||!o||!o.private||isFollowing(u,p.uid)}
+const mnUids=t=>{const q=mnSet(t);return q.size?Object.keys(S.profiles).filter(u=>q.has(unOf(u))&&!BOT[u]).slice(0,10):[]};
+let ACTX=null;function actExtra(){if(ACTX&&ACTX.m===S.meta&&ACTX.p===S.posts&&ACTX.f===S.profiles&&ACTX.u===S.uid)return ACTX.o;const o=[],me=S.uid,bad=u=>u===me||!S.profiles[u]&&!BOT[u]||(typeof isBlk==="function"&&isBlk(u));
+ for(const[id,m]of Object.entries(S.meta||{})){const cs=m&&m.comments;if(!cs)continue;const p=S.posts[id];if(!p||!canSee(p)||capLocked(p))continue;
+  for(const[cid,c]of Object.entries(cs)){if(!c)continue;if(c.uid===me){for(const[u,at]of Object.entries(c.likes||{}))if(at>1&&!bad(u))o.push({t:"clike",uid:u,at,pid:id,cid,text:c.text})}
+   else if(p.uid!==me&&!bad(c.uid)){const t=cmFor(c,cs,me);if(t)o.push({t,uid:c.uid,at:c.at,pid:id,cid,text:c.text})}}}
+ const un=unOf(me);for(const p of Object.values(S.posts||{}))if(p&&p.uid!==me&&!bad(p.uid)&&!(p.tags||[]).includes(me)&&canSee(p)&&!capLocked(p)&&(mnSet(p.caption).has(un)||mnSet(p.text).has(un)))o.push({t:"men",uid:p.uid,at:p.at,pid:p.id,text:p.caption||p.text,cap:1});
+ ACTX={m:S.meta,p:S.posts,f:S.profiles,u:me,o};return o}
+function activity(){const out=[...actExtra()];const mine=new Set(Object.values(S.posts).filter(p=>p.uid===S.uid).map(p=>p.id));
+ for(const id of mine){const m=metaOf(id);for(const[u,at]of Object.entries(m.likes||{}))if(at&&u!==S.uid)out.push({t:"like",uid:u,at,pid:id});for(const[,c]of Object.entries(m.comments||{}))if(c&&c.uid!==S.uid)out.push({t:cmFor(c,m.comments,S.uid)==="reply"?"reply":"comment",uid:c.uid,at:c.at,pid:id,text:c.text})}
  for(const p of Object.values(S.profiles)){const at=p.following?.[S.uid];if(at&&p.uid!==S.uid)out.push({t:"follow",uid:p.uid,at})}
  for(const[u,at]of Object.entries(S.profiles[S.uid]?.botFollowers||{}))if(at&&BOT[u])out.push({t:"follow",uid:u,at});
  /* 6.7: yeniden paylaşım, etiketleme, açılan zaman kapsülü */
@@ -574,8 +587,8 @@ function vActivity(){const all=activity();const seen=LS.get("kadraj_act_"+S.uid,
 /* 9.3.8 Bildirimler (Instagram düzeni): süzgeç çipleri (Tümü/Beğeniler/Yorumlar/Takipler, S._actF), zaman bölümleri (Yeni, Bugün, Dün,
    Bu hafta, Bu ay, Daha önce), aynı paylaşıma gelen beğeni ve yeniden paylaşımlar tek satırda ("a, b ve 3 kişi daha"), üst üste iki avatar;
    satıra ya da avatarlara dokununca kişiler listesi (actPeople, S._actG). Yalnızca yüklü veriden, Firebase okuması yok. */
-const ACT_F=[["all","Tümü",null],["like","Beğeniler",["like","repost"]],["comment","Yorumlar",["comment"]],["follow","Takipler",["follow"]]];
-const ACT_K={like:["heart","paylaşımını beğendi.","paylaşımını beğendi."],comment:["comment","yorum yaptı.",""],follow:["users","seni takip etmeye başladı.","seni takip etmeye başladı."],repost:["repost","paylaşımını yeniden paylaştı.","paylaşımını yeniden paylaştı."],tag:["users","seni bir paylaşımda etiketledi.",""],cap:["capsule","· zaman kapsülün bugün açıldı.",""]};
+const ACT_F=[["all","Tümü",null],["like","Beğeniler",["like","repost","clike"]],["comment","Yorumlar",["comment","reply","men"]],["follow","Takipler",["follow"]]];
+const ACT_K={reply:["reply","yorumuna yanıt verdi.",""],men:["at96","senden bahsetti.",""],clike:["heart","yorumunu beğendi.","yorumunu beğendi."],like:["heart","paylaşımını beğendi.","paylaşımını beğendi."],comment:["comment","yorum yaptı.",""],follow:["users","seni takip etmeye başladı.","seni takip etmeye başladı."],repost:["repost","paylaşımını yeniden paylaştı.","paylaşımını yeniden paylaştı."],tag:["users","seni bir paylaşımda etiketledi.",""],cap:["capsule","· zaman kapsülün bugün açıldı.",""]};
 function actSec(t,seen){if(t>seen)return"Yeni";const d=new Date(t);d.setHours(0,0,0,0);const t0=new Date();t0.setHours(0,0,0,0);const df=Math.round((t0-d)/864e5);
  return df<=0?"Bugün":df===1?"Dün":df<7?"Bu hafta":df<30?"Bu ay":"Daha önce"}
 function actView(all,seen){const f=ACT_F.find(x=>x[0]===S._actF)||ACT_F[0];const cnt=k=>k[2]?all.filter(a=>k[2].includes(a.t)).length:all.length;
@@ -583,7 +596,7 @@ function actView(all,seen){const f=ACT_F.find(x=>x[0]===S._actF)||ACT_F[0];const
  const list=f[2]?all.filter(a=>f[2].includes(a.t)):all;
  /* gruplama: bölüm + tür + paylaşım; takipler de bölüm içinde 3'ten fazlaysa toplanır */
  const secs=[],by={};for(const a of list){const sc=actSec(a.at,seen);let S2=by[sc];if(!S2){S2=by[sc]={n:sc,g:[],m:{}};secs.push(S2)}
-  const gk=(a.t==="like"||a.t==="repost")&&a.pid?a.t+":"+a.pid:a.t==="follow"?"follow":null;
+  const gk=(a.t==="like"||a.t==="repost")&&a.pid?a.t+":"+a.pid:a.t==="clike"?"clike:"+a.cid:a.t==="follow"?"follow":null;
   if(gk&&S2.m[gk]){const G=S2.m[gk];if(!G.u.includes(a.uid)){G.u.push(a.uid);G.au[a.uid]=a.at}continue}const g={...a,u:[a.uid],au:{[a.uid]:a.at}};S2.g.push(g);if(gk)S2.m[gk]=g}
  for(const S2 of secs){const fg=S2.m.follow;if(fg&&fg.u.length<=3){const k=S2.g.indexOf(fg);S2.g.splice(k,1,...fg.u.map(u=>({...fg,uid:u,u:[u],at:fg.au[u]})))}}
  S._actG=[];const nm=u=>`<button data-prof="${esc(u)}"><b>${esc(P(u).username)}</b></button>`;
@@ -591,7 +604,7 @@ function actView(all,seen){const f=ACT_F.find(x=>x[0]===S._actF)||ACT_F[0];const
   const av=n>1?`<button type="button" class="act-av act-st" data-actg="${gi}" aria-label="${n} kişiyi göster">${avatar(g.u[0],34,{click:false,ring:false,online:false})}${avatar(g.u[1],34,{click:false,ring:false,online:false})}<i class="act-ic" aria-hidden="true">${I(ic)}</i></button>`:`<span class="act-av">${avatar(g.uid,44)}<i class="act-ic" aria-hidden="true">${I(ic)}</i></span>`;
   const who=n===1?nm(g.uid):n===2?`${nm(g.u[0])} ve ${nm(g.u[1])}`:n===3?`${nm(g.u[0])}, ${nm(g.u[1])} ve ${nm(g.u[2])}`:`${nm(g.u[0])}, ${nm(g.u[1])} ve <button type="button" class="act-more" data-actg="${gi}">${n-2} kişi daha</button>`;
   const right=post?`<button class="act-th" data-open="${esc(post.id)}" aria-label="Paylaşımı aç">${th?`<img src="${esc(th)}" alt="" loading="lazy">`:I(post.kind==="poll"?"poll":"type")}</button>`:g.t==="follow"&&n===1&&g.uid!==S.uid&&!BOT[g.uid]&&!isFollowing(S.uid,g.uid)?`<button class="btn sm" data-follow="${esc(g.uid)}">Geri takip et</button>`:g.t==="follow"&&n===1&&isFollowing(S.uid,g.uid)?`<button class="btn sm sec" data-msg="u:${esc(g.uid)}">Mesaj</button>`:"";
-  return`<div class="row act-row${n>1?" act-grp":""}" data-t="${esc(g.t)}">${av}<div class="t" style="white-space:normal">${who} ${esc(n>1?tn||t1:t1)} <span class="muted">${ago(g.at)}</span>${g.t==="comment"&&g.text?`<span class="act-q">${esc(g.text)}</span>`:""}</div>${right}</div>`};
+  return`<div class="row act-row${n>1?" act-grp":""}" data-t="${esc(g.t)}">${av}<div class="t" style="white-space:normal">${who} ${esc(n>1?tn||t1:t1)} <span class="muted">${ago(g.at)}</span>${["comment","reply","men","clike"].includes(g.t)&&g.text?g.cap?`<span class="act-q">${esc(g.text)}</span>`:`<button type="button" class="act-q" data-comments="${esc(g.pid)}" aria-label="Yorumları aç">${esc(g.text)}</button>`:""}</div>${right}</div>`};
  const body=secs.length?secs.map(S2=>`<h3 class="sec-h">${esc(S2.n)}</h3><div class="box">${S2.g.map(row).join("")}</div>`).join(""):`<div class="empty act-none"><span class="ic">${I(f[0]==="follow"?"users":f[0]==="comment"?"comment":"heart")}</span><b>Bu türde bildirim yok</b></div>`;
  return chips+body}
 function actPeople(i){const u=(S._actG||[])[+i];if(!u)return;sheet("actp",u.length+" kişi",`<div class="act-pl">${u.map(x=>{const p=P(x);const me=x===S.uid,b=!!BOT[x];
@@ -974,7 +987,8 @@ async function publishComposer(){const c=S.cmp;const off=navigator.onLine===fals
   const ok=await write(()=>DB.set(path,doc));
   if(!ok){if(doc&&doc.video)delChunks(doc.video);go.disabled=false;go.textContent="Paylaş";return}
   if(c.kind==="story"){S.stories={...S.stories,[id]:{id,...doc}};stMentionSend(c);closeLayer("composer");toast(off?"Hikâyen sırada. İnternet gelince paylaşılacak.":"Hikâyen paylaşıldı");return tab("feed")}
-  S.posts={...S.posts,[id]:{id,...doc}};closeLayer("composer");toast(off?"Paylaşımın sırada. İnternet gelince kendiliğinden gidecek.":{photo:"Fotoğraf paylaşıldı",note:"Not paylaşıldı",poll:"Anket yayında",reel:"Klaket paylaşıldı"}[c.kind]);
+  S.posts={...S.posts,[id]:{id,...doc}};closeLayer("composer");try{const p=S.posts[id];if(!capLocked(p))for(const u of mnUids(p.caption||p.text))if(u!==S.uid&&canSeeBy(p,u)&&!(p.tags||[]).includes(u))KP.send([u],{title:"Senden bahsetti",body:`@${me().username} paylaşımında senden bahsetti`,key:"post:"+id,tag:"mn-"+id,kind:"comment"},"nComment")}catch(e){console.warn(e)}
+toast(off?"Paylaşımın sırada. İnternet gelince kendiliğinden gidecek.":{photo:"Fotoğraf paylaşıldı",note:"Not paylaşıldı",poll:"Anket yayında",reel:"Klaket paylaşıldı"}[c.kind]);
   if(c.kind==="reel"){S.stack=[{name:"feed",params:{}}];S.route={name:"reels",params:{start:id}};render(true)}else tab("feed")}
  catch(e){console.warn(e);toast(e&&e.code==="quota_exceeded"?"Cihaz depolaması doldu. Daha kısa bir video seç ya da eski paylaşımları sil.":e&&e.name==="NotReadableError"?"Video dosyası okunamadı. “Başka video seç” ile videoyu yeniden seç ve hemen paylaş.":"Paylaşılamadı: "+(e&&e.message?e.message:"bilinmeyen hata"));go.disabled=false;go.textContent="Paylaş"}}
 /* uygulama içi video kaydı (çekim) */
@@ -2261,6 +2275,7 @@ const RULES=rulesText([]);
 /* ============ Botlar & Rota ============ */
 const APP_GUIDE=`5.4.2: İnternet yokken yazılan mesaj saat işaretiyle bekler, bağlantı gelince kendiliğinden gider ve karşı tarafa bildirimi düşer (uygulama kapansa da).
 5.4 Tendürek: Satrançta Kadraj'ın kendi motoru Anka çok güçlendi (seviyeleri Kül, Kıvılcım, Alev, Lav, Kıyamet); Anka – Stockfish maçı izlenebilir. Sohbette mesaja basılı tut › Seç: birden çok mesajı birlikte ilet, kopyala, yıldızla, sil; İlet'te en çok 5 sohbet seçilir.
+- 5.6: yorumda ve paylaşım açıklamasında @ yazınca kişi önerileri çıkar. Yorumuna yanıt gelince, birisi yorumda ya da açıklamada senden bahsedince ve yorumun beğenilince Bildirimler'de görünür; yanıt ve bahsetmede telefona da bildirim gelir (Ayarlar › Bildirimler › Yorumlar).
 - 5.6: sesli mesaj kaydederken ses dalgası canlı görünür; duraklatıp devam edebilir, duraklatınca göndermeden önce dinleyebilirsin; çöp kutusu siler. En fazla 2 dakika; süre dolunca duraklar, kendiliğinden gitmez.
 - 5.6: sohbette fotoğraf ya da video seçince (ya da yapıştırınca, sürükleyince) göndermeden önce önizleme açılır: Yazı ekle kutusu (her fotoğrafa ayrı), Kırp (köşelerden çek, Tamam; Sıfırla ilk haline döndürür), Döndür, Çiz (renkli kalem, Geri al), "1" düğmesi (bir kez görülsün: karşı taraf bir kez açar, sonra kaybolur; tek fotoğrafta), birden çoksa küçük resimlerden geçiş ve çıkarma; sağ alttaki düğme gönderir, sol üstteki çarpı hiçbir şey göndermeden kapatır.
 - Sohbet ayrıntılarında Medya, Paylaşımlar ve Bağlantılar'ın altındaki Daha eskileri getir düğmesi eski fotoğrafları ve bağlantıları da gösterir.
@@ -5215,11 +5230,12 @@ notifyChats=function(m){for(const[id,c]of Object.entries(m||{})){const o=S.chats
   knNotify({kind:"msg",uid:l.from,title:c.group?(c.name||"Grup"):P(l.from).name,sub:c.group?P(l.from).name:"",text:String(l.text||""),key:nk,cid:id,at:l.at,group:!!c.group,sys:true})}};
 function notifyMeydan(d){if(!d||!d.last)return;const l=d.last;
  knNotify({kind:"msg",uid:l.from,title:P(l.from).name,sub:"",text:String(l.text||""),key:"meydan",cid:"meydan",at:l.at,group:false,tag:"m-meydan"})}
-notifyMeta=function(m){if(!notifReady||!settings.notify||!S.authed)return;for(const[id,d]of Object.entries(m||{})){const p=S.posts[id];if(!p||p.uid!==S.uid)continue;const old=S.meta[id]||{};
+notifyMeta=function(m){if(!notifReady||!settings.notify||!S.authed)return;for(const[id,d]of Object.entries(m||{})){const p=S.posts[id];if(!p)continue;const old=S.meta[id]||{};
+ if(p.uid!==S.uid){if(settings.nComment!==false&&old.comments!==d.comments&&canSee(p)&&!capLocked(p))for(const[cid,c]of Object.entries(d.comments||{}))if(c&&c.at>S.bootAt&&!(old.comments||{})[cid]&&!(typeof isBlk==="function"&&isBlk(c.uid))){const w=cmFor(c,d.comments,S.uid);if(w)knNotify({kind:"comment",uid:c.uid,title:P(c.uid).name,text:(w==="reply"?"Yorumuna yanıt: ":"Senden bahsetti: ")+String(c.text).slice(0,120),key:"post:"+id,at:c.at,tag:"cm-"+cid})}continue}
  for(const[u,at]of Object.entries(d.likes||{}))if(settings.nLike!==false&&at&&u!==S.uid&&!(old.likes||{})[u]&&at>S.bootAt)knNotify({kind:"like",uid:u,title:P(u).name,text:`@${P(u).username} paylaşımını beğendi`,key:"post:"+id,at,tag:"like-"+id});
  for(const[cid,c]of Object.entries(d.comments||{}))if(settings.nComment!==false&&c&&c.uid&&c.uid!==S.uid&&!(old.comments||{})[cid]&&c.at>S.bootAt)knNotify({kind:"comment",uid:c.uid,title:P(c.uid).name,text:String(c.text||"").slice(0,140),key:"post:"+id,at:c.at,tag:"cm-"+cid})}};
-notifyNewPosts=function(m){if(!notifReady||!settings.notify||settings.nPost===false||!S.authed)return;for(const[id,p]of Object.entries(m||{}))if(!S.posts[id]&&p.uid!==S.uid&&p.at>S.bootAt&&isFollowing(S.uid,p.uid)&&!kidHid(p))
- knNotify({kind:"post",uid:p.uid,title:P(p.uid).name,text:`@${P(p.uid).username} yeni ${p.kind==="reel"?"bir Klaket":"bir paylaşım"} yaptı`+(p.caption?`: ${String(p.caption).slice(0,80)}`:""),key:"post:"+id,at:p.at,tag:"post-"+id})};
+notifyNewPosts=function(m){if(!notifReady||!settings.notify||settings.nPost===false||!S.authed)return;for(const[id,p]of Object.entries(m||{}))if(!S.posts[id]&&p.uid!==S.uid&&p.at>S.bootAt&&!kidHid(p)&&(isFollowing(S.uid,p.uid)||(canSee(p)&&!capLocked(p)&&mnSet(p.caption||p.text).has(unOf(S.uid)))))
+ knNotify({kind:"post",uid:p.uid,title:P(p.uid).name,text:mnSet(p.caption||p.text).has(unOf(S.uid))?`@${P(p.uid).username} paylaşımında senden bahsetti`:`@${P(p.uid).username} yeni ${p.kind==="reel"?"bir Klaket":"bir paylaşım"} yaptı`+(p.caption?`: ${String(p.caption).slice(0,80)}`:""),key:"post:"+id,at:p.at,tag:"post-"+id})};
 notifyGames=function(m){if(!notifReady||!settings.notify||!S.authed)return;for(const[id,d]of Object.entries(m||{})){const o=(S.games||{})[id];const viewing=S.route.name==="chessgame"&&CH&&CH.gid===id;if(viewing||!o)continue;const ou=oppOf(d);const opp=P(ou).username;
  const n=t=>knNotify({kind:"game",uid:ou,title:P(ou).name,text:t,at:now(),tag:"game-"+id,open:()=>{closeAll();chOpenOnline(id)}});
  if((d.moves||[]).length>(o.moves||[]).length&&d.lastBy!==S.uid)n(`@${opp} hamlesini yaptı. Sıra sende!`);
@@ -5270,7 +5286,9 @@ sendMessage=async function(key,payload){const t0=now();const r=await sendMessage
 const toggleLikeBase51N=toggleLike;
 toggleLike=async function(id,onlyLike){const was=iLike(id);const r=await toggleLikeBase51N(id,onlyLike);try{const p=postById(id);if(!was&&iLike(id)&&p&&p.uid&&p.uid!==S.uid&&KP.once("like-"+id))KP.send([p.uid],{title:"Yeni beğeni",body:`@${me().username} paylaşımını beğendi`,key:"post:"+id,tag:"like-"+id,kind:"like"},"nLike")}catch{}return r};
 const addCommentBase51N=addComment;
-addComment=async function(id,text,...rest){const n0=Object.keys((metaOf(id)||{}).comments||{}).length;const r=await addCommentBase51N(id,text,...rest);try{const p=postById(id);const t=String(text||"").trim();if(Object.keys((metaOf(id)||{}).comments||{}).length>n0&&t&&p&&p.uid&&p.uid!==S.uid)KP.send([p.uid],{title:"Yeni yorum",body:`@${me().username}: ${(isChild(S.uid)?cleanText(t):t).slice(0,90)}`,key:"post:"+id,tag:"cm-"+id,kind:"comment"},"nComment")}catch{}return r};
+addComment=async function(id,text,...rest){const n0=Object.keys((metaOf(id)||{}).comments||{}).length;const r=await addCommentBase51N(id,text,...rest);try{const p=postById(id);const t=String(text||"").trim();const cs=(metaOf(id)||{}).comments||{};if(Object.keys(cs).length>n0&&t&&p&&p.uid){const c={uid:S.uid,text:t,re:rest[0]},up=c.re&&cs[c.re]&&cs[c.re].uid,tx=(isChild(S.uid)?cleanText(t):t).slice(0,90);
+  for(const u of new Set([up,...mnUids(t)])){if(!u||u===S.uid||u===p.uid||BOT[u]||!S.profiles[u]||!canSeeBy(p,u))continue;const w=cmFor(c,cs,u);if(w)KP.send([u],{title:w==="reply"?"Yorumuna yanıt":"Senden bahsetti",body:`@${me().username}: ${tx}`,key:"post:"+id,tag:"cm-"+id,kind:"comment"},"nComment")}}
+  if(Object.keys(cs).length>n0&&t&&p&&p.uid&&p.uid!==S.uid)KP.send([p.uid],{title:cmFor({uid:S.uid,text:t,re:rest[0]},cs,p.uid)==="reply"?"Yorumuna yanıt":"Yeni yorum",body:`@${me().username}: ${(isChild(S.uid)?cleanText(t):t).slice(0,90)}`,key:"post:"+id,tag:"cm-"+id,kind:"comment"},"nComment")}catch{}return r};
 const toggleFollowBase51N=toggleFollow;
 toggleFollow=async function(uid){const was=isFollowing(S.uid,uid);const r=await toggleFollowBase51N(uid);try{if(!was&&isFollowing(S.uid,uid)&&!BOT[uid]&&KP.once("fl-"+uid))KP.send([uid],{title:"Yeni takipçi",body:`@${me().username} seni takip etmeye başladı`,key:"prof:"+S.uid,tag:"fl-"+S.uid,kind:"follow"},"nFollow")}catch{}return r};
 const startCallBase51N=startCall;
@@ -7234,22 +7252,26 @@ function mnCands(key){let k=null;try{k=keyInfo(key)}catch{}if(!k||k.type==="bot"
  const recent=new Map();(S.msgs||[]).forEach((m,i)=>recent.set(m.from,i));ids.sort((a,b)=>(recent.get(b)??-1)-(recent.get(a)??-1));
  return[MN_ROTA,...ids.map(u=>({uid:u,u:P(u).username,n:P(u).name,sub:"@"+P(u).username}))]}
 function mnTok(inp){const v=inp.value,c=inp.selectionStart??v.length;const m=v.slice(0,c).match(/(^|\s)@([^\s@]{0,30})$/);return m?{q:m[2],start:c-m[2].length-1,end:c}:null}
+/* 9.6.4: yorum kutusunda ve açıklamada da öneri: önce o paylaşımda konuşanlar, sonra takip ettiklerin */
+const MN_IN={msgIn:1,cmtIn:1,cCap:1,ecIn:1};
+function mnPeople(inp){const p=inp.id==="cmtIn"&&postById(S.sheetPost),top=p?[p.uid,...commentsOf(p).map(c=>c.uid).reverse()]:[],rk=u=>{const i=top.indexOf(u);return i>=0?i:isFollowing(S.uid,u)?1e3:isFollowing(u,S.uid)?2e3:3e3};
+ return humans().filter(u=>u&&u!==S.uid&&S.profiles[u]&&!BOT[u]&&!(typeof isBlk==="function"&&isBlk(u))&&(!p||canSeeBy(p,u))).sort((a,b)=>rk(a)-rk(b)||String(P(a).username).localeCompare(P(b).username)).map(u=>({uid:u,u:P(u).username,n:P(u).name,sub:"@"+P(u).username}))}
 function mnHide(){const b=$("#mnBox");if(b)b.remove()}
-function mnShow(inp){const t=mnTok(inp);const key=mnKey();if(!t||!key){mnHide();return}const q=kbFold(t.q);
- const list=mnCands(key).filter(c=>!q||kbFold(c.u).startsWith(q)||kbFold(c.n).split(/\s+/).some(w=>w.startsWith(q))).slice(0,6);
- if(!list.length){mnHide();return}const f=$("#composer");if(!f)return;let b=$("#mnBox");if(!b){b=document.createElement("div");b.id="mnBox";b.className="mn-box";b.setAttribute("role","listbox");f.appendChild(b)}
- b._list=list;b._i=Math.min(b._i||0,list.length-1);
+function mnShow(inp){const t=mnTok(inp),cht=inp.id==="msgIn";const key=mnKey();if(!t||(cht&&!key)){mnHide();return}const q=kbFold(t.q);
+ const list=(cht?mnCands(key):mnPeople(inp)).filter(c=>!q||kbFold(c.u).startsWith(q)||kbFold(c.n).split(/\s+/).some(w=>w.startsWith(q))).slice(0,6);
+ if(!list.length){mnHide();return}const f=cht?$("#composer"):inp.closest("form.composer")||inp.parentElement;if(!f)return;let b=$("#mnBox");if(b&&b._inp!==inp){b.remove();b=null}if(!b){b=document.createElement("div");b.id="mnBox";b._inp=inp;b.className="mn-box"+(f.matches(".composer")?"":" mn-in");b.setAttribute("role","listbox");b.setAttribute("aria-label","Kişi önerileri");if(f.matches(".composer"))f.appendChild(b);else inp.after(b)}
+ b._list=list;b._i=Math.min(b._i||0,list.length-1);if(!cht&&!b._sc&&b.matches(".mn-in")){b._sc=1;requestAnimationFrame(()=>{if(b.isConnected)b.scrollIntoView({block:"nearest"})})}
  b.innerHTML=list.map((c,i)=>`<button type="button" role="option" class="${i===b._i?"on":""}" data-mn="${i}">${avatar(c.uid,32,{click:false,ring:false,online:false})}<span class="t"><b>${esc(c.n)}</b><small>${esc(c.sub)}</small></span></button>`).join("")}
 function mnPick(inp,i){const b=$("#mnBox");const c=b&&b._list&&b._list[i];const t=mnTok(inp);if(!c||!t)return mnHide();
  const ins="@"+c.u+" ";inp.value=inp.value.slice(0,t.start)+ins+inp.value.slice(t.end);const pos=t.start+ins.length;try{inp.setSelectionRange(pos,pos)}catch{}
  mnHide();inp.dispatchEvent(new Event("input",{bubbles:true}));try{inp.focus({preventScroll:true})}catch{inp.focus()}}
-document.addEventListener("input",e=>{if(e.target&&e.target.id==="msgIn")mnShow(e.target)});
-document.addEventListener("click",e=>{if(e.target&&e.target.id==="msgIn")mnShow(e.target)});
-document.addEventListener("keydown",e=>{if(!e.target||e.target.id!=="msgIn")return;const b=$("#mnBox");if(!b||!b._list)return;
+document.addEventListener("input",e=>{if(e.target&&MN_IN[e.target.id])mnShow(e.target)});
+document.addEventListener("click",e=>{if(e.target&&MN_IN[e.target.id])mnShow(e.target)});
+document.addEventListener("keydown",e=>{if(!e.target||!MN_IN[e.target.id])return;const b=$("#mnBox");if(!b||!b._list||b._inp!==e.target)return;
  if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();b._i=(b._i+(e.key==="ArrowDown"?1:-1)+b._list.length)%b._list.length;mnShow(e.target)}
  else if(e.key==="Enter"||e.key==="Tab"){e.preventDefault();e.stopImmediatePropagation();mnPick(e.target,b._i||0)}else if(e.key==="Escape"){e.preventDefault();mnHide()}},true);
-document.addEventListener("pointerdown",e=>{const btn=e.target.closest&&e.target.closest("#mnBox [data-mn]");if(btn){e.preventDefault();mnPick($("#msgIn"),+btn.dataset.mn);return}if(!(e.target.closest&&e.target.closest("#mnBox,#msgIn")))mnHide()},true);
-HOOKS.after.push(()=>mnHide());
+document.addEventListener("pointerdown",e=>{const btn=e.target.closest&&e.target.closest("#mnBox [data-mn]");if(btn){e.preventDefault();const b=$("#mnBox");if(b&&b._inp)mnPick(b._inp,+btn.dataset.mn);return}if(!(e.target.closest&&e.target.closest("#mnBox,#msgIn,#cmtIn,#cCap,#ecIn")))mnHide()},true);
+HOOKS.after.push(()=>{const b=$("#mnBox");if(b&&b._inp!==document.activeElement)mnHide()});
 /* DM'de @rota: Rota iki kişinin sohbetine katılır */
 async function rotaJoin(key,k){S.botTyping="bot:rota@"+key;renderMsgs();let reply=null;
  try{const sample=S.caps.sample;if(sample){/* 8.4.7: Rota yalnızca çağıran mesajı ve yazanın kullanıcı adını görür */const lm=(S.msgs||[]).filter(m=>m.from===S.uid&&!m.del&&m.text).slice(-1)[0]||{};const q=String(lm.text||"").replace(/@rota(\.rehber)?\b/ig,"").trim()||"selam";const un="@"+(me().username||me().name);
@@ -13443,7 +13465,7 @@ const pzGez=e=>{if(!PZ)return;if(e.touches.length<2)return pzEnd();if(e.cancelab
 /* 9.6.0 Göndermeden önce önizleme (katman "kpv"). kvChatSend(key,items) önce kpvOpen'ı bekler: öğe başına yazı (cap), döndürme (90°) ve kalem.
    Çizgiler (st) döndürülmüş resmin 0-1 koordinatlarında, kalınlık uzun kenara oranla; gönderirken kpvBake tuvale işler (en çok 1600 px, "Net" kopya da
    bundan çıkar). Dokunulmamış fotoğraf olduğu gibi gider. Kapatınca null döner, hiçbir şey gönderilmez. */
-Object.assign(IP,{crop96:'<path d="M7 2v13a2 2 0 0 0 2 2h13"/><path d="M2 7h13a2 2 0 0 1 2 2v13"/>',once96:'<path d="M11 8.5 13 7.5V16.5"/><path d="M12 3a9 9 0 0 1 0 18"/><path d="M12 21a9 9 0 0 1 0-18" stroke-dasharray="2.6 3.2"/>'});
+Object.assign(IP,{at96:'<circle cx="12" cy="12" r="3.8"/><path d="M15.8 8.2v5a2.6 2.6 0 0 0 5.2 0V12a9 9 0 1 0-3.6 7.2"/>',crop96:'<path d="M7 2v13a2 2 0 0 0 2 2h13"/><path d="M2 7h13a2 2 0 0 1 2 2v13"/>',once96:'<path d="M11 8.5 13 7.5V16.5"/><path d="M12 3a9 9 0 0 1 0 18"/><path d="M12 21a9 9 0 0 1 0-18" stroke-dasharray="2.6 3.2"/>'});
 const KPV_C=["#FFFFFF","#111111","#FF3B30","#FFCC00","#34C759","#0A84FF","#FF2D92"],KPV_MAX=1000;
 const kpvSize=x=>{const w=x.img.naturalWidth||x.img.width,h=x.img.naturalHeight||x.img.height;return x.rot%2?[h,w]:[w,h]};
 function kpvBase(c,x,W,H){c.width=W;c.height=H;const g=c.getContext("2d"),q=x.rot%2;g.imageSmoothingQuality="high";g.translate(W/2,H/2);g.rotate(x.rot*Math.PI/2);g.drawImage(x.img,-(q?H:W)/2,-(q?W:H)/2,q?H:W,q?W:H);g.setTransform(1,0,0,1,0,0);return g}
