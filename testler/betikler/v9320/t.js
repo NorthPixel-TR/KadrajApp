@@ -33,7 +33,7 @@ const W = +process.argv[2] || 390, L = require('../m70/lib.js'), SP = process.en
   });
   t(/Anka · Alev/.test(r.h), "başlık " + r.h);
   t(r.say === 2 && r.sf === 0, "Anka oynadı, Stockfish çağrılmadı");
-  t(/Anka/.test(r.ad) && r.im === "img/anka.png?v=3", "oyuncu çubuğu " + r.ad);
+  t(/Anka/.test(r.ad) && r.im === "img/anka.png?v=4", "oyuncu çubuğu " + r.ad);
   t(r.gec === "Anka · Alev", "geçmiş adı " + r.gec);
   t(r.ak === 1 && r.yuk === 1 && r.lv === "Alev", "kayıttan Anka olarak döner");
   await p.evaluate(async () => { chOpen(); await zz(700) });

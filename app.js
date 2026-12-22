@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90322,APP_VER_RAW="9.3.22";
+const APP_V=90323,APP_VER_RAW="9.3.23";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -4806,7 +4806,7 @@ const chwSpd=()=>CHW_SPD[settings.chwSpeed]?settings.chwSpeed:"normal";
 const chwKey=()=>"kadraj_avs_"+(S.uid||"misafir");
 function chwScore(){const d=LS.get(chwKey(),{})||{};return{c:d.c|0,r:d.r|0,d:d.d|0}}
 const chwL=(who,i)=>{const L=who==="c"?AK_LV:CLEVELS;return L[i]||L[1]};
-const chwImg=(who,n)=>`<img class="sfav" src="${who==="c"?"img/anka.png?v=3":"img/stockfish.jpg"}" alt="" width="${n}" height="${n}">`;
+const chwImg=(who,n)=>`<img class="sfav" src="${who==="c"?"img/anka.png?v=4":"img/stockfish.jpg"}" alt="" width="${n}" height="${n}">`;
 const chwN=who=>who==="c"?"Anka":"Stockfish";
 function chwStart(){const lc=chLvClamp(settings.avA??4),lr=chLvClamp(settings.avS??2);
  if(CH&&CH.mode==="watch")clearTimeout(CH._bt);
@@ -6837,7 +6837,7 @@ chRate=async function(...a){const tok=CH;const d=await chRateBase60.apply(this,a
 function ch60Who(side){const cw=chcOn();
  if(CH.mode==="bot"){if(side===CH.my)return{av:avatar(S.uid,48,{click:false,ring:false}),n:"Sen",r:(cw?chcStats(S.uid):chessStats(S.uid)).r};
   if(cw){const L=CHC_LV[CH.level]||CHC_LV[1];return{av:`<span class="cbotav cwav">${chcFace(46,"","idle")}</span>`,n:"Clawd",r:L.r}}
-  const L=chLvO();return{av:`<span class="cbotav"><img class="sfav" src="${CH.anka?"img/anka.png?v=3":"img/stockfish.jpg"}" alt="" width="48" height="48"></span>`,n:CH.anka?"Anka":"Stockfish",r:L.r}}
+  const L=chLvO();return{av:`<span class="cbotav"><img class="sfav" src="${CH.anka?"img/anka.png?v=4":"img/stockfish.jpg"}" alt="" width="48" height="48"></span>`,n:CH.anka?"Anka":"Stockfish",r:L.r}}
  if(CH.mode==="online"){const uid=side===CH.my?S.uid:oppOf(CH.doc||{});return{av:avatar(uid,48,{click:false,ring:false}),n:uid===S.uid?"Sen":P(uid).name,r:chessStats(uid).r}}
  return{av:`<span class="cside ${side?"b":"w"}"><img src="${chPimg(side|6)}" alt=""></span>`,n:side?"Siyah":"Beyaz",r:null}}
 function ch60End(){if(!CH||!CH.over||chwOn()||CH.mode==="puzzle")return;const ov=$("#cOv");if(!ov||!ov.classList.contains("on")||!ov.querySelector(".cend"))return;
@@ -6975,7 +6975,7 @@ function ch60BotBox(){const opp="rota";const cw=opp==="clawd";const col=settings
  const line=cw?chcLobbyLine():"";
  const eng=(v,n,d,im)=>`<button data-act="akeng" data-v="${v}" aria-pressed="${(v==="anka")===ak}"><span class="copp-f"><img class="sfav" src="${im}" alt="" width="46" height="46"></span><span><b>${n}</b><small>${d}</small></span></button>`;
  const cst=chcStats(S.uid);const cwRow=cw?`<div class="chcst c6cst"><span class="cwav">${chcFace(46,"","idle")}</span><div><b>Clawd'a karşı puanın: ${cst.r}</b><small>${cst.w} galibiyet · ${cst.d} beraberlik · ${cst.l} yenilgi · ana puanını etkilemez</small></div></div>`:"";
- return`<h3 class="sec-h" id="c6bots"><span>Botlara karşı</span>${I("admbot")}</h3><div class="box cbox c6bot">${cw?`<div class="c6say">${face}<div class="c6sb">${esc(line)}</div></div>`:`<div class="copp" role="group" aria-label="Rakip">${eng("anka","Anka","Kadraj'ın motoru","img/anka.png?v=3")}${eng("sf","Stockfish","En güçlü motor","img/stockfish.jpg")}</div>`}
+ return`<h3 class="sec-h" id="c6bots"><span>Botlara karşı</span>${I("admbot")}</h3><div class="box cbox c6bot">${cw?`<div class="c6say">${face}<div class="c6sb">${esc(line)}</div></div>`:`<div class="copp" role="group" aria-label="Rakip">${eng("anka","Anka","Kadraj'ın motoru","img/anka.png?v=4")}${eng("sf","Stockfish","En güçlü motor","img/stockfish.jpg")}</div>`}
  <span class="lbl">Seviye</span>${lv}
  <span class="lbl">Taşların</span><div class="seg">${[["w","Beyaz"],["r","Rastgele"],["b","Siyah"]].map(([v,l])=>`<button data-ccol="${v}" aria-pressed="${col===v}">${l}</button>`).join("")}</div>
  <span class="lbl">Süre<em>botlara, arkadaşlara ve aynı telefonda</em></span><div class="seg ctcs" role="group" aria-label="Süre">${TCS.map(([v,l])=>`<button data-act="chtc" data-v="${v}" aria-pressed="${tc===v}">${v==="0"?"":I("chclock")}${esc(l)}</button>`).join("")}</div>
@@ -13039,7 +13039,7 @@ function sfMove(fen,lv){const P=SF_LV[lv]||SF_LV[1],run=async()=>{const w=sfInit
   w.postMessage("setoption name MultiPV value "+(P.mpv||1));w.postMessage("setoption name Skill Level value "+P.sk);w.postMessage("position fen "+fen);w.postMessage(P.mt?"go movetime "+P.mt:"go depth "+P.d)})};
  const p=(SFQ||Promise.resolve()).catch(()=>{}).then(run);SFQ=p;return p}
 {const f=chBubble;chBubble=function(){if(CH&&CH.mode==="bot"&&!chcOn())return;return f.apply(this,arguments)}}
-{const f=botFace;botFace=function(size=56){if(CH&&CH.mode==="bot"&&!chcOn()&&S.route&&/^chess/.test(S.route.name))return CH.anka?`<img class="sfav" src="img/anka.png?v=3" alt="Anka" width="${size}" height="${size}">`:`<img class="sfav" src="img/stockfish.jpg" alt="Stockfish" width="${size}" height="${size}">`;return f.apply(this,arguments)}}
+{const f=botFace;botFace=function(size=56){if(CH&&CH.mode==="bot"&&!chcOn()&&S.route&&/^chess/.test(S.route.name))return CH.anka?`<img class="sfav" src="img/anka.png?v=4" alt="Anka" width="${size}" height="${size}">`:`<img class="sfav" src="img/stockfish.jpg" alt="Stockfish" width="${size}" height="${size}">`;return f.apply(this,arguments)}}
 HOOKS.after.push(()=>{try{if(S.route&&/^chess/.test(S.route.name))sfInit()}catch(e){}});
 /*}*/
 /*@js:9200{*/
