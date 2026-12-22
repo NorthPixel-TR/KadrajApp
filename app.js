@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90722,APP_VER_RAW="9.7.22";
+const APP_V=90723,APP_VER_RAW="9.7.23";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -508,7 +508,7 @@ function renderTop(){if(!S.authed)return;const r=S.route.name;const t=$("#top");
  else if(r==="chess")h=(S.stack.length?backBtn:"")+`<h1>Satranç</h1>`;
  else if(r==="chessgame")h=backBtn+`<h1>${CH?(CH.mode==="bot"?(CH.anka?"Anka · ":"Stockfish · ")+chLvO().n:CH.mode==="local"?"İki kişilik oyun":"@"+esc(P(oppOf(CH.doc||{})).username)):"Satranç"}</h1>`;
  t.innerHTML=h}
-function renderDock(){if(!S.authed)return;const r=S.route.name;const isCur=n=>r===n||(n==="profile"&&r==="profile"&&S.route.params.uid===S.uid)||(n==="chats"&&r==="chat");const curTab=["feed","explore","chats","activity","profile"].find(isCur)||"";const na=newActivity();const pop=S._dockCur!==curTab;S._dockCur=curTab;const cur=n=>isCur(n)?(pop?'class="pop" ':"")+'aria-current="page"':"";const u=unreadCount();
+function renderDock(){if(!S.authed)return;const r=S.route.name;const isCur=n=>n==="profile"?r===n&&((S.route.params||{}).uid||S.uid)===S.uid:r===n||(n==="chats"&&r==="chat");const curTab=["feed","explore","chats","activity","profile"].find(isCur)||"";const na=newActivity();const pop=S._dockCur!==curTab;S._dockCur=curTab;const cur=n=>isCur(n)?(pop?'class="pop" ':"")+'aria-current="page"':"";const u=unreadCount();
  $("#dock").innerHTML=`<nav aria-label="Ana menü"><button data-tab="feed" ${cur("feed")}>${I("home")}<span class="dl">Akış</span></button><button data-tab="explore" ${cur("explore")}>${I("search")}<span class="dl">Keşfet</span></button><button data-tab="chats" ${cur("chats")}>${I("chat")}<span class="dl">Sohbet</span>${u?`<span class="cnt-badge">${u}</span>`:""}</button><button data-act="create" aria-label="Oluştur"><span class="create">${I("add")}</span></button><button data-go="reels">${I("reels")}<span class="dl">Klaket</span></button><button data-tab="activity" ${cur("activity")}>${I("bell")}<span class="dl">Bildirim</span>${na?`<span class="cnt-badge">${na>99?"99+":na}</span>`:""}</button><button data-tab="profile" ${cur("profile")}><span class="me"><img src="${esc(me().avatar)}" alt="" style="width:100%;height:100%;object-fit:cover"></span><span class="dl">Ben</span></button></nav>`}
 
 /* --- Akış --- */
@@ -11443,7 +11443,7 @@ function gbNote(x,own,u,big){const p=P(x.uid)||{},pin=(gbDoc(u)||{}).pin===x.id;
 function gbNewN(){const s=+LS.get("kadraj_gbs_"+S.uid,0)||0;return gbList(S.uid).filter(x=>x.uid!==S.uid&&x.at>s).length}
 function gbHtml(u){const own=u===S.uid;if(!own&&!gbOk(u))return"";if(own&&S.guest)return"";const L=gbList(u);const nw=own?gbNewN():0;
  return`<div class="gbk" data-gbu="${esc(u)}"><div class="gbh"><b>${I("pen")}Anı defteri</b>${L.length?`<span class="muted">${L.length}</span>`:""}${nw?`<span class="gbnew">${nw} yeni</span>`:""}<span class="sp"></span>${L.length?`<button type="button" class="lnk" data-gbwall>Tümü</button>`:""}</div>
- <div class="gbs">${own?"":`<button type="button" class="gbn gbadd" data-gbwrite>${I("add")}<b>Anı bırak</b><small>${esc((P(u)||{}).name||"")}</small></button>`}${L.slice(0,8).map(x=>gbNote(x,own,u)).join("")}${own&&!L.length?`<div class="gbn gbempty"><p>Arkadaşların buraya anı bırakabilir.</p></div>`:""}</div></div>`}
+ <div class="gbs${L.length?"":" none"}">${own?"":`<button type="button" class="gbn gbadd" data-gbwrite>${I("add")}<b>Anı bırak</b><small>${esc((P(u)||{}).name||"")}</small></button>`}${L.slice(0,8).map(x=>gbNote(x,own,u)).join("")}${own&&!L.length?`<div class="gbn gbempty"><p>Arkadaşların buraya anı bırakabilir.</p></div>`:""}</div></div>`}
 function gbPaint(){if(S.route.name!=="profile")return;const u=(S.route.params&&S.route.params.uid)||S.uid;const pr=$("#main .prof")||$("#main");const m=$("#main");if(!m)return;
  gbFetch(u);const h=gbHtml(u);const old=m.querySelector(".gbk");if(!h){if(old)old.remove();return}if(old&&old.dataset.gbu===u&&old._h===h)return;
  const d=document.createElement("div");d.innerHTML=h;const el=d.firstElementChild;el._h=h;if(old)old.replaceWith(el);else{const t=m.querySelector(".ptabs");if(t)t.before(el);else m.appendChild(el)}

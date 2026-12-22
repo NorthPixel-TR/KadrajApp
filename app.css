@@ -6061,3 +6061,10 @@ body:has(.auth) #k51Ver{display:none}
 [data-layer="views"] button.row{width:100%;text-align:left;color:inherit}[data-layer="views"] button.row .t>span{display:block}
 .gr-oy{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 10px;border-radius:999px;background:var(--surface-2);font-size:.8rem;font-weight:600}
 /*}*/
+/*@css:9723{ boş anı defteri tek satır */
+#main .gbk .gbs.none{padding:4px 16px 10px}
+#main .gbk .gbs.none .gbn{width:100%;min-height:0;padding:11px 14px;border-radius:12px;transform:none;box-shadow:none}
+#main .gbk .gbs.none .gbempty{background:var(--surface-2);color:var(--muted)}#main .gbk .gbs.none .gbempty p{margin:0;font-size:.85rem;font-weight:500}
+#main .gbk .gbs.none .gbadd{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;text-align:left}
+#main .gbk .gbs.none .gbadd svg{width:1.2rem;height:1.2rem;margin:0;flex:none}#main .gbk .gbs.none .gbadd small{margin:0 0 0 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#main .gbk .gbs.none .gbadd b{flex:none}
+/*}*/
