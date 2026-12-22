@@ -2,7 +2,7 @@
 const W=+process.argv[2]||390;let ok=0,n=0;const t=(c,m)=>{n++;if(c)ok++;console.log((c?"OK  ":"FAIL ")+m)};
 (async()=>{const {b,p,errors}=await require('/home/user/kadrajapp/testler/betikler/m70/lib.js').open(W,844);
 const st={gs:false,moves:[],status:"started",winner:null,posts:[]};const cors={"Access-Control-Allow-Origin":"*"};
-await p.route(/flagcdn\.com/,r=>r.fulfill({status:200,contentType:"image/png",body:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAFElEQVR4nGNgYPj/n+E/A8N/BgYAJvwE/u8T/+EAAAAASUVORK5CYII=","base64")}));
+await p.route(/flagcdn\.com/,r=>r.fulfill({status:200,contentType:"image/png",body:require("fs").readFileSync(__dirname+"/de.png")}));
 await p.route(/lichess\.org/,async r=>{const u=new URL(r.request().url()),m=r.request().method(),pa=u.pathname;
  if(m==="OPTIONS")return r.fulfill({status:204,headers:{...cors,"Access-Control-Allow-Headers":"*","Access-Control-Allow-Methods":"*"}});
  const J=(o,s=200)=>r.fulfill({status:s,headers:{...cors,"content-type":"application/json"},body:JSON.stringify(o)});const N=a=>r.fulfill({status:200,headers:{...cors,"content-type":"application/x-ndjson"},body:a.map(x=>JSON.stringify(x)).join("\n")+"\n"});
