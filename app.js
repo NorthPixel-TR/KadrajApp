@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90310,APP_VER_RAW="9.3.10";
+const APP_V=90311,APP_VER_RAW="9.3.11";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -13192,6 +13192,31 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
  const seek=()=>{const d=AUD.duration&&isFinite(AUD.duration)?AUD.duration:(m.dur||0);if(d)try{AUD.currentTime=q*d}catch(x){}};
  if(PLAYING===mid&&AUD){seek();return}playAudio(mid);if(AUD){if(AUD.readyState>=1)seek();else AUD.addEventListener("loadedmetadata",seek,{once:true})}},true);
 /*}@js:9310*/
+/*@js:9311{*/
+/* 9.3.11 Sohbette "Okunmamış mesajlar" çizgisi ve "En alta in" düğmesi (WhatsApp gibi). Sohbet açılırken son okuma anı (chats.reads[uid]) UNR'ye alınır;
+   ondan sonra başkalarından gelen ilk mesajın önüne çizgi konur, ilk açılışta oraya kaydırılır. Yukarı kaydırınca sağ altta yuvarlak düğme,
+   o sırada gelen mesaj sayısı rozetle. Firebase okuması yok. */
+const UNR={cid:"",at:0,open:0,user:false};
+{const f=startChat;startChat=function(key){try{const k=keyInfo(key);if(k.cid&&k.cid!==UNR.cid){const c=S.chats&&S.chats[k.cid];UNR.cid=k.cid;UNR.at=+(c&&c.reads&&c.reads[S.uid])||0;UNR.open=performance.now();UNR.user=false}}catch(e){}return f.apply(this,arguments)}}
+{const f=sendMessage;sendMessage=async function(){UNR.at=0;const d=$("#msgs .unr93");if(d)d.remove();return f.apply(this,arguments)}}
+function j93Paint(box){let b=$("#jmp93");const show=box.scrollHeight-box.scrollTop-box.clientHeight>320&&!(typeof CFN!=="undefined"&&CFN.el&&CFN.el.isConnected);
+ if(!show){if(b)b.remove();return}
+ if(!b){b=document.createElement("button");b.id="jmp93";b.type="button";b.className="jmp93";b.setAttribute("aria-label","En alta in");document.body.appendChild(b);
+  b.onclick=()=>{const x=$("#msgs");if(x)x.scrollTo({top:x.scrollHeight,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});b.remove()}}
+ const cp=$("#composer"),bt=cp?Math.max(70,innerHeight-cp.getBoundingClientRect().top+12):90;b.style.bottom=bt+"px";
+ if(!b.firstChild)b.innerHTML=`<svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg>`}
+kAfter("renderMsgs",function(r){try{const box=$("#msgs");if(!box||!S.route||S.route.name!=="chat"){const b=$("#jmp93");if(b)b.remove();return r}
+ if(!box._j93){box._j93=1;box.addEventListener("scroll",()=>j93Paint(box),{passive:true});const u=()=>{UNR.user=true};box.addEventListener("pointerdown",u,{passive:true});box.addEventListener("wheel",u,{passive:true})}
+ const L=S.msgs||[];let d=box.querySelector(".unr93");
+ if(UNR.cid===chatKey&&UNR.at){const u=L.filter(m=>m&&m.at>UNR.at&&m.from!==S.uid&&!m.sys&&!m.del);const el=u.length?box.querySelector(`[data-mid="${CSS.escape(u[0].id)}"]`):null,row=el&&el.closest(".mrow");
+  if(row&&u.length<L.length){if(!d){d=document.createElement("div");d.className="unr93";d.setAttribute("role","separator")}d.textContent=u.length===1?"1 okunmamış mesaj":u.length+" okunmamış mesaj";
+   if(row.previousElementSibling!==d)row.parentNode.insertBefore(d,row);
+   if(!UNR.user&&performance.now()-UNR.open<2500){const go2=()=>{if(UNR.user||!d.isConnected)return;const y=d.getBoundingClientRect().top-box.getBoundingClientRect().top+box.scrollTop-Math.round(box.clientHeight*.22);
+    if(box.scrollHeight-y-box.clientHeight>40){box.scrollTop=Math.max(0,y);box._pin=false;try{CF.bottom=false}catch(e){}}};go2();requestAnimationFrame(go2);setTimeout(go2,120)}}
+  else if(d)d.remove()}else if(d)d.remove();
+ j93Paint(box)}catch(e){}return r});
+HOOKS.after.push(r=>{if(r!=="chat"){const b=$("#jmp93");if(b)b.remove();UNR.cid="";UNR.at=0}});
+/*}@js:9311*/
 /*@js:9305{*/
 /* 9.3.5 İpucu hakkı: oyuncunun puanına göre oyun başına ipucu (600 altı 5, 1000 altı 3, 1400 altı 2, 1800 altı 1, üstü 0).
    Düğmede kalan hak rozeti; bitince düğme Geri al gibi gri (disabled). Kullanılan sayı CH.hu, kayıtlı oyunda hu alanıyla saklanır. */
