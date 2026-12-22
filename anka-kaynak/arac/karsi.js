@@ -1,0 +1,5 @@
+// node karsi.js a.wasm b.wasm [derinlik]: aynı iş (sabit derinlik) süreleri, sırayla 3 tur, en iyisi
+const fs=require("fs"),A=require("../dist/anka.js");const F=["rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1","r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10","2r2rk1/pb1nqppp/1p2pn2/8/2BP4/P1N2N2/1P2QPPP/3R1RK1 b - - 4 15","4rrk1/pp1n3p/3q2pQ/2p1pb2/2PP4/2P3N1/P2B2PP/4RRK1 b - - 7 19"];
+const L=process.argv.slice(2).filter(x=>/wasm/.test(x)).map(f=>{const[a,n]=f.split("+");const e=A.create(fs.readFileSync(a));if(n)e.setNet(fs.readFileSync(n));return{f,e,t:1e9,p:1e9,n:0}}),d=+process.argv.at(-1)||12;
+for(let k=0;k<4;k++)for(const x of L){let t=performance.now();x.n=0;for(const f of F){x.e.clear();x.n+=x.e.search(f,{depth:d,book:false}).nodes}x.t=Math.min(x.t,performance.now()-t);t=performance.now();x.e.perft(F[1],4);x.p=Math.min(x.p,performance.now()-t)}
+for(const x of L)console.log(x.f,x.n,"düğüm",x.t.toFixed(0),"ms",(x.n/x.t).toFixed(0),"bin/sn | perft",x.p.toFixed(0),"ms")

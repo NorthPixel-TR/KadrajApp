@@ -1,0 +1,18 @@
+[package]
+name = "anka"
+version = "1.0.0"
+edition = "2021"
+[lib]
+path = "src/lib.rs"
+crate-type = ["cdylib", "rlib"]
+[[bin]]
+name = "anka"
+path = "src/main.rs"
+[features]
+magic = []
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

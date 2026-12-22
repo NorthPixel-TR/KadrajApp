@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90325,APP_VER_RAW="9.3.25";
+const APP_V=90400,APP_VER_RAW="9.4.0";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -31,7 +31,7 @@ const versionCode=s=>{const raw=String(s??"");const m=raw.match(/^(\d+)\.(\d+)(?
 const verShow=s=>{const code=versionCode(s),mapped=PUBLIC_VER_MAP[code];if(mapped)return mapped;if(code>=70300&&code<80000){const minor=Math.floor(code/100)%100,patch=code%100;return`4.${minor+27}${patch?"."+patch:""}`}if(code>=80000&&code<90000){const minor=Math.floor(code/100)%100,patch=code%100;return`4.${minor+4}${patch?"."+patch:""}`}if(code>=90000&&code<100000){const minor=Math.floor(code/100)%100,patch=code%100;return`5.${minor}${patch?"."+patch:""}`}return String(s??"").replace(/^(\d+)/,(m,a)=>String(Math.max(0,+a-VER_OFF)))};
 const APP_PUBLIC_VER=PUBLIC_VER_MAP[APP_V]||verShow(APP_VER_RAW),APP_VER=APP_PUBLIC_VER;
 /* Güncelleme adları (sahibinin isteği, 6.0.5): her ara sürümün bir adı var, Türkiye'nin rüzgârları. Yeni ara sürümde buraya sıradakini ekle. */
-const VER_NAMES={93:"Sandıras",90:"Toros",89:"Spil",88:"Tahtalı",87:"Kızıldağ",86:"Karacadağ",85:"Bozdağ",84:"Akdağ",83:"Ilgaz",82:"Aladağlar",81:"Bolkar",80:"Hasandağı",79:"Munzur",78:"Cilo",77:"Süphan",76:"Palandöken",75:"Nemrut",74:"Ağrı",73:"Kaçkar",72:"Erciyes",71:"Uludağ",70:"Samyeli",60:"Poyraz",61:"Lodos",62:"Karayel",63:"Yıldız",64:"Keşişleme",65:"Kıble",66:"Gündoğusu",67:"Günbatısı",68:"Meltem",69:"Bora"};
+const VER_NAMES={94:"Tendürek",93:"Sandıras",90:"Toros",89:"Spil",88:"Tahtalı",87:"Kızıldağ",86:"Karacadağ",85:"Bozdağ",84:"Akdağ",83:"Ilgaz",82:"Aladağlar",81:"Bolkar",80:"Hasandağı",79:"Munzur",78:"Cilo",77:"Süphan",76:"Palandöken",75:"Nemrut",74:"Ağrı",73:"Kaçkar",72:"Erciyes",71:"Uludağ",70:"Samyeli",60:"Poyraz",61:"Lodos",62:"Karayel",63:"Yıldız",64:"Keşişleme",65:"Kıble",66:"Gündoğusu",67:"Günbatısı",68:"Meltem",69:"Bora"};
 const APP_NAME=VER_NAMES[Math.floor(APP_V/10000)*10+Math.floor(APP_V/100)%100]||"";
 const APP_FULL=APP_NAME?`${APP_VER} ${APP_NAME}`:APP_VER;
 const verNorm=x=>{x=Math.max(0,Math.floor(+x||0));return x<1000?Math.floor(x/10)*10000+(x%10)*100:x};
@@ -1530,7 +1530,7 @@ function pieceSvgs(){
 const CC=ChessCore();const PIMG=pieceSvgs();
 const CLEVELS=[{n:"Aptal",r:250,all:true,depth:2,sigma:170,bl:.22},{n:"Kolay",r:800,all:true,depth:2,sigma:60,bl:.07},{n:"Orta",r:1400,all:true,depth:3,sigma:18,bl:.02},{n:"Zor",r:2000,depth:5,time:1400},{n:"Usta",r:2700,depth:8,time:2800}];
 /* Anka seviyeleri (9.3.20): puanlar arenada Stockfish seviyelerine karşı ölçülerek verildi */
-const AK_LV=[{n:"Kül",r:250,all:true,depth:1,sigma:330,bl:.33},{n:"Kıvılcım",r:550,all:true,depth:3,sigma:30,bl:.02},{n:"Alev",r:800,all:true,depth:5,sigma:8,bl:0},{n:"Lav",r:1150,depth:7,time:1200},{n:"Kıyamet",r:1400,depth:40,time:2000}];
+const AK_LV=[{n:"Kül",r:250,all:true,depth:1,sigma:410,bl:.37},{n:"Kıvılcım",r:550,all:true,depth:3,sigma:30,bl:.02},{n:"Alev",r:900,all:true,depth:5,sigma:8,bl:0},{n:"Lav",r:1250,depth:8},{n:"Kıyamet",r:1400,depth:40,time:2000}];
 const chLvO=()=>{const L=CH.ak?AK_LV:CLEVELS;return L[CH.level]||L[1]};
 const akOn=()=>settings.chessEng==="anka";
 const CTHEMES={kadraj:["#e6efe9","#6f9f8d","Kadraj"],yesil:["#ebecd0","#779556","Klasik"],ahsap:["#f0d9b5","#b58863","Ahşap"],gece:["#dee3e6","#8ca2ad","Gece"]};
@@ -1541,12 +1541,12 @@ const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();r
 /* motor: Web Worker içinde (arayüz donmasın) */
 let CWK=null,CWN=0;const CWQ={};
 const packR=r=>({u:r.move?CC.uci(r.move):null,score:r.score,all:r.all?r.all.map(x=>({u:CC.uci(x.m),s:x.s})):null});
-/* 9.3.15: Anka motoru (motor.js, ilk kullanımda Worker olarak yüklenir); yüklenemezse eski ChessCore Worker'ı, o da olmazsa sayfada ChessCore.search */
+/* 9.3.15, 9.4.0: Anka motoru (anka.js Worker'ı: Rust → WebAssembly, açılamazsa kendisi motor.js'e düşer); o da yüklenemezse eski ChessCore Worker'ı, o da olmazsa sayfada ChessCore.search */
 let CWA=0;
 function cwOld(){const src=`const C=(${ChessCore.toString()})();onmessage=e=>{const{id,fen,o}=e.data;const g=C.fromFen(fen);const r=C.search(g,o);postMessage({id,r:{u:r.move?C.uci(r.move):null,score:r.score,all:r.all?r.all.map(x=>({u:C.uci(x.m),s:x.s})):null}})}`;
  const w=new Worker(URL.createObjectURL(new Blob([src],{type:"text/javascript"})));w.onmessage=cwMsg;w.onerror=()=>{if(CWK!==w)return;CWK=false;for(const k of Object.keys(CWQ)){const q=CWQ[k];delete CWQ[k];clearTimeout(q.t);q.local()}};CWA=0;return w}
 function cwMsg(e){const d=e.data||{};if(d.id==null)return;const q=CWQ[d.id];if(q){delete CWQ[d.id];clearTimeout(q.t);q.res(d.r)}}
-function cwStart(){try{const w=new Worker("motor.js?v="+APP_V);CWA=1;w.onmessage=cwMsg;
+function cwStart(){try{const w=new Worker("anka.js?v="+APP_V);CWA=1;w.onmessage=cwMsg;
   w.onerror=ev=>{try{ev.preventDefault()}catch{}if(CWK!==w)return;try{w.terminate()}catch{}try{CWK=cwOld()}catch{CWK=false}
    for(const k of Object.keys(CWQ)){const q=CWQ[k];if(CWK)CWK.postMessage({id:+k,fen:q.fen,o:q.o});else{delete CWQ[k];clearTimeout(q.t);q.local()}}};return w}
  catch{try{return cwOld()}catch{return false}}}
@@ -1747,7 +1747,7 @@ async function chShare(){if(!guard())return;const W=1080;const cv=document.creat
  if(CH.last){x.fillStyle="rgba(255,214,10,.42)";for(const s of[CH.last.f,CH.last.t]){const[a,b]=sqXY(s);x.fillRect(a*z,b*z,z,z)}}
  try{const imgs={};for(let s=0;s<64;s++){const p=g.b[s];if(!p)continue;imgs[p]=imgs[p]||await loadImg(PIMG[p]);const[a,b]=sqXY(s);x.drawImage(imgs[p],a*z+4,b*z+4,z-8,z-8)}cv.toDataURL("image/jpeg",.5)}
  catch{for(let s=0;s<64;s++){const p=g.b[s];if(!p)continue;const[a,b]=sqXY(s);x.fillStyle=p&8?"#26332e":"#fbfaf5";x.beginPath();x.arc(a*z+z/2,b*z+z/2,z*.36,0,7);x.fill();x.fillStyle=p&8?"#fff":"#111";x.font=`700 ${z*.38}px sans-serif`;x.textAlign="center";x.textBaseline="middle";x.fillText(" PAFKVŞ"[p&7],a*z+z/2,b*z+z/2)}}
- const res=CH.over?CH.over.result:null;const myWin=res&&((res==="1-0"&&CH.my===0)||(res==="0-1"&&CH.my===8));const opp=CH.mode==="bot"?`Rota (${chLvO().n})`:CH.mode==="online"?"@"+P(oppOf(CH.doc||{})).username:"";
+ const res=CH.over?CH.over.result:null;const myWin=res&&((res==="1-0"&&CH.my===0)||(res==="0-1"&&CH.my===8));const opp=CH.mode==="bot"?`${CH.anka?"Anka":"Stockfish"} (${chLvO().n})`:CH.mode==="online"?"@"+P(oppOf(CH.doc||{})).username:"";
  const line=!res?"Kadraj satranç":res==="1/2"?(opp?`${opp} ile berabere`:"Berabere"):CH.mode==="local"?(res==="1-0"?"Beyaz kazandı":"Siyah kazandı"):myWin?`${opp} karşısında galibiyet`:`${opp} karşısında mağlubiyet`;
  x.fillStyle="#fff";x.font="700 60px 'Plus Jakarta Sans', sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(line,W/2,W+105,W-100);x.fillStyle="#3fd3ab";x.font="600 38px 'Avenir Next', sans-serif";x.fillText(`${Math.ceil(CH.moves.length/2)} hamle · ${REASON[CH.over?.reason]||"oyun sürüyor"} · kadraj`,W/2,W+185,W-100);
  const cap=!res?"Kadraj'da satranç oynuyorum. #satranç":CH.mode==="local"?(res==="1/2"?"Karşılıklı oynadık, berabere bitti. #satranç":`Karşılıklı oynadık, ${res==="1-0"?"Beyaz":"Siyah"} kazandı. #satranç`):res==="1/2"?`${opp} ile berabere kaldık. #satranç`:myWin?`${opp} karşısında kazandım! ${Math.ceil(CH.moves.length/2)} hamle sürdü. #satranç`:`${opp} bu sefer kazandı, rövanş yakında. #satranç`;
@@ -2169,7 +2169,8 @@ async function admAct(a,t){const u=t.dataset.u;
 
 const RULES=rulesText([]);
 /* ============ Botlar & Rota ============ */
-const APP_GUIDE=`5.3 Sandıras: Sohbet ayrıntıları › Sohbet karnesi (kim çok yazıyor, en sık kelimeler, saat haritası, cevap hızı; sohbete gönderilebilir).
+const APP_GUIDE=`5.4 Tendürek: Satrançta Kadraj'ın kendi motoru Anka çok güçlendi (seviyeleri Kül, Kıvılcım, Alev, Lav, Kıyamet); Anka – Stockfish maçı izlenebilir.
+5.3 Sandıras: Sohbet ayrıntıları › Sohbet karnesi (kim çok yazıyor, en sık kelimeler, saat haritası, cevap hızı; sohbete gönderilebilir).
 Kadraj bir sosyal uygulamadır (Firebase üzerinde çalışır, herkes kendi e-postasıyla hesap açar). Alt dok: Akış, Keşfet, ortada + (Oluştur), Sohbet, Ben.
 - Oluştur (+): Fotoğraf, Klaket (kısa video, Kadraj'da Reels'in adı), Hikâye, Not (renkli zeminde yazı), Anket (2-4 seçenek), Çizim (parmakla).
 - Fotoğraf kaynakları: telefondan seç, kamera, Kadraj galerisi (hazır 10 fotoğraf), parmakla çizim, panodan yapıştırma. Dosya seçici açılmazsa galeri, çizim ya da yapıştırma kullanılır.
@@ -2600,8 +2601,8 @@ setTimeout(verTidyCache,9000);
 /* ---- A · Neler yeni ---- */
 /* Yalnızca şu anki ara sürümün maddeleri gösterilir (v: o sürümün APP_V'si); yeni sürümde eski maddeleri silip yenilerini yaz. */
 const WN_ITEMS=[
-  {v:90300,ic:"chat",g:"#0095F6",t:"Sohbet karnesi",d:"Sohbet ayrıntıları › Sohbet karnesi: kim çok yazıyor, en sık kelimeleriniz, en hareketli saat, kim daha hızlı cevap veriyor. İstersen karneyi sohbete gönder.",go:"chats"},
-  {v:90300,ic:"knight",g:"#302e2b",t:"Stockfish ve yeni maç sonu",d:"Satrançta rakibin Stockfish, beş seviye. Kazananın karesi yeşil yanar, taç rozeti alır.",go:"chess"}
+  {v:90400,ic:"knight",g:"#B3261E",t:"Anka güçlendi",d:"Kadraj'ın kendi satranç motoru baştan yazıldı, artık çok daha derin düşünüyor. Kül, Kıvılcım, Alev, Lav, Kıyamet: cesaretin hangisine yeterse.",go:"chess"},
+  {v:90400,ic:"eye",g:"#302e2b",t:"Anka – Stockfish maçı",d:"Satranç sayfasından iki motoru karşı karşıya getir, seviyelerini seç ve maçı izle.",go:"chess"}
 ];
 const WN_MARK=hm9Svg("wn-mark","hm9w");
 function showWhatsNew(force){if($('#overlay [data-layer="whatsnew"]'))return;if(!WN_ITEMS.some(x=>verLvl(x.v)===verLvl(APP_V))){LS.set("kadraj_seen_ver",APP_V);return}if(!force&&verLvl(LS.get("kadraj_seen_ver",0)||0)>=verLvl(APP_V))return;
@@ -6580,7 +6581,7 @@ function rvMat(b,c){let s=0;for(let i=0;i<64;i++){const p=b[i];if(p&&(p&7)!==6)s
 
 /* --- analiz işçisi --- */
 function rvWorker(){if(RVS.wk!==null)return RVS.wk;
- try{const w=new Worker("motor.js");
+ try{const w=new Worker("anka.js?v="+APP_V);
   w.onmessage=e=>{const p=RVS.pend[e.data.id];if(p){delete RVS.pend[e.data.id];p(e.data.r||null)}};
   w.onerror=()=>{RVS.wk=false;for(const k of Object.keys(RVS.pend)){const p=RVS.pend[k];delete RVS.pend[k];p(undefined)}};RVS.wk=w}catch{RVS.wk=false}return RVS.wk}
 /* Rozetlerin kararı Stockfish'in (9.3.21): tam güçte, bütün hamleleri aynı derinlikte puanlar (en çok 12 derinlik / ms).

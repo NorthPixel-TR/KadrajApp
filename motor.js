@@ -116,59 +116,116 @@ function makeNull(){uM[hp]=0;uCa[hp]=castle;uEp[hp]=ep;uHf[hp]=half;HL[hp]=hL;HH
 function unmakeNull(){hp--;stm^=1;castle=uCa[hp];ep=uEp[hp];half=uHf[hp];hL=HL[hp];hH=HH[hp]}
 function perftR(d){if(d===0)return 1;const base=hp*256,n=gen(base,false);let c=0;const us=stm,ck=inChk();for(let i=base;i<n;i++){make(MV[i]);if(!illegal(MV[i],us,ck))c+=d===1?1:perftR(d-1);unmake()}return c}
 /* değerlendirme */
-const wMax=new Int8Array(8),bMin=new Int8Array(8),wC=new Int8Array(8),bC=new Int8Array(8),PA=new Int32Array(256);let PAS=0;
+const PDEF=[];let NP=0;const POF={};
+function preg(nm,arr,eg){POF[nm]=NP;for(let i=0;i<arr.length;i++)PDEF.push([nm+"["+i+"]",arr[i],eg]);NP+=arr.length;return POF[nm]}
+const rng=(n,f)=>Array.from({length:n},(_,i)=>f(i));
+const O_PSTM=preg("PSTM",rng(384,k=>{const t=(k>>6)+1,i=k&63;return MGV[t]+PMG[t][i]}),0);
+const O_PSTE=preg("PSTE",rng(384,k=>{const t=(k>>6)+1,i=k&63;return EGV[t]+PEG[t][i]}),1);
+const O_DBLM=preg("DBLM",[-5],0),O_DBLE=preg("DBLE",[-10],1),O_ISOM=preg("ISOM",[-10],0),O_ISOE=preg("ISOE",[-12],1);
+const PSM0=[0,5,5,12,25,45,75,0],PSE0=[0,10,15,25,45,75,120,0];
+const O_PASM=preg("PASM",PSM0,0),O_PASE=preg("PASE",PSE0,1),O_PKT=preg("PKT",rng(8,i=>2*i),1),O_PKU=preg("PKU",rng(8,i=>-i),1);
+const O_PBLM=preg("PBLM",rng(8,()=>0),0),O_PBLE=preg("PBLE",PSE0.map(v=>-(v>>2)),1);
+const O_CONM=preg("CONM",rng(8,()=>0),0),O_CONE=preg("CONE",rng(8,()=>0),1);
+const O_MNM=preg("MOBNM",rng(9,m=>(m-4)*4),0),O_MNE=preg("MOBNE",rng(9,m=>(m-4)*4),1);
+const O_MBM=preg("MOBBM",rng(14,m=>(m-7)*5),0),O_MBE=preg("MOBBE",rng(14,m=>(m-7)*5),1);
+const O_MRM=preg("MOBRM",rng(15,m=>(m-7)*2),0),O_MRE=preg("MOBRE",rng(15,m=>(m-7)*4),1);
+const O_MQM=preg("MOBQM",rng(28,m=>m-14),0),O_MQE=preg("MOBQE",rng(28,m=>(m-14)*2),1);
+const O_ROPM=preg("ROPM",[30],0),O_ROPE=preg("ROPE",[10],1),O_RSEM=preg("RSEM",[14],0),O_RSEE=preg("RSEE",[7],1),O_R7M=preg("R7M",[0],0),O_R7E=preg("R7E",[15],1);
+const O_BPM=preg("BPM",[30],0),O_BPE=preg("BPE",[55],1);
+const O_KAT=preg("KAT",rng(48,u=>Math.min(500,(u*u*5)>>1)),0);
+const O_SH1=preg("SH1",[12],0),O_SH2=preg("SH2",[6],0),O_SH0=preg("SH0",[-10],0),O_SHO=preg("SHO",[-8],0),O_KNB=preg("KNB",[-20],0);
+const O_TMM=preg("TEMPOM",[12],0),O_TME=preg("TEMPOE",[0],1);
+const O_THM=preg("THRM",rng(8,t=>t>=2&&t<=5?-45:0),0),O_THE=preg("THRE",rng(8,t=>t>=2&&t<=5?-30:0),1);
+const O_OUM=preg("OUTM",[0,0],0),O_OUE=preg("OUTE",[0,0],1);
+const O_TAM=preg("TATM",rng(64,()=>0),0),O_TAE=preg("TATE",rng(64,()=>0),1);
+const O_BCM=preg("BPCM",[0],0),O_BCE=preg("BPCE",[0],1);
+const O_BKM=preg("BKWM",[0],0),O_BKE=preg("BKWE",[0],1),O_MPM=preg("MBPM",[0],0),O_MPE=preg("MBPE",[0],1);
+const O_KA1=preg("KAT1",rng(48,()=>0),0),O_KA2=preg("KAT2",rng(48,()=>0),0),O_KA3=preg("KAT3",rng(48,()=>0),0);
+const O_HGM=preg("HANGM",rng(16,()=>0),0),O_HGE=preg("HANGE",rng(16,()=>0),1);
+const O_PFM=preg("PFREEM",rng(8,()=>0),0),O_PFE=preg("PFREEE",rng(8,()=>0),1),O_PDM=preg("PDEFM",rng(8,()=>0),0),O_PDE=preg("PDEFE",rng(8,()=>0),1);
+const O_SCM=preg("SCHKM",rng(8,()=>0),0),O_SCE=preg("SCHKE",rng(8,()=>0),1);
+const P=new Int32Array(NP);/* Texel ile ayarlı değerler (scratchpad/eval) */P.set([82,82,82,82,82,82,82,82,177,183,150,207,198,314,135,124,113,92,121,116,168,191,145,109,86,99,97,103,107,109,100,81,79,74,98,99,107,102,89,72,75,76,86,79,94,95,109,81,79,94,85,86,94,121,130,84,82,82,82,82,82,82,82,82,179,252,306,331,401,264,285,247,283,303,402,354,376,379,367,327,323,391,380,404,422,483,412,420,368,398,382,411,400,419,398,388,366,387,395,393,406,404,405,377,355,368,385,392,404,397,405,366,346,331,365,386,390,388,381,365,271,355,323,352,382,356,359,361,361,389,263,289,321,317,373,409,381,379,370,343,385,453,367,357,417,425,427,413,420,456,443,431,405,413,408,442,426,428,411,412,401,415,421,432,439,413,416,420,407,424,429,418,428,444,430,415,413,434,427,421,428,435,450,420,390,424,410,411,417,400,380,397,489,522,468,527,530,487,473,464,497,516,537,543,559,580,506,508,497,525,522,530,514,539,585,523,481,507,514,528,521,550,506,496,478,493,500,505,518,506,532,481,478,497,504,496,507,518,509,485,478,503,493,512,520,522,516,451,505,510,515,524,528,528,489,503,1111,1134,1165,1147,1273,1251,1194,1164,1098,1078,1113,1128,1073,1182,1160,1188,1129,1124,1154,1118,1162,1210,1194,1192,1099,1112,1097,1107,1132,1138,1129,1129,1129,1097,1129,1120,1133,1132,1133,1126,1118,1137,1124,1133,1137,1135,1142,1134,1108,1133,1143,1146,1158,1155,1141,1148,1130,1137,1140,1144,1138,1126,1130,1081,-353,15,92,48,-188,-184,20,-63,177,99,79,50,30,6,-9,-152,78,82,126,35,97,165,164,-28,13,2,2,-15,-14,-44,-39,-99,-71,56,-34,-83,-86,-49,-66,-109,-31,10,-18,-44,-49,-40,-9,-44,2,19,-9,-53,-37,-20,14,9,-33,42,21,-60,-1,-34,27,10,94,94,94,94,94,94,94,94,153,166,173,153,170,112,178,181,110,112,107,101,91,87,106,110,107,91,89,81,83,85,93,99,100,96,82,82,81,80,84,91,92,89,86,93,91,86,75,83,101,93,102,100,106,92,82,83,94,94,94,94,94,94,94,94,275,277,295,279,277,278,265,221,290,304,279,309,290,280,283,256,283,288,308,305,295,274,277,248,292,292,316,313,312,300,292,284,291,285,308,311,307,299,295,286,283,296,296,311,306,291,274,290,273,292,292,291,293,276,283,265,291,271,289,302,284,286,268,257,323,318,334,335,337,334,326,311,326,334,338,329,333,314,335,317,319,321,323,327,328,327,320,323,325,327,337,333,338,328,325,324,318,322,329,337,324,329,313,316,318,318,332,333,336,320,322,316,311,306,311,320,319,315,300,299,312,316,322,320,320,323,326,319,576,564,586,569,570,574,576,575,543,538,533,531,516,523,547,537,567,561,559,559,557,552,543,550,570,560,570,555,558,556,559,565,566,567,567,562,555,556,550,561,560,559,551,555,550,546,553,548,555,547,557,552,543,542,541,562,548,552,553,547,541,543,557,536,1007,1035,1028,1039,984,993,1018,1056,1019,1030,1043,1053,1106,1048,1031,1021,1006,1008,986,1067,1065,1032,1029,1028,1041,1038,1047,1059,1062,1057,1094,1075,996,1059,1036,1064,1042,1050,1062,1068,1016,990,1033,1017,1025,1043,1046,1061,1010,985,997,993,989,998,984,1008,994,975,990,995,1006,998,995,1001,-43,-22,-26,-32,25,65,-9,-27,-44,-12,1,8,18,34,11,26,-16,4,-4,10,5,25,15,14,-9,17,22,27,27,41,37,19,-3,-12,24,36,39,30,20,10,-10,-4,14,24,26,21,11,2,-32,-14,9,19,20,11,-7,-23,-54,-46,-18,4,-19,0,-32,-53,0,-5,-8,-9,0,-9,-3,-4,31,48,95,0,0,22,12,29,30,24,21,0,0,-1,2,11,21,34,38,14,0,-1,-3,-9,-14,-15,-15,-7,0,1,5,-7,-22,-34,-52,0,0,-16,-1,-6,10,10,-18,0,0,4,15,16,17,23,82,0,0,-4,3,6,17,60,81,0,17,34,44,50,61,65,72,77,99,-50,5,18,28,29,37,36,34,21,-1,14,27,34,40,45,49,51,53,62,73,94,14,112,-15,3,15,24,32,35,39,40,43,40,35,32,66,31,17,28,32,39,40,45,51,54,62,62,66,70,70,67,68,-13,14,39,39,48,56,60,63,65,68,71,77,81,85,81,92,94,97,96,102,106,103,103,106,107,111,113,111,117,116,121,117,140,141,167,150,191,142,197,290,439,-82,527,-35,-28,-2,0,-6,14,32,48,54,71,74,82,87,91,100,103,117,90,97,88,95,75,93,77,2,-54,176,-64,54,-10,29,1,5,30,28,47,0,2,10,22,39,63,152,58,99,147,204,203,184,422,490,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,3,-1,-2,-22,-20,41,36,0,0,-85,-78,-107,-79,0,0,0,0,-26,-59,-10,-13,0,0,11,7,18,14,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-10,0,34,64,43,0,0,0,-3,21,0,50,58,0,0,0,-21,3,9,0,68,0,0,0,-3,-3,1,-9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,0,19,5,-2,0,0,0,3,29,0,13,80,0,0,0,11,15,20,0,38,0,0,0,-3,9,14,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-3,-8,5,2,6,5,0,0,9,13,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,32,35,67,86,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9,-11,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-4,-8,0,37,-4,0,0,0,-13,-38,-7,-30,-16,0,0,0,-13,-29,-6,-64,158,0,0,0,-32,-22,-31,-11,46,0,0,0,9,7,-14,-38,-57,-157,0,0,-3,5,9,43,117,218,0,0,6,-2,-3,-6,24,-23,0,0,2,8,10,18,60,131,0,0,0,91,13,77,30,0,0,0,0,-2,25,1,18,0,0]);
+function buildT(){for(let t=1;t<=6;t++)for(let s=0;s<128;s++){if(s&0x88)continue;const i=(s>>4)*8+(s&7);
+ TMG[t*128+s]=P[O_PSTM+(t-1)*64+i];TEG[t*128+s]=P[O_PSTE+(t-1)*64+i];TMG[(8|t)*128+s]=-P[O_PSTM+(t-1)*64+(i^56)];TEG[(8|t)*128+s]=-P[O_PSTE+(t-1)*64+(i^56)]}}
+buildT();
+const wMax=new Int8Array(8),bMin=new Int8Array(8);let PAS=0;
+const AT=new Int32Array(256),KD=new Int32Array(256),KR=new Int32Array(256),NCK=new Uint8Array(240),CKS=new Int16Array(256),CKT=new Int8Array(256);for(const o of NO)NCK[o+119]=1;
 const LAZY=450;const CDIST=new Int8Array(128);for(let s=0;s<128;s++){const r=s>>4,f=s&7;CDIST[s]=Math.max(3-Math.min(r,7-r),3-Math.min(f,7-f))+Math.min(Math.abs(r-3.5),Math.abs(f-3.5))|0}
-const wnp0=()=>CNT[2]*320+CNT[3]*330+CNT[4]*500+CNT[5]*900,bnp0=()=>CNT[10]*320+CNT[11]*330+CNT[12]*500+CNT[13]*900;const PSM=[0,5,5,12,25,45,75,0],PSE=[0,10,15,25,45,75,120,0];
+const wnp0=()=>CNT[2]*320+CNT[3]*330+CNT[4]*500+CNT[5]*900,bnp0=()=>CNT[10]*320+CNT[11]*330+CNT[12]*500+CNT[13]*900;
 const dist=(a,b)=>Math.max(Math.abs((a>>4)-(b>>4)),Math.abs((a&7)-(b&7)));
 const ECN=1<<16,ECM=ECN-1,ecL=new Int32Array(ECN),ecH=new Int32Array(ECN),ecV=new Int32Array(ECN);ecH[0]=1;ecL[0]=1;
 function evaluate(la,lb){let mg=psM,eg=psE;
+ 
  if(la!==undefined){const ph=phase>24?24:phase;let f=((mg*ph+eg*(24-ph))/24)|0;if(stm)f=-f;if(f+LAZY<=la||f-LAZY>=lb)return f}
  const ei=(hL>>>8)&ECM;if(ecL[ei]===hL&&ecH[ei]===hH)return ecV[ei];
  const v=evalFull(mg,eg);ecL[ei]=hL;ecH[ei]=hH;ecV[ei]=v;return v}
-/* piyon tablosu: piyon yapısı (çift, yalnız, geçer piyon taban puanı) + geçer piyon kareleri; anahtar yalnızca piyonlardan */
-const PHB=14,PHN=1<<PHB,PHM=PHN-1,phL=new Int32Array(PHN),phH=new Int32Array(PHN),phMG=new Int32Array(PHN),phEG=new Int32Array(PHN),phN=new Uint8Array(PHN),phS=new Uint8Array(PHN*16);phL[0]=1;
+/* piyon tablosu: yalnızca piyonlara bağlı terimler (çift, yalnız, bağlı, geri kalmış, geçer piyon taban puanı, fil renginde piyon sayıları) + geçer piyon kareleri; anahtar yalnızca piyonlardan */
+const PHB=14,PHN=1<<PHB,PHM=PHN-1,phL=new Int32Array(PHN),phH=new Int32Array(PHN),phMG=new Int32Array(PHN),phEG=new Int32Array(PHN),phN=new Uint8Array(PHN),phS=new Uint8Array(PHN*16),phC=new Uint8Array(PHN*4);phL[0]=1;
 function pawnEval(ei){wMax.fill(-1);bMin.fill(8);
  for(let li=0;li<PN[0];li++){const s=PL[li];if(B[s]===1){const f=s&7,r=s>>4;if(r>wMax[f])wMax[f]=r}}
  for(let li=16;li<16+PN[1];li++){const s=PL[li];if(B[s]===9){const f=s&7,r=s>>4;if(r<bMin[f])bMin[f]=r}}
- let mg=0,eg=0,np=0;const o=ei*16;
- for(let li=0;li<32;li++){if((li&15)>=PN[li>>4]){li=(li|15);continue}const s=PL[li];const p=B[s];if((p&7)!==1)continue;const w=p<8,f=s&7,r=s>>4,ob=w?0:8;
-  if(CF[ob+f]>1){mg+=w?-5:5;eg+=w?-10:10}
-  if((f===0||CF[ob+f-1]===0)&&(f===7||CF[ob+f+1]===0)){mg+=w?-10:10;eg+=w?-12:12}
-  if(w){let ps=true;for(let x=f-1;x<=f+1;x++)if(x>=0&&x<8&&bMin[x]<r){ps=false;break}if(ps){const rr=7-r;mg+=PSM[rr];eg+=PSE[rr];phS[o+np++]=s}}
-  else{let ps=true;for(let x=f-1;x<=f+1;x++)if(x>=0&&x<8&&wMax[x]>r){ps=false;break}if(ps){const rr=r;mg-=PSM[rr];eg-=PSE[rr];phS[o+np++]=s|128}}}
+ let mg=0,eg=0,np=0;const o=ei*16,oc=ei*4;phC[oc]=phC[oc+1]=phC[oc+2]=phC[oc+3]=0;
+ for(let li=0;li<32;li++){if((li&15)>=PN[li>>4]){li=(li|15);continue}const s=PL[li];const p=B[s];if((p&7)!==1)continue;const w=p<8,f=s&7,r=s>>4,ob=w?0:8,sg=w?1:-1,rr=w?7-r:r;
+  
+  phC[oc+(w?0:2)+((f+r)&1)]++;
+  if(CF[ob+f]>1){mg+=sg*P[O_DBLM];eg+=sg*P[O_DBLE];}
+  if((f===0||CF[ob+f-1]===0)&&(f===7||CF[ob+f+1]===0)){mg+=sg*P[O_ISOM];eg+=sg*P[O_ISOE];}
+  if(PAC[(w?0:128)+s]||(f>0&&B[s-1]===p)||(f<7&&B[s+1]===p)){mg+=sg*P[O_CONM+rr];eg+=sg*P[O_CONE+rr];}
+  {let sup=false;if(w){for(let x=f-1;x<=f+1;x+=2)if(x>=0&&x<8&&wMax[x]>=r){sup=true;break}if(!sup&&r>1&&PAC[128+s-16]){mg-=P[O_BKM];eg-=P[O_BKE];}}
+   else{for(let x=f-1;x<=f+1;x+=2)if(x>=0&&x<8&&bMin[x]<=r){sup=true;break}if(!sup&&r<6&&PAC[s+16]){mg+=P[O_BKM];eg+=P[O_BKE];}}}
+  let ps=true;if(w){for(let x=f-1;x<=f+1;x++)if(x>=0&&x<8&&bMin[x]<r){ps=false;break}}else{for(let x=f-1;x<=f+1;x++)if(x>=0&&x<8&&wMax[x]>r){ps=false;break}}
+  if(ps){mg+=sg*P[O_PASM+rr];eg+=sg*P[O_PASE+rr];phS[o+np++]=w?s:s|128}}
  phL[ei]=hpL;phH[ei]=hpH;phMG[ei]=mg;phEG[ei]=eg;phN[ei]=np}
 function evalFull(mg,eg){
  const pi=(hpL>>>10)&PHM;if(phL[pi]!==hpL||phH[pi]!==hpH)pawnEval(pi);mg+=phMG[pi];eg+=phEG[pi];
- const wk=KS[0],bk=KS[1];
- {const o=pi*16,e=o+phN[pi];for(let j=o;j<e;j++){const x=phS[j];if(x&128){const s=x&127,rr=s>>4,st=s+16;eg-=((dist(wk,st)*4-dist(bk,st)*2)*rr>>1);if(B[st])eg+=PSE[rr]>>2}
-   else{const s=x,rr=7-(s>>4),st=s-16;eg+=((dist(bk,st)*4-dist(wk,st)*2)*rr>>1);if(B[st])eg-=PSE[rr]>>2}}}
+ const wk=KS[0],bk=KS[1];const ps_=++PAS;let nck=0;
+ for(let sd=0;sd<2;sd++){const k=sd?wk:bk,kb=sd*128,own=KS[sd];for(let i=0;i<8;i++){const t=own+KO[i];if(!(t&0x88))AT[kb+t]=ps_}
+  for(let i=0;i<4;i++){let d=DO[i],t=k+d;while(!(t&0x88)){KD[kb+t]=ps_;if(B[t])break;t+=d}d=RO[i];t=k+d;while(!(t&0x88)){KR[kb+t]=ps_;if(B[t])break;t+=d}}}
+ 
  let wAU=0,wAN=0,bAU=0,bAN=0;
- for(let side=0;side<2;side++){const w=side===0,us=w?0:8,ek=w?bk:wk,pa=w?128:0,sg=w?1:-1,lb=side*16,le=lb+PN[side];let AU=0,AN=0;
-  for(let li=lb;li<le;li++){const s=PL[li];const t=B[s]&7;if(t===1||t===6)continue;let mob=0,hit=0;
-   if(PAC[pa+s]){mg-=45*sg;eg-=30*sg}
-   if(t===2){for(let i=0;i<8;i++){const to=s+NO[i];if(to&0x88)continue;const c=B[to];if(c&&(c&8)===us)continue;if(!PAC[pa+to])mob++;if(ADJ[to-ek+119])hit=1}
-    const v=(mob-4)*4*sg;mg+=v;eg+=v;if(hit){AU+=2;AN++}continue}
-   if(t===3){for(let i=0;i<4;i++){const d=DO[i];let to=s+d;while(!(to&0x88)){const c=B[to];if(c&&(c&8)===us)break;if(!PAC[pa+to])mob++;if(ADJ[to-ek+119])hit=1;if(c)break;to+=d}}
-    const v=(mob-7)*5*sg;mg+=v;eg+=v;if(hit){AU+=2;AN++}}
-   else if(t===4){for(let i=0;i<4;i++){const d=RO[i];let to=s+d;while(!(to&0x88)){const c=B[to];if(c&&(c&8)===us)break;if(!PAC[pa+to])mob++;if(ADJ[to-ek+119])hit=1;if(c)break;to+=d}}
-    mg+=(mob-7)*2*sg;eg+=(mob-7)*4*sg;const f=s&7,oc=CF[us+f],tc=CF[(us^8)+f];if(!oc){if(!tc){mg+=30*sg;eg+=10*sg}else{mg+=14*sg;eg+=7*sg}}
-    if((s>>4)===(w?1:6))eg+=15*sg;if(hit){AU+=3;AN++}}
-   else{for(let i=0;i<8;i++){const d=KO[i];let to=s+d;while(!(to&0x88)){const c=B[to];if(c&&(c&8)===us)break;if(!PAC[pa+to])mob++;if(ADJ[to-ek+119])hit=1;if(c)break;to+=d}}
-    mg+=(mob-14)*sg;eg+=(mob-14)*2*sg;if(hit){AU+=5;AN++}}}
+ for(let side=0;side<2;side++){const w=side===0,us=w?0:8,ek=w?bk:wk,pa=w?128:0,ab=w?0:128,sg=w?1:-1,lb=side*16,le=lb+PN[side],bc=(pi*4)+(w?0:2);let AU=0,AN=0;
+  for(let li=lb;li<le;li++){const s=PL[li];const t=B[s]&7;if(t===1||t===6)continue;let mob=0,hit=0;const f=s&7,r=s>>4,rr=w?7-r:r;
+   
+   if(PAC[pa+s]){mg+=sg*P[O_THM+t];eg+=sg*P[O_THE+t];}
+   if(t<=3){if(rr>=3&&rr<=5&&PAC[ab+s]){mg+=sg*P[O_OUM+t-2];eg+=sg*P[O_OUE+t-2];}
+    if(B[w?s-16:s+16]===(w?1:9)){mg+=sg*P[O_MPM];eg+=sg*P[O_MPE];}}
+   if(t===2){for(let i=0;i<8;i++){const to=s+NO[i];if(to&0x88)continue;AT[ab+to]=ps_;const c=B[to];if(c&&(c&8)===us)continue;if(NCK[to-ek+119]){CKS[nck]=to|ab;CKT[nck++]=2}
+     if(c){const v=c&7;if(v<6){const o=16+v;mg+=sg*P[O_TAM+o];eg+=sg*P[O_TAE+o];}}if(!PAC[pa+to])mob++;if(ADJ[to-ek+119])hit=1}
+    mg+=sg*P[O_MNM+mob];eg+=sg*P[O_MNE+mob];if(hit){AU+=2;AN++}continue}
+   const O=t===3?DO:t===4?RO:KO,nd=t===5?8:4;
+   for(let i=0;i<nd;i++){const d=O[i];let to=s+d;while(!(to&0x88)){AT[ab+to]=ps_;const c=B[to];if(c&&(c&8)===us)break;if((t!==4&&KD[ab+to]===ps_)||(t!==3&&KR[ab+to]===ps_)){CKS[nck]=to|ab;CKT[nck++]=t}
+     if(!PAC[pa+to])mob++;if(ADJ[to-ek+119])hit=1;if(c){const v=c&7;if(v<6){const o=t*8+v;mg+=sg*P[O_TAM+o];eg+=sg*P[O_TAE+o];}break}to+=d}}
+   if(t===3){const nc=phC[bc+((f+r)&1)];mg+=sg*nc*P[O_BCM];eg+=sg*nc*P[O_BCE];
+    mg+=sg*P[O_MBM+mob];eg+=sg*P[O_MBE+mob];if(hit){AU+=2;AN++}}
+   else if(t===4){mg+=sg*P[O_MRM+mob];eg+=sg*P[O_MRE+mob];
+    const oc=CF[us+f],tc=CF[(us^8)+f];if(!oc){if(!tc){mg+=sg*P[O_ROPM];eg+=sg*P[O_ROPE];}else{mg+=sg*P[O_RSEM];eg+=sg*P[O_RSEE];}}
+    if(rr===6){mg+=sg*P[O_R7M];eg+=sg*P[O_R7E];}if(hit){AU+=3;AN++}}
+   else{mg+=sg*P[O_MQM+mob];eg+=sg*P[O_MQE+mob];if(hit){AU+=5;AN++}}}
   if(w){wAU=AU;wAN=AN}else{bAU=AU;bAN=AN}}
- if(CNT[3]>=2){mg+=30;eg+=55}if(CNT[11]>=2){mg-=30;eg-=55}
- if(wAN>=2&&CNT[5])mg+=Math.min(500,(wAU*wAU*5)>>1);if(bAN>=2&&CNT[13])mg-=Math.min(500,(bAU*bAU*5)>>1);
+ /* geçer piyonlar: şah uzaklığı, önü kapalı, önü serbest/korunan */
+ {const o=pi*16,e=o+phN[pi];for(let j=o;j<e;j++){const x=phS[j],w=!(x&128),s=x&127,sg=w?1:-1,st=w?s-16:s+16,rr=w?7-(s>>4):(s>>4),me=w?0:128,op=w?128:0;
+   const de=dist(w?bk:wk,st),du=dist(w?wk:bk,st);eg+=sg*(P[O_PKT+rr]*de+P[O_PKU+rr]*du);
+   if(B[st]){mg+=sg*P[O_PBLM+rr];eg+=sg*P[O_PBLE+rr];}
+   if(AT[op+st]!==ps_){if(!B[st]){mg+=sg*P[O_PFM+rr];eg+=sg*P[O_PFE+rr];}}
+   else if(AT[me+st]===ps_){mg+=sg*P[O_PDM+rr];eg+=sg*P[O_PDE+rr];}}}
+ /* asılı taşlar, güvenli şah çekme kareleri */
+ for(let li=0;li<32;li++){if((li&15)>=PN[li>>4]){li=(li|15);continue}const s=PL[li];const p=B[s];const t=p&7;if(t===6)continue;const w=p<8,sg=w?1:-1,me=w?0:128,op=w?128:0;
+  if(AT[op+s]===ps_&&AT[me+s]!==ps_&&!PAC[me+s]){const o=t+((w?0:1)===stm?8:0);mg+=sg*P[O_HGM+o];eg+=sg*P[O_HGE+o];}}
+ for(let i=0;i<nck;i++){const x=CKS[i],b=x&128,sq=x&127,t=CKT[i];if(AT[(128-b)+sq]!==ps_&&!PAC[(b?0:128)+sq]){const sg=b?-1:1;mg+=sg*P[O_SCM+t];eg+=sg*P[O_SCE+t];}}
+ if(CNT[3]>=2){mg+=P[O_BPM];eg+=P[O_BPE];}if(CNT[11]>=2){mg-=P[O_BPM];eg-=P[O_BPE];}
+ if(wAN){const u=wAU>47?47:wAU,o=(wAN>=2?(CNT[5]?O_KAT:O_KA2):(CNT[5]?O_KA1:O_KA3))+u;mg+=P[o];}if(bAN){const u=bAU>47?47:bAU,o=(bAN>=2?(CNT[13]?O_KAT:O_KA2):(CNT[13]?O_KA1:O_KA3))+u;mg-=P[o];}
  /* şah önündeki piyon kalkanı */
- {const r=wk>>4,f=wk&7;if(r>=6){let sh=0;for(let x=f-1;x<=f+1;x++){if(x<0||x>7)continue;if(B[(r-1)*16+x]===1)sh+=12;else if(r>=2&&B[(r-2)*16+x]===1)sh+=6;else sh-=10;if(!CF[x])sh-=8}mg+=sh}else mg-=20}
- {const r=bk>>4,f=bk&7;if(r<=1){let sh=0;for(let x=f-1;x<=f+1;x++){if(x<0||x>7)continue;if(B[(r+1)*16+x]===9)sh+=12;else if(r<=5&&B[(r+2)*16+x]===9)sh+=6;else sh-=10;if(!CF[8+x])sh-=8}mg-=sh}else mg+=20}
- mg+=stm?-12:12;
+ {const r=wk>>4,f=wk&7;if(r>=6){for(let x=f-1;x<=f+1;x++){if(x<0||x>7)continue;const o=B[(r-1)*16+x]===1?O_SH1:B[(r-2)*16+x]===1?O_SH2:O_SH0;mg+=P[o];if(!CF[x]){mg+=P[O_SHO];}}}else{mg+=P[O_KNB];}}
+ {const r=bk>>4,f=bk&7;if(r<=1){for(let x=f-1;x<=f+1;x++){if(x<0||x>7)continue;const o=B[(r+1)*16+x]===9?O_SH1:B[(r+2)*16+x]===9?O_SH2:O_SH0;mg-=P[o];if(!CF[8+x]){mg-=P[O_SHO];}}}else{mg-=P[O_KNB];}}
+ if(stm){mg-=P[O_TMM];eg-=P[O_TME]}else{mg+=P[O_TMM];eg+=P[O_TME]}
  {const wm=wnp0(),bm=bnp0();/* bitirme: güçlü taraf karşı şahı kenara iter, şahını yaklaştırır */
-  if(wm-bm>=400&&!CNT[9]&&bm<=330){const cd=CDIST[bk],kd=dist(wk,bk);eg+=cd*12+(7-kd)*6}
-  else if(bm-wm>=400&&!CNT[1]&&wm<=330){const cd=CDIST[wk],kd=dist(wk,bk);eg-=cd*12+(7-kd)*6}}
+  if(wm-bm>=400&&!CNT[9]&&bm<=330){const cd=CDIST[bk],kd=dist(wk,bk);eg+=cd*12+(7-kd)*6;}
+  else if(bm-wm>=400&&!CNT[1]&&wm<=330){const cd=CDIST[wk],kd=dist(wk,bk);eg-=cd*12+(7-kd)*6;}}
  const ph=phase>24?24:phase;let sc=((mg*ph+eg*(24-ph))/24)|0;
  /* piyonsuz küçük üstünlük berabere eğilimli */
  const wnp=CNT[2]*320+CNT[3]*330+CNT[4]*500+CNT[5]*900,bnp=CNT[10]*320+CNT[11]*330+CNT[12]*500+CNT[13]*900;
  if(sc>0&&!CNT[1]&&wnp-bnp<400)sc>>=3;else if(sc<0&&!CNT[9]&&bnp-wnp<400)sc=-((-sc)>>3);
+ 
  return stm?-sc:sc}
 /* SEE: alıştan sonraki malzeme kazancı */
 const SG=new Int32Array(40),SR=new Int16Array(40),SP=new Int8Array(40);

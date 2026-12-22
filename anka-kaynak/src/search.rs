@@ -1,0 +1,332 @@
+//! Arama: iteratif derinleştirme, aspirasyon, PVS, TT, null-move, LMR, LMP, futility, razoring, SEE'li quiescence.
+use crate::eval::*;
+use crate::pos::*;
+pub const MATE: i32 = 100000;
+pub const MB: i32 = MATE - 1000;
+const INF: i32 = MATE + 1;
+const MAXPLY: usize = 100;
+const LAZY: i32 = 450;
+#[derive(Clone, Copy, Default)]
+struct Tt { k: u32, s: i32, m: Mv, d: i8, f: u8, a: u8 }
+const ECN: usize = 1 << 15;
+pub struct Engine {
+    pub p: Pos,
+    tt: Vec<Tt>,
+    ttm: usize,
+    gen: u8,
+    ec: Vec<(u64, i32)>,
+    pt: Vec<PawnEnt>,
+    mv: Vec<Mv>,
+    ms: Vec<i32>,
+    kil: [[Mv; 2]; MAXPLY + 2],
+    his: Box<[[i16; 4096]; 2]>,
+    cmv: Box<[[Mv; 64]; 16]>,
+    pmv: [Mv; MAXPLY + 2],
+    lmr: [[u8; 64]; 64],
+    pub nodes: u64,
+    next: u64,
+    pub node_limit: u64,
+    stop: bool,
+    t0: f64,
+    hard: f64,
+    root: (Mv, i32),
+    pub now: fn() -> f64,
+}
+pub struct Res { pub mv: Mv, pub score: i32, pub depth: i32, pub nodes: u64, pub all: Vec<(Mv, i32)> }
+#[derive(Clone, Copy, Default)]
+pub struct Opt { pub time: f64, pub depth: i32, pub all: bool, pub nodes: u64 }
+impl Engine {
+    pub fn new(ttb: u32, now: fn() -> f64) -> Engine {
+        let mut lmr = [[0u8; 64]; 64];
+        for d in 1..64 { for i in 1..64 { lmr[d][i] = (0.75 + (d as f64).ln() * (i as f64).ln() / 2.25) as u8 } }
+        Engine { p: Pos::new(), tt: vec![Tt::default(); 1 << ttb], ttm: (1 << ttb) - 1, gen: 0, ec: vec![(0, 0); ECN], pt: vec![PawnEnt::default(); PHN],
+            mv: vec![0; MAXPLY * 256 + 256], ms: vec![0; MAXPLY * 256 + 256], kil: [[0; 2]; MAXPLY + 2], his: Box::new([[0; 4096]; 2]), cmv: Box::new([[0; 64]; 16]),
+            pmv: [0; MAXPLY + 2], lmr, nodes: 0, next: 0, node_limit: 0, stop: false, t0: 0.0, hard: 0.0, root: (0, 0), now }
+    }
+    pub fn clear(&mut self) {
+        self.tt.fill(Tt::default()); self.clear_eval();
+        self.his.iter_mut().for_each(|h| h.fill(0)); self.cmv.iter_mut().for_each(|h| h.fill(0));
+    }
+    pub fn clear_eval(&mut self) { self.ec.fill((0, 0)); self.pt.fill(PawnEnt::default()) }
+    #[cold]
+    fn time_up(&mut self) {
+        self.next = self.nodes + 1024;
+        if self.node_limit > 0 { if self.nodes >= self.node_limit { self.stop = true } self.next = self.next.min(self.node_limit) }
+        if self.hard > 0.0 && (self.now)() - self.t0 >= self.hard { self.stop = true }
+    }
+    pub fn evaluate(&mut self) -> i32 {
+        let i = self.p.hash as usize & (ECN - 1);
+        if self.ec[i].0 == self.p.hash { return self.ec[i].1 }
+        let v = if self.p.net.is_some() { let v = self.p.nn_eval(); nn_adjust(&self.p, v).clamp(-MB + 1, MB - 1) } else { eval(&self.p, &mut self.pt) };
+        self.ec[i] = (self.p.hash, v);
+        v
+    }
+    #[inline(always)]
+    fn eval_lazy(&mut self, a: i32, b: i32) -> i32 {
+        if self.p.net.is_none() {
+            let f = taper(self.p.psq, self.p.phase);
+            let f = if self.p.stm == 1 { -f } else { f };
+            if f + LAZY <= a || f - LAZY >= b { return f }
+        }
+        self.evaluate()
+    }
+    fn is_rep(&self) -> bool {
+        let p = &self.p;
+        if p.half < 4 { return false }
+        let lim = p.hp.saturating_sub(p.half as usize);
+        let mut i = p.hp as isize - 4;
+        while i >= lim as isize { if p.keys[i as usize & 1023] == p.hash { return true } i -= 2 }
+        false
+    }
+    #[inline(always)]
+    fn tt_get(&self, ply: usize) -> Option<(Mv, i32, i32, u8)> {
+        let e = &self.tt[self.p.hash as usize & self.ttm];
+        if e.f == 0 || e.k != (self.p.hash >> 32) as u32 { return None }
+        let s = if e.s > MB { e.s - ply as i32 } else if e.s < -MB { e.s + ply as i32 } else { e.s };
+        Some((e.m, s, e.d as i32, e.f))
+    }
+    /// f: 1 kesin, 2 alt sınır, 3 üst sınır
+    fn tt_put(&mut self, d: i32, s: i32, f: u8, mut m: Mv, ply: usize) {
+        let k = (self.p.hash >> 32) as u32;
+        let g = self.gen;
+        let e = &mut self.tt[self.p.hash as usize & self.ttm];
+        let same = e.k == k && e.f != 0;
+        if if same { d >= e.d as i32 - 2 || f == 1 } else { e.a != g || d >= e.d as i32 - 3 } {
+            if m == 0 && same { m = e.m }
+            let s = if s > MB { s + ply as i32 } else if s < -MB { s - ply as i32 } else { s };
+            *e = Tt { k, s, m, d: d as i8, f, a: g };
+        }
+    }
+    fn score(&mut self, base: usize, n: usize, ply: usize, ttm: Mv) {
+        let p = &self.p;
+        let [k1, k2] = self.kil[ply];
+        let pm = self.pmv[ply];
+        let cm = if pm != 0 { self.cmv[p.at(mt(pm))][mt(pm)] } else { 0 };
+        let h = &self.his[p.stm];
+        for (m, s) in self.mv[base..n].iter().zip(&mut self.ms[base..n]) {
+            let m = *m;
+            let (c, k) = (p.at(mt(m)), mk(m));
+            *s = if m == ttm { 1 << 30 }
+                else if c != 6 || k == 1 { 100_000_000 + if k == 1 { 10 } else { ((c & 7) as i32 + 1) * 10 } - (p.at(mf(m)) & 7) as i32 + if k == 7 { 900 } else { 0 } }
+                else if k >= 4 { if k == 7 { 99_000_000 } else { -300_000_000 + k as i32 } }
+                else if m == k1 { 90_000_000 } else if m == k2 { 89_000_000 } else if m == cm { 88_000_000 }
+                else { h[(m & 4095) as usize] as i32 };
+        }
+    }
+    /// en yüksek puanlıyı öne alır; kötü alış (SEE<0) sıraya gelince sona atılır (SEE tembel hesaplanır)
+    #[inline(always)]
+    fn pick(&mut self, i: usize, n: usize) -> (Mv, i32) {
+        let mv = &mut self.mv[i..n];
+        let ms = &mut self.ms[i..n];
+        loop {
+            let (mut b, mut bs) = (0, ms[0]);
+            for (j, s) in ms.iter().enumerate().skip(1) { if *s > bs { bs = *s; b = j } }
+            let m = mv[b];
+            if bs >= 100_000_000 && bs < 200_000_000 {
+                let vt = if mk(m) == 1 { 0 } else { self.p.at(mt(m)) & 7 };
+                let a = self.p.at(mf(m)) & 7;
+                if VAL[a] > VAL[vt] && !self.p.see_ge(m, 0) { ms[b] -= 200_000_000; continue }
+                ms[b] += 200_000_000; // denetlendi
+                bs = ms[b];
+            }
+            mv.swap(0, b); ms.swap(0, b);
+            return (m, bs)
+        }
+    }
+    fn qs(&mut self, mut a: i32, b: i32, ply: usize) -> i32 {
+        self.nodes += 1;
+        if self.nodes >= self.next { self.time_up(); if self.stop { return 0 } }
+        let chk = self.p.chk != 0;
+        if ply >= MAXPLY - 2 { return if chk { 0 } else { self.evaluate() } }
+        let mut ttm = 0;
+        if let Some((m, s, _, f)) = self.tt_get(ply) { ttm = m; if f == 1 || f == 2 && s >= b || f == 3 && s <= a { return s } }
+        let oa = a;
+        let (mut best, mut sp, mut bm) = (-INF, 0, 0);
+        if !chk { sp = self.eval_lazy(a, b); if sp >= b { return sp } a = a.max(sp); best = sp }
+        let base = ply * 256;
+        let n = base + self.p.gen(&mut self.mv[base..base + 256], !chk);
+        self.score(base, n, ply, ttm);
+        let pin = self.p.pinned();
+        let mut legal = 0;
+        for i in base..n {
+            let (m, s) = self.pick(i, n);
+            if !chk {
+                if s < 0 { break }
+                let c = self.p.at(mt(m));
+                if mk(m) < 4 && sp + if c != 6 { VAL[c & 7] } else { 100 } + 200 < a { continue }
+            }
+            if !self.p.legal(m, pin) { continue }
+            legal += 1;
+            self.p.make(m);
+            let s = -self.qs(-b, -a, ply + 1);
+            self.p.unmake();
+            if self.stop { return 0 }
+            if s > best { best = s; bm = m; if s > a { a = s; if s >= b { self.tt_put(0, s, 2, m, ply); return s } } }
+        }
+        if chk && legal == 0 { return -MATE + ply as i32 }
+        self.tt_put(0, best, if best > oa { 1 } else { 3 }, bm, ply);
+        best
+    }
+    fn ab(&mut self, mut d: i32, mut a: i32, mut b: i32, ply: usize, cut: bool) -> i32 {
+        if ply > 0 {
+            if self.nodes >= self.next { self.time_up(); if self.stop { return 0 } }
+            if self.p.half >= 100 || self.is_rep() || self.p.insuff() { return 0 }
+            a = a.max(-MATE + ply as i32); b = b.min(MATE - ply as i32 - 1);
+            if a >= b { return a }
+        }
+        let chk = self.p.chk != 0;
+        if chk { d += 1 }
+        if d <= 0 { return self.qs(a, b, ply) }
+        self.nodes += 1;
+        if ply >= MAXPLY - 2 { return self.evaluate() }
+        let pv = b - a > 1;
+        let tt = self.tt_get(ply);
+        let mut ttm = 0;
+        if let Some((m, s, td, f)) = tt { ttm = m; if !pv && ply > 0 && td >= d && (f == 1 || f == 2 && s >= b || f == 3 && s <= a) { return s } }
+        let mut ev = if chk { -INF } else { self.evaluate() };
+        if let (Some((_, s, _, f)), false) = (tt, chk) { if f == 1 || f == 2 && s > ev || f == 3 && s < ev { ev = s } }
+        let us = self.p.stm;
+        if !pv && !chk && ply > 0 {
+            if d <= 7 && ev - 80 * d >= b && b.abs() < MB { return ev }
+            let npm = self.p.col[us] & !(self.p.bb[0] | self.p.bb[5]) != 0;
+            if d >= 2 && ev >= b && npm && self.pmv[ply] != 0 {
+                let r = 3 + (d >> 2) + 3.min((ev - b) / 200);
+                self.p.make_null(); self.pmv[ply + 1] = 0;
+                let s = -self.ab(d - 1 - r, -b, -b + 1, ply + 1, !cut);
+                self.p.unmake_null();
+                if self.stop { return 0 }
+                if s >= b { return if s > MB { b } else { s } }
+            }
+            if d <= 3 && ev + 200 + 250 * d <= a { let s = self.qs(a, b, ply); if self.stop { return 0 } if s <= a { return s } }
+        }
+        if ttm == 0 && d >= 4 && (pv || cut) { d -= 1 }
+        let base = ply * 256;
+        let n = base + self.p.gen(&mut self.mv[base..base + 256], false);
+        self.score(base, n, ply, ttm);
+        let pin = self.p.pinned();
+        let disc = self.p.blockers(self.p.king(us ^ 1), us) & self.p.col[us];
+        let (mut best, mut bm, mut legal, mut quiets) = (-INF, 0, 0usize, 0);
+        let oa = a;
+        let mut ql = [0 as Mv; 64];
+        let mut nq = 0;
+        let fut = !pv && !chk && d <= 6 && ev + 100 + 90 * d <= a;
+        for i in base..n {
+            let (m, ms) = self.pick(i, n);
+            let quiet = mk(m) < 4 && mk(m) != 1 && self.p.at(mt(m)) == 6;
+            if ply > 0 && best > -MB && !chk && !pv && d <= 4 {
+                if quiet { if quiets >= 3 + d * d * 2 { continue } }
+                else if ms < 0 && !self.p.see_ge(m, -90 * d) { continue }
+            }
+            if !self.p.legal(m, pin) { continue }
+            legal += 1;
+            if quiet && fut && ply > 0 && best > -MB && !self.p.quiet_checks(m, disc) { quiets += 1; continue }
+            self.p.make(m);
+            let gc = self.p.chk != 0;
+            if quiet { quiets += 1; if nq < 64 { ql[nq] = m; nq += 1 } }
+            self.pmv[ply + 1] = m;
+            let mut s;
+            if legal == 1 { s = -self.ab(d - 1, -b, -a, ply + 1, false) }
+            else {
+                let mut r = 0;
+                if d >= 3 && legal > 2 && quiet && !gc {
+                    r = self.lmr[d.min(63) as usize][legal.min(63)] as i32 - pv as i32 + cut as i32 - (ms >= 88_000_000) as i32;
+                    r = (r - self.his[us][(m & 4095) as usize] as i32 / 6000).max(0).min(d - 2);
+                }
+                s = -self.ab(d - 1 - r, -a - 1, -a, ply + 1, true);
+                if s > a && r > 0 { s = -self.ab(d - 1, -a - 1, -a, ply + 1, !cut) }
+                if s > a && s < b { s = -self.ab(d - 1, -b, -a, ply + 1, false) }
+            }
+            self.p.unmake();
+            if self.stop { return 0 }
+            if s > best {
+                best = s; bm = m;
+                if ply == 0 { self.root = (m, s) }
+                if s > a {
+                    a = s;
+                    if s >= b {
+                        if quiet {
+                            if self.kil[ply][0] != m { self.kil[ply][1] = self.kil[ply][0]; self.kil[ply][0] = m }
+                            let pm = self.pmv[ply];
+                            if pm != 0 { self.cmv[self.p.at(mt(pm))][mt(pm)] = m }
+                            let bon = (d * d * 16).min(1600);
+                            for q in &ql[..nq] {
+                                let h = &mut self.his[us][(*q & 4095) as usize];
+                                *h += ((if *q == m { bon } else { -bon }) - (*h as i32 * bon >> 14)) as i16;
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        if legal == 0 { return if chk { -MATE + ply as i32 } else { 0 } }
+        self.tt_put(d, best, if best >= b { 2 } else if best > oa { 1 } else { 3 }, bm, ply);
+        best
+    }
+    /// Kök konum `self.p`'de hazır (geçmiş anahtarları keys[..game_n] içinde).
+    pub fn run(&mut self, o: Opt) -> Res {
+        self.gen = self.gen.wrapping_add(1);
+        self.nodes = 0; self.stop = false; self.t0 = (self.now)(); self.next = 0; self.node_limit = o.nodes; self.hard = 0.0;
+        self.p.acc_reset();
+        self.kil = [[0; 2]; MAXPLY + 2]; self.pmv = [0; MAXPLY + 2];
+        for h in self.his.iter_mut() { for x in h.iter_mut() { *x >>= 2 } }
+        let rm = self.p.legal_list();
+        if rm.is_empty() { return Res { mv: 0, score: if self.p.chk != 0 { -MATE } else { 0 }, depth: 0, nodes: 0, all: vec![] } }
+        if o.all { return self.run_all(o, rm) }
+        self.hard = o.time;
+        let maxd = 64.min(if o.depth > 0 && (o.time <= 0.0 || o.depth > 20) { o.depth } else { 64 });
+        let (mut best, mut bs, mut done) = (rm[0], 0, 0);
+        if rm.len() == 1 && o.time > 0.0 { self.hard = o.time.min(50.0) }
+        for d in 1..=maxd {
+            self.root = (0, 0);
+            let (mut a, mut b, mut w) = (-INF, INF, 30);
+            if d >= 4 { a = (bs - w).max(-INF); b = (bs + w).min(INF) }
+            let mut s;
+            loop {
+                s = self.ab(d, a, b, 0, false);
+                if self.stop { break }
+                if s <= a && a > -INF { a = (-INF).max(a - w); w *= 2; if w > 500 { a = -INF } }
+                else if s >= b && b < INF { b = INF.min(b + w); w *= 2; if w > 500 { b = INF } }
+                else { break }
+            }
+            if self.stop { if self.root.0 != 0 && d > 1 && self.root.1 > bs - 30 { best = self.root.0; bs = self.root.1 } break }
+            if self.root.0 != 0 { best = self.root.0; bs = s }
+            done = d;
+            if s.abs() > MB && d > 6 { break }
+            if o.time > 0.0 && (self.now)() - self.t0 > o.time * 0.5 { break }
+        }
+        Res { mv: best, score: bs, depth: done, nodes: self.nodes, all: vec![] }
+    }
+    fn run_all(&mut self, o: Opt, rm: Vec<Mv>) -> Res {
+        let dm = if o.depth > 0 { o.depth } else { 2 };
+        let mut all: Vec<(Mv, i32)> = vec![];
+        let mut done = 0;
+        // süre verildiyse derinlik derinlik ilerler; yarıda kalan tur atılır
+        for d in if o.time > 0.0 { 1 } else { dm }..=dm {
+            let mut r = vec![];
+            for &m in &rm {
+                self.p.make(m);
+                self.pmv[1] = m;
+                let s = if self.p.half >= 100 || self.is_rep() { 0 } else { -self.ab(d - 1, -INF, INF, 1, false) };
+                self.p.unmake();
+                if self.stop { break }
+                r.push((m, s));
+            }
+            if self.stop { break }
+            all = r; done = d;
+            if o.time > 0.0 { self.hard = o.time * 3.0 }
+        }
+        all.sort_by_key(|x| -x.1);
+        Res { mv: all[0].0, score: all[0].1, depth: done, nodes: self.nodes, all }
+    }
+    /// oyun geçmişi + konum
+    pub fn setup(&mut self, fen: &str, hist: &[u64]) -> bool {
+        if !self.p.set_fen(fen) { return false }
+        let mut h = hist;
+        if h.last() == Some(&self.p.hash) { h = &h[..h.len() - 1] }
+        if h.len() > 400 { h = &h[h.len() - 400..] }
+        self.p.keys[..h.len()].copy_from_slice(h);
+        self.p.hp = h.len(); self.p.game_n = h.len();
+        true
+    }
+}

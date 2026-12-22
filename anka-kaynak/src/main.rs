@@ -1,0 +1,118 @@
+use anka::{nnue::*, pos::*, search::*};
+use std::io::{BufRead, Write};
+use std::time::Instant;
+fn clock() -> f64 { static T: std::sync::OnceLock<Instant> = std::sync::OnceLock::new(); T.get_or_init(Instant::now).elapsed().as_secs_f64() * 1000.0 }
+struct Rng(u64);
+impl Rng { fn next(&mut self) -> u64 { self.0 = self.0.wrapping_add(0x9E3779B97F4A7C15); let mut z = self.0; z = (z ^ z >> 30).wrapping_mul(0xBF58476D1CE4E5B9); z = (z ^ z >> 27).wrapping_mul(0x94D049BB133111EB); z ^ z >> 31 } fn below(&mut self, n: usize) -> usize { (self.next() % n as u64) as usize } }
+const FENS: [&str; 12] = [START, "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1", "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+    "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1", "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8", "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10",
+    "r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N2N2/PP2BPPP/R1BQ1RK1 w - - 0 9", "2r2rk1/pb1nqppp/1p2pn2/8/2BP4/P1N2N2/1P2QPPP/3R1RK1 b - - 4 15", "8/5pk1/4p1p1/3pP2p/1r1P1P1P/6P1/R4K2/8 w - - 0 40",
+    "r2q1rk1/1b2bppp/p1n1pn2/1p6/3P4/1BN2N2/PP2QPPP/R1BR2K1 b - - 3 12", "4rrk1/pp1n3p/3q2pQ/2p1pb2/2PP4/2P3N1/P2B2PP/4RRK1 b - - 7 19", "8/8/1p1k4/p1p2p2/P1P2P2/1P1K4/8/8 w - - 0 1"];
+fn net(e: &mut Engine, f: &str) { let b = std::fs::read(f).expect("ağ dosyası"); e.p.net = Some(Net::parse(&b).expect("ağ biçimi")); e.p.acc_reset() }
+fn main() {
+    let a: Vec<String> = std::env::args().skip(1).collect();
+    let arg = |i: usize| a.get(i).map(|s| s.as_str()).unwrap_or("");
+    let num = |i: usize, d: u64| arg(i).parse().unwrap_or(d);
+    match arg(0) {
+        "perft" => {
+            let t = Instant::now(); let mut tot = 0;
+            for (f, d, w) in [(0, 5, 4865609u64), (1, 4, 4085603), (2, 6, 11030083), (3, 5, 15833292), (4, 4, 2103487), (5, 4, 3894594)] {
+                let mut p = Pos::new(); p.set_fen(FENS[f]); let n = p.perft(d); tot += n;
+                println!("{} d{d} {n} {}", f + 1, if n == w { "DOĞRU" } else { "YANLIŞ" });
+            }
+            println!("{:.1} M/sn", tot as f64 / t.elapsed().as_secs_f64() / 1e6);
+        }
+        // genfens <adet> <tohum>: rastgele oyunlardan konumlar
+        "genfens" => {
+            let mut r = Rng(num(2, 1)); let mut p = Pos::new(); let mut n = num(1, 100); let mut o = std::io::BufWriter::new(std::io::stdout());
+            while n > 0 {
+                p.set_fen(START);
+                for ply in 0..(20 + r.below(180)) {
+                    let l = p.legal_list(); if l.is_empty() || p.half >= 100 || p.insuff() { break }
+                    // alışlara ağırlık: malzeme dengesizlikleri ve oyun sonları da çıksın
+                    let c: Vec<Mv> = l.iter().copied().filter(|m| p.see_ge(*m, 1)).collect();
+                    let m = if !c.is_empty() && r.below(3) == 0 { c[r.below(c.len())] } else { l[r.below(l.len())] };
+                    p.make(m);
+                    if ply > 6 && r.below(8) == 0 && n > 0 { writeln!(o, "{}", p.fen()).unwrap(); n -= 1 }
+                }
+            }
+        }
+        // stdin FEN → puan; [ağ]
+        "eval" => { let mut e = Engine::new(4, clock); if a.len() > 1 { net(&mut e, arg(1)) } for l in std::io::stdin().lock().lines() { e.p.set_fen(&l.unwrap()); println!("{}", if e.p.net.is_some() { e.p.nn_eval() } else { e.evaluate() }) } }
+        // stdin "FEN;uci" → alışverişin eşik aralığı
+        "see" => { let mut p = Pos::new(); for l in std::io::stdin().lock().lines() { let l = l.unwrap(); p.set_fen(&l); let mut o = vec![]; for m in p.legal_list() { if p.at(mt(m)) != 6 || mk(m) == 1 { let mut v = -3000; while p.see_ge(m, v + 10) { v += 10 } o.push(format!("{}:{}", uci(m), v)) } } println!("{}", o.join(" ")) } }
+        // bench [derinlik] [ağ]
+        "bench" => { let mut e = Engine::new(20, clock); if a.len() > 2 { net(&mut e, arg(2)) } let t = Instant::now(); let mut n = 0; for f in FENS { e.clear(); e.setup(f, &[]); let r = e.run(Opt { depth: num(1, 11) as i32, ..Opt::default() }); n += r.nodes; println!("{:6} {:6} d{} {}", uci(r.mv), r.score, r.depth, r.nodes) } let s = t.elapsed().as_secs_f64(); println!("{n} düğüm {:.2} sn {:.0} bin/sn", s, n as f64 / s / 1000.0) }
+        // netrand <dosya> <H> <tohum>: rastgele deneme ağı
+        "netrand" => {
+            let h = num(2, 128) as usize; let mut r = Rng(num(3, 1)); let mut b = b"ANKN".to_vec(); b.extend(1u32.to_le_bytes()); b.extend((h as u32).to_le_bytes());
+            let mut w = |n: usize, m: i64| for _ in 0..n { b.extend(((r.next() % (2 * m as u64 + 1)) as i64 - m).to_le_bytes()[..2].iter()) };
+            w(768 * h, 60); w(h, 100); w(2 * h, if arg(4) == "buyuk" { 900 } else { 120 }); b.extend(1234i32.to_le_bytes()); std::fs::write(arg(1), b).unwrap()
+        }
+        // nntest <ağ> <oyun>: artımlı = sıfırdan mı (null hamle ve geri alma dahil)
+        "nntest" => {
+            let mut e = Engine::new(4, clock); net(&mut e, arg(1)); let mut r = Rng(7); let (mut n, mut bad) = (0, 0); let mut s = Pos::new(); s.net = Net::parse(&std::fs::read(arg(1)).unwrap());
+            for _ in 0..num(2, 200) {
+                let p = &mut e.p; p.set_fen(FENS[r.below(FENS.len())]); let mut st: Vec<bool> = vec![];
+                for _ in 0..150 {
+                    let l = p.legal_list();
+                    if !st.is_empty() && (l.is_empty() || r.below(4) == 0) { if st.pop().unwrap() { p.unmake_null() } else { p.unmake() } }
+                    else if l.is_empty() { break } else if p.chk == 0 && r.below(12) == 0 { p.make_null(); st.push(true) } else { p.make(l[r.below(l.len())]); st.push(false) }
+                    if r.below(3) == 0 { continue }
+                    let v = p.nn_eval(); s.set_fen(&p.fen()); n += 1; if s.hash != p.hash || v != s.nn_scratch() || s.psq != p.psq || s.ph != p.ph || s.chk != p.chk { bad += 1 }
+                }
+            }
+            println!("{n} karşılaştırma, {bad} fark");
+        }
+        "datagen" => datagen(arg(1), num(2, 100), num(3, 5000), num(4, 1), arg(5)),
+        _ => println!("perft | genfens n tohum | eval [ağ] | see | bench [d] [ağ] | netrand dosya H tohum | nntest ağ oyun | datagen çıktı oyun düğüm tohum [ağ]"),
+    }
+}
+/// kendi kendine oyun: 8-9 rastgele yarım hamle, sonra sabit düğüm. Şah altı, alış/terfi hamleli ve mat puanlı konumlar yazılmaz.
+fn datagen(out: &str, games: u64, nodes: u64, seed: u64, nf: &str) {
+    let mut e = Engine::new(16, clock);
+    if !nf.is_empty() { net(&mut e, nf) }
+    let mut r = Rng(seed.wrapping_mul(0xD1342543DE82EF95) ^ 0x5DEECE66D);
+    let mut w = std::io::BufWriter::new(std::fs::OpenOptions::new().create(true).append(true).open(out).expect("çıktı"));
+    let t = Instant::now();
+    let (mut pos, mut res3) = (0u64, [0u64; 3]);
+    let mut g = 0;
+    while g < games {
+        // açılış
+        let mut p = Pos::new(); p.set_fen(START);
+        let mut hist: Vec<u64> = vec![p.hash];
+        let mut ok = true;
+        for _ in 0..8 + r.below(2) { let l = p.legal_list(); if l.is_empty() { ok = false; break } p.make(l[r.below(l.len())]); hist.push(p.hash) }
+        if !ok || p.legal_list().is_empty() { continue }
+        let mut fen = p.fen();
+        e.clear();
+        let mut rows: Vec<(String, i32)> = vec![];
+        let (mut win, mut draw, mut first) = (0, 0, true);
+        let z = loop {
+            e.setup(&fen, &hist);
+            let l = e.p.legal_list();
+            if l.is_empty() { break if e.p.chk == 0 { 1 } else if e.p.stm == 0 { 0 } else { 2 } }
+            if e.p.half >= 100 || e.p.insuff() || hist.iter().filter(|h| **h == e.p.hash).count() >= 3 || hist.len() > 400 { break 1 }
+            let q = e.run(Opt { nodes, ..Opt::default() });
+            let ws = if e.p.stm == 0 { q.score } else { -q.score };
+            // çok dengesiz açılış atılır
+            if first && ws.abs() > 500 { ok = false; break 1 }
+            first = false;
+            let quiet = mk(q.mv) < 4 && mk(q.mv) != 1 && e.p.at(mt(q.mv)) == 6;
+            if e.p.chk == 0 && quiet && q.score.abs() < 10000 { rows.push((e.p.fen(), ws)) }
+            if ws.abs() >= 2000 { win += 1 } else { win = 0 }
+            if ws.abs() <= 8 && hist.len() > 80 { draw += 1 } else { draw = 0 }
+            if win >= 5 || ws.abs() > MB { break if ws > 0 { 2 } else { 0 } }
+            if draw >= 12 { break 1 }
+            e.p.make(q.mv);
+            hist.push(e.p.hash);
+            fen = e.p.fen();
+        };
+        if !ok { continue }
+        for (f, s) in &rows { writeln!(w, "{f} | {s} | {}", ["0.0", "0.5", "1.0"][z]).unwrap() }
+        pos += rows.len() as u64; res3[z] += 1; g += 1;
+        if g % 100 == 0 { w.flush().unwrap(); eprintln!("{g} oyun {pos} konum {:.0} konum/sn", pos as f64 / t.elapsed().as_secs_f64()) }
+    }
+    w.flush().unwrap();
+    eprintln!("bitti: {g} oyun, {pos} konum, beyaz/ber/siyah {}/{}/{}, {:.1} sn", res3[2], res3[1], res3[0], t.elapsed().as_secs_f64());
+}
