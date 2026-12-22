@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90711,APP_VER_RAW="9.7.11";
+const APP_V=90712,APP_VER_RAW="9.7.12";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -648,7 +648,7 @@ const wpLsKey=key=>"kadraj_wp_"+String(key).replace(/[^\w:-]/g,"_");
 function vChat(key){const k=keyInfo(key);const isRota=k.type==="bot"&&k.bot.ai;
  const chips=isRota?["Satranç oynayalım","Kadraj'ı nasıl kullanırım?","Arkadaşlarımla nasıl konuşurum?","Test bildirimleri oluştur","Fotoğraf yüklenmiyor","JavaScript'te debounce yaz"]:k.type==="bot"?["Merhaba!","Bugün ne paylaştın?","Bana bir öneri ver"]:[];/* 5.1: insan sohbetlerinde hazır mesaj çipleri kaldırıldı (eskiden Meydan "Selam herkese!", grup "Selam ekip!", birebir "Selam!/Nasılsın?") */
  if(S.replyKey!==key){S.replyTo=null;S.replyKey=key}
- return`<div class="msgs" id="msgs"></div><div class="cchips">${chips.map(c=>`<button data-chip="${esc(c)}">${esc(c)}</button>`).join("")}</div><div id="replyBar"></div><form class="composer" id="composer"><button type="button" class="ib cplus" data-act="plus" aria-label="Ekle" ${k.type==="bot"?"hidden":""}>${I("add")}</button><textarea id="msgIn" rows="1" placeholder="${isRota?"Rota'ya bir şey sor…":k.type==="meydan"?"Meydan'a yaz…":"Mesaj yaz…"}" aria-label="Mesaj"></textarea><button class="send" type="submit" id="sendBtn" aria-label="${k.type==="bot"?"Gönder":"Sesli mesaj kaydet"}">${I(k.type==="bot"?"send":"mic")}</button></form>`}
+ return`<div class="msgs" id="msgs"></div><div class="cchips">${chips.map(c=>`<button data-chip="${esc(c)}">${esc(c)}</button>`).join("")}</div><div id="replyBar"></div><form class="composer" id="composer"><button type="button" class="ib cplus" data-act="plus" aria-label="Ekle" ${k.type==="bot"?"hidden":""}>${I("add")}</button><textarea id="msgIn" rows="1" placeholder="${isRota?"Rota'ya bir şey sor…":"Mesaj yaz…"}" aria-label="Mesaj"></textarea><button class="send" type="submit" id="sendBtn" aria-label="${k.type==="bot"?"Gönder":"Sesli mesaj kaydet"}">${I(k.type==="bot"?"send":"mic")}</button></form>`}
 /* 6.8.8: mesajın kopyalanacak metni (Rota'nın biçim işaretleri ve "(Yapay zekâ …)" notu olmadan; anket ve şarkı da) */
 function msgCopyText(m){if(!m||m.del||m.once)return"";let t=String(m.text||"");
  if(t&&/^bot:|^rota$/.test(String(m.from))||BOT[m.from])t=t.replace(/^\(Yapay zekâ [^)]*\)\s*/,"").replace(/^```[^\n]*$/gm,"").replace(/\*\*|__/g,"").replace(/^#{1,6}\s+/gm,"").replace(/\n{3,}/g,"\n\n").trim();
@@ -6726,6 +6726,8 @@ async function blkSet(uid,on){if(!guard()||!uid||uid===S.uid)return false;const 
  toast(on?`@${P(uid).username} engellendi`:`@${P(uid).username} için engel kaldırıldı`);render(false);return true}
 function blkAsk(uid){const u=P(uid);dialog(`@${u.username} engellensin mi?`,"Birbirinizin paylaşımlarını, hikâyelerini ve yorumlarını görmezsiniz; sana mesaj atamaz, arayamaz, seni takip edemez. İstediğin zaman engeli kaldırabilirsin.",[{label:"Engelle",cls:"danger",fn:()=>blkSet(uid,true)},{label:"Vazgeç"}])}
 ACT.blk=(b)=>blkAsk(b.dataset.u);ACT.blkun=(b)=>blkSet(b.dataset.u,false);
+/* 9.7.12: paylaşım menüsünde Sil en altta, Vazgeç'in üstünde (araya eklenen satırlardan sonra) */
+kAfter("postMenu",function(){queueMicrotask(()=>{const d=$('#overlay [data-layer="menu"] #mDel');if(!d)return;const L=[...d.parentElement.children].filter(e=>e.matches(".opt")),v=L.at(-1);if(v&&v!==d&&/Vazgeç/.test(v.textContent))v.before(d)})});
 kAfter("profMenu",function(r,uid){try{if(uid&&uid!==S.uid&&!S.guest&&!BOT[uid]){const l=$('#overlay [data-layer="menu"]');const box=l&&(l.querySelector(".opts")||l.querySelector(".sheet")||l);if(box&&!box.querySelector("[data-act=blk],[data-act=blkun]")){const on=iBlocked(uid);const bt=document.createElement("button");bt.className="opt"+(on?"":" danger");bt.dataset.act=on?"blkun":"blk";bt.dataset.u=uid;bt.innerHTML=`${I(on?"check":"lock")}${on?"Engeli kaldır":"Engelle"}`;bt.addEventListener("click",()=>closeLayer("menu"));const vz=[...box.querySelectorAll(".opt")].find(x=>x.textContent.trim()==="Vazgeç");if(vz){vz.before(bt);queueMicrotask(()=>vz.before(bt))}else box.appendChild(bt)}}}catch{}});
 /* engellenen kişi, beni engelleyeni takip ediyorsa takibi kendi cihazında bırakır */
 HOOKS.profiles.push(()=>{if(!S.authed||S.guest||!S.uid)return;const me=S.profiles[S.uid];if(!me)return;for(const u of Object.keys(me.following||{}))if(me.following[u]&&blockedMe(u)&&!S._blkUnf){S._blkUnf=1;setTimeout(()=>{S._blkUnf=0},5000);DB.update("profiles/"+S.uid,{following:{[u]:0}}).catch(()=>{});break}});

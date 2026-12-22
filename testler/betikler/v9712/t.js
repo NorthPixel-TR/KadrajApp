@@ -1,0 +1,12 @@
+// 9.7.12 Anka'nın yeni beyni yükleniyor, menüde Sil altta, Meydan kutusu
+const W = +process.argv[2] || 390, { open } = require('../m70/lib.js');
+(async () => {
+  const { b, p, errors } = await open(W, 800, { dark: process.argv[3] === 'dark' }); let ok = 0, n = 0; const t = (c, m) => { n++; if (c) ok++; console.log((c ? 'OK  ' : 'FAIL ') + m) }, w = ms => p.waitForTimeout(ms);
+  await p.evaluate(async () => { document.querySelector('#webGate')?.remove(); window.achCheck = () => { }; closeAll(); await DB.set('posts/m1', { uid: 'u1', at: now(), kind: 'photo', caption: 'x', src: 'img/kahve.jpg' }) }); await w(600);
+  await p.evaluate(() => { go('post', { id: 'm1' }); postMenu('m1') }); await w(500); const L = await p.evaluate(() => [...document.querySelectorAll('#overlay .opt')].map(x => x.textContent.trim())); t(L.at(-1) === 'Vazgeç' && L.at(-2) === 'Paylaşımı sil', 'Sil sondan ikinci');
+  await p.evaluate(() => [...document.querySelectorAll('#overlay .opt')].at(-2).click()); await w(500); t(await p.evaluate(() => /silinsin mi/.test(document.querySelector('#overlay').textContent)), 'Sil onay soruyor');
+  await p.evaluate(() => { closeAll(); openChat('meydan') }); await w(500); t(await p.evaluate(() => { const i = document.querySelector('#msgIn'), h = document.querySelector('#msgs .hero'), k = [...h.querySelectorAll('b')].find(x => /@rota/.test(x.textContent)); return i.scrollHeight < 60 && getComputedStyle(k).fontSize === getComputedStyle(k.parentElement).fontSize }), 'Meydan kutusu tek satır, @rota aynı boy');
+  const r = await p.evaluate(async () => { const q = o => new Promise((z, x) => { const w = new Worker('anka.js?v=' + APP_V), T = setTimeout(() => x('süre'), 15000); w.onmessage = e => { if (!e.data.r) return; clearTimeout(T); w.terminate(); z(e.data) }; w.postMessage({ id: 1, fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3', o: { depth: 9, book: false, ...o } }) }); const a = await q({}), b = await q({ net: false }), n = await (await fetch('anka.nnue')).arrayBuffer(); return [JSON.stringify(a), JSON.stringify(b), n.byteLength] });
+  t(r[0].length > 20 && r[0].replace(/"id":\d+/, '') !== r[1].replace(/"id":\d+/, '') && r[2] === 197392, 'Anka beyni yükleniyor ve sonucu değiştiriyor ' + r);
+  t(!errors.length, 'hata yok ' + errors.join('|')); console.log(ok + '/' + n); await b.close();
+})().catch(e => { console.log('PATLADI', e.message || e); process.exit(1) });
