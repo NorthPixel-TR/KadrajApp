@@ -21,9 +21,15 @@ const probs=[];
    for(const e of document.querySelectorAll("#main *, #overlay *, #top *, #dock *")){const cs=getComputedStyle(e);if(cs.display==="none"||cs.visibility==="hidden"||cs.position==="fixed")continue;const rc=e.getBoundingClientRect();if(rc.width>0&&rc.height>0&&(rc.right>iw+2||rc.left<-2)){let a=e.parentElement,clip=false;while(a&&a!==document.body){const s=getComputedStyle(a);if(/(auto|scroll|hidden|clip)/.test(s.overflowX)&&a.getBoundingClientRect().right<=iw+2){clip=true;break}a=a.parentElement}if(!clip)over.push((e.id?"#"+e.id:"")+"."+String(e.className&&e.className.baseVal!==undefined?e.className.baseVal:e.className).split(" ").slice(0,2).join(".")+" "+Math.round(rc.left)+"→"+Math.round(rc.right))}}
    const txt=(document.querySelector("#main")?.innerText||"")+"\n"+(document.querySelector("#overlay")?.innerText||"")+"\n"+(document.querySelector("#top")?.innerText||"");
    const bad=(txt.match(/.{0,30}(undefined|NaN|\[object |null\b).{0,20}/g)||[]).filter(x=>!/Supabase|null$/.test(x)).slice(0,3);
-   return {sw:document.documentElement.scrollWidth>iw+1,over:over.slice(0,4),bad}});
+   /* okunmayan yazı: kontrast 2,4'ün altı (arkasında resim/degrade olan ve kapalı düğmeler hariç) */
+   const con=[],P=c=>{const m=(c.match(/[\d.]+/g)||[]).map(Number);return/^rgb/.test(c)?[m[0],m[1],m[2],m[3]==null?1:m[3]]:/^color\(srgb/.test(c)?[m[0]*255,m[1]*255,m[2]*255,m[3]==null?1:m[3]]:null},Lu=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return.2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])};
+   for(const e of document.querySelectorAll("#main *,#overlay *,#top *,#dock *")){const tx=[...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.nodeValue.trim()).join(" ").trim();if(!tx||!/[\p{L}\d]/u.test(tx))continue;const rc=e.getBoundingClientRect();if(rc.width<4||rc.height<4)continue;const cs=getComputedStyle(e);if(e.closest(".k6-seg>.chip,.tile>.c,.yer,.cevalbar,.fl"))continue;/* arkasında ayrı katman ya da resim var */if(cs.visibility==="hidden"||cs.webkitTextFillColor==="rgba(0, 0, 0, 0)")continue;
+    let a=e,st=[],op=1,skip=false;while(a&&a.nodeType===1){const s=getComputedStyle(a);if(a.disabled||s.display==="none"||s.backgroundImage!=="none"||s.mixBlendMode!=="normal"){skip=true;break}op*=+s.opacity;const c=P(s.backgroundColor);if(c&&c[3]>0){st.push(c);if(c[3]>=.99)break}a=a.parentElement}if(skip||op<.1)continue;
+    let bg=[255,255,255];if(st.length&&st[st.length-1][3]>=.99)bg=st.pop().slice(0,3);else if(!a)bg=P(getComputedStyle(document.body).backgroundColor)||bg;for(const c of st.reverse())bg=bg.map((v,i)=>v*(1-c[3])+c[i]*c[3]);
+    const c=P(cs.color);if(!c)continue;const o=c[3]*op,fg=bg.map((v,i)=>v*(1-o)+c[i]*o),x=Lu(fg),y=Lu(bg),k=(Math.max(x,y)+.05)/(Math.min(x,y)+.05);if(k<2.4)con.push(k.toFixed(1)+" "+(e.className&&e.className.baseVal==null?"."+String(e.className).split(" ")[0]:e.tagName)+" <"+(e.parentElement.className||e.parentElement.tagName)+"> “"+tx.slice(0,26)+"”")}
+   return {con:[...new Set(con)].slice(0,8),sw:document.documentElement.scrollWidth>iw+1,over:over.slice(0,4),bad}});
   const e=errors.splice(0),c=cons.splice(0);
-  if(e.length||c.length||r.sw||r.over.length||r.bad.length){probs.push({name,err:e,cons:c,...r});await p.screenshot({path:OUT+name.replace(/\W+/g,"_")+".png"});console.log("SORUN",name,JSON.stringify({e,c,...r}).slice(0,600))}else console.log("ok  ",name)};
+  if(e.length||c.length||r.sw||r.over.length||r.bad.length||r.con.length){probs.push({name,err:e,cons:c,...r});await p.screenshot({path:OUT+name.replace(/\W+/g,"_")+".png"});console.log("SORUN",name,JSON.stringify({e,c,...r}).slice(0,600))}else console.log("ok  ",name)};
  const step=async(name,fn,arg)=>{try{await p.evaluate(fn,arg)}catch(ex){probs.push({name,ex:ex.message.slice(0,200)});console.log("HATA",name,ex.message.slice(0,200));return}await check(name)};
  const C=()=>closeAll();
  /* sayfalar */
@@ -72,6 +78,15 @@ const probs=[];
  await step("sohbet teması",()=>{closeAll();openChat("u:u2");setTimeout(()=>wallpaperMenu(),200)});
  await step("çıkartma yap",()=>{closeAll();stkMake&&stkMake("u:u2")});
  await step("doğum günü",()=>{closeAll();bdSheet()});
+ await step("yazılı önizleme",()=>{closeAll();openChat("u:u2");const c=document.createElement("canvas");c.width=300;c.height=200;kvChatSend("u:u2",[{img:c},{img:c}])});
+ await step("kırpma",()=>{$('[data-kpv="crop"]').click()});
+ await step("sohbette ara",()=>{closeAll();chatSearch()});
+ await step("sohbet karnesi",()=>{closeAll();ACT.karne&&ACT.karne()});
+ await step("satranç oyunu",()=>{closeAll();go("chess");setTimeout(()=>{const b=document.querySelector("#main .c6bot .btn,#main [data-act='c6play']");b&&b.click()},300)});
+ await step("okul çantası",()=>{closeAll();tab("feed");ACT.canta&&ACT.canta()});
+ await step("günün kelimesi",()=>{closeAll();ACT.gunkelime&&ACT.gunkelime()});
+ await step("başarımlar",()=>{closeAll();ACT.kurucular&&ACT.kurucular()});
+ await step("onay kutusu",()=>{closeAll();dialog("Silinsin mi?","Bu geri alınamaz.",[{label:"Sil",cls:"danger"},{label:"Vazgeç",cls:"sec"}])});
  await step("yönetici",()=>{closeAll();S.admin=true;go("admin")});
  await step("yönetici bölümleri",async()=>{for(const h of document.querySelectorAll("#main [id^=admH-]")){if(/s4|tbot/.test(h.id))continue;h.click();await new Promise(r=>setTimeout(r,250))}});
  await step("bakım çıkış",()=>{closeAll();S.admin=false;tab("feed")});

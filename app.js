@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90602,APP_VER_RAW="9.6.2";
+const APP_V=90603,APP_VER_RAW="9.6.3";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -707,7 +707,7 @@ document.addEventListener("click",async e=>{const t=e.target.closest("button,[da
  if(a==="back")return back();
  if(a==="annhide"){LS.set("kadraj_ann_seen",(S.adm&&S.adm.duyuru&&S.adm.duyuru.at)||now());return render(false)}
  if(a==="reccancel")return stopRec(false);
- if(a==="recsend")return stopRec(true);
+ if(a==="recsend")return stopRec(true);if(a==="recpause")return recPause();if(a==="recplay")return recPlay();
  if(a==="noreply"){S.replyTo=null;return drawReply()}
  if(a==="close"){const l=t.closest(".layer");if(l)closeLayer(l.dataset.layer);return}
  if(a==="theme")return setThemePref({theme:isDark()?"light":"dark"});
@@ -1201,11 +1201,29 @@ async function startRec(){if(!guard()||REC)return;if(!navigator.mediaDevices||!n
  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){return toast(e&&e.name==="NotAllowedError"?"Mikrofon izni verilmedi. Tarayıcı ayarlarından bu siteye mikrofon izni ver.":"Mikrofon açılamadı.")}
  const types=["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus","audio/webm"];const mt=types.find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||"";
  let mr;try{mr=new MediaRecorder(stream,mt?{mimeType:mt,audioBitsPerSecond:32000}:{audioBitsPerSecond:32000})}catch{mr=new MediaRecorder(stream)}
- const chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
- REC={mr,stream,chunks,start:now(),key:S.route.params.key};mr.start(250);vib(30);
- const f=$("#composer");if(f)f.innerHTML=`<button type="button" class="ib" data-act="reccancel" aria-label="Kaydı iptal et">${I("trash")}</button><div class="rec"><i class="dot"></i><span>Kaydediliyor</span><span id="recT" class="mono" style="margin-left:auto;font-size:.85rem">0:00</span></div><button type="button" class="send" data-act="recsend" aria-label="Sesli mesajı gönder">${I("send")}</button>`;
- REC.timer=setInterval(()=>{if(!REC)return;const x=(now()-REC.start)/1000;const t=$("#recT");if(t)t.textContent=mmss(x);if(x>=120)stopRec(true)},250)}
-async function stopRec(send){if(!REC)return;const r=REC;REC=null;clearInterval(r.timer);const dur=Math.round((now()-r.start)/1000);
+ const chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};if(REC||S.route.name!=="chat"){stream.getTracks().forEach(t=>t.stop());return}
+ if(AUD&&PLAYING){AUD.pause();PLAYING=null;renderMsgs()}
+ const r=REC={mr,stream,chunks,start:now(),acc:0,on:1,lv:[],key:S.route.params.key,ac:null,au:null};mr.start(250);vib(30);
+ try{const AC=window.AudioContext||window.webkitAudioContext;r.ac=new AC();const an=r.an=r.ac.createAnalyser();an.fftSize=1024;r.ac.createMediaStreamSource(stream).connect(an);if(r.ac.state==="suspended")r.ac.resume().catch(()=>{})}catch(e){r.an=null}
+ const f=$("#composer");if(f){f.classList.add("rc96");f.innerHTML=`<button type="button" class="ib" data-act="reccancel" aria-label="Kaydı sil">${I("trash")}</button><div class="rec"><i class="dot"></i><button type="button" class="ib" data-act="recplay" aria-label="Kaydı dinle" hidden>${I("play")}</button><canvas id="recW" aria-hidden="true"></canvas><span id="recT" class="mono" role="timer">0:00</span></div><button type="button" class="ib" data-act="recpause" aria-label="Kaydı duraklat">${I("pause")}</button><button type="button" class="send" data-act="recsend" aria-label="Sesli mesajı gönder">${I("send")}</button>`}
+ const buf=r.an?new Float32Array(r.an.fftSize):null;
+ r.timer=setInterval(()=>{if(REC!==r||!r.on)return;let v=.04;if(buf)try{r.an.getFloatTimeDomainData(buf);let q=0;for(const x of buf)q+=x*x;v=Math.max(.04,Math.min(1,Math.sqrt(Math.sqrt(q/buf.length))*1.5))}catch{}r.lv.push(v);recDraw();
+  const x=recSec(r),t=$("#recT");if(t)t.textContent=mmss(Math.floor(x));if(x>=REC_MAX){recPause();toast("Sesli mesaj en fazla 2 dakika. Dinleyip gönderebilirsin.")}},90)}
+/* 9.6.3 ses kaydı: canlı dalga, duraklat/devam, göndermeden önce dinle (duraklatınca o ana kadarki parçalar çalınır) */
+const REC_MAX=120,recSec=r=>(r.acc+(r.on?now()-r.start:0))/1000;
+function recDraw(){const r=REC,c=$("#recW");if(!r||!c)return;const w=c.clientWidth,h=c.clientHeight,d=Math.min(3,devicePixelRatio||1);if(!w)return;if(c.width!==Math.round(w*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}const g=c.getContext("2d"),n=Math.max(8,Math.floor(w/4));g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);g.fillStyle=getComputedStyle(c).color;
+ let L;if(r.on)L=r.lv.slice(-n);else{L=[];const m=r.lv.length;for(let k=0;k<Math.min(n,m);k++){const a=Math.floor(k*m/Math.min(n,m)),b=Math.max(a+1,Math.floor((k+1)*m/Math.min(n,m)));L.push(Math.max(...r.lv.slice(a,b)))}}
+ const x0=r.on?w-L.length*4:0,sp=r.on?4:w/L.length,p=r.au&&r.dur?r.au.currentTime/r.dur:0;L.forEach((v,k)=>{const y=Math.max(3,v*h);g.globalAlpha=r.on||!r.au||k/L.length<=p?1:.38;g.beginPath();if(g.roundRect)g.roundRect(x0+k*sp,(h-y)/2,2.4,y,1.2);else g.rect(x0+k*sp,(h-y)/2,2.4,y);g.fill()});g.globalAlpha=1}
+function recUi(){const r=REC,f=$("#composer");if(!r||!f)return;const b=f.querySelector('[data-act="recpause"]'),pl=f.querySelector('[data-act="recplay"]'),full=recSec(r)>=REC_MAX;f.classList.toggle("dur",!r.on);if(b){b.innerHTML=I(r.on?"pause":"mic");b.setAttribute("aria-label",r.on?"Kaydı duraklat":"Kayda devam et");b.disabled=!r.on&&full}
+ if(pl){const on=!!(r.au&&!r.au.paused);pl.hidden=r.on;pl.innerHTML=I(on?"pause":"play");pl.setAttribute("aria-label",on?"Dinlemeyi durdur":"Kaydı dinle")}const t=$("#recT");if(t)t.textContent=mmss(Math.floor(r.au&&!r.on&&!r.au.ended?r.au.currentTime:recSec(r)));recDraw()}
+function recMute(r){if(r&&r.au){try{r.au.pause()}catch{}URL.revokeObjectURL(r.au.src);r.au=null}}
+function recPause(){const r=REC;if(!r)return;if(r.on){r.acc+=now()-r.start;r.on=0;try{r.mr.pause()}catch{}}else{if(recSec(r)>=REC_MAX)return;recMute(r);r.start=now();r.on=1;try{r.mr.resume()}catch{}if(r.ac&&r.ac.state==="suspended")r.ac.resume().catch(()=>{})}vib(12);recUi()}
+async function recPlay(){const r=REC;if(!r||r.on)return;if(r.au){if(r.au.paused)r.au.play().catch(()=>{});else r.au.pause();return}
+ try{await new Promise(z=>{r.mr.addEventListener("dataavailable",()=>z(),{once:true});r.mr.requestData();setTimeout(z,400)})}catch{}if(REC!==r||r.on||r.au)return;
+ const a=r.au=new Audio(URL.createObjectURL(new Blob(r.chunks,{type:(r.mr.mimeType||"audio/webm").split(";")[0]})));r.dur=recSec(r);const up=()=>{if(REC===r&&r.au===a)recUi()};for(const ev of["timeupdate","play","pause"])a.addEventListener(ev,up);
+ a.addEventListener("ended",()=>{if(r.au===a){recMute(r);if(REC===r)recUi()}});const bad=()=>{if(r.au===a){recMute(r);if(REC===r)recUi();toast("Bu cihazda göndermeden önce dinlenemiyor. Yine de gönderebilirsin.")}};a.addEventListener("error",()=>{if(r.au===a)bad()});a.play().catch(bad)}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&REC&&REC.on)recPause()});
+async function stopRec(send){if(!REC)return;const r=REC,sec=recSec(r);REC=null;clearInterval(r.timer);recMute(r);if(r.ac)r.ac.close().catch(()=>{});const dur=Math.round(sec);
  await new Promise(res=>{r.mr.onstop=res;try{r.mr.stop()}catch{res()}setTimeout(res,1500)});r.stream.getTracks().forEach(t=>t.stop());
  if(S.route.name==="chat"&&S.route.params.key===r.key)render(false);
  if(!send)return;if(dur<1)return toast("Çok kısa oldu. Konuşup sonra gönder'e bas.");
@@ -2243,6 +2261,7 @@ const RULES=rulesText([]);
 /* ============ Botlar & Rota ============ */
 const APP_GUIDE=`5.4.2: İnternet yokken yazılan mesaj saat işaretiyle bekler, bağlantı gelince kendiliğinden gider ve karşı tarafa bildirimi düşer (uygulama kapansa da).
 5.4 Tendürek: Satrançta Kadraj'ın kendi motoru Anka çok güçlendi (seviyeleri Kül, Kıvılcım, Alev, Lav, Kıyamet); Anka – Stockfish maçı izlenebilir. Sohbette mesaja basılı tut › Seç: birden çok mesajı birlikte ilet, kopyala, yıldızla, sil; İlet'te en çok 5 sohbet seçilir.
+- 5.6: sesli mesaj kaydederken ses dalgası canlı görünür; duraklatıp devam edebilir, duraklatınca göndermeden önce dinleyebilirsin; çöp kutusu siler. En fazla 2 dakika; süre dolunca duraklar, kendiliğinden gitmez.
 - 5.6: sohbette fotoğraf ya da video seçince (ya da yapıştırınca, sürükleyince) göndermeden önce önizleme açılır: Yazı ekle kutusu (her fotoğrafa ayrı), Kırp (köşelerden çek, Tamam; Sıfırla ilk haline döndürür), Döndür, Çiz (renkli kalem, Geri al), "1" düğmesi (bir kez görülsün: karşı taraf bir kez açar, sonra kaybolur; tek fotoğrafta), birden çoksa küçük resimlerden geçiş ve çıkarma; sağ alttaki düğme gönderir, sol üstteki çarpı hiçbir şey göndermeden kapatır.
 - Sohbet ayrıntılarında Medya, Paylaşımlar ve Bağlantılar'ın altındaki Daha eskileri getir düğmesi eski fotoğrafları ve bağlantıları da gösterir.
 - Sohbette en üste çıkınca daha eski mesajlar kendiliğinden gelir (sohbetin başına kadar); Sohbette ara'da "Daha eskilerde ara" düğmesi var.
