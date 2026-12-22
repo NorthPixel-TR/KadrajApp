@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90307,APP_VER_RAW="9.3.7";
+const APP_V=90308,APP_VER_RAW="9.3.8";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -552,14 +552,37 @@ function vPeople({uid,type}){const list=type==="followers"?followersOf(uid):foll
 function vPost(id){const p=postById(id);if(!p)return`<div class="empty"><b>Paylaşım bulunamadı</b>Silinmiş olabilir.</div>`;if(!canSee(p))return`<div class="empty"><span class="ic">${I("lock")}</span><b>Bu hesap gizli</b>Paylaşımlarını görmek için takip et.<button class="btn sm" data-prof="${esc(p.uid)}">Profile git</button></div>`;return postCard(p,{full:true})}
 
 /* --- Bildirimler --- */
-function vActivity(){const list=activity();const seen=LS.get("kadraj_act_"+S.uid,0);LS.set("kadraj_act_"+S.uid,now());
- if(!list.length)return`<div class="empty"><span class="ic">${I("bell")}</span><b>Henüz bildirim yok</b>Biri paylaşımını beğendiğinde, yorum yaptığında ya da seni takip ettiğinde burada görünür.<button class="btn sm" data-msg="bot:rota">Rota ile test bildirimi oluştur</button></div>`;
- /* 6.0: satırda bildirim türü rozeti (kalp, yorum, takip), yorum metni ayrı satırda */
- const KIND={like:["heart","paylaşımını beğendi."],comment:["comment","yorum yaptı."],follow:["users","seni takip etmeye başladı."],repost:["repost","paylaşımını yeniden paylaştı."],tag:["users","seni bir paylaşımda etiketledi."],cap:["capsule","· zaman kapsülün bugün açıldı."]};
- const row=a=>{const p=P(a.uid);const post=a.pid&&postById(a.pid);const[ic,txt]=KIND[a.t]||KIND.like;const th=post&&postThumb(post);
-  return`<div class="row act-row" data-t="${esc(a.t)}"><span class="act-av">${avatar(a.uid,44)}<i class="act-ic" aria-hidden="true">${I(ic)}</i></span><div class="t" style="white-space:normal"><button data-prof="${esc(a.uid)}"><b>${esc(p.username)}</b></button> ${esc(txt)} <span class="muted">${ago(a.at)}</span>${a.t==="comment"&&a.text?`<span class="act-q">${esc(a.text)}</span>`:""}</div>${post?`<button class="act-th" data-open="${esc(post.id)}" aria-label="Paylaşımı aç">${th?`<img src="${esc(th)}" alt="">`:I(post.kind==="poll"?"poll":"type")}</button>`:a.t==="follow"&&!isFollowing(S.uid,a.uid)?`<button class="btn sm" data-follow="${esc(a.uid)}">Takip et</button>`:""}</div>`};
- const nw=list.filter(a=>a.at>seen),old=list.filter(a=>a.at<=seen);
- return(nw.length?`<h3 class="sec-h">Yeni</h3><div class="box">${nw.map(row).join("")}</div>`:"")+(old.length?`<h3 class="sec-h">Daha önce</h3><div class="box">${old.map(row).join("")}</div>`:"")}
+function vActivity(){const all=activity();const seen=LS.get("kadraj_act_"+S.uid,0);LS.set("kadraj_act_"+S.uid,now());
+ if(!all.length)return`<div class="empty"><span class="ic">${I("bell")}</span><b>Henüz bildirim yok</b>Biri paylaşımını beğendiğinde, yorum yaptığında ya da seni takip ettiğinde burada görünür.<button class="btn sm" data-msg="bot:rota">Rota ile test bildirimi oluştur</button></div>`;
+ return actView(all,seen)}
+/* 9.3.8 Bildirimler (Instagram düzeni): süzgeç çipleri (Tümü/Beğeniler/Yorumlar/Takipler, S._actF), zaman bölümleri (Yeni, Bugün, Dün,
+   Bu hafta, Bu ay, Daha önce), aynı paylaşıma gelen beğeni ve yeniden paylaşımlar tek satırda ("a, b ve 3 kişi daha"), üst üste iki avatar;
+   satıra ya da avatarlara dokununca kişiler listesi (actPeople, S._actG). Yalnızca yüklü veriden, Firebase okuması yok. */
+const ACT_F=[["all","Tümü",null],["like","Beğeniler",["like","repost"]],["comment","Yorumlar",["comment"]],["follow","Takipler",["follow"]]];
+const ACT_K={like:["heart","paylaşımını beğendi.","paylaşımını beğendi."],comment:["comment","yorum yaptı.",""],follow:["users","seni takip etmeye başladı.","seni takip etmeye başladı."],repost:["repost","paylaşımını yeniden paylaştı.","paylaşımını yeniden paylaştı."],tag:["users","seni bir paylaşımda etiketledi.",""],cap:["capsule","· zaman kapsülün bugün açıldı.",""]};
+function actSec(t,seen){if(t>seen)return"Yeni";const d=new Date(t);d.setHours(0,0,0,0);const t0=new Date();t0.setHours(0,0,0,0);const df=Math.round((t0-d)/864e5);
+ return df<=0?"Bugün":df===1?"Dün":df<7?"Bu hafta":df<30?"Bu ay":"Daha önce"}
+function actView(all,seen){const f=ACT_F.find(x=>x[0]===S._actF)||ACT_F[0];const cnt=k=>k[2]?all.filter(a=>k[2].includes(a.t)).length:all.length;
+ const chips=`<div class="act-f" role="group" aria-label="Bildirim türü">${ACT_F.filter(k=>!k[2]||cnt(k)).map(k=>`<button type="button" class="chip" aria-pressed="${k===f}" data-actf="${k[0]}">${esc(k[1])}</button>`).join("")}</div>`;
+ const list=f[2]?all.filter(a=>f[2].includes(a.t)):all;
+ /* gruplama: bölüm + tür + paylaşım; takipler de bölüm içinde 3'ten fazlaysa toplanır */
+ const secs=[],by={};for(const a of list){const sc=actSec(a.at,seen);let S2=by[sc];if(!S2){S2=by[sc]={n:sc,g:[],m:{}};secs.push(S2)}
+  const gk=(a.t==="like"||a.t==="repost")&&a.pid?a.t+":"+a.pid:a.t==="follow"?"follow":null;
+  if(gk&&S2.m[gk]){const G=S2.m[gk];if(!G.u.includes(a.uid)){G.u.push(a.uid);G.au[a.uid]=a.at}continue}const g={...a,u:[a.uid],au:{[a.uid]:a.at}};S2.g.push(g);if(gk)S2.m[gk]=g}
+ for(const S2 of secs){const fg=S2.m.follow;if(fg&&fg.u.length<=3){const k=S2.g.indexOf(fg);S2.g.splice(k,1,...fg.u.map(u=>({...fg,uid:u,u:[u],at:fg.au[u]})))}}
+ S._actG=[];const nm=u=>`<button data-prof="${esc(u)}"><b>${esc(P(u).username)}</b></button>`;
+ const row=g=>{const post=g.pid&&postById(g.pid);const[ic,t1,tn]=ACT_K[g.t]||ACT_K.like;const th=post&&postThumb(post);const n=g.u.length;const gi=n>1?S._actG.push(g.u)-1:-1;
+  const av=n>1?`<button type="button" class="act-av act-st" data-actg="${gi}" aria-label="${n} kişiyi göster">${avatar(g.u[0],34,{click:false,ring:false,online:false})}${avatar(g.u[1],34,{click:false,ring:false,online:false})}<i class="act-ic" aria-hidden="true">${I(ic)}</i></button>`:`<span class="act-av">${avatar(g.uid,44)}<i class="act-ic" aria-hidden="true">${I(ic)}</i></span>`;
+  const who=n===1?nm(g.uid):n===2?`${nm(g.u[0])} ve ${nm(g.u[1])}`:n===3?`${nm(g.u[0])}, ${nm(g.u[1])} ve ${nm(g.u[2])}`:`${nm(g.u[0])}, ${nm(g.u[1])} ve <button type="button" class="act-more" data-actg="${gi}">${n-2} kişi daha</button>`;
+  const right=post?`<button class="act-th" data-open="${esc(post.id)}" aria-label="Paylaşımı aç">${th?`<img src="${esc(th)}" alt="" loading="lazy">`:I(post.kind==="poll"?"poll":"type")}</button>`:g.t==="follow"&&n===1&&g.uid!==S.uid&&!BOT[g.uid]&&!isFollowing(S.uid,g.uid)?`<button class="btn sm" data-follow="${esc(g.uid)}">Geri takip et</button>`:g.t==="follow"&&n===1&&isFollowing(S.uid,g.uid)?`<button class="btn sm sec" data-msg="u:${esc(g.uid)}">Mesaj</button>`:"";
+  return`<div class="row act-row${n>1?" act-grp":""}" data-t="${esc(g.t)}">${av}<div class="t" style="white-space:normal">${who} ${esc(n>1?tn||t1:t1)} <span class="muted">${ago(g.at)}</span>${g.t==="comment"&&g.text?`<span class="act-q">${esc(g.text)}</span>`:""}</div>${right}</div>`};
+ const body=secs.length?secs.map(S2=>`<h3 class="sec-h">${esc(S2.n)}</h3><div class="box">${S2.g.map(row).join("")}</div>`).join(""):`<div class="empty act-none"><span class="ic">${I(f[0]==="follow"?"users":f[0]==="comment"?"comment":"heart")}</span><b>Bu türde bildirim yok</b></div>`;
+ return chips+body}
+function actPeople(i){const u=(S._actG||[])[+i];if(!u)return;sheet("actp",u.length+" kişi",`<div class="act-pl">${u.map(x=>{const p=P(x);const me=x===S.uid,b=!!BOT[x];
+ return`<div class="row">${avatar(x,44)}<div class="t"><button data-prof="${esc(x)}"><b>${esc(p.username||"")}</b></button><small class="muted" style="display:block">${esc(p.name||"")}</small></div>${me||b?"":isFollowing(S.uid,x)?`<button class="btn sm sec" data-follow="${esc(x)}">Takiptesin</button>`:`<button class="btn sm" data-follow="${esc(x)}">Takip et</button>`}</div>`}).join("")}</div>`,{tall:u.length>6})}
+document.addEventListener("click",e=>{const f=e.target.closest("[data-actf]");if(f){S._actF=f.dataset.actf;const m=$("#main");const y=m?m.scrollTop:0;render();if(m)m.scrollTop=Math.min(y,m.scrollHeight);return}
+ const g=e.target.closest("[data-actg]");if(g){e.stopPropagation();actPeople(g.dataset.actg)}},true);
+HOOKS.after.push(r=>{if(r!=="activity"&&S._actF&&S._actR0!==r){S._actF=null}S._actR0=r});
 
 /* --- Sohbet merkezi --- */
 /* --- Sohbet --- */

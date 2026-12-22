@@ -5803,3 +5803,9 @@ html.reduce-motion #intro .in-vf.hm9 .hm-l{animation:none!important;stroke-dasho
 /*}@css:9303*/
 
 /*@css:9305{*/#cCtl [data-chs="hint"]{position:relative}#cCtl .hb93{position:absolute;top:2px;left:calc(50% + 6px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#81b64c;color:#fff;font:700 11px/16px system-ui,sans-serif;font-style:normal;text-align:center}/*}*/
+/*@css:9308{*/.act-f{display:flex;gap:8px;overflow-x:auto;padding:10px 16px 2px;scrollbar-width:none}.act-f::-webkit-scrollbar{display:none}.act-f .chip{flex:none}
+.act-st{position:relative;width:44px;height:44px;flex:none;padding:0;border:0;background:none}
+.act-st>.av{position:absolute;--s:30px!important;width:30px;height:30px}.act-st>.av:first-child{left:0;top:0}.act-st>.av:nth-child(2){right:0;bottom:0;box-shadow:0 0 0 2px var(--bg);border-radius:50%}
+.act-st .act-ic{right:-4px;bottom:-4px}
+.act-more{font-weight:700;color:var(--fg);padding:0}
+.act-pl .row{padding:8px 4px}.act-none{padding-top:48px}/*}*/

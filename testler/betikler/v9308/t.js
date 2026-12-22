@@ -1,0 +1,28 @@
+// 9.3.8 Bildirimler: süzgeç çipleri, zaman bölümleri, gruplu beğeniler, kişiler listesi
+const W=+process.argv[2]||390,DARK=process.argv[3]==="dark";const L=require('/home/user/kadrajapp/testler/betikler/m70/lib.js');
+(async()=>{const{b,p,errors}=await L.open(W,844);let ok=0,n=0;const t=(c,m)=>{n++;if(c)ok++;else console.log("FAIL",m)};
+await p.evaluate((dark)=>{document.querySelector('#webGate')?.remove();closeAll();window.achCheck=()=>{};if(dark){settings.theme="dark";saveSettings();try{applyTheme()}catch(e){document.documentElement.dataset.theme="dark"}};
+ const T=now(),D=864e5,me=S.uid;const names=["ayse","mehmet","zeynep","can","elif","burak","selin"];
+ for(const [i,u] of names.entries())S.profiles["f"+i]={uid:"f"+i,username:u,name:u[0].toUpperCase()+u.slice(1)+" Yılmaz",following:i<4?{[me]:T-(i+1)*3600e3}:{},createdAt:T};
+ S.posts.p1={id:"p1",uid:me,at:T-3*D,kind:"note",text:"Kar yağıyor",bg:0};S.posts.p2={id:"p2",uid:me,at:T-20*D,kind:"note",text:"Yozgat",bg:1};
+ S.meta.p1={likes:{f0:T-600e3,f1:T-1200e3,f2:T-1800e3,f3:T-2400e3,f4:T-3000e3},comments:{c1:{uid:"f5",text:"Çok güzel olmuş, nerede çektin bunu? Uzun bir yorum ki satır kaydırsın diye biraz daha yazıyorum.",at:T-900e3}},votes:{}};
+ S.meta.p2={likes:{f5:T-2*D,f6:T-2*D-500},comments:{},votes:{}};
+ LS.set("kadraj_act_"+me,T-1500e3);go("activity")},DARK);
+await p.waitForTimeout(700);await p.evaluate(()=>document.querySelectorAll("[class*=ach],[class*=cfall],[class*=confetti]").forEach(e=>{if(!e.closest("#main"))e.remove()}));
+const st=()=>p.evaluate(()=>({secs:[...document.querySelectorAll('#main .sec-h')].map(x=>x.textContent),chips:[...document.querySelectorAll('.act-f .chip')].map(x=>x.textContent),grp:document.querySelectorAll('.act-grp').length,rows:document.querySelectorAll('.act-row').length,txt:document.querySelector('#main').innerText}));
+let r=await st();
+t(r.chips.join()==="Tümü,Beğeniler,Yorumlar,Takipler","çipler "+r.chips);
+t(r.secs[0]==="Yeni"&&r.secs.includes("Bugün")&&r.secs.includes("Dün"),"bölümler "+r.secs);
+t(/zeynep, can ve elif/.test(r.txt)||/ayse ve mehmet/.test(r.txt),"gruplu beğeni metni");
+t(r.grp>=2,"gruplu satır "+r.grp);
+t(!/zeynep[\s\S]*zeynep[\s\S]*paylaşımını beğendi[\s\S]*zeynep paylaşımını beğendi/.test(r.txt),"tekrar yok");
+await p.screenshot({path:`/tmp/claude-0/-home-user/de2b9ee9-f1cc-5362-a195-b9aefa1af271/scratchpad/act${W}${DARK?"d":""}.png`});
+await p.click('.act-grp [data-actg]');await p.waitForTimeout(400);
+t(await p.evaluate(()=>!!document.querySelector('.act-pl')&&document.querySelectorAll('.act-pl .row').length>=2),"kişiler listesi");
+await p.screenshot({path:`/tmp/claude-0/-home-user/de2b9ee9-f1cc-5362-a195-b9aefa1af271/scratchpad/actp${W}.png`});
+await p.evaluate(()=>closeAll());
+await p.click('[data-actf="comment"]');await p.waitForTimeout(300);r=await st();t(r.rows===1&&/yorum yaptı/.test(r.txt),"yorum süzgeci "+r.rows);
+await p.click('[data-actf="follow"]');await p.waitForTimeout(300);r=await st();t(r.rows>=4&&/Geri takip et/.test(r.txt),"takip süzgeci "+r.rows);
+await p.evaluate(()=>go("feed"));await p.waitForTimeout(200);await p.evaluate(()=>go("activity"));await p.waitForTimeout(300);r=await st();t(r.chips.length&&r.rows>=5,"çıkınca Tümü'ne döner "+r.rows);
+t(!(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth)),"taşma yok");
+t(!errors.length,"hata "+errors.join("|"));console.log(ok+"/"+n);await b.close()})();
