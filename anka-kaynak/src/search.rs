@@ -57,13 +57,16 @@ impl Engine {
     pub fn evaluate(&mut self) -> i32 {
         let i = self.p.hash as usize & (ECN - 1);
         if self.ec[i].0 == self.p.hash { return self.ec[i].1 }
-        let v = if self.p.net.is_some() { let v = self.p.nn_eval(); nn_adjust(&self.p, v).clamp(-MB + 1, MB - 1) } else { eval(&self.p, &mut self.pt) };
+        let v = if self.p.net.as_ref().is_some_and(|n| n.ek) {
+            let v = eval(&self.p, &mut self.pt);
+            if v.abs() > 2000 || self.p.pc(0, 0) == 0 || self.p.pc(1, 0) == 0 { v } else { v + self.p.nn_eval() }
+        } else if self.p.net.is_some() { let v = self.p.nn_eval(); nn_adjust(&self.p, v).clamp(-MB + 1, MB - 1) } else { eval(&self.p, &mut self.pt) };
         self.ec[i] = (self.p.hash, v);
         v
     }
     #[inline(always)]
     fn eval_lazy(&mut self, a: i32, b: i32) -> i32 {
-        if self.p.net.is_none() {
+        if self.p.net.as_ref().map_or(true, |n| n.ek) {
             let f = taper(self.p.psq, self.p.phase);
             let f = if self.p.stm == 1 { -f } else { f };
             if f + LAZY <= a || f - LAZY >= b { return f }

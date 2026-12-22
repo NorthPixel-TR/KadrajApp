@@ -38,7 +38,7 @@ fn main() {
             }
         }
         // stdin FEN → puan; [ağ]
-        "eval" => { let mut e = Engine::new(4, clock); if a.len() > 1 { net(&mut e, arg(1)) } for l in std::io::stdin().lock().lines() { e.p.set_fen(&l.unwrap()); println!("{}", if e.p.net.is_some() { e.p.nn_eval() } else { e.evaluate() }) } }
+        "eval" => { let mut e = Engine::new(4, clock); if a.len() > 1 { net(&mut e, arg(1)) } for l in std::io::stdin().lock().lines() { e.p.set_fen(&l.unwrap()); println!("{}", if e.p.net.as_ref().is_some_and(|n| !n.ek) { e.p.nn_eval() } else { e.evaluate() }) } }
         // stdin "FEN;uci" → alışverişin eşik aralığı
         "see" => { let mut p = Pos::new(); for l in std::io::stdin().lock().lines() { let l = l.unwrap(); p.set_fen(&l); let mut o = vec![]; for m in p.legal_list() { if p.at(mt(m)) != 6 || mk(m) == 1 { let mut v = -3000; while p.see_ge(m, v + 10) { v += 10 } o.push(format!("{}:{}", uci(m), v)) } } println!("{}", o.join(" ")) } }
         // bench [derinlik] [ağ]

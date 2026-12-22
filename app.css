@@ -5871,6 +5871,7 @@ main:not(.ms95) #msgs .mrow.pgw .msg img.att{width:calc(var(--pt)*2 + 3px)}
 .fv-f button{min-width:84px;min-height:50px;display:grid;justify-items:center;gap:4px;color:#fff;font-size:.76rem;font-weight:600}.fv-f .i{width:22px;height:22px}
 .fv-a{position:absolute;top:50%;width:44px;height:44px;margin-top:-22px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;display:none;place-items:center}.fv-p{left:14px}.fv-nx{right:14px}.fv-a[hidden]{display:none!important}
 @media(hover:hover) and (pointer:fine){.fv-a{display:grid}}
+.fv-hd{font-size:.72rem;font-weight:700;padding:2px 7px;border-radius:6px;border:1px solid rgba(255,255,255,.5);opacity:.45;transition:opacity .2s}.fv-hd.ok{opacity:1}
 .fv.yal :is(.fv-h,.fv-f,.fv-a){opacity:0;pointer-events:none}
 .fv.bye{opacity:0;transition:opacity .16s}
 /*}*/

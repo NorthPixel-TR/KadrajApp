@@ -8,6 +8,8 @@ pub struct Net {
     pub fb: Vec<i16>,
     pub ow: Vec<i16>,
     pub ob: i32,
+    /// biçim v2: ağ, elle yazılmış değerlendirmenin üstüne düzeltme verir
+    pub ek: bool,
     /// |çıkış ağırlığı| <= 128: x*w 16 bite sığar, hızlı yol
     pub fast: bool,
 }
@@ -16,7 +18,7 @@ impl Net {
         if b.len() < 12 || &b[..4] != b"ANKN" { return None }
         let u = |o: usize| u32::from_le_bytes([b[o], b[o + 1], b[o + 2], b[o + 3]]);
         let h = u(8) as usize;
-        if u(4) != 1 || h == 0 || h > 1024 || h % 16 != 0 || b.len() < 12 + 2 * (768 * h + h + 2 * h) + 4 { return None }
+        if !(1..=2).contains(&u(4)) || h == 0 || h > 1024 || h % 16 != 0 || b.len() < 12 + 2 * (768 * h + h + 2 * h) + 4 { return None }
         let mut o = 12;
         let mut rd = |n: usize| { let v: Vec<i16> = (0..n).map(|i| i16::from_le_bytes([b[o + 2 * i], b[o + 2 * i + 1]])).collect(); o += 2 * n; v };
         let ft = rd(768 * h);
@@ -24,7 +26,7 @@ impl Net {
         let ow = rd(2 * h);
         let ob = u(12 + 2 * (768 * h + 3 * h)) as i32;
         let fast = h <= 512 && ow.iter().all(|w| (*w as i32).abs() <= 128);
-        Some(Net { h, ft, fb, ow, ob, fast })
+        Some(Net { h, ft, fb, ow, ob, ek: u(4) == 2, fast })
     }
     #[inline(always)]
     pub fn row(&self, i: usize) -> &[i16] { &self.ft[i * self.h..(i + 1) * self.h] }

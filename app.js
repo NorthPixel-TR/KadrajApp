@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90500,APP_VER_RAW="9.5.0";
+const APP_V=90501,APP_VER_RAW="9.5.1";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -1341,7 +1341,7 @@ function msgMenu(mid){const key=S.route.params.key;const k=keyInfo(key);const m=
   $("#meF",l2).onsubmit=async ev=>{ev.preventDefault();if(!guard())return;const v=kidClean(ta.value.trim());if(!v||v===m.text){closeLayer("medit");return}const t=now();S.msgs=S.msgs.map(x=>x.id===mid?{...x,text:v,edited:t}:x);renderMsgs();closeLayer("medit");
    if(await write(()=>DB.update(`chats/${k.cid}/msgs/${mid}`,{text:v,edited:t}))){const last=S.msgs[S.msgs.length-1];const c0=k.type==="meydan"?S.meydan:S.chats[k.cid];if(m.sch&&m.at>now()){}/* hunt: zamanı gelmemiş mesaj düzenlenince son mesaj özetine sızmasın */else if(last&&last.id===mid)await updateLast(k,last);else if(c0&&c0.last&&c0.last.at===m.at&&c0.last.from===m.from)await updateLast(k,{...m,text:v})}}};
  $("#mmM",l).onclick=()=>{closeLayer("menu");S.hidden=S.hidden||{msgs:{},chats:{}};S.hidden.msgs={...(S.hidden.msgs||{}),[mid]:now()};renderMsgs();saveHidden();toast("Mesaj senden silindi")};
- const dl=$("#mmD",l);if(dl)dl.onclick=()=>{closeLayer("menu");dialog("Herkesten silinsin mi?","Mesaj sohbetteki herkes için kalıcı olarak silinir.",[{label:"Herkesten sil",cls:"danger",fn:async()=>{const c0=k.type==="meydan"?S.meydan:S.chats[k.cid];const wasLast=!(m.sch&&m.at>now())&&(S.msgs[S.msgs.length-1]?.id===mid||!!(c0&&c0.last&&c0.last.at===m.at&&c0.last.from===m.from));S.msgs=S.msgs.filter(x=>x.id!==mid);renderMsgs();
+ const dl=$("#mmD",l);if(dl)dl.onclick=()=>{closeLayer("menu");dialog("Herkesten silinsin mi?","Mesaj sohbetteki herkes için kalıcı olarak silinir.",[{label:"Herkesten sil",cls:"danger",fn:async()=>{const c0=k.type==="meydan"?S.meydan:S.chats[k.cid];const wasLast=!(m.sch&&m.at>now())&&(S.msgs[S.msgs.length-1]?.id===mid||!!(c0&&c0.last&&c0.last.at===m.at&&c0.last.from===m.from));S.msgs=S.msgs.filter(x=>x.id!==mid);hdDel(m);renderMsgs();
   if(await write(()=>DB.del(`chats/${k.cid}/msgs/${mid}`))){if(wasLast){const rest=S.msgs.filter(x=>!x.sys&&!(x.sch&&x.at>now()));await updateLast(k,rest[rest.length-1]||null)}
    const pn=k.type!=="meydan"&&(S.chats[k.cid]||{}).pins;if(Array.isArray(pn)&&pn.includes(mid)){const np=pn.filter(x=>x!==mid);S.chats={...S.chats,[k.cid]:{...S.chats[k.cid],pins:np}};await write(()=>DB.update("chats/"+k.cid,{pins:np}),{quiet:true})}toast("Mesaj silindi")}}},{label:"Vazgeç"}])}}
 async function updateLast(k,m){const last=m?{text:msgPreview(m).slice(0,80),from:m.from,at:m.at}:{text:"Mesaj silindi",from:S.uid,at:now()};
@@ -1357,7 +1357,7 @@ function chatRowMenu(key){const k=keyInfo(key);vib(20);const c=k.cid&&S.chats[k.
 /* 4.9: bulutta sunucudan parça parça okuyup hepsini siler (eskisi yalnızca önbellekteki ilk 500'ü siliyordu) */
 async function chatWipe(cid){if(S.mode!=="cloud"||!FB||!FB.F||!FB.F.getDocsFromServer)return chatWipeOld(cid);const{F,db}=FB;let n=0;const c0=S.chats[cid];
  for(let r=0;r<40;r++){let sn;try{sn=await F.getDocsFromServer(F.query(F.collection(db,`chats/${cid}/msgs`),F.limit(400)))}catch{break}KU.r+=Math.max(1,sn.size);if(sn.empty)break;
-  const ok=(await Promise.all(sn.docs.map(d=>F.deleteDoc(d.ref).then(()=>1,()=>0)))).reduce((a,b)=>a+b,0);n+=ok;KU.d+=ok;KU.md+=ok;for(let i=0;i<ok;i++)kuW(`chats/${cid}/msgs/x`,"d");if(!ok)break}
+  sn.docs.forEach(d=>hdDel(d.data()));const ok=(await Promise.all(sn.docs.map(d=>F.deleteDoc(d.ref).then(()=>1,()=>0)))).reduce((a,b)=>a+b,0);n+=ok;KU.d+=ok;KU.md+=ok;for(let i=0;i<ok;i++)kuW(`chats/${cid}/msgs/x`,"d");if(!ok)break}
  await DB.del("chats/"+cid).catch(()=>{});const ch={...S.chats};delete ch[cid];S.chats=ch;const ok0=(c0&&c0.group)?"g:"+cid:"u:"+(((c0&&c0.members)||[]).find(m=>m!==S.uid)||"");settings.pinChats=(settings.pinChats||[]).filter(x=>x!==ok0);saveSettings();return n}
 async function chatWipeOld(cid){const ds=await admOnce(`chats/${cid}/msgs`);let n=0;for(const d of ds){await DB.del(`chats/${cid}/msgs/${d.id}`).catch(()=>{});n++}await DB.del("chats/"+cid).catch(()=>{});const ch={...S.chats};delete ch[cid];S.chats=ch;return n}
 let crT=null,crXY=null,crFired=false;
@@ -1589,7 +1589,7 @@ function cwStart(){try{const w=new Worker("anka.js?v="+APP_V);CWA=1;w.onmessage=
   w.onerror=ev=>{try{ev.preventDefault()}catch{}if(CWK!==w)return;try{w.terminate()}catch{}try{CWK=cwOld()}catch{CWK=false}
    for(const k of Object.keys(CWQ)){const q=CWQ[k];if(CWK)CWK.postMessage({id:+k,fen:q.fen,o:q.o});else{delete CWQ[k];clearTimeout(q.t);q.local()}}};return w}
  catch{try{return cwOld()}catch{return false}}}
-function engineRun(fen,o){return new Promise(res=>{const id=++CWN;const local=()=>{const g=CC.fromFen(fen);res(packR(CC.search(g,o)))};
+function engineRun(fen,o){if(o&&!o.time)o={...o,net:false};/* 9.5.1: sabit derinlikli seviyeler (Kül-Lav) beyinsiz, güçleri değişmez */return new Promise(res=>{const id=++CWN;const local=()=>{const g=CC.fromFen(fen);res(packR(CC.search(g,o)))};
  if(CWK===null)CWK=cwStart();
  if(CWK){CWQ[id]={res,local,fen,o,t:setTimeout(()=>{if(CWQ[id]){delete CWQ[id];local()}},(o.time||2000)+9000)};CWK.postMessage({id,fen,o});return}
  setTimeout(local,20)})}
@@ -2053,7 +2053,7 @@ function chatSearch(){const hid=(S.hidden&&S.hidden.msgs)||{};let hc=0;try{hc=((
  inp.oninput=draw;draw();setTimeout(()=>{try{inp.focus()}catch{}},120)}
 /* mesaj iletme (9.4.3): bir ya da birden çok mesaj, en çok 5 sohbete; seçme sırasıyla değil sohbetteki sırayla gider */
 const FWD_N=5;
-function fwdPay(m){if(!m||m.del||m.sys||m.once||(m.sch&&m.at>now()))return null;const p={fwd:1};for(const f of["text","img","post","gif","stk","mus"])if(m[f])p[f]=m[f];
+function fwdPay(m){if(!m||m.del||m.sys||m.once||(m.sch&&m.at>now()))return null;const p={fwd:1};for(const f of["text","img","post","gif","stk","mus"])if(m[f])p[f]=m[f];if(m.img&&hdOk(m))p.hd=m.hd;
  if(m.audio){p.audio=m.audio;p.dur=m.dur||0;if(m.wf)p.wf=m.wf}if(m.video){p.video=m.video;for(const f of["poster","dur","ar"])if(m[f])p[f]=m[f]}
  return Object.keys(p).length>1?p:null}
 function fwdSheet(ms,done){const L=(Array.isArray(ms)?ms:[ms]).map(fwdPay).filter(Boolean);if(!L.length)return toast("Bu mesaj iletilemiyor.");
@@ -2219,7 +2219,7 @@ const RULES=rulesText([]);
 /* ============ Botlar & Rota ============ */
 const APP_GUIDE=`5.4.2: İnternet yokken yazılan mesaj saat işaretiyle bekler, bağlantı gelince kendiliğinden gider ve karşı tarafa bildirimi düşer (uygulama kapansa da).
 5.4 Tendürek: Satrançta Kadraj'ın kendi motoru Anka çok güçlendi (seviyeleri Kül, Kıvılcım, Alev, Lav, Kıyamet); Anka – Stockfish maçı izlenebilir. Sohbette mesaja basılı tut › Seç: birden çok mesajı birlikte ilet, kopyala, yıldızla, sil; İlet'te en çok 5 sohbet seçilir.
-- 5.5: sohbette art arda atılan fotoğraflar ızgarada yan yana durur. Fotoğrafa dokununca tam ekran açılır: yana kaydır (diğer fotoğraflar), iki parmak ya da çift dokunma (yakınlaştır), aşağı ya da yukarı çek (kapat); altta Kaydet, İlet, Yanıtla.
+- 5.5: sohbette art arda atılan fotoğraflar ızgarada yan yana durur. Fotoğrafa dokununca tam ekran açılır: yana kaydır (diğer fotoğraflar), iki parmak ya da çift dokunma (yakınlaştır), aşağı ya da yukarı çek (kapat); altta Kaydet, İlet, Yanıtla. Büyük fotoğrafların net hâli tam ekranda kendiliğinden iner (üstte "Net" yazar); veri tasarrufu açıksa inmez.
 5.3 Sandıras: Sohbet ayrıntıları › Sohbet karnesi (kim çok yazıyor, en sık kelimeler, saat haritası, cevap hızı; sohbete gönderilebilir).
 Kadraj bir sosyal uygulamadır (Firebase üzerinde çalışır, herkes kendi e-postasıyla hesap açar). Alt dok: Akış, Keşfet, ortada + (Oluştur), Sohbet, Ben.
 - Oluştur (+): Fotoğraf, Klaket (kısa video, Kadraj'da Reels'in adı), Hikâye, Not (renkli zeminde yazı), Anket (2-4 seçenek), Çizim (parmakla).
@@ -6023,7 +6023,28 @@ function kvCanSend(key){let k;try{k=keyInfo(key)}catch{return false}
   if(k.type==="dm"&&!BOT[k.uid]&&isChild(k.uid)&&!isChild(S.uid)&&!(isFollowing(S.uid,k.uid)&&isFollowing(k.uid,S.uid))){toast("Bu kişi Çocuk Modu'nda; ona yalnızca karşılıklı arkadaşları yazabilir.");return false}
   if(k.type==="group"){const gc=S.chats[k.cid];if(gc?(Array.isArray(gc.members)&&!gc.members.includes(S.uid)):S._chatsIn){toast("Bu grubun üyesi değilsin.");return false}}}
  return true}
-async function kvSendImg(key,img,extra={}){const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;const s=Math.min(1,900/Math.max(iw,ih));const c=document.createElement("canvas");c.width=Math.round(iw*s);c.height=Math.round(ih*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);S.forceBottom=true;return sendMessage(key,{img:encode(c,150000),text:"",...extra})}
+/* 9.5.1 net fotoğraf: mesajda yine küçük önizleme (900 px) gider; asıl fotoğraf büyükse 1600 px'lik kopya AES-GCM ile şifrelenip vchunks/h-<id>'ye konur.
+   Mesajdaki hd = "<id>.<anahtar>"; anahtar yalnızca mesajda (üyelere açık) olduğu için vchunks'ı gören biri fotoğrafı açamaz. Yalnızca fotoğraf
+   ekranında açılınca 1 okuma. Veri tasarrufunda gönderilmez ve inmez. Bulunamazsa önizleme kalır. */
+const HD_MAX=1600,HD_MIN=1000,HD_B=480e3,HDC=new Map(),hdOk=m=>!!(m&&typeof m.hd==="string"&&/^[\w-]{8,40}\.[\w-]{22}$/.test(m.hd));
+const hdB64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""),hdU8=s=>{const b=atob(s.replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+const hdKey=(k,u)=>crypto.subtle.importKey("raw",k,"AES-GCM",false,[u]);
+async function hdMake(img,iw,ih){const m=Math.max(iw,ih);if(m<=HD_MIN||settings.dataSaver||!(window.crypto&&crypto.subtle))return null;
+ const s=Math.min(1,HD_MAX/m),c=document.createElement("canvas");c.width=Math.round(iw*s);c.height=Math.round(ih*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+ let b=null;for(let q=.88;q>.45;q-=.09){b=await new Promise(z=>c.toBlob(z,"image/jpeg",q));if(!b)return null;if(b.size<=HD_B)break}if(b.size>800e3)return null;
+ const k=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),e=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},await hdKey(k,"encrypt"),await b.arrayBuffer()));
+ const o=new Uint8Array(12+e.length);o.set(iv);o.set(e,12);const id="h"+hdB64(crypto.getRandomValues(new Uint8Array(12)));return{ref:id+"."+hdB64(k),id,o,url:URL.createObjectURL(b)}}
+function hdPut(h){hdKeep(h.id,h.url);let d="";if(S.mode==="cloud"&&FB&&FB.F)d={b:FB.F.Bytes.fromUint8Array(h.o)};else{for(let i=0;i<h.o.length;i+=8192)d+=String.fromCharCode(...h.o.subarray(i,i+8192));d={d:btoa(d)}}
+ return DB.set("vchunks/"+h.id,d).catch(e=>console.warn("hd",e))}
+function hdKeep(id,u){HDC.delete(id);HDC.set(id,u);if(HDC.size>12){const[k,v]=HDC.entries().next().value;HDC.delete(k);setTimeout(()=>URL.revokeObjectURL(v),2000)}}
+const hdGot=m=>hdOk(m)&&HDC.get(m.hd.split(".")[0])||"";
+async function hdGet(m){if(!hdOk(m))return"";const[id,k]=m.hd.split(".");if(HDC.has(id))return HDC.get(id);if(settings.dataSaver)return"";
+ try{const x=await DB.get("vchunks/"+id);if(!x)return"";const u=x.b&&x.b.toUint8Array?x.b.toUint8Array():typeof x.d==="string"?hdU8(x.d):null;if(!u||u.length<40)return"";
+  const b=await crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(0,12)},await hdKey(hdU8(k),"decrypt"),u.slice(12));if(!HDC.has(id))hdKeep(id,URL.createObjectURL(new Blob([b],{type:"image/jpeg"})));return HDC.get(id)}catch(e){console.warn("hd",e);return""}}
+function hdDel(m){if(hdOk(m)&&!m.fwd)DB.del("vchunks/"+m.hd.split(".")[0]).catch(()=>{})}
+async function kvSendImg(key,img,extra={}){const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;const s=Math.min(1,900/Math.max(iw,ih));const c=document.createElement("canvas");c.width=Math.round(iw*s);c.height=Math.round(ih*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+ let h=null;if(keyInfo(key).type!=="bot"&&!extra.once)try{h=await hdMake(img,iw,ih)}catch(e){console.warn("hd",e)}
+ S.forceBottom=true;const r=await sendMessage(key,{img:encode(c,150000),text:"",...(h?{hd:h.ref}:{}),...extra});if(h){if(r===true)hdPut(h);else URL.revokeObjectURL(h.url)}return r}
 function kvSendVideo(key,file,extra={}){if(!kvCanSend(key))return false;KVU.push({id:"u"+rid(),key,file,extra,st:"wait",pct:0,poster:"",ar:"9/16",ctl:{aborted:false,xhr:null}});S.forceBottom=true;kvuPaint();kvuPump();return true}
 async function kvChatSend(key,items){const extra=S.replyTo?{reply:S.replyTo}:{};S.replyTo=null;drawReply();let first=true;
  for(const x of items){const ex=first?extra:{};first=false;if(x.video){kvSendVideo(key,x.video,ex);continue}if(x.img)await kvSendImg(key,x.img,ex)}}
@@ -13279,7 +13300,7 @@ function msDel(){const L=msList();if(!L.length)return;const key=MS.key,k=keyInfo
 async function msDelAll(k,L){if(!guard())return;msEnd();const ids=new Set(L.map(m=>m.id)),c0=k.type==="meydan"?S.meydan:S.chats[k.cid],here=()=>chatKey===k.cid;
  const old=S.msgs,lm=old[old.length-1];const last=(lm&&ids.has(lm.id))||!!(c0&&c0.last&&L.some(m=>m.at===c0.last.at&&m.from===c0.last.from));
  const rest=old.filter(m=>!ids.has(m.id));S.msgs=rest;renderMsgs();const bad=[];
- for(let i=0;i<L.length;i+=10)await Promise.all(L.slice(i,i+10).map(async m=>{if(!await write(()=>DB.del(`chats/${k.cid}/msgs/${m.id}`),{quiet:true}))bad.push(m)}));
+ for(let i=0;i<L.length;i+=10)await Promise.all(L.slice(i,i+10).map(async m=>{if(!await write(()=>DB.del(`chats/${k.cid}/msgs/${m.id}`),{quiet:true}))bad.push(m);else hdDel(m)}));
  if(bad.length&&here()){const v=new Set(S.msgs.map(m=>m.id));S.msgs=[...S.msgs,...bad.filter(m=>!v.has(m.id))].sort((a,b)=>a.at-b.at);renderMsgs()}
  if(last&&bad.length<L.length){const v=[...(here()?S.msgs:[...rest,...bad].sort((a,b)=>a.at-b.at))].filter(x=>!x.sys&&!(x.sch&&x.at>now()));await updateLast(k,v[v.length-1]||null)}
  const pn=k.type!=="meydan"&&(S.chats[k.cid]||{}).pins,gone=new Set(L.filter(m=>!bad.includes(m)).map(m=>m.id));
@@ -13310,16 +13331,19 @@ function fvList(im){const own=[{src:im.src}],b=im.closest("#msgs .msg[data-mid]"
  const g=im.closest(".ci-grid,.alb-grid");if(g){const E=[...g.querySelectorAll("img[data-view]")];const by=S.route.name==="chat"?new Map(vis().map(m=>[m.img,m])):new Map();return[E.map(x=>({src:x.src,m:by.get(x.getAttribute("src"))})),E.indexOf(im)]}
  return[own,0]}
 function fvOpen(im){const[L,i0]=fvList(im);let i=i0,sc=1,tx=0,ty=0,dx=0,dy=0,ax="",tap=0,tapT=0,moved=false,vx=0,busy=false;const P0=new Map();let pin=null;const still=kbReduce();
- const l=openLayer("imgv",`<div class="fv" role="dialog" aria-label="Fotoğraf"><div class="fv-bg"></div><div class="fv-tr">${[-1,0,1].map(o=>`<div class="fv-s" data-o="${o}"><img alt="" draggable="false"></div>`).join("")}</div><div class="fv-h"><button type="button" class="ib plain" data-fv="x" aria-label="Kapat">${I("close")}</button><div class="t"><b></b><small></small></div><span class="fv-n"></span></div><div class="fv-f"></div><button type="button" class="fv-a fv-p" data-fv="p" aria-label="Önceki">${I("prev")}</button><button type="button" class="fv-a fv-nx" data-fv="n" aria-label="Sonraki">${I("next")}</button></div>`,{noScrim:true,onClose:()=>{clearTimeout(tapT);removeEventListener("keydown",key,true);removeEventListener("resize",fit)}});
+ const l=openLayer("imgv",`<div class="fv" role="dialog" aria-label="Fotoğraf"><div class="fv-bg"></div><div class="fv-tr">${[-1,0,1].map(o=>`<div class="fv-s" data-o="${o}"><img alt="" draggable="false"></div>`).join("")}</div><div class="fv-h"><button type="button" class="ib plain" data-fv="x" aria-label="Kapat">${I("close")}</button><div class="t"><b></b><small></small></div><span class="fv-hd" hidden>Net</span><span class="fv-n"></span></div><div class="fv-f"></div><button type="button" class="fv-a fv-p" data-fv="p" aria-label="Önceki">${I("prev")}</button><button type="button" class="fv-a fv-nx" data-fv="n" aria-label="Sonraki">${I("next")}</button></div>`,{noScrim:true,onClose:()=>{clearTimeout(tapT);removeEventListener("keydown",key,true);removeEventListener("resize",fit)}});
  const R0=$(".fv",l),tr=$(".fv-tr",l),bg=$(".fv-bg",l),sl=$$(".fv-s",l),cur=()=>sl[1].firstChild,W=()=>R0.clientWidth||innerWidth;
  const put=()=>{cur().style.transform=sc>1||dy?`translate(${tx}px,${ty+dy}px) scale(${sc*(dy?Math.max(.8,1-Math.abs(dy)/1400):1)})`:"";tr.style.transform=dx?`translateX(${dx}px)`:"";bg.style.opacity=dy?Math.max(.25,1-Math.abs(dy)/420):""};
  const lim=()=>{const im=cur(),w=im.clientWidth*sc,h=im.clientHeight*sc,mx=Math.max(0,(w-W())/2),my=Math.max(0,(h-R0.clientHeight)/2);tx=Math.max(-mx,Math.min(mx,tx));ty=Math.max(-my,Math.min(my,ty))};
  const fit=()=>{sc=1;tx=ty=dx=dy=0;put()};
  const anim=(on)=>R0.classList.toggle("an",on&&!still);
- const draw=()=>{sl.forEach((s,k)=>{const x=L[i+k-1],im=s.firstChild;if(x){if(im.getAttribute("src")!==x.src)im.src=x.src;im.hidden=false}else{im.removeAttribute("src");im.hidden=true}});sc=1;tx=ty=dx=dy=0;put();const m=L[i].m;
+ const draw=()=>{sl.forEach((s,k)=>{const x=L[i+k-1],im=s.firstChild;if(x){const u=hdGot(x.m)||x.src;if(im.getAttribute("src")!==u)im.src=u;im.hidden=false}else{im.removeAttribute("src");im.hidden=true}});sc=1;tx=ty=dx=dy=0;put();const m=L[i].m;net(m);
   const u=m&&P(m.from);$(".fv-h b",l).textContent=u?(m.from===S.uid?"Sen":u.name||u.username):"";$(".fv-h small",l).textContent=m?new Date(m.at).toLocaleString("tr-TR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}):"";
   $(".fv-n",l).textContent=L.length>1?`${i+1} / ${L.length}`:"";cur().alt=u?`${u.name||u.username} fotoğrafı`:"Fotoğraf";$(".fv-p",l).hidden=!L[i-1];$(".fv-nx",l).hidden=!L[i+1];
-  $(".fv-f",l).innerHTML=`<button type="button" data-fv="s">${I("dl708")}<span>Kaydet</span></button>`+(m&&!S.guest?`<button type="button" data-fv="f">${I("send")}<span>İlet</span></button>${S.route.name==="chat"&&$("#msgIn")?`<button type="button" data-fv="r">${I("reply")}<span>Yanıtla</span></button>`:""}`:"")};
+  $(".fv-f",l).innerHTML=(kgal()&&!dlCld(L[i].src)?"":`<button type="button" data-fv="s">${I("dl708")}<span>Kaydet</span></button>`)+(m&&!S.guest?`<button type="button" data-fv="f">${I("send")}<span>İlet</span></button>${S.route.name==="chat"&&$("#msgIn")?`<button type="button" data-fv="r">${I("reply")}<span>Yanıtla</span></button>`:""}`:"")};
+ /* net kopya: geldiğinde, hâlâ aynı fotoğraftaysak yerine geçer (yakınlaştırma korunur) */
+ const net=m=>{const e=$(".fv-hd",l),has=hdOk(m)&&!settings.dataSaver;e.hidden=!has&&!hdGot(m);e.classList.toggle("ok",!!hdGot(m));if(!has||hdGot(m))return;
+  hdGet(m).then(async u=>{if(!l.isConnected||L[i].m!==m)return;if(!u){e.hidden=true;return}const t=new Image();t.src=u;try{await t.decode()}catch{return}if(l.isConnected&&L[i].m===m){cur().src=u;e.classList.add("ok")}})};
  const step=d=>{if(busy)return;if(!L[i+d]){anim(true);dx=0;put();return}busy=true;anim(true);if(sc>1){sc=1;tx=ty=0}dx=-d*W();put();setTimeout(()=>{busy=false;if(!l.isConnected)return;anim(false);i+=d;draw()},still?0:230)};
  const shut=()=>{if(still)return closeLayer("imgv");R0.classList.add("bye");setTimeout(()=>{if(l.isConnected)closeLayer("imgv")},170)};
  const zoom=(z,x,y)=>{const r=R0.getBoundingClientRect(),cx=x-r.left-r.width/2,cy=y-r.top-r.height/2,k=z/sc;tx=cx-(cx-tx)*k;ty=cy-(cy-ty)*k;sc=z;if(sc<=1.01){sc=1;tx=ty=0}lim()};
@@ -13340,7 +13364,7 @@ function fvOpen(im){const[L,i0]=fvList(im);let i=i0,sc=1,tx=0,ty=0,dx=0,dy=0,ax=
   tap=t;clearTimeout(tapT);tapT=setTimeout(()=>{if(R0.isConnected)R0.classList.toggle("yal")},300)};
  R0.addEventListener("pointerup",up);R0.addEventListener("pointercancel",up);
  R0.addEventListener("wheel",e=>{e.preventDefault();anim(false);zoom(Math.max(1,Math.min(5,sc*(e.deltaY<0?1.18:1/1.18))),e.clientX,e.clientY);put()},{passive:false});
- R0.addEventListener("click",e=>{const b=e.target.closest("[data-fv]");if(!b)return;const a=b.dataset.fv,x=L[i];if(a==="x")return shut();if(a==="p")return step(-1);if(a==="n")return step(1);if(a==="s")return dlMedia(x.src,"foto");
+ R0.addEventListener("click",e=>{const b=e.target.closest("[data-fv]");if(!b)return;const a=b.dataset.fv,x=L[i];if(a==="x")return shut();if(a==="p")return step(-1);if(a==="n")return step(1);if(a==="s")return dlMedia(hdGot(x.m)||x.src,"foto");
   if(a==="f")return fwdSheet(x.m);if(a==="r"){closeAll();S.replyTo={mid:x.m.id,from:x.m.from,text:msgPreview(x.m)};drawReply();const n=$("#msgIn");if(n)n.focus()}});
  draw()}
 /*}@js:9500*/

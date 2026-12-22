@@ -22,4 +22,10 @@ Sihirli bitboard denendi (`--features magic`): masaüstünde arama ~%8 hızlı, 
 - TT 2^20 (16 MB); SEE tembel; `all`+`time` verilince derinlik derinlik ilerler, yarım tur atılır; ağ varken lazy eval yok, piyonsuz sonlarda ağ puanına da aynı 1/8 berabere eğilimi uygulanır.
 
 ## Açık
-- Gerçek ağla ölçüm; telefonda hız; Lav/Kıyamet seviyeleri süreyle çalıştığı için güçlenir, app.js'teki puanları yeniden ölçülmeli.
+- Telefonda hız; Lav/Kıyamet seviyeleri süreyle çalıştığı için güçlenir, app.js'teki puanları yeniden ölçülmeli.
+
+## Beyin (anka.nnue, 9.5.1)
+- Yöntem: ağ değerlendirmenin yerine geçmez, **düzeltme** ekler (`eval + nn_eval`, ANKN v2; |eval| > 2000 ya da bir tarafta piyon yoksa ağ kullanılmaz). Saf ağ (v1 yöntemi) aynı veriyle canlı Anka'ya 12-13-75 kaybetti.
+- H=128, 197 KB. Veri: yalnızca Anka'nın kendi kendine oynadığı oyunlar (5000 ve 1500 düğümlük etiketler), 5,58 milyon konum + ayna; Stockfish ya da başka motorun verisi yok. Eğitim `egit.py --H 128 --devir 16 --K 150 --lam .7 --ek 1 --ayna 1`. Veri dosyaları depoda değil (büyük); üretici `anka datagen` (main.rs), `egitim/uretim2.sh`.
+- Maç (100 ms/hamle, ağsız canlı sürüme karşı): b1 yarım güç 56G 31B 33M (%59,6); **b2 64G 23B 33M (%62,9, ≈ +92 Elo)**, yayındaki b2.
+- `net:false` ağsız arar ve düğüm düğüm eskisiyle aynıdır (4 konum, derinlik 9); app.js `engineRun` süresiz (sabit derinlik) seviyelerde bunu kullanır.
