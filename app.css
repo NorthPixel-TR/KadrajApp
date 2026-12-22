@@ -5336,7 +5336,7 @@ html,body{overscroll-behavior:none}
 .yolc .yl-mini.jar-mini{display:grid;place-items:center;padding:3px 0;background:linear-gradient(160deg,#1E1B4B,#312E81 60%,#4F46E5);color:#fff}.yolc .yl-mini.jar-mini svg{width:40px;height:40px}
 .jarpk{display:grid;gap:6px}.jarpk>p{margin:0 0 6px;font-size:.88rem}
 .jarpr{display:flex;align-items:center;gap:10px;width:100%;padding:8px;border:0;border-radius:14px;background:var(--surface-2);color:var(--fg);text-align:left;font:inherit}
-.jarpr span{flex:1;display:grid;min-width:0}.jarpr small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jarpr>span:not(.av){flex:1;display:grid;min-width:0}.jarpr small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jarpr em{display:flex;align-items:center;gap:4px;font:700 .78rem var(--f-body);font-style:normal;color:var(--accent)}.jarpr em .i{width:15px;height:15px}.jarpr em.jar-ok{color:var(--ok)}
 .jar-e{text-align:center;padding:20px 0}
 .jarwr{display:grid;gap:10px}.jarwr .gbcnt{margin-top:-6px}.jar-hint{margin:0;font-size:.8rem;text-align:center}
@@ -5965,4 +5965,12 @@ button.act-q{border:0;text-align:left;font-family:inherit;font-weight:inherit;li
 /*@css:9707{*/
 .ach-pop{width:max-content;max-width:calc(100vw - 24px);text-align:left}
 .sv .ft,.sv .svrx{align-items:center}
+/*}*/
+/*@css:9708{*/
+/* pencerelerde kenar boşluğu: içeriği kenara yapışan pencereler (hunt/pencere.js bulur) */
+.sn84-p,.sn84-w,.ac-sh>.ac-st,.ac-sh>p,.jarpk,.jarwr,.pn89,.pn89n,.fd9,.fd9-n,.qr-acts,.hw-ws,.pl-sh{margin-left:16px;margin-right:16px}
+.sn84-g{padding:0 8px}
+.pn89n .pn89-row .chips{padding-left:0;padding-right:0}.qr-acts .btn{padding:0 8px;font-size:.88rem;white-space:nowrap}
+[data-layer="hv83"] .hv83-p{margin-left:18px;margin-right:18px}[data-layer="hv83"] .hv83-q{width:calc(100% - 32px);margin-left:16px;margin-right:16px}[data-layer="hv83"] .hv83-try{padding:0 8px}
+[data-layer="kolp"] #kolN{width:calc(100% - 32px);margin-left:16px;margin-right:16px}
 /*}*/
