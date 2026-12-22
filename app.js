@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90704,APP_VER_RAW="9.7.4";
+const APP_V=90705,APP_VER_RAW="9.7.5";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -3840,7 +3840,7 @@ document.addEventListener("keydown",e=>{const c=CALL;if(!c||!$("#callBox")||e.ct
 
 /*@js:50SRCH{*/
 /* ===== 5.0 · Keşfet araması =====
-   - vExplore sarıldı (vExploreBase50S): üstte arama çubuğu (#q, temizle .sr-x, Vazgeç, canlı öneriler #srSug), altında #srBody.
+   - vExplore sarıldı (vExploreBase50S): üstte arama çubuğu (#q, temizle .sr-x, Vazgeç), altında yazarken canlı yenilenen #srBody (öneri kutusu 9.7.5te kalktı).
      Yazarken sayfa baştan çizilmez: srPaint() yalnızca #srBody'yi yeniler, odak ve imleç yerinde kalır.
      Boş sorgu + Hepsi + arama kapalıyken srPaint render(false) çağırır (vExplore'u saran başka işler de uygulanır).
    - Gizli yönetici girişi değişmedi: #q'ya 16+ karakter yazılınca 450 ms sonra admTry (afterRender'daki kodun aynısı srWire içinde).
@@ -4005,16 +4005,9 @@ function srRecentHtml(ctx){const list=srRecent().filter(r=>r.k!=="u"||!P(r.v).mi
  const pop=srTags({raw:""},ctx.idx).slice(0,10);if(pop.length)h+=srSec("Popüler etiketler")+srTagChips(pop,[]);
  return h}
 
-/* --- canlı öneriler (yazarken) --- */
-function srSugHtml(){const qq=srParse(S.q);if(!qq.raw)return"";const ctx=srCtx();
- const ppl=qq.tagMode?[]:srPeople(qq).slice(0,4);const tags=qq.atMode?[]:srTags(qq,ctx.idx).slice(0,qq.tagMode?6:3);const ts=qq.tagMode?[qq.tf]:qq.bare;
- return ppl.map(u=>{const p=P(u);return`<button class="sr-si" role="option" aria-selected="false" data-act="srsug" data-k="u" data-v="${esc(u)}">${avatar(u,34,{click:false,ring:false,online:false})}<span class="t"><b>${srHi(p.username,qq.bare)}${badge(u)}</b><small>${srHi(p.name,qq.bare)}</small></span></button>`}).join("")
-  +tags.map(e=>`<button class="sr-si" role="option" aria-selected="false" data-act="srsug" data-k="t" data-v="${esc(e.t)}"><span class="sr-hb sm">${I("hash")}</span><span class="t"><b>#${srHi(e.t,ts)}</b><small>${fmt(e.n)} paylaşım</small></span></button>`).join("")
-  +`<button class="sr-si go" role="option" aria-selected="false" data-act="srgo"><span class="sr-hb sm q">${I("search")}</span><span class="t"><b>“${esc(qq.raw)}” için tüm sonuçlar</b></span>${I("next")}</button>`}
-
 /* --- görünüm --- */
 function srBarHtml(){const q=S.q||"";const open=!!(S.srMode||q.trim());
- return`<div class="search sr-bar${open?" on":""}" id="srBar"><div class="sr-in${q?" hasx":""}"><textarea class="in k1l" rows="1" id="q" data-k1own="1" placeholder="Kişi ya da #etiket ara" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Ara" aria-autocomplete="list" aria-controls="srSug" aria-expanded="false">${esc(q)}</textarea><button class="sr-x" data-act="srx" aria-label="Yazıyı temizle"${q?"":" hidden"}>${I("close")}</button></div><button class="btn ghost sm sr-cancel" data-act="srcancel"${open?"":" hidden"}>Vazgeç</button><div class="sr-sug" id="srSug" role="listbox" aria-label="Öneriler" hidden></div></div>`}
+ return`<div class="search sr-bar${open?" on":""}" id="srBar"><div class="sr-in${q?" hasx":""}"><textarea class="in k1l" rows="1" id="q" data-k1own="1" placeholder="Kişi ya da #etiket ara" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Ara" aria-controls="srBody">${esc(q)}</textarea><button class="sr-x" data-act="srx" aria-label="Yazıyı temizle"${q?"":" hidden"}>${I("close")}</button></div><button class="btn ghost sm sr-cancel" data-act="srcancel"${open?"":" hidden"}>Vazgeç</button></div>`}
 function srBodyHtml(){const raw=(S.q||"").trim();const ctx=srCtx();
  if(!raw&&S.srMode)return srRecentHtml(ctx);const tab=srTab();
  if(!raw)return srChips()+(tab==="all"?srBrowseAll(ctx):srBrowse(tab,ctx));
@@ -4033,27 +4026,20 @@ function srChipsFix(x){const c=$("#srBody .sr-tabs");if(!c)return;if(x)c.scrollL
  const end=()=>c.classList.toggle("end",c.scrollLeft+c.clientWidth>=c.scrollWidth-4);c.onscroll=end;end()}
 function srBarState(){const b=$("#srBar");if(!b)return;const q=S.q||"";const open=!!(S.srMode||q.trim());b.classList.toggle("on",open);
  const c=b.querySelector(".sr-cancel");if(c)c.hidden=!open;const x=b.querySelector(".sr-x");if(x){x.hidden=!q;x.parentNode.classList.toggle("hasx",!!q)}}
-function srSugShow(){const box=$("#srSug"),q=$("#q");if(!box||!q)return;const on=document.activeElement===q&&!S._sgOff&&!!(S.q||"").trim();
- if(on){let h="";try{h=srSugHtml()}catch(e){console.warn("sr",e)}if(box._h!==h){box._h=h;box.innerHTML=h}}
- box.hidden=!on;q.setAttribute("aria-expanded",on?"true":"false");const b=$("#srBar");if(b)b.classList.toggle("sg",on)}
-function srCommit(){const q=$("#q");if(q)clearTimeout(q._t);srSaveQuery(S.q);S._sgOff=true;srSugShow();srPaint();if(q)q.blur()}
-function srKey(e){const box=$("#srSug");const items=box&&!box.hidden?[...box.querySelectorAll(".sr-si")]:[];
- if((e.key==="ArrowDown"||e.key==="ArrowUp")&&items.length){e.preventDefault();let i=items.findIndex(x=>x.classList.contains("sel"));
-  i=e.key==="ArrowDown"?(i+1)%items.length:(i<=0?items.length-1:i-1);items.forEach((x,j)=>{x.classList.toggle("sel",j===i);x.setAttribute("aria-selected",j===i?"true":"false")});items[i].scrollIntoView({block:"nearest"});return}
- if(e.key==="Enter"){if(e.isComposing)return;e.preventDefault();const s=items.find(x=>x.classList.contains("sel"));if(s)return s.click();return srCommit()}
- if(e.key==="Escape"&&items.length){e.preventDefault();S._sgOff=true;srSugShow()}}
+function srCommit(){const q=$("#q");if(q)clearTimeout(q._t);srSaveQuery(S.q);srPaint();if(q)q.blur()}
+function srKey(e){if(e.key==="Enter"&&!e.isComposing){e.preventDefault();srCommit()}else if(e.key==="Escape"){e.preventDefault();e.stopPropagation();ACT.srcancel()}}
 function srWire(){const q=$("#q");if(!q||q._sr)return;q._sr=1;
  /* yönetici girişi: afterRender'daki kodun aynısı */
  q.oninput=()=>{S.q=q.value;clearTimeout(S._admT);if(q.value.length>=16){const v=q.value;S._admT=setTimeout(()=>admTry(v),450)}
-  S.srMode=true;S._sgOff=false;srBarState();srSugShow();clearTimeout(q._t);q._t=setTimeout(srPaint,200)};
- q.onfocus=()=>{clearTimeout(S._srBT);const was=S.srMode;S.srMode=true;S._sgOff=false;srBarState();if(!was&&!(S.q||"").trim())srPaint();srSugShow()};
- q.onblur=()=>{clearTimeout(S._srBT);S._srBT=setTimeout(()=>{const n=$("#q");if(n&&document.activeElement===n)return;srSugShow();
+  S.srMode=true;srBarState();clearTimeout(q._t);q._t=setTimeout(srPaint,120)};
+ q.onfocus=()=>{clearTimeout(S._srBT);const was=S.srMode;S.srMode=true;srBarState();if(!was&&!(S.q||"").trim())srPaint()};
+ q.onblur=()=>{clearTimeout(S._srBT);S._srBT=setTimeout(()=>{const n=$("#q");if(n&&document.activeElement===n)return;
   if(S.route.name==="explore"&&!(S.q||"").trim()&&S.srMode&&now()-(S._srTouch||0)>600){S.srMode=false;srPaint()}},220)};
  q.onkeydown=srKey;srBarState()}
 /* etikete git: Keşfet'teyse yerinde, değilse Keşfet'e geç (geri tuşu döner) */
 function srOpenTag(tag){tag=srLow(String(tag||"").replace(/^#/,""));if(!tag)return;srRecentAdd({k:"t",v:tag});closeAll();
- S.q="#"+tag;S.srTab="all";S.srMode=false;S._sgOff=true;
- if(S.route.name==="explore"){const q=$("#q");if(q){clearTimeout(q._t);q.value=S.q;q.blur()}srSugShow();srPaint();const m=main();if(m)m.scrollTop=0;return}
+ S.q="#"+tag;S.srTab="all";S.srMode=false;
+ if(S.route.name==="explore"){const q=$("#q");if(q){clearTimeout(q._t);q.value=S.q;q.blur()}srPaint();const m=main();if(m)m.scrollTop=0;return}
  go("explore")}
 
 const afterRenderBase50S=afterRender;
@@ -4065,8 +4051,6 @@ renderTop=function(...a){const r=renderTopBase50S(...a);try{if(S.authed&&S.route
 /* dokunuşlar: #etiket her yerde; arama sonucundan açılan kişi/paylaşım son aramalara */
 const srTouch=e=>{const t=e.target;if(t&&t.closest&&t.closest("#srBar,#srBody")&&!t.closest("#q"))S._srTouch=now()};
 document.addEventListener("pointerdown",srTouch,true);document.addEventListener("pointerup",srTouch,true);
-/* fareyle öneri seçerken kutu odağı kaybetmesin */
-document.addEventListener("mousedown",e=>{const t=e.target;if(t&&t.closest&&t.closest("#srSug"))e.preventDefault()},true);
 document.addEventListener("click",e=>{const t=e.target;if(!t||!t.closest)return;
  const tg=t.closest("[data-htag]");if(tg){e.preventDefault();e.stopPropagation();srOpenTag(tg.dataset.htag);return}
  if(S.route.name!=="explore"||!t.closest("#srBody"))return;const raw=(S.q||"").trim();if(!raw)return;
@@ -4078,13 +4062,11 @@ ACT.srsort=(t,d)=>{S.srSort=d.v==="top"?"top":"new";srPaint()};
 ACT.srrec=(t,d)=>{const r=srRecent().find(x=>x.k===d.k&&x.v===d.v);if(!r)return srPaint();
  if(r.k==="u"){srRecentAdd(r);closeAll();return go("profile",{uid:r.v})}
  if(r.k==="t")return srOpenTag(r.v);
- srRecentAdd(r);S.q=r.v;S.srTab="all";S._sgOff=true;const q=$("#q");if(q){clearTimeout(q._t);q.value=r.v;q.blur()}srSugShow();srPaint()};
+ srRecentAdd(r);S.q=r.v;S.srTab="all";const q=$("#q");if(q){clearTimeout(q._t);q.value=r.v;q.blur()}srPaint()};
 ACT.srrm=(t,d)=>{LS.set(srRecKey(),srRecent().filter(x=>!(x.k===d.k&&x.v===d.v)));srPaint()};
 ACT.srclear=()=>{LS.del(srRecKey());srPaint();toast("Son aramalar temizlendi")};
-ACT.srcancel=()=>{S.q="";S.srMode=false;S.srTab="all";S._sgOff=true;const q=$("#q");if(q){clearTimeout(q._t);q.value="";q.blur()}srSugShow();srPaint()};
-ACT.srx=()=>{S.q="";S.srMode=true;S._sgOff=false;const q=$("#q");if(q){clearTimeout(q._t);q.value="";q.focus()}srBarState();srSugShow();srPaint()};
-ACT.srsug=(t,d)=>{if(d.k==="u"){srRecentAdd({k:"u",v:d.v});const q=$("#q");if(q)q.blur();closeAll();return go("profile",{uid:d.v})}if(d.k==="t")return srOpenTag(d.v)};
-ACT.srgo=()=>srCommit();
+ACT.srcancel=()=>{S.q="";S.srMode=false;S.srTab="all";const q=$("#q");if(q){clearTimeout(q._t);q.value="";q.blur()}srPaint()};
+ACT.srx=()=>{S.q="";S.srMode=true;const q=$("#q");if(q){clearTimeout(q._t);q.value="";q.focus()}srBarState();srPaint()};
 /*}@js:50SRCH*/
 
 /*@js:50ADM{*/
