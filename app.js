@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90312,APP_VER_RAW="9.3.12";
+const APP_V=90313,APP_VER_RAW="9.3.13";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -13158,7 +13158,7 @@ kAfter("chUI",function(r){try{if(CH&&CH.li){const ev=$("#cEval");if(ev)ev.hidden
 const liFlag=(x,h)=>x&&x.cc?`<img class="lifl" src="https://flagcdn.com/h40/${esc(x.cc)}.png" alt="${esc(x.cn||"")}" title="${esc(x.cn||"")}" style="height:${h}px" loading="lazy" onerror="this.remove()">`:"";
 {const f=chessStats;chessStats=function(uid){const x=window.LIP&&typeof uid==="string"&&uid.startsWith("li_")&&LIP[uid];if(x){const r=+(x.chess&&x.chess.r)||0;return{r:r||1500,w:0,l:0,d:0,g:0}}return f.apply(this,arguments)}}
 function cplFit(){try{$$(".cpl .cwho>div").forEach(d=>{const a=d.querySelector(".c6acc,.c9acc");if(!a)return;a.classList.remove("n12");const b=d.querySelector("b");if(d.scrollWidth>d.clientWidth+1||(b&&b.scrollWidth>b.clientWidth+1))a.classList.add("n12")})}catch(e){}}
-kAfter("chUI",function(r){cplFit();setTimeout(cplFit,60);if(CH&&CH.over){setTimeout(cplFit,700);setTimeout(cplFit,2500)}try{const op=$("#op86");if(op)op.style.display=CH&&CH.li&&!CH.over?"none":"";if(CH&&CH.li){const x=LIP[oppOf(CH.doc||{})];const b=$("#cplT .cwho b");if(b&&x&&x.cc&&!b.parentNode.querySelector(".lifl"))b.insertAdjacentHTML("afterend",liFlag(x,14))}}catch(e){}return r});
+kAfter("chUI",function(r){cplFit();setTimeout(cplFit,60);if(CH&&CH.over){setTimeout(cplFit,700);setTimeout(cplFit,2500)}try{const op=$("#op86");if(op)op.style.display=CH&&CH.li&&!CH.over?"none":"";if(CH&&CH.li){const x=LIP[oppOf(CH.doc||{})];const b=$("#cplT .cwho b");const cp=$("#cplT .ccap");if(cp&&x&&(x.cc||x.title)&&!cp.querySelector(".lic12"))cp.insertAdjacentHTML("afterbegin",`<span class="lic12">${x.title?`<i class="lip-t">${esc(x.title)}</i>`:""}${liFlag(x,13)}</span>`)}}catch(e){}return r});
 {const f=rvShow;rvShow=function(){if(CH&&CH.li&&!CH.over&&!CH._rvForce)return false;return f.apply(this,arguments)}}
 document.addEventListener("click",e=>{if(!(CH&&CH.li))return;if(e.target.closest("#cplT")&&!e.target.closest("button:not([data-prof])")){const u=oppOf(CH.doc||{});if(u){e.preventDefault();e.stopPropagation();return liProf(u)}}
  const b=e.target.closest('[data-chs="draw"],[data-chs="rematch"],[data-prof^="li_"]');if(!b)return;

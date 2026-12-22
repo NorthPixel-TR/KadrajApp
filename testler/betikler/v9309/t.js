@@ -24,7 +24,7 @@ t(/Magnus_TR/.test(r.txt)&&/10:00|9:5/.test(r.txt),"rakip adı ve saat");t(r.tc,
 await p.evaluate(()=>{const m=CH.targets?null:null;const c=CC.legal(CH.g).find(x=>CC.uci(x)==="e2e4");chUser(c)});await p.waitForTimeout(2600);
 t(st.posts.some(x=>/move\/e2e4/.test(x)),"hamle Lichess'e gitti");
 r=await p.evaluate(()=>CH.moves.map(x=>x.u).join(" "));t(r==="e2e4 e7e5","rakibin hamlesi tahtada "+r);
-await p.screenshot({path:'/tmp/claude-0/-home-user/de2b9ee9-f1cc-5362-a195-b9aefa1af271/scratchpad/lik'+W+'.png'});t(await p.evaluate(()=>getComputedStyle(document.querySelector("#op86")||document.body).display==="none"||!document.querySelector("#op86")),"açılış adı gizli");t(await p.evaluate(()=>!!document.querySelector("#cplT .lifl")&&/1610/.test(document.querySelector("#cplT").innerText)),"bayrak ve puan çubukta");
+await p.screenshot({path:'/tmp/claude-0/-home-user/de2b9ee9-f1cc-5362-a195-b9aefa1af271/scratchpad/lik'+W+'.png'});t(await p.evaluate(()=>getComputedStyle(document.querySelector("#op86")||document.body).display==="none"||!document.querySelector("#op86")),"açılış adı gizli");t(await p.evaluate(()=>!!document.querySelector("#cplT .ccap .lifl")&&/1610/.test(document.querySelector("#cplT").innerText)),"bayrak ve puan çubukta");
 await p.evaluate(()=>{const s=document.querySelector('#cplT');s.dispatchEvent(new MouseEvent('click',{bubbles:true}))});await p.waitForTimeout(1200);
 r=await p.evaluate(()=>(document.querySelector('.lip')||{}).innerText||"");t(/Almanya/.test(r)&&/1610/.test(r)&&/812/.test(r)&&/FM/.test(r),"rakip profili: ülke, puan "+r.replace(/\n/g," | "));
 await p.screenshot({path:'/tmp/claude-0/-home-user/de2b9ee9-f1cc-5362-a195-b9aefa1af271/scratchpad/lip'+W+'.png'});
