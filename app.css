@@ -5985,3 +5985,9 @@ textarea.k1l::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellip
 .banner.inst .btn{grid-column:2;justify-self:start;margin-left:0}
 :root[data-ui] #main .banner.inst>.ib{position:absolute;top:4px;right:4px;width:2.2rem;height:2.2rem;color:var(--muted)}
 /*}*/
+/*@css:9710{*/
+a.klk{color:var(--accent);text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1px;overflow-wrap:anywhere}
+.mrow.me a.klk,.note a.klk,.reel a.klk{color:inherit}
+:root[data-ui] #msgs .mrow.jm .msg{background:none!important;border-color:transparent!important;box-shadow:none!important;padding:2px 4px;font-size:2.3rem;line-height:1.2;white-space:nowrap}
+:root[data-ui] #msgs .mrow.jm1 .msg{font-size:3.1rem}
+/*}*/

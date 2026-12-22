@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90709,APP_VER_RAW="9.7.9";
+const APP_V=90710,APP_VER_RAW="9.7.10";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -405,10 +405,10 @@ function renderMsgs(){const box=$("#msgs");if(!box||S.route.name!=="chat")return
    if(m.game)body+=gameMsgHtml(m);
    if(m.once)body+=onceHtml(m);else if(m.img)body+=`<img class="att" src="${esc(m.img)}" alt="Fotoğraf" data-view="1">`;
    if(m.gif)body+=gifHtml(m.gif);if(m.stk)body+=stkHtml(m.stk);
-   if(m.text)body+=isAI&&!mine?md(m.text):esc(m.text);
+   if(m.text)body+=lkWrap(m.text,isAI&&!mine?md:esc);
    if(m.edited)body+=`<span class="edl">düzenlendi</span>`;if(m.sch&&m.at>now())body+=`<span class="edl schl">${I("bell")}Zamanlandı · ${esc(schLabel(m.at))}</span>`}
   const hearts=Object.keys(msgReacts(m)).length;
-  h+=`<div class="mrow ${mine?"me":""} ${hearts?"has-react":""} ${isNew?"nw":""}${G?" pg "+G.c:pgOk(m)?" pf":m.img&&m.text&&!m.once&&!m.del&&!m.alb?" cp":""}" data-k="${esc(mk)}">${G&&G.c==="pgb"?"":multi&&!mine?(showSender?`<button class="avb" data-prof="${esc(m.from)}" aria-label="${esc(P(m.from).name)} profili">${avatar(m.from,32,{click:false,ring:false,online:false})}</button>`:'<span style="width:32px;flex:none"></span>'):k.type==="dm"&&!mine?(dmAv?`<button class="avb dmav" data-prof="${esc(m.from)}" aria-label="${esc(P(m.from).name)} profili">${avatar(m.from,28,{click:false,ring:false,online:false})}</button>`:'<span class="dmav-sp" style="width:28px;flex:none"></span>'):""}<div class="mcol">${showSender?`<button class="sender" data-prof="${esc(m.from)}">${esc(P(m.from).name||P(m.from).username)}${BOT[m.from]?badge(m.from):""} <span class="muted">@${esc(P(m.from).username)}</span></button>`:""}<div class="msg ${isAI&&!mine?"ai":""} ${m.del?"del":""}" ${m.id&&k.type!=="bot"?`data-mid="${esc(m.id)}" id="m-${esc(m.id)}"`:k.type==="bot"&&!m.del&&msgCopyText(m)?`data-bmc="${m.at}"`:""}>${body}${hearts?reactChip(m):""}</div></div></div>`;
+  h+=`<div class="mrow ${mine?"me":""} ${hearts?"has-react":""} ${isNew?"nw":""}${G?" pg "+G.c:pgOk(m)?" pf":m.img&&m.text&&!m.once&&!m.del&&!m.alb?" cp":jmN(m)?" jm jm"+jmN(m):""}" data-k="${esc(mk)}">${G&&G.c==="pgb"?"":multi&&!mine?(showSender?`<button class="avb" data-prof="${esc(m.from)}" aria-label="${esc(P(m.from).name)} profili">${avatar(m.from,32,{click:false,ring:false,online:false})}</button>`:'<span style="width:32px;flex:none"></span>'):k.type==="dm"&&!mine?(dmAv?`<button class="avb dmav" data-prof="${esc(m.from)}" aria-label="${esc(P(m.from).name)} profili">${avatar(m.from,28,{click:false,ring:false,online:false})}</button>`:'<span class="dmav-sp" style="width:28px;flex:none"></span>'):""}<div class="mcol">${showSender?`<button class="sender" data-prof="${esc(m.from)}">${esc(P(m.from).name||P(m.from).username)}${BOT[m.from]?badge(m.from):""} <span class="muted">@${esc(P(m.from).username)}</span></button>`:""}<div class="msg ${isAI&&!mine?"ai":""} ${m.del?"del":""}" ${m.id&&k.type!=="bot"?`data-mid="${esc(m.id)}" id="m-${esc(m.id)}"`:k.type==="bot"&&!m.del&&msgCopyText(m)?`data-bmc="${m.at}"`:""}>${body}${hearts?reactChip(m):""}</div></div></div>`;
   if(seenAt[idx])h+=`<div class="seenrow">${seenAt[idx].slice(0,8).map(([u,t])=>`<button class="seenav ${S.seenKeys&&!S.seenKeys.has(u+":"+(m.id||m.at))&&!fresh?"nw":""}" data-seen="${esc(u)}" data-t="${t}" aria-label="${esc(P(u).username)} gördü"><img src="${esc(P(u).avatar)}" alt=""></button>`).join("")}</div>`;
   if(seenAt[idx]){S.seenKeys=S.seenKeys||new Set();seenAt[idx].forEach(([u])=>S.seenKeys.add(u+":"+(m.id||m.at)))}
   S.knownMids.add(mk)});
@@ -531,7 +531,7 @@ function vFeed(){const fol=followingOf(S.uid);
  return h}
 function suggBlock(list){return`<section class="sugg"><h3 class="sec-h"><span>Tanışmak isteyebileceklerin</span><button class="btn ghost sm" data-tab="explore">Tümü</button></h3><div class="hrow">${list.slice(0,10).map(u=>{const p=P(u);return`<div class="pcard"><button data-prof="${esc(u)}">${avatar(u,64,{click:false})}</button><div class="n"><b>${esc(p.username)}</b></div><div class="n muted">${BOT[u]?(BOT[u].ai?"Yapay zekâ rehberi":"Test hesabı"):S.online.has(u)?"Şu an çevrimiçi":"Kadraj'da"}</div><button class="btn sm block" data-follow="${esc(u)}">Takip et</button></div>`}).join("")}</div></section>`}
 function mediaHtml(p){
- if(p.kind==="note")return`<div class="note" style="background:${NOTE_BG[p.bg||0]}" data-dbl="${esc(p.id)}">${esc(p.text)}</div>`;
+ if(p.kind==="note")return`<div class="note" style="background:${NOTE_BG[p.bg||0]}" data-dbl="${esc(p.id)}"><bdi>${lkWrap(p.text,esc)}</bdi></div>`;
  if(p.kind==="poll")return pollHtml(p);
  if(p.kind==="reel"){const th=postThumb(p);return`<button class="media" style="--ar:4/5;display:block;width:100%" data-reel="${esc(p.id)}" aria-label="Klaketi izle">${th?`<img src="${esc(th)}" alt="" loading="lazy" decoding="async">`:""}<span class="badge-k">${I("reels")}Klaket${p.music&&p.music!=="none"?" · müzikli":""}</span><span class="playbig"><span>${I("play")}</span></span></button>`}
  {const im=phList(p);if(im.length>1)return phCarousel(p,im)}
@@ -3876,9 +3876,23 @@ function srSnip(text,terms,max=120,lead=28){text=String(text??"").replace(/\s+/g
  let a=Math.max(0,at-lead);if(a>0){const sp=text.lastIndexOf(" ",a);if(sp>0&&a-sp<Math.max(6,lead/2))a=sp+1}const b=Math.min(text.length,a+max);
  return(a>0?"…":"")+srHi(text.slice(a,b),ts)+(b<text.length?"…":"")}
 
+/* --- 9.7.10: yazıdaki bağlantılar. lkWrap ham metni alır, adresleri ayırır, kalanı f ile çizer; yalnızca http(s) açılır --- */
+const LK_RE=/https?:\/\/[^\s<>"'`\u0001-\u0004]+|(?<![\w@.\/-])(?:www\.[^\s<>"'`\u0001-\u0004]+\.[^\s<>"'`\u0001-\u0004]+|(?:[a-z0-9-]+\.)+(?:com|net|org|edu\.tr|gov\.tr|com\.tr)(?![\w.-]*[@\w])(?:\/[^\s<>"'`\u0001-\u0004]*)?)/gi;
+function lkWrap(t,f){const s=String(t??"");if(!s.includes(".")||s.startsWith("data:"))return f(s);try{if(isChild(S.uid))return f(s);const L=[];
+ const k=s.replace(/[\u0003\u0004]/g,"").replace(LK_RE,u=>{let e="";for(;;){const c=u.slice(-1);if(/[.,!?:;*…]/.test(c)||c===")"&&u.split(")").length>u.split("(").length||c==="]"&&!u.includes("[")){e=c+e;u=u.slice(0,-1)}else break}
+  let h;try{h=new URL(/^https?:/i.test(u)?u:"https://"+u)}catch{return u+e}if(!/^https?:$/.test(h.protocol)||!h.hostname.includes("."))return u+e;L.push([h.href,u]);return"\u0003"+(L.length-1)+"\u0004"+e});
+ return L.length?f(k).replace(/\u0003(\d+)\u0004/g,(m,i)=>{const x=L[+i];return x?`<a class="klk" href="${esc(x[0])}" target="_blank" rel="noopener noreferrer nofollow" draggable="false">${esc(x[1])}</a>`:""}):f(s)}catch(e){console.warn("lk",e);return f(s)}}
+/* Kadraj'ın kendi profil bağlantısı yeni sekme açmaz, içeride gider */
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a.klk");if(!a)return;e.stopPropagation();let u;try{u=new URL(a.href)}catch{return e.preventDefault()}
+ const m=[location.host,"northpixel-tr.github.io","kadraj-4cz.pages.dev"].includes(u.host)&&u.hash.match(/^#u=([^&]+)/);if(!m)return;e.preventDefault();let n="";try{n=decodeURIComponent(m[1])}catch{return}closeAll();qrOpenUser(n)},true);
+/* yalnızca 1-3 emojiden oluşan mesaj büyük ve balonsuz */
+const JM_RE=/^(?:\p{RI}{2}|[0-9#*]\uFE0F?\u20E3|\p{Extended_Pictographic}(?:\uFE0F|\p{EMod})?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{EMod})?)*)/u;
+function jmN(m){if(!m.text||m.del||m.reply||m.fwd||m.sty||m.img||m.gif||m.stk||m.post||m.audio||m.game||m.call||m.edited||m.once||m.sch||m.from==="bot:rota")return 0;let s=String(m.text).replace(/\s+/g,""),n=0;if(!s||s.length>40)return 0;while(s){const x=s.match(JM_RE);if(!x||++n>3)return 0;s=s.slice(x[0].length)}return n}
+
 /* --- #etiketler: richText ile aynı kural, ham metinde --- */
 const richTextBase50S=richText;
-richText=function(t){try{const s=String(t??"").replace(/[\u0001\u0002]/g,"");const tags=[];
+richText=t=>lkWrap(t,rt50S);
+const rt50S=function(t){try{const s=String(t??"").replace(/[\u0001\u0002]/g,"");const tags=[];
  const marked=s.replace(SR_TAG,(m,w)=>{tags.push(w);return"\u0001"+(tags.length-1)+"\u0002"});
  return esc(marked).replace(/(^|[^A-Za-z0-9_@.&])@([a-z0-9._]+)/gi,'$1<button class="ht" data-mention="$2">@$2</button>')
   .replace(/\u0001(\d+)\u0002/g,(m,i)=>{const w=tags[+i]||"";return`<button class="ht" data-htag="${esc(srLow(w))}">#${esc(w)}</button>`})}
@@ -7367,7 +7381,7 @@ sendMessage=async function(key,payload,...rest){const r=await sendMessageBase520
   if(r===true&&k&&(k.type==="dm"||k.type==="group"||k.type==="meydan")&&((k.type==="dm"&&men)||(rep&&!(men&&k.type!=="dm"))))rotaJoin(key,k)}catch(e){console.warn(e)}return r};
 /* mesajlardaki @etiketler, benden bahsedenler, DM'deki Rota etiketi, grupta yazanlar */
 function mnUserMap(){const m=new Map([["rota","bot:rota"],["rota.rehber","bot:rota"]]);for(const[u,p]of Object.entries(S.profiles||{}))if(p&&p.username)m.set(String(p.username).toLowerCase(),u);return m}
-function mnTag(el,map,myU){const re=/@([\w.ğüşıöçĞÜŞİÖÇ]{2,30})/g;let hit=false;const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);const nodes=[];while(w.nextNode())if(w.currentNode.nodeValue.includes("@")&&!w.currentNode.parentElement.closest(".mtag,.rq,.reply,button"))nodes.push(w.currentNode);
+function mnTag(el,map,myU){const re=/@([\w.ğüşıöçĞÜŞİÖÇ]{2,30})/g;let hit=false;const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);const nodes=[];while(w.nextNode())if(w.currentNode.nodeValue.includes("@")&&!w.currentNode.parentElement.closest(".mtag,.rq,.reply,button,a"))nodes.push(w.currentNode);
  for(const n of nodes){const v=n.nodeValue;re.lastIndex=0;if(!re.test(v))continue;re.lastIndex=0;const fr=document.createDocumentFragment();let last=0,m;
   while((m=re.exec(v))){const name=m[1].replace(/\.+$/,"");const uid=map.get(name.toLowerCase());if(!uid)continue;fr.append(v.slice(last,m.index));const b=document.createElement("span");b.className="mtag";b.dataset.prof=uid;b.textContent="@"+name;fr.append(b);last=m.index+1+name.length;if(name.toLowerCase()===myU)hit=true}
   if(last){fr.append(v.slice(last));n.replaceWith(fr)}}return hit}
