@@ -27,9 +27,17 @@ const probs=[];
     let a=e,st=[],op=1,skip=false;while(a&&a.nodeType===1){const s=getComputedStyle(a);if(a.disabled||s.display==="none"||s.backgroundImage!=="none"||s.mixBlendMode!=="normal"){skip=true;break}op*=+s.opacity;const c=P(s.backgroundColor);if(c&&c[3]>0){st.push(c);if(c[3]>=.99)break}a=a.parentElement}if(skip||op<.1)continue;
     let bg=[255,255,255];if(st.length&&st[st.length-1][3]>=.99)bg=st.pop().slice(0,3);else if(!a)bg=P(getComputedStyle(document.body).backgroundColor)||bg;for(const c of st.reverse())bg=bg.map((v,i)=>v*(1-c[3])+c[i]*c[3]);
     const c=P(cs.color);if(!c)continue;const o=c[3]*op,fg=bg.map((v,i)=>v*(1-o)+c[i]*o),x=Lu(fg),y=Lu(bg),k=(Math.max(x,y)+.05)/(Math.min(x,y)+.05);if(k<2.4)con.push(k.toFixed(1)+" "+(e.className&&e.className.baseVal==null?"."+String(e.className).split(" ")[0]:e.tagName)+" <"+(e.parentElement.className||e.parentElement.tagName)+"> “"+tx.slice(0,26)+"”")}
-   return {con:[...new Set(con)].slice(0,8),sw:document.documentElement.scrollWidth>iw+1,over:over.slice(0,4),bad}});
+   /* basılamayan düğme (5.6.6): odaklanınca kaybolan/kayan ya da ortası başka öğeyle örtülü düğme */
+   const bas=[],lay=[...document.querySelectorAll("#overlay .layer")].at(-1),nm=e=>e.tagName.toLowerCase()+(e.id?"#"+e.id:"")+"."+String(e.className.baseVal??e.className).split(" ")[0]+" “"+(e.getAttribute("aria-label")||e.textContent||"").trim().slice(0,24)+"”",act0=document.activeElement;
+   for(const e of (lay||document).querySelectorAll("button,a[href],[role=button],input,textarea,select")){if(e.disabled||e.closest("#webGate,#toasts,.ach-t,[inert],[aria-hidden=true]"))continue;const cs=getComputedStyle(e);let q=e.getBoundingClientRect();if(q.width<6||q.height<6||cs.visibility!=="visible"||cs.pointerEvents==="none"||+cs.opacity<.05)continue;
+    const x=q.left+q.width/2,y=q.top+q.height/2;if(x<1||y<1||x>iw-1||y>innerHeight-1)continue;
+    let v=true,a=e.parentElement;while(a&&a!==document.body){const s=getComputedStyle(a);if(+s.opacity<.05||s.visibility==="hidden"){v=false;break}if(/(auto|scroll|hidden|clip)/.test(s.overflowX+s.overflowY)){const k=a.getBoundingClientRect();if(x<k.left||x>k.right||y<k.top||y>k.bottom){v=false;break}}a=a.parentElement}if(!v)continue;
+    const h=document.elementsFromPoint(x,y).find(z=>!z.closest("#webGate"));if(h&&h!==e&&!e.contains(h)&&!h.contains(e)&&!h.closest("#toasts,label,#top,#dock,#netbar,.thfoot,#setQ,[class*=ach]")&&!(e.labels&&[...e.labels].some(l=>l.contains(h))))bas.push("örtülü "+nm(e)+" ← "+nm(h));
+    if(/^(BUTTON|A)$/.test(e.tagName)){e.focus({preventScroll:true});const z=e.getBoundingClientRect();if(!e.isConnected||z.width<2||Math.abs(z.left+z.width/2-x)>q.width/2||Math.abs(z.top+z.height/2-y)>q.height/2)bas.push("kaçıyor "+nm(e));if(document.activeElement===e)e.blur()}}
+   if(act0&&act0.focus&&act0!==document.body)act0.focus({preventScroll:true});
+   return {bas:[...new Set(bas)].slice(0,8),con:[...new Set(con)].slice(0,8),sw:document.documentElement.scrollWidth>iw+1,over:over.slice(0,4),bad}});
   const e=errors.splice(0),c=cons.splice(0);
-  if(e.length||c.length||r.sw||r.over.length||r.bad.length||r.con.length){probs.push({name,err:e,cons:c,...r});await p.screenshot({path:OUT+name.replace(/\W+/g,"_")+".png"});console.log("SORUN",name,JSON.stringify({e,c,...r}).slice(0,600))}else console.log("ok  ",name)};
+  if(e.length||c.length||r.sw||r.over.length||r.bad.length||r.con.length||r.bas.length){probs.push({name,err:e,cons:c,...r});await p.screenshot({path:OUT+name.replace(/\W+/g,"_")+".png"});console.log("SORUN",name,JSON.stringify({e,c,...r}).slice(0,600))}else console.log("ok  ",name)};
  const step=async(name,fn,arg)=>{try{await p.evaluate(fn,arg)}catch(ex){probs.push({name,ex:ex.message.slice(0,200)});console.log("HATA",name,ex.message.slice(0,200));return}await check(name)};
  const C=()=>closeAll();
  /* sayfalar */

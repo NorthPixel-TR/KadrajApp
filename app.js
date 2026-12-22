@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90606,APP_VER_RAW="9.6.6";
+const APP_V=90607,APP_VER_RAW="9.6.7";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -924,6 +924,32 @@ function encode(canvas,maxChars,q=.85){let out=canvas.toDataURL("image/jpeg",q);
  let c=canvas;while(out.length>maxChars&&c.width>320){const s=document.createElement("canvas");s.width=Math.round(c.width*.75);s.height=Math.round(c.height*.75);s.getContext("2d").drawImage(c,0,0,s.width,s.height);c=s;out=c.toDataURL("image/jpeg",.6)}return out}
 function toCanvas(img,w,h,filter){const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.filter=filter||"none";coverDraw(x,img,w,h);return c}
 
+/* 9.6.7 avCrop(img): profil/grup fotoğrafı için yuvarlak kırpma ekranı (katman "avc"). Sürükle, iki parmak / tekerlek / kaydırıcı ile yakınlaştır, 90° döndür.
+   320x320 JPEG data URL döner, vazgeçilirse null. x,y: resmin ortasının çerçeve ortasına uzaklığı (çerçeve kenarına oranla), z: 1 = çerçeveyi tam dolduran boy. */
+const AVC_N=320,AVC_Z=5;
+function avCrop(img){return new Promise(res=>{const W0=img.naturalWidth||img.width,H0=img.naturalHeight||img.height;if(!W0||!H0)return res(null);
+ let z=1,x=0,y=0,rot=0,raf=0,out=null;const P2=new Map();let g0=null;
+ const l=openLayer("avc",`<div class="avc" role="dialog" aria-label="Fotoğrafı kırp"><div class="avc-h"><button type="button" class="ib" data-avc="x" aria-label="Vazgeç">${I("close")}</button><b>Fotoğrafı ayarla</b><button type="button" class="ib" data-avc="r" aria-label="Döndür">${I("rotate")}</button></div><div class="avc-s"><canvas tabindex="0" aria-label="Sürükleyerek yerleştir"></canvas><i></i></div><label class="avc-z">${I("search")}<input type="range" min="0" max="100" value="0" aria-label="Yakınlaştır"></label><div class="avc-f"><button type="button" class="btn block" data-avc="ok">Tamam</button></div></div>`,{noScrim:true,onClose:()=>{removeEventListener("resize",fit);cancelAnimationFrame(raf);res(out)}});
+ const st=$(".avc-s",l),c=$("canvas",st),ring=$("i",st),sl=$("input",l);
+ const dim=()=>{const t=rot%2,w=t?H0:W0,h=t?W0:H0,m=Math.min(w,h);return[w/m*z,h/m*z]};/* çerçeve = 1 */
+ const clamp=()=>{z=Math.min(AVC_Z,Math.max(1,z));const[w,h]=dim(),a=(w-1)/2,b=(h-1)/2;x=Math.min(a,Math.max(-a,x));y=Math.min(b,Math.max(-b,y))};
+ const paint=(q,cw,ch,n)=>{q.save();q.translate(cw/2+x*n,ch/2+y*n);q.rotate(rot*Math.PI/2);const k=n*z/Math.min(W0,H0);q.imageSmoothingEnabled=true;q.imageSmoothingQuality="high";q.drawImage(img,-W0*k/2,-H0*k/2,W0*k,H0*k);q.restore()};
+ let N=0;const draw=()=>{raf=0;const d=Math.min(3,devicePixelRatio||1),q=c.getContext("2d");q.setTransform(d,0,0,d,0,0);q.clearRect(0,0,c.width,c.height);paint(q,c.width/d,c.height/d,N);sl.value=Math.round(Math.log(z)/Math.log(AVC_Z)*100)};
+ const upd=()=>{clamp();if(!raf)raf=requestAnimationFrame(draw)};
+ function fit(){const w=st.clientWidth,h=st.clientHeight,d=Math.min(3,devicePixelRatio||1);c.width=Math.round(w*d);c.height=Math.round(h*d);N=Math.max(80,Math.min(w,h)-32);ring.style.width=ring.style.height=N+"px";upd()}
+ /* yakınlaştırırken (px,py) noktası (çerçeve ortasına göre) yerinde kalır */
+ const zoom=(nz,px=0,py=0)=>{nz=Math.min(AVC_Z,Math.max(1,nz));const k=nz/z;x=px-(px-x)*k;y=py-(py-y)*k;z=nz;upd()};
+ const mid=()=>{const q=st.getBoundingClientRect(),L=[...P2.values()],n=L.length;const mx=L.reduce((a,b)=>a+b.x,0)/n,my=L.reduce((a,b)=>a+b.y,0)/n;return{x:(mx-q.left-q.width/2)/N,y:(my-q.top-q.height/2)/N,d:n>1?Math.hypot(L[0].x-L[1].x,L[0].y-L[1].y):0}};
+ c.addEventListener("pointerdown",e=>{if(P2.size>1)return;e.preventDefault();try{c.setPointerCapture(e.pointerId)}catch{}P2.set(e.pointerId,{x:e.clientX,y:e.clientY});g0=mid()});
+ c.addEventListener("pointermove",e=>{if(!P2.has(e.pointerId))return;P2.set(e.pointerId,{x:e.clientX,y:e.clientY});const m=mid();x+=m.x-g0.x;y+=m.y-g0.y;if(m.d&&g0.d)zoom(z*m.d/g0.d,m.x,m.y);g0=m;upd()});
+ const up=e=>{if(P2.delete(e.pointerId)&&P2.size)g0=mid()};c.addEventListener("pointerup",up);c.addEventListener("pointercancel",up);
+ st.addEventListener("wheel",e=>{e.preventDefault();const q=st.getBoundingClientRect();zoom(z*Math.exp(-e.deltaY*.0015),(e.clientX-q.left-q.width/2)/N,(e.clientY-q.top-q.height/2)/N)},{passive:false});
+ c.addEventListener("keydown",e=>{const a={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(a){e.preventDefault();x+=a[0]*.04;y+=a[1]*.04;upd()}});
+ sl.oninput=()=>zoom(Math.pow(AVC_Z,sl.value/100));
+ l.addEventListener("click",e=>{const b=e.target.closest("[data-avc]");if(!b)return;const a=b.dataset.avc;if(a==="x")return closeLayer("avc");if(a==="r"){rot=(rot+1)%4;[x,y]=[-y,x];vib(8);return upd()}
+  clamp();const o=document.createElement("canvas");o.width=o.height=AVC_N;const q=o.getContext("2d");q.fillStyle="#fff";q.fillRect(0,0,AVC_N,AVC_N);paint(q,AVC_N,AVC_N,AVC_N);out=o.toDataURL("image/jpeg",.82);closeLayer("avc")});
+ addEventListener("resize",fit);fit()})}
+
 /* ============ Oluştur ============ */
 const FILTERS=[["Normal",""],["Sıcak","sepia(.25) saturate(1.3) hue-rotate(-8deg) brightness(1.04)"],["Soğuk","saturate(.95) hue-rotate(12deg) brightness(1.03) contrast(1.05)"],["Siyah-Beyaz","grayscale(1) contrast(1.15)"],["Vintage","sepia(.45) contrast(.92) brightness(1.06) saturate(.85)"],["Canlı","saturate(1.6) contrast(1.1)"],["Gece","brightness(.85) contrast(1.25) saturate(.8) hue-rotate(200deg)"]];
 function openCreate(){if(!guard())return;
@@ -1105,7 +1131,7 @@ function showRegister(){const sug=S.viewer?.name||"";let avData=null;
  <label class="check"><input type="checkbox" id="rRem" checked>Beni hatırla</label><div class="err" id="rErr"></div><button class="btn block" type="submit">Kayıt ol</button></form>
  ${S.mode==="local"?`<div class="divider">ya da</div><button class="btn ghost" id="toLogin">Zaten hesabım var</button>`:""}`);
  const nameIn=$("#rName");nameIn.oninput=()=>{if(!avData)$("#rAv").src=initialsAv(nameIn.value||"Yeni",S.uid||"x");const ui=$("#rUser");if(!ui.dataset.touched)ui.value=slug(nameIn.value)};$("#rUser").oninput=e=>e.target.dataset.touched=1;if(sug&&!$("#rUser").value)$("#rUser").value=slug(sug);
- $("#rAvBtn").onclick=async()=>{const r=await pickImage({title:"Profil fotoğrafı"});if(r){avData=toCanvas(r.img,240,240).toDataURL("image/jpeg",.8);$("#rAv").src=avData}};
+ $("#rAvBtn").onclick=async()=>{const r=await pickImage({title:"Profil fotoğrafı"});const u=r&&await avCrop(r.img);if(u){avData=u;const a=$("#rAv");if(a)a.src=u}};
  const tl=$("#toLogin");if(tl)tl.onclick=()=>showLogin();
  $("#regF").onsubmit=async e=>{e.preventDefault();const err=$("#rErr");const name=$("#rName").value.trim(),un=$("#rUser").value.trim().toLowerCase(),pw=$("#rPw").value;
   if(!name)return err.textContent="Adını yaz.";if(!USER_RE.test(un))return err.textContent="Kullanıcı adı 3–24 karakter olmalı: küçük harf, rakam, nokta ve alt çizgi.";
@@ -1142,7 +1168,7 @@ function resetFlow(){const cloud=S.mode==="cloud";
   toast("Şifren güncellendi. Şimdi giriş yapabilirsin.");showLogin(cloud?"":$("#rsUser").value)}}
 function remember(on){if(on)LS.set("kadraj_session",S.uid);else LS.del("kadraj_session");SS.set("kadraj_sess",S.uid)}
 function wireEdit(f){const D=S.editDraft||(S.editDraft={});const keep=()=>{const n=$("#eName"),u=$("#eUser"),b=$("#eBio");if(n)D.name=n.value;if(u)D.user=u.value;if(b)D.bio=b.value};f.addEventListener("input",keep);
- $("#editAvBtn").onclick=async()=>{keep();const r=await pickImage({title:"Profil fotoğrafı"});if(!r)return;const av=toCanvas(r.img,240,240).toDataURL("image/jpeg",.82);D.av=av;const im=$("#editAv");if(im)im.src=av;
+ $("#editAvBtn").onclick=async()=>{keep();const r=await pickImage({title:"Profil fotoğrafı"});const av=r&&await avCrop(r.img);if(!av)return;D.av=av;const im=$("#editAv");if(im)im.src=av;
   /* fotoğrafı hemen kaydet: sayfa yenilense de kaybolmaz */
   S.profiles={...S.profiles,[S.uid]:{...S.profiles[S.uid],avatar:av}};renderDock();
   if(await write(()=>DB.update("profiles/"+S.uid,{avatar:av}))){toast("Profil fotoğrafın güncellendi")}};
@@ -1465,7 +1491,7 @@ function openNewGroup(){if(!guard())return;const people=humans().filter(kidPair)
  const l=sheet("newgroup","Grup kur",`<div class="form"><div class="avpick"><span class="av" style="--s:64px"><img id="gAv" src="${initialsAv("Grup","new")}" alt=""></span><button type="button" class="btn sec sm" id="gAvB">${I("image")}Grup fotoğrafı</button></div><div class="field"><label for="gName">Grup adı</label><input class="in" id="gName" maxlength="40" placeholder="Örn. Hafta sonu ekibi"></div><span class="lbl">Üyeler <span id="gCnt"></span></span>${people.length?`<div class="box" style="margin:0">${people.map(u=>{const p=P(u);return`<label class="row">${avatar(u,40,{click:false,ring:false})}<span class="t"><div><b>${esc(p.name)}</b></div><div class="s">@${esc(p.username)}</div></span><input type="checkbox" value="${esc(u)}" style="width:22px;height:22px;accent-color:var(--accent)"></label>`}).join("")}</div>`:`<div class="hint" style="margin:0">Henüz başka kullanıcı yok. Arkadaşların kayıt olunca burada görünür. Şimdilik grubu kurup @rota ile deneyebilirsin.</div>`}<div class="err" id="gErr"></div><button class="btn block" id="gGo">${I("users")}Grubu oluştur</button></div>`,{tall:true});
  const nm=$("#gName",l);nm.oninput=()=>{if(!photo)$("#gAv",l).src=initialsAv(nm.value||"Grup","new")};
  $$("input[type=checkbox]",l).forEach(x=>x.onchange=()=>{const n=$$("input[type=checkbox]:checked",l).length;$("#gCnt",l).textContent=n?`· ${n} seçildi`:""});
- $("#gAvB",l).onclick=async()=>{const r=await pickImage({title:"Grup fotoğrafı"});if(r){photo=toCanvas(r.img,240,240).toDataURL("image/jpeg",.8);$("#gAv",l).src=photo}};
+ $("#gAvB",l).onclick=async()=>{const r=await pickImage({title:"Grup fotoğrafı"});const u=r&&await avCrop(r.img);if(u){photo=u;$("#gAv",l).src=u}};
  $("#gGo",l).onclick=async()=>{const name=kidClean(nm.value.trim());const mem=$$("input[type=checkbox]:checked",l).map(x=>x.value);if(!name)return $("#gErr",l).textContent="Gruba bir ad ver.";
   const gid="gr-"+rid();const at=now();const doc={group:true,name,photo,members:[S.uid,...mem],createdBy:S.uid,updatedAt:at,last:{text:"Grup oluşturuldu",from:S.uid,at},reads:{[S.uid]:at}};
   if(await write(()=>DB.set("chats/"+gid,doc))){S.chats={...S.chats,[gid]:doc};closeLayer("newgroup");toast(`“${name}” grubu kuruldu`);openChat("g:"+gid)}}}
@@ -1475,7 +1501,7 @@ function groupMenu(){const k=keyInfo(S.route.params.key);const c=S.chats[k.cid];
  <div class="box" style="margin:6px 12px">${(c.members||[]).map(u=>{const p=P(u);return`<div class="row">${avatar(u,40,{click:false,ring:false})}<div class="t"><div><b>${esc(u===S.uid?"Sen":p.name)}</b>${u===c.createdBy?' <span class="tag">kurucu</span>':""}</div><div class="s">@${esc(p.username)} · ${esc(seenText(u))}</div></div>${boss&&u!==S.uid?`<button class="btn sm sec" data-gkick="${esc(u)}">Çıkar</button>`:""}</div>`}).join("")}</div>
  <button class="opt red" id="gmLeave">${I("logout")}Gruptan ayrıl</button>${boss?`<button class="opt red" id="gmDel">${I("trash")}Grubu herkes için sil</button>`:""}<button class="opt" data-act="close">${I("close")}Kapat</button>`,{tall:true});
  const upd=async patch=>{if(!guard())return false;if(await write(()=>DB.update("chats/"+k.cid,patch))){S.chats={...S.chats,[k.cid]:{...S.chats[k.cid],...patch}};renderTop();renderMsgs();return true}return false};
- $("#gmP",l).onclick=async()=>{const r=await pickImage({title:"Grup fotoğrafı"});if(!r)return;closeLayer("menu");if(await upd({photo:toCanvas(r.img,240,240).toDataURL("image/jpeg",.8)}))toast("Grup fotoğrafı güncellendi")};
+ $("#gmP",l).onclick=async()=>{const r=await pickImage({title:"Grup fotoğrafı"});const u=r&&await avCrop(r.img);if(!u)return;closeLayer("menu");if(await upd({photo:u}))toast("Grup fotoğrafı güncellendi")};
  $("#gmN",l).onclick=()=>{closeLayer("menu");const l2=sheet("gname","Grup adı",`<form class="form" id="gnF"><input class="in" id="gnI" maxlength="40" value="${esc(c.name||"")}"><button class="btn block">Kaydet</button></form>`);$("#gnF",l2).onsubmit=async e=>{e.preventDefault();const v=kidClean($("#gnI",l2).value.trim());if(!v)return;closeLayer("gname");if(await upd({name:v}))toast("Grup adı değişti")}};
  $$("[data-gkick]",l).forEach(b=>b.onclick=async()=>{const u=b.dataset.gkick;const members=(S.chats[k.cid].members||[]).filter(x=>x!==u);if(await upd({members})){b.closest(".row").remove();toast(`@${P(u).username} gruptan çıkarıldı`)}});
  $("#gmLeave",l).onclick=()=>{closeLayer("menu");leaveGroup(k.cid)};
@@ -2259,7 +2285,7 @@ function admBotSheet(uid){const b=uid?BOT[uid]:null;let av=b?b.avatar:null;
  <div class="field"><label for="abR">Hazır yanıtlar (her satıra bir tane)</label><textarea class="in" id="abR" rows="4" placeholder="Selam!\nBugün nasılsın?\nBen bir botum, kahveyi severim.">${esc(b?b.replies.join("\n"):"")}</textarea></div>
  <p class="muted" style="margin:0;font-size:.82rem">Bot herkesin Keşfet ve Sohbet ekranında “bot” etiketiyle görünür; ona yazan herkese bu yanıtlardan biriyle cevap verir.</p><div class="err" id="abE"></div><button class="btn block">${b?"Kaydet":"Botu oluştur"}</button></form>`,{tall:true});
  const nm=$("#abN",l);nm.oninput=()=>{if(!av)$("#abAv",l).src=initialsAv(nm.value||"Bot","x");const u=$("#abU",l);if(!u.dataset.t&&!b)u.value=slug(nm.value)+".bot"};$("#abU",l).oninput=e=>e.target.dataset.t=1;
- $("#abAvB",l).onclick=async()=>{const r=await pickImage({title:"Bot fotoğrafı"});if(r){av=toCanvas(r.img,200,200).toDataURL("image/jpeg",.8);$("#abAv",l).src=av}};
+ $("#abAvB",l).onclick=async()=>{const r=await pickImage({title:"Bot fotoğrafı"});const u=r&&await avCrop(r.img);if(u){av=u;$("#abAv",l).src=u}};
  $("#abF",l).onsubmit=async e=>{e.preventDefault();const er=$("#abE",l);const name=nm.value.trim(),un=$("#abU",l).value.trim().toLowerCase(),bio=$("#abB",l).value.trim(),replies=$("#abR",l).value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,30);
   if(!name)return er.textContent="Bota bir ad ver.";if(!USER_RE.test(un))return er.textContent="Kullanıcı adı 3–24 karakter: küçük harf, rakam, nokta, alt çizgi.";
   if((BOTS.some(x=>x.username===un&&x.uid!==uid))||Object.values(S.profiles).some(p=>p.username===un))return er.textContent=`“${un}” kullanılıyor.`;
@@ -2292,6 +2318,7 @@ const RULES=rulesText([]);
 /* ============ Botlar & Rota ============ */
 const APP_GUIDE=`5.4.2: İnternet yokken yazılan mesaj saat işaretiyle bekler, bağlantı gelince kendiliğinden gider ve karşı tarafa bildirimi düşer (uygulama kapansa da).
 5.4 Tendürek: Satrançta Kadraj'ın kendi motoru Anka çok güçlendi (seviyeleri Kül, Kıvılcım, Alev, Lav, Kıyamet); Anka – Stockfish maçı izlenebilir. Sohbette mesaja basılı tut › Seç: birden çok mesajı birlikte ilet, kopyala, yıldızla, sil; İlet'te en çok 5 sohbet seçilir.
+- 5.6: profil ya da grup fotoğrafı seçince kırpma ekranı açılır: sürükle, iki parmakla yakınlaştır, döndür, Tamam.
 - 5.6: hikâyeye yazılan yanıt ve tepki sohbette hikâyenin küçük resmiyle görünür, dokununca o hikâye açılır; 24 saat dolunca "Hikâye artık görünmüyor" yazar. Kendi hikâyeni silmeden önce sorar.
 - 5.6: silinen yorum 6 saniye içinde Geri al ile döner; yarım yazdığın yorum pencere kapansa da kalır; çok yanıt varsa "N yanıtı gör" ile açılır; Bildirimler'de yoruma dokununca o yorum açılıp vurgulanır.
 - 5.6: yorumda ve paylaşım açıklamasında @ yazınca kişi önerileri çıkar. Yorumuna yanıt gelince, birisi yorumda ya da açıklamada senden bahsedince ve yorumun beğenilince Bildirimler'de görünür; yanıt ve bahsetmede telefona da bildirim gelir (Ayarlar › Bildirimler › Yorumlar).
@@ -2526,7 +2553,7 @@ function fbRegister(){let avData=null;
  <div class="field"><label for="rPw">Şifre</label><input class="in" id="rPw" type="password" autocomplete="new-password" minlength="6" placeholder="En az 6 karakter" required></div>
  <label class="check"><input type="checkbox" id="rRem" checked>Beni hatırla</label><div class="err" id="rErr"></div><button class="btn block" type="submit">Kayıt ol</button></form><button class="btn ghost" id="toLogin">Zaten hesabım var</button>`);
  const nameIn=$("#rName");nameIn.oninput=()=>{if(!avData)$("#rAv").src=initialsAv(nameIn.value||"Yeni","x");const ui=$("#rUser");if(!ui.dataset.touched)ui.value=slug(nameIn.value)};$("#rUser").oninput=e=>e.target.dataset.touched=1;
- $("#rAvBtn").onclick=async()=>{const r=await pickImage({title:"Profil fotoğrafı"});if(r){avData=toCanvas(r.img,240,240).toDataURL("image/jpeg",.8);$("#rAv").src=avData}};
+ $("#rAvBtn").onclick=async()=>{const r=await pickImage({title:"Profil fotoğrafı"});const u=r&&await avCrop(r.img);if(u){avData=u;const a=$("#rAv");if(a)a.src=u}};
  $("#toLogin").onclick=()=>fbLogin();
  $("#regF").onsubmit=async e=>{e.preventDefault();const err=$("#rErr");const name=$("#rName").value.trim(),un=$("#rUser").value.trim().toLowerCase(),mail=$("#rMail").value.trim(),pw=$("#rPw").value;KASA.pw=pw;
   if(!name)return err.textContent="Adını yaz.";if(!USER_RE.test(un))return err.textContent="Kullanıcı adı 3–24 karakter olmalı: küçük harf, rakam, nokta ve alt çizgi.";if(BOTS.some(b=>b.username===un))return err.textContent=`“${un}” kullanılıyor.`;if(!/^\S+@\S+\.\S+$/.test(mail))return err.textContent="Geçerli bir e-posta yaz.";if(pw.length<6)return err.textContent="Şifre en az 6 karakter olmalı.";
@@ -2540,7 +2567,7 @@ async function saveNewProfile(name,un,avData){const prof={uid:S.uid,username:un,
 function completeProfile(o={}){let avData=o.avData||null;authShell(`<div>${brandLine}<h2>Profilini tamamla</h2><p class="lead">Arkadaşların seni bu adla bulacak.</p></div>${o.msg?`<div class="err">${esc(o.msg)}</div>`:""}
  <form id="cpF" novalidate><div class="avpick"><span class="av" style="--s:64px"><img id="rAv" src="${avData||initialsAv(o.name||"Yeni","x")}" alt=""></span><button type="button" class="btn sec sm" id="rAvBtn">${I("image")}Profil fotoğrafı</button></div>
  <div class="field"><label for="rName">Ad soyad</label><input class="in" id="rName" maxlength="40" value="${esc(o.name||"")}"></div><div class="field"><label for="rUser">Kullanıcı adı</label><input class="in" id="rUser" autocapitalize="off" maxlength="24" value="${esc(o.un||"")}"></div><div class="err" id="rErr"></div><button class="btn block" type="submit">Devam et</button></form><button class="btn ghost" id="cpOut">Çıkış yap</button>`);
- $("#rAvBtn").onclick=async()=>{const r=await pickImage({title:"Profil fotoğrafı"});if(r){avData=toCanvas(r.img,240,240).toDataURL("image/jpeg",.8);$("#rAv").src=avData}};
+ $("#rAvBtn").onclick=async()=>{const r=await pickImage({title:"Profil fotoğrafı"});const u=r&&await avCrop(r.img);if(u){avData=u;const a=$("#rAv");if(a)a.src=u}};
  $("#cpOut").onclick=()=>FB.A.signOut(FB.auth);
  $("#cpF").onsubmit=async e=>{e.preventDefault();const err=$("#rErr");const name=$("#rName").value.trim(),un=$("#rUser").value.trim().toLowerCase();if(!name)return err.textContent="Adını yaz.";if(!USER_RE.test(un))return err.textContent="Kullanıcı adı 3–24 karakter: küçük harf, rakam, nokta, alt çizgi.";if(BOTS.some(b=>b.username===un)||await usernameTaken(un))return err.textContent=`“${un}” kullanılıyor.`;
   try{await saveNewProfile(name,un,avData)}catch(ex){err.textContent=authErr(ex)}}}
@@ -10468,7 +10495,7 @@ function avsEditPaint(){const pick=$("#main #editForm .avpick");if(!pick||!S.uid
  let box=pick.querySelector(".k704-avs");if(!box){pick.insertAdjacentHTML("beforeend",`<div class="k704-avs" role="list" aria-label="Profil fotoğrafların"></div><small class="muted k704-h">En çok ${AV_MAX} fotoğraf. Profilin açılınca bir kez dönerek gösterilir.</small>`);box=pick.querySelector(".k704-avs")}
  box.innerHTML=L.map((u,j)=>`<button type="button" class="k704-t${j?"":" main"}" data-avi="${j}" role="listitem" aria-label="${j?"Fotoğraf "+(j+1):"Ana fotoğraf"}"><img src="${esc(u)}" alt="">${j?"":`<b>Ana</b>`}</button>`).join("")+(L.length<AV_MAX?`<button type="button" class="k704-t add" id="k704Add" aria-label="Fotoğraf ekle">${I("add")}</button>`:"");
  const im=$("#editAv");if(im&&L[0])im.src=(S.editDraft&&S.editDraft.av)||L[0];
- const ad=box.querySelector("#k704Add");if(ad)ad.onclick=async()=>{if(!guard())return;const r=await pickImage({title:"Profil fotoğrafı ekle"});if(!r)return;const u=toCanvas(r.img,240,240).toDataURL("image/jpeg",.8);
+ const ad=box.querySelector("#k704Add");if(ad)ad.onclick=async()=>{if(!guard())return;const r=await pickImage({title:"Profil fotoğrafı ekle"});const u=r&&await avCrop(r.img);if(!u)return;
   if(await avsSave([...avsOf(S.uid),u]))toast("Fotoğraf eklendi")};
  for(const b of box.querySelectorAll("[data-avi]"))b.onclick=()=>{const j=+b.dataset.avi;if(!j){const e=$("#editAvBtn");if(e)e.click();return}
   const l=sheet("k704av","Profil fotoğrafı",`<div style="display:flex;justify-content:center;padding:6px 0 10px"><span class="av" style="--s:96px"><img src="${esc(L[j])}" alt=""></span></div><button class="opt" id="k704Main">${I("check")}Ana fotoğraf yap</button><button class="opt red" id="k704Rm">${I("trash")}Kaldır</button>`);
