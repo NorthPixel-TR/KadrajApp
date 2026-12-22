@@ -5970,7 +5970,18 @@ button.act-q{border:0;text-align:left;font-family:inherit;font-weight:inherit;li
 /* pencerelerde kenar boşluğu: içeriği kenara yapışan pencereler (hunt/pencere.js bulur) */
 .sn84-p,.sn84-w,.ac-sh>.ac-st,.ac-sh>p,.jarpk,.jarwr,.pn89,.pn89n,.fd9,.fd9-n,.qr-acts,.hw-ws,.pl-sh{margin-left:16px;margin-right:16px}
 .sn84-g{padding:0 8px}
+.k69g-tabs button{text-align:center;justify-content:center}#gpO{display:grid;gap:8px}
 .pn89n .pn89-row .chips{padding-left:0;padding-right:0}.qr-acts .btn{padding:0 8px;font-size:.88rem;white-space:nowrap}
 [data-layer="hv83"] .hv83-p{margin-left:18px;margin-right:18px}[data-layer="hv83"] .hv83-q{width:calc(100% - 32px);margin-left:16px;margin-right:16px}[data-layer="hv83"] .hv83-try{padding:0 8px}
 [data-layer="kolp"] #kolN{width:calc(100% - 32px);margin-left:16px;margin-right:16px}
+/*}*/
+/*@css:9709{*/
+textarea.k1l::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c6tile b{font-size:min(.93rem,4.2vw);overflow-wrap:break-word}
+.ci-acts{flex-wrap:nowrap;gap:clamp(4px,3vw,24px)}.ci-acts button{flex:1 1 0;min-width:0;max-width:5.6rem;font-size:min(.8rem,3.5vw)}
+#main .banner.inst{position:relative;display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:10px;row-gap:8px;align-items:start}
+#main .banner.inst>svg.i{width:36px;height:36px;margin:2px 0 0}#main .banner.inst>.ib svg.i{color:var(--muted);width:1.05rem;height:1.05rem}
+.banner.inst>:not(svg,button){padding-right:28px}
+.banner.inst .btn{grid-column:2;justify-self:start;margin-left:0}
+:root[data-ui] #main .banner.inst>.ib{position:absolute;top:4px;right:4px;width:2.2rem;height:2.2rem;color:var(--muted)}
 /*}*/
