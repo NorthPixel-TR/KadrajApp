@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90715,APP_VER_RAW="9.7.15";
+const APP_V=90716,APP_VER_RAW="9.7.16";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -1288,7 +1288,9 @@ function drawReply(){const b=$("#replyBar");if(!b)return;const r=S.replyTo;b.inn
 /* ---- sesli mesaj ---- */
 const mmss=x=>{x=Math.max(0,Math.round(x||0));return`${Math.floor(x/60)}:${String(x%60).padStart(2,"0")}`};
 let REC=null,AUD=null,PLAYING=null;
-function audHtmlOld(m){return`<span class="audm"><button class="ap" data-play="${esc(m.id||"")}" aria-label="Sesli mesajı oynat">${I(PLAYING===m.id?"pause":"play")}</button><span class="bar"><i id="ab-${esc(m.id||"")}"></i></span><span class="t" id="at-${esc(m.id||"")}">${mmss(m.dur)}</span></span>`}
+/* 9.7.16: APOS sesli mesajların kaldığı yer (yalnızca bellekte); duraklatınca durur, sonra oradan sürer */
+const APOS={};
+function audHtml(m){const id=m.id||"",q=APOS[id],on=PLAYING===id&&!!id;return`<span class="audm"><button class="ap" data-play="${esc(id)}" aria-label="Sesli mesajı ${on?"duraklat":"oynat"}">${I(on?"pause":"play")}</button><span class="bar"><i id="ab-${esc(id)}"${q?` style="width:${Math.min(100,q.t/q.d*100).toFixed(1)}%"`:""}></i></span><span class="t" id="at-${esc(id)}">${mmss(q?q.t:m.dur)}</span><button type="button" class="arate" data-arate="1" aria-label="Oynatma hızı">${rateTxt(audRate())}</button></span>`}
 async function startRec(){if(!guard()||REC)return;if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)return toast("Bu tarayıcı ses kaydını desteklemiyor.");
  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){return toast(e&&e.name==="NotAllowedError"?"Mikrofon izni verilmedi. Tarayıcı ayarlarından bu siteye mikrofon izni ver.":"Mikrofon açılamadı.")}
  const types=["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus","audio/webm"];const mt=types.find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||"";
@@ -1321,9 +1323,18 @@ async function stopRec(send){if(!REC)return;const r=REC,sec=recSec(r);REC=null;c
  if(!send)return;if(dur<1)return toast("Çok kısa oldu. Konuşup sonra gönder'e bas.");
  const blob=new Blob(r.chunks,{type:(r.mr.mimeType||"audio/webm").split(";")[0]});if(blob.size>650000)return toast("Ses kaydı çok büyük, daha kısa kaydet.");
  const durl=await readFile(blob);S.forceBottom=true;const extra=S.replyTo&&S.replyKey===r.key?{reply:S.replyTo}:{};if(S.replyKey===r.key){S.replyTo=null;drawReply()}await sendMessage(r.key,{audio:durl,dur,text:"",...extra})}
-function playAudioOld(mid){const m=S.msgs.find(x=>x.id===mid);if(!m||!m.audio)return;if(!AUD){AUD=new Audio();AUD.ontimeupdate=()=>{if(!PLAYING)return;const b=$("#ab-"+CSS.escape(PLAYING)),t=$("#at-"+CSS.escape(PLAYING));const d=AUD.duration&&isFinite(AUD.duration)?AUD.duration:(S.msgs.find(x=>x.id===PLAYING)?.dur||1);if(b)b.style.width=Math.min(100,AUD.currentTime/d*100)+"%";if(t)t.textContent=mmss(AUD.currentTime)};AUD.onended=()=>{PLAYING=null;renderMsgs()}}
+function playAudio(mid){const m=(S.msgs||[]).find(x=>x.id===mid);if(!m||!m.audio)return;
+ if(!AUD){AUD=new Audio();
+  AUD.ontimeupdate=()=>{if(!PLAYING||AUD._mid!==PLAYING)return;const x=(S.msgs||[]).find(x=>x.id===PLAYING),d=AUD.duration&&isFinite(AUD.duration)?AUD.duration:(x&&x.dur)||1,t=AUD.currentTime;if(AUD._seek&&t<.05)return;
+   APOS[PLAYING]={t,d};const b=$("#ab-"+CSS.escape(PLAYING)),e=$("#at-"+CSS.escape(PLAYING));if(b)b.style.width=Math.min(100,t/d*100)+"%";if(e)e.textContent=mmss(t)};
+  AUD.onended=()=>{const id=PLAYING;if(!id)return;delete APOS[id];PLAYING=null;const nx=audNext(id);if(nx)playAudio(nx);else renderMsgs()}}
  if(PLAYING===mid){AUD.pause();PLAYING=null;renderMsgs();return}
- AUD.pause();AUD.src=m.audio;PLAYING=mid;AUD.play().catch(()=>{PLAYING=null;toast("Bu ses bu cihazda çalınamadı.")});renderMsgs()}
+ const q=APOS[mid],from=q&&q.t>.3&&q.d-q.t>.4?q.t:0;AUD.pause();AUD._mid=mid;AUD._seek=from;AUD.src=m.audio;PLAYING=mid;
+ if(from)AUD.addEventListener("loadedmetadata",()=>{if(AUD._mid===mid&&AUD._seek){try{AUD.currentTime=AUD._seek}catch(e){}AUD._seek=0}},{once:true});
+ AUD.defaultPlaybackRate=AUD.playbackRate=audRate();
+ AUD.play().catch(e=>{if(e&&e.name==="AbortError"||PLAYING!==mid)return;PLAYING=null;renderMsgs();toast("Bu ses bu cihazda çalınamadı.")});renderMsgs()}
+/* arka arkaya gelen sesli mesajlar sırayla çalar: hemen sonraki görünen mesaj da ses ise */
+function audNext(id){if(S.route.name!=="chat")return"";const h=(S.hidden&&S.hidden.msgs)||{},L=(S.msgs||[]).filter(m=>m&&m.id&&!m.del&&!m.sys&&!h[m.id]&&!(m.sch&&m.at>now())),i=L.findIndex(m=>m.id===id),n=i<0?null:L[i+1];return n&&n.audio?n.id:""}
 /* ---- arama: WebRTC, sinyal Firestore üzerinden ---- */
 const ICE={iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302","stun:stun2.l.google.com:19302"]}]};
 let CALL=null,toneT=null,vibT=null;
@@ -1709,7 +1720,7 @@ function pieceSvgs(){
 const CC=ChessCore();const PIMG=pieceSvgs();
 const CLEVELS=[{n:"Aptal",r:250,all:true,depth:2,sigma:170,bl:.22},{n:"Kolay",r:800,all:true,depth:2,sigma:60,bl:.07},{n:"Orta",r:1400,all:true,depth:3,sigma:18,bl:.02},{n:"Zor",r:2000,depth:5,time:1400},{n:"Usta",r:2700,depth:8,time:2800}];
 /* Anka seviyeleri (9.3.20): puanlar arenada Stockfish seviyelerine karşı ölçülerek verildi */
-const AK_LV=[{n:"Kül",r:250,all:true,depth:1,sigma:410,bl:.37},{n:"Kıvılcım",r:550,all:true,depth:3,sigma:30,bl:.02},{n:"Alev",r:900,all:true,depth:5,sigma:8,bl:0},{n:"Lav",r:1250,depth:8},{n:"Kıyamet",r:1550,depth:40,time:2000}];
+const AK_LV=[{n:"Kül",r:250,all:true,depth:1,sigma:410,bl:.37},{n:"Kıvılcım",r:550,all:true,depth:3,sigma:30,bl:.02},{n:"Alev",r:900,all:true,depth:5,sigma:8,bl:0},{n:"Lav",r:1250,depth:8},{n:"Kıyamet",r:1650,depth:40,time:2000}];
 const chLvO=()=>{const L=CH.ak?AK_LV:CLEVELS;return L[CH.level]||L[1]};
 const akOn=()=>settings.chessEng==="anka";
 const CTHEMES={kadraj:["#e6efe9","#6f9f8d","Kadraj"],yesil:["#ebecd0","#779556","Klasik"],ahsap:["#f0d9b5","#b58863","Ahşap"],gece:["#dee3e6","#8ca2ad","Gece"]};
@@ -2212,8 +2223,6 @@ function fwdSheet(ms,done){const L=(Array.isArray(ms)?ms:[ms]).map(fwdPay).filte
 /* sesli mesaj hızı: 1x → 1,5x → 2x (cihazda saklanır) */
 const audRate=()=>[1,1.5,2].includes(settings.audRate)?settings.audRate:1;
 const rateTxt=r=>String(r).replace(".",",")+"x";
-function audHtml(m){const h=audHtmlOld(m);const i=h.lastIndexOf("</span>");return h.slice(0,i)+`<button type="button" class="arate" data-arate="1" aria-label="Oynatma hızı">${rateTxt(audRate())}</button>`+h.slice(i)}
-function playAudio(mid){playAudioOld(mid);if(AUD){AUD.defaultPlaybackRate=AUD.playbackRate=audRate()}}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-arate]");if(!b)return;e.preventDefault();e.stopPropagation();const r=audRate();const n=r===1?1.5:r===1.5?2:1;settings.audRate=n;saveSettings();if(AUD){AUD.defaultPlaybackRate=AUD.playbackRate=n}$$("[data-arate]").forEach(x=>x.textContent=rateTxt(n));vib(8)},true);
 /* ===== 4.5.1: Klaket çubuğu, sarma, hafif arka plan, bulut ön hazırlığı ===== */
 /* bulut 1080p kopyayı ilk izleyen için o an üretir (kasma ve düşük kalite); yükleyen kişi yükleme biter bitmez üretimi başlatır */
