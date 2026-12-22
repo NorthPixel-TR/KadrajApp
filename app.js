@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90318,APP_VER_RAW="9.3.18";
+const APP_V=90319,APP_VER_RAW="9.3.19";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -7043,7 +7043,7 @@ function ch60BotBox(){const opp="rota";const cw=opp==="clawd";const col=settings
  <span class="lbl">Seviye</span>${lv}
  <span class="lbl">Taşların</span><div class="seg">${[["w","Beyaz"],["r","Rastgele"],["b","Siyah"]].map(([v,l])=>`<button data-ccol="${v}" aria-pressed="${col===v}">${l}</button>`).join("")}</div>
  <span class="lbl">Süre<em>botlara, arkadaşlara ve aynı telefonda</em></span><div class="seg ctcs" role="group" aria-label="Süre">${TCS.map(([v,l])=>`<button data-act="chtc" data-v="${v}" aria-pressed="${tc===v}">${v==="0"?"":I("chclock")}${esc(l)}</button>`).join("")}</div>
- <button class="btn block" data-chs="${cw?"cwnew":"botnew"}">${I(cw?"clawd":"knight")}${cw?"Clawd'a karşı oyna":"Stockfish'e karşı oyna"}</button>${resume}${cwRow}</div>`+(cw?"":`<div class="box c6anka"><div class="ak-logo"><img src="img/anka-yazi.webp" alt="Anka" width="220" height="120"></div><p>Kadraj'ın kendi satranç motoru. İpucunu ve analiz tahtasındaki değerlendirmeyi Anka verir; Stockfish açılamazsa rakibin o olur.</p></div>`)}
+ <button class="btn block" data-chs="${cw?"cwnew":"botnew"}">${I(cw?"clawd":"knight")}${cw?"Clawd'a karşı oyna":"Stockfish'e karşı oyna"}</button>${resume}${cwRow}</div>`+(cw?"":`<div class="box c6anka"><div class="ak-logo"><img src="img/anka-yazi.webp?v=2" alt="Anka" width="280" height="124"></div><p>Kadraj'ın kendi satranç motoru. İpucunu ve analiz tahtasındaki değerlendirmeyi Anka verir; Stockfish açılamazsa rakibin o olur.</p></div>`)}
 function ch60Board(){const lb=Object.values(S.profiles).filter(p=>p&&p.chess&&p.chess.g).sort((a,b)=>b.chess.r-a.chess.r).slice(0,10);
  return`<h3 class="sec-h"><span>Kadraj sıralaması</span>${I("trophy")}</h3>`+(lb.length?`<div class="box">${lb.map((p,i)=>`<button class="row ${p.uid===S.uid?"meh":""}" data-prof="${esc(p.uid)}"><span class="rank">${i+1}</span>${avatar(p.uid,40,{click:false,ring:false})}<div class="t"><div><b>${esc(P(p.uid).name)}</b></div><div class="s">${p.chess.w} galibiyet · ${p.chess.d} beraberlik · ${p.chess.l} yenilgi</div></div><b class="crate">${p.chess.r}</b></button>`).join("")}</div>`:`<div class="empty" style="padding:16px 24px">Henüz kimse oynamadı. İlk sıraya sen yerleş.</div>`)}
 function ch60Lobby(){const st=chessStats(S.uid),pr=P(S.uid);const pass=LS.get("kadraj_chess_local_"+S.uid);const passOn=!!(pass&&pass.moves&&pass.moves.length);

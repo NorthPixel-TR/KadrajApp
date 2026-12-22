@@ -5822,7 +5822,7 @@ html.reduce-motion #intro .in-vf.hm9 .hm-l{animation:none!important;stroke-dasho
 .kvp-msg{width:min(80vw,max(15rem,min(28rem,calc(30rem * var(--kvp-ar,.56)))));--kvp-max:30rem}
 /*}*/
 /*@css:9318m{*/.toast img.anka-ic{width:18px;height:18px;border-radius:5px;flex:none;vertical-align:middle}
-.c6anka{margin-top:10px;padding:12px;display:flex;flex-direction:column;gap:8px}.c6anka .ak-logo{background:#121010;border-radius:10px;padding:6px 10px;display:flex;justify-content:center}.c6anka .ak-logo img{width:min(220px,100%);height:auto;display:block}.c6anka p{margin:0;font-size:.82rem;line-height:1.35;color:var(--muted)}
+.c6anka{margin-top:10px;padding:12px;display:flex;flex-direction:column;gap:8px}.c6anka .ak-logo{background:#121010;border-radius:10px;padding:6px 10px;display:flex;justify-content:center}.c6anka .ak-logo img{width:min(280px,100%);height:auto;display:block}.c6anka p{margin:0;font-size:.82rem;line-height:1.35;color:var(--muted)}
 /*}*/
 /*@css:9317{*/.kvp.kvp-crop video{object-fit:cover}
 .kvfs .kvp.kvp-crop{width:min(100vw,calc(100dvh * var(--kvp-ar)));height:auto;aspect-ratio:var(--kvp-ar)}

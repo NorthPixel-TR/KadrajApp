@@ -14,7 +14,7 @@ let ok=0,n=0;const t=(c,m)=>{n++;if(c)ok++;console.log((c?"OK  ":"FAIL ")+m)};
  r=await p.evaluate(async()=>{const x=await engineRun(CC.START,{all:true,depth:2});return{n:x.all&&x.all.length,u:x.u,s:x.all&&x.all.every(y=>typeof y.s==="number"&&y.u)}});
  t(r.n===20&&r.s,"all:true 20 hamlenin hepsini puanladı "+JSON.stringify(r));
  await p.evaluate(()=>{document.querySelector('#webGate')?.remove();closeAll();go("chess")});await p.waitForTimeout(800);
- r=await p.evaluate(()=>{const i=document.querySelector('.c6anka .ak-logo img');return i&&i.getAttribute("src")+"|"+i.alt+"|"+Math.round(i.getBoundingClientRect().width)});t(r==="img/anka-yazi.webp|Anka|220","lobide ANKA yazı logosu "+r);
+ r=await p.evaluate(()=>{const i=document.querySelector('.c6anka .ak-logo img');return i&&i.getAttribute("src")+"|"+i.alt+"|"+Math.round(i.getBoundingClientRect().width)});t(r==="img/anka-yazi.webp?v=2|Anka|280","lobide ANKA yazı logosu "+r);
  await p.evaluate(()=>{document.querySelector('#webGate')?.remove();closeAll();window.achCheck=()=>{};settings.chessColor="w";chNew("bot",{my:"w",level:0});go("chessgame")});
  await p.waitForTimeout(1200);await p.evaluate(()=>{CH.thinking=false;CH.my=CH.g.turn;chUI()});
  await p.click('#cCtl [data-chs="hint"]');await p.waitForTimeout(3000);
