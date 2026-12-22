@@ -89,16 +89,40 @@ function paint(){if(!L||!GS)return;const G=GS,g=fenOf(),th=TH(),legal=G.st==="st
  if(st){if(G.st!=="started"&&G.st!=="created"){const w=G.win==="white"?0:G.win==="black"?8:-1;st.innerHTML=`<b>${w<0?"Berabere":w===G.my?"Kazandın!":"Kaybettin"}</b> · ${esc(END[G.st]||G.st)}`}else st.innerHTML=G.dr?"<b>Rakip beraberlik teklif ediyor</b> · kabul için Beraberlik'e bas":(g.turn===G.my?"<b>Sıra sende</b>":"Rakip düşünüyor…")}
  const over=G.st!=="started"&&G.st!=="created";const rb=q('[data-li="res"]');if(rb){rb.disabled=over;rb.textContent=G.mv.length<2?"İptal et":"Teslim ol"}const db=q('[data-li="draw"]');if(db)db.disabled=over||G.mv.length<2;clocks()}
 function clocks(){if(!GS)return;for(const c of[0,8]){const e=q("#liK"+c);if(!e)continue;const ms=curClk(c);e.textContent=clockTxt(ms);const on=GS.st==="started"&&(GS.mv.length%2===0?0:8)===c;e.className="li-k"+(on?" on":"")+(on&&ms<20000?" lo":"")}}
-function onState(s){const G=GS;if(!G)return;const mv=(s.moves||"").split(" ").filter(Boolean);const nw=mv.length>G.mv.length;const cap=nw&&G.g&&(()=>{const m=CC.fromUci(G.g,mv[mv.length-1]);return m&&(m.c||G.g.b[m.t])})();
- G.mv=mv;G.wt=s.wtime;G.bt=s.btime;G.rcv=Date.now();const was=G.st;G.st=s.status;G.win=s.winner;G.dr=G.my===0?!!s.bdraw:!!s.wdraw;G.sel=-1;G.tg=[];G.pr=null;paint();
+function onState(s,q){const G=GS;if(!G)return;const mv=(s.moves||"").split(" ").filter(Boolean);const nw=mv.length>G.mv.length;const cap=nw&&G.g&&(()=>{const m=CC.fromUci(G.g,mv[mv.length-1]);return m&&(m.c||G.g.b[m.t])})();
+ G.mv=mv;G.wt=s.wtime;G.bt=s.btime;G.rcv=Date.now();const was=G.st;G.st=s.status;G.win=s.winner;G.dr=G.my===0?!!s.bdraw:!!s.wdraw;if(!(G.my===0?s.wdraw:s.bdraw))G.md=0;G.sel=-1;G.tg=[];G.pr=null;
+ if(G.br){if(was==="started"&&G.st!=="started")setTimeout(()=>me().catch(()=>{}),4000);if(!q)syncK();return}paint();
  try{if(nw&&settings.chessSound!==false)CSND.play(cap?"capture":"move");if(was==="started"&&G.st!=="started")setTimeout(()=>me().catch(()=>{}),4000);if(was==="started"&&G.st!=="started"&&settings.chessSound!==false){const w=G.win==="white"?0:G.win==="black"?8:-1;CSND.play(w<0?"draw":w===G.my?"end":"lose")}}catch(e){}}
-async function game(id){stopGame();const o=LS.get("kadraj_li",{})||{};GS={id,ac:new AbortController(),mv:[],st:"created",sel:-1,tg:[],pr:null,my:0,pl:{0:{n:"?"},8:{n:"?"}},start:CC.START,wt:0,bt:0,rcv:Date.now()};const my=GS;
+/* 9.3.9 köprü: oyun Kadraj'ın arkadaşla oynanan satranç ekranında (CH.mode "online", gid "li-<id>", CH.li) açılır.
+   Rakip profili LIP["li_<ad>"] (app.js P() sarmalayıcısı okur). Lichess durumu kdoc() ile Kadraj oyun belgesine çevrilip chSync'e verilir;
+   hamle/teslim/beraberlik app.js bölge 9309'daki chPush/chFinishOnline sarmalayıcılarından LICHESS.move/resign/draw ile gelir. */
+const BR=()=>typeof chOpenOnline==="function"&&typeof chSync==="function";
+const RSN={mate:"mat",resign:"teslim",stalemate:"pat",timeout:"li_ayr",draw:"anlasma",outoftime:"sure",aborted:"iptal",noStart:"iptal",cheat:"li_hile",variantEnd:"li_bitti"};
+function oppU(G){return"li_"+String(G.pl[G.my^8].id||G.pl[G.my^8].n||"rakip").toLowerCase()}
+function kdoc(){const G=GS,o=oppU(G),act=G.st==="started"||G.st==="created",w=G.win==="white"?0:G.win==="black"?8:-1;
+ const d={id:"li-"+G.id,li:G.id,players:[S.uid,o],w:G.my===0?S.uid:o,b:G.my===8?S.uid:o,from:o,to:S.uid,status:act?"active":"over",moves:G.mv.slice(),at:G.t0,updatedAt:G.rcv,lastBy:G.mv.length%2===(G.my===0?1:0)?S.uid:o,drawOffer:G.dr?o:G.md?S.uid:null,tc:G.tc||null,ck:{0:G.wt,8:G.bt,at:G.rcv}};
+ if(!act){d.result=w<0?"1/2":w===0?"1-0":"0-1";d.reason=RSN[G.st]||G.st}return d}
+function toKadraj(){const G=GS;if(!G||!BR())return;const o=oppU(G),O=G.pl[G.my^8];window.LIP=window.LIP||{};
+ LIP[o]=Object.assign({name:O.n},LIP[o]||{},{uid:o,username:O.n,chess:{r:O.r||0},li:O.id||""});const d=kdoc();
+ if(L){const l=L;L=null;try{closeLayer("lichess")}catch(e){}if(l.isConnected)l.remove()}
+ if(O.id&&!LIP[o].f){LIP[o].f=1;fetch(API+"/api/user/"+encodeURIComponent(O.id)).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;const x=LIP[o],pf=j.profile||{};
+  let c=String(pf.flag||pf.country||"").split("-")[0];try{if(/^[A-Z]{2}$/.test(c)){x.cc=c.toLowerCase();x.cn=new Intl.DisplayNames(["tr"],{type:"region"}).of(c)}}catch(e){}
+  x.title=j.title||"";x.ng=(j.count||{}).all||0;x.at=j.createdAt||0;x.bio=String(pf.bio||"").slice(0,200);x.rr=((j.perfs||{}).rapid||{}).rating||x.chess.r;x.name=O.n;try{typeof CH!=="undefined"&&CH&&CH.li&&chUI()}catch(e){}}).catch(()=>{})}
+ S.games={...S.games,[d.id]:d};try{chOpenOnline(d.id);if(CH&&CH.gid===d.id){CH.li=G.id;chUI()}}finally{const g={...S.games};delete g[d.id];S.games=g}}
+function syncK(){const G=GS;if(!G||!BR()||!(typeof CH!=="undefined"&&CH)||CH.gid!=="li-"+G.id)return;try{chSync(kdoc())}catch(e){console.warn("li sync",e)}}
+async function post(p){const r=await api(p,{method:"POST"});if(!r.ok)throw new Error(String(r.status));return r}
+async function kMove(u){const G=GS;if(!G||!u)return;if(G.mv[G.mv.length-1]===u&&G.mv.length%2===(G.my===0?1:0))return;
+ try{await post(`/api/board/game/${G.id}/move/${u}`)}catch(e){toast("Hamle Lichess'e gönderilemedi");syncK()}}
+async function kResign(){const G=GS;if(!G)return;try{await post(`/api/board/game/${G.id}/${G.mv.length<2?"abort":"resign"}`)}catch(e){toast("Gönderilemedi, yeniden dene")}}
+async function kDraw(){const G=GS;if(!G)return;try{await post(`/api/board/game/${G.id}/draw/yes`);if(!G.dr){G.md=1;toast("Beraberlik teklif edildi")}syncK()}catch(e){toast("Gönderilemedi, yeniden dene")}}
+async function game(id){stopGame();const o=LS.get("kadraj_li",{})||{};GS={id,t0:Date.now(),br:BR(),ac:new AbortController(),mv:[],st:"created",sel:-1,tg:[],pr:null,my:0,pl:{0:{n:"?"},8:{n:"?"}},start:CC.START,wt:0,bt:0,rcv:Date.now()};const my=GS;
  setBody("Lichess oyunu",`<div class="li-wt"><b>Oyun açılıyor…</b></div>`);
- const run=()=>nd("/api/board/game/stream/"+id,e=>{if(GS!==my)return;if(e.type==="gameFull"){const W=e.white||{},B=e.black||{};my.pl={0:{n:W.name||W.id||(W.aiLevel?"Lichess yapay zekâ":"Beyaz"),r:W.rating,id:W.id},8:{n:B.name||B.id||(B.aiLevel?"Lichess yapay zekâ":"Siyah"),r:B.rating,id:B.id}};
-   my.my=(B.id&&o.u&&B.id===String(o.u).toLowerCase())?8:0;my.start=e.initialFen&&e.initialFen!=="startpos"?e.initialFen:CC.START;setBody("Lichess oyunu",gameView());onState(e.state||{})}
+ const run=()=>nd("/api/board/game/stream/"+id,e=>{if(GS!==my)return;my.got=(my.got||0)+1;if(e.type==="gameFull"){const W=e.white||{},B=e.black||{};my.pl={0:{n:W.name||W.id||(W.aiLevel?"Lichess yapay zekâ":"Beyaz"),r:W.rating,id:W.id},8:{n:B.name||B.id||(B.aiLevel?"Lichess yapay zekâ":"Siyah"),r:B.rating,id:B.id}};
+   my.my=(B.id&&o.u&&B.id===String(o.u).toLowerCase())?8:0;my.start=e.initialFen&&e.initialFen!=="startpos"?e.initialFen:CC.START;const ck=e.clock||{};if(ck.initial)my.tc=Math.round(ck.initial/60000)+"+"+Math.round((ck.increment||0)/1000);
+   if(my.br&&my.start===CC.START){onState(e.state||{},1);if(!(typeof CH!=="undefined"&&CH)||CH.gid!=="li-"+id)toKadraj();else syncK()}else{my.br=false;setBody("Lichess oyunu",gameView());onState(e.state||{})}}
   else if(e.type==="gameState")onState(e);else if(e.type==="opponentGone"&&e.gone&&GS)toast(e.claimWinInSeconds?"Rakip ayrıldı":"Rakip bağlantısını kaybetti")},my.ac.signal);
- let tries=0;const loop=async()=>{while(GS===my&&tries<4){try{await run()}catch(e){if(String(e.message)==="401"){toast("Lichess bağlantısı geçersiz, yeniden bağlan");stopGame();return vOpen()}}if(GS!==my||(my.st!=="started"&&my.st!=="created"))break;tries++;await new Promise(r=>setTimeout(r,1500))}};loop();
- clearInterval(tick);tick=setInterval(()=>{if(GS===my)clocks()},200)}
+ let tries=0;const loop=async()=>{while(GS===my&&tries<4){const n0=my.got||0;try{await run()}catch(e){if(String(e.message)==="401"){toast("Lichess bağlantısı geçersiz, yeniden bağlan");stopGame();return vOpen()}}if(GS!==my||(my.st!=="started"&&my.st!=="created"))break;tries=(my.got||0)>n0?0:tries+1;await new Promise(r=>setTimeout(r,1500))}};loop();
+ clearInterval(tick);tick=setInterval(()=>{if(GS===my&&!my.br)clocks()},200)}
 async function send(m){const G=GS,u=CC.uci(m);const prev=G.mv.slice();G.mv=G.mv.concat(u);if(G.mv.length>=2){if(G.my===0)G.wt=curClk(0);else G.bt=curClk(8)}G.rcv=Date.now();G.sel=-1;G.tg=[];G.pr=null;paint();try{settings.chessSound!==false&&CSND.play(m.c?"capture":"move")}catch(e){}
  try{const r=await api(`/api/board/game/${G.id}/move/${u}`,{method:"POST"});if(!r.ok)throw 0}catch(e){if(GS===G&&G.mv.length===prev.length+1){G.mv=prev;paint()}toast("Hamle gönderilemedi")}}
 function tap(s){const G=GS;if(!G||G.st!=="started"||G.pr)return;const g=G.g;if(g.turn!==G.my)return;const hit=G.tg.filter(m=>m.t===s);
@@ -114,7 +138,7 @@ async function click(e){const b=e.target.closest("button,a");if(!b||!L)return;co
  if(a==="res"&&GS){const p=GS.mv.length<2?"abort":"resign";if(p==="resign"&&!confirm("Teslim olmak istediğine emin misin?"))return;try{await api(`/api/board/game/${GS.id}/${p}`,{method:"POST"})}catch(e){toast("Gönderilemedi")}return}
  if(a==="draw"&&GS){try{await api(`/api/board/game/${GS.id}/draw/yes`,{method:"POST"});if(!GS.dr)toast("Beraberlik teklif edildi")}catch(e){toast("Gönderilemedi")}return}}
 function vOpen(){home()}
-function open(){css();if(L){try{closeLayer("lichess")}catch(e){}}
+function open(){if(GS&&GS.br&&(GS.st==="started"||GS.st==="created")&&BR())return toKadraj();css();if(L){try{closeLayer("lichess")}catch(e){}}
  const me0=openLayer("lichess",shell("Dünyayla oyna",""),{noScrim:true,onClose:()=>{if(L!==me0)return;stopSeek();stopGame();stopEv();L=null}});L=me0;L.addEventListener("click",click);home();if(tok())events()}
-window.LICHESS={open,finish,_g:()=>GS};
+window.LICHESS={open,finish,move:kMove,resign:kResign,draw:kDraw,_g:()=>GS};
 })();

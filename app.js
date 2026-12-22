@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90308,APP_VER_RAW="9.3.8";
+const APP_V=90309,APP_VER_RAW="9.3.9";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -13147,6 +13147,26 @@ try{if(/[?&]code=/.test(location.search)&&LS.get("kadraj_li_pk",null))HOOKS.ente
 function liLinked(){const o=LS.get("kadraj_li",null);return!!(o&&o.t)}
 function liSync(r){r=Math.round(+r||0);if(!r||!S.uid||S.guest||!S.canWrite)return;const st=chessStats(S.uid);if(st.r===r)return;const c={...st,r};
  S.profiles={...S.profiles,[S.uid]:{...S.profiles[S.uid],chess:c}};write(()=>DB.update("profiles/"+S.uid,{chess:c}),{quiet:true});try{if(S.route&&S.route.name==="chess")render()}catch(e){}}
+/* 9.3.9 Lichess oyunu Kadraj'ın satranç ekranında (lichess.js köprüsü, CH.li). Rakip profili window.LIP; hamle/teslim/beraberlik Lichess'e gider,
+   süre bitişini Lichess bildirir; sohbet ve değerlendirme çubuğu gizli (Lichess kuralı ve yabancılarla sohbet yok); rakibe dokununca Lichess profili. */
+REASON.li_ayr="Rakip oyundan ayrıldı";REASON.li_hile="Lichess hile tespit etti";REASON.li_bitti="Oyun bitti";if(!REASON.sure)REASON.sure="Süre bitti";
+{const f=P;P=function(uid){const x=window.LIP&&typeof uid==="string"&&uid.startsWith("li_")&&LIP[uid];if(x)return{...x,avatar:initialsAv(x.username,uid)};return f.apply(this,arguments)}}
+{const f=chPush;chPush=function(){if(CH&&CH.li){const mv=CH.moves.map(x=>x.u);CH.doc={...CH.doc,moves:mv};try{LICHESS.move(mv[mv.length-1])}catch(e){}return}return f.apply(this,arguments)}}
+{const f=chFinishOnline;chFinishOnline=async function(result,reason){if(CH&&CH.li){if(reason==="teslim")return LICHESS.resign();if(reason==="anlasma")return LICHESS.draw();return}return f.apply(this,arguments)}}
+{const f=chmPaint;chmPaint=function(){if(CH&&CH.li){const el=$("#cChat");if(el)el.hidden=true;return}return f.apply(this,arguments)}}
+kAfter("chUI",function(r){try{if(CH&&CH.li){const ev=$("#cEval");if(ev)ev.hidden=true;const el=$("#cChat");if(el)el.hidden=true;const rm=$('#cOv [data-chs="rematch"]');if(rm&&!rm._li){rm._li=1;rm.lastChild&&rm.lastChild.nodeType===3?rm.lastChild.textContent="Yeni rakip":rm.textContent="Yeni rakip"}}}catch(e){}return r});
+const liFlag=(x,h)=>x&&x.cc?`<img class="lifl" src="https://flagcdn.com/h40/${esc(x.cc)}.png" alt="${esc(x.cn||"")}" title="${esc(x.cn||"")}" style="height:${h}px" loading="lazy" onerror="this.remove()">`:"";
+{const f=chessStats;chessStats=function(uid){const x=window.LIP&&typeof uid==="string"&&uid.startsWith("li_")&&LIP[uid];if(x){const r=+(x.chess&&x.chess.r)||0;return{r:r||1500,w:0,l:0,d:0,g:0}}return f.apply(this,arguments)}}
+kAfter("chUI",function(r){try{const op=$("#op86");if(op)op.style.display=CH&&CH.li&&!CH.over?"none":"";if(CH&&CH.li){const x=LIP[oppOf(CH.doc||{})];const b=$("#cplT .cwho b");if(b&&x&&x.cc&&!b.querySelector(".lifl"))b.insertAdjacentHTML("beforeend"," "+liFlag(x,14))}}catch(e){}return r});
+{const f=rvShow;rvShow=function(){if(CH&&CH.li&&!CH.over&&!CH._rvForce)return false;return f.apply(this,arguments)}}
+document.addEventListener("click",e=>{if(!(CH&&CH.li))return;if(e.target.closest("#cplT")&&!e.target.closest("button:not([data-prof])")){const u=oppOf(CH.doc||{});if(u){e.preventDefault();e.stopPropagation();return liProf(u)}}
+ const b=e.target.closest('[data-chs="draw"],[data-chs="rematch"],[data-prof^="li_"]');if(!b)return;
+ e.preventDefault();e.stopPropagation();if(b.dataset.chs==="draw")return LICHESS.draw();if(b.dataset.chs==="rematch")return liGo();
+ liProf(b.dataset.prof)},true);
+function liProf(uid){const x=window.LIP&&LIP[uid];if(!x)return;const yr=x.at?new Date(x.at).getFullYear():0;
+ sheet("liprof","",`<div class="lip"><div class="lip-h">${avatar(uid,72,{click:false,ring:false,online:false})}<div><b>${x.title?`<i class="lip-t">${esc(x.title)}</i> `:""}${esc(x.username)}</b><small>${liFlag(x,16)} ${esc(x.cn||"Ülke belirtilmemiş")}</small></div></div>
+ <div class="lip-st"><div><b>${esc(String(x.rr||x.chess.r||"?"))}</b><span>Rapid puanı</span></div><div><b>${esc(String(x.ng||"?"))}</b><span>Oyun</span></div><div><b>${yr||"?"}</b><span>Katıldı</span></div></div>
+ ${x.bio?`<p class="lip-b">${esc(x.bio)}</p>`:""}${x.li?`<a class="btn block sec" href="https://lichess.org/@/${encodeURIComponent(x.li)}" target="_blank" rel="noopener">Lichess profilini aç</a>`:""}</div>`)}
 /*}@js:9304*/
 /*@js:9305{*/
 /* 9.3.5 İpucu hakkı: oyuncunun puanına göre oyun başına ipucu (600 altı 5, 1000 altı 3, 1400 altı 2, 1800 altı 1, üstü 0).
