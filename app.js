@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90401,APP_VER_RAW="9.4.1";
+const APP_V=90402,APP_VER_RAW="9.4.2";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -1262,7 +1262,8 @@ function stopTone(){clearInterval(toneT);toneT=null}
 function vibLoop(){vibStop();vib([500,300,500]);vibT=setInterval(()=>vib([500,300,500]),2200)}
 function vibStop(){clearInterval(vibT);vibT=null;try{navigator.vibrate&&navigator.vibrate(0)}catch{}}
 /* ---- çevrimdışı uyarısı ---- */
-function netBar(){let b=document.getElementById("netbar");if(navigator.onLine){if(b)b.remove();return}if(!b){b=document.createElement("div");b.id="netbar";b.className="netbar";b.textContent="İnternet bağlantısı yok. Gönderdiklerin bağlantı gelince iletilecek.";document.body.appendChild(b)}}
+function netBar(){let b=document.getElementById("netbar");if(navigator.onLine){if(b)b.remove();return}if(!b){b=document.createElement("div");b.id="netbar";b.className="netbar";b.setAttribute("role","status");document.body.appendChild(b)}
+ const n=OB.count();b.textContent=n?`İnternet yok · ${n} mesaj sırada`:"İnternet yok";/* 9.4.2: başlığı (geri tuşu, ad) kapatmasın, altında dursun */const t=$("#top"),r=t&&t.getBoundingClientRect();b.style.top=(r&&r.height&&r.bottom>0&&r.top<80&&r.bottom<200?Math.round(r.bottom)+8+"px":"calc(12px + env(safe-area-inset-top,0px))")}
 addEventListener("online",netBar);addEventListener("offline",netBar);setTimeout(netBar,1500);
 
 /* 6.8.19 kurallar: DM ve grup mesajlarını yalnızca o sohbetin üyeleri okur/yazar (chats belgesindeki members). Bu yüzden yeni bir DM'de
@@ -1271,17 +1272,46 @@ async function dmEnsure(k,meta){if(k.type!=="dm"||S.chats[k.cid])return true;let
  if(c){S.chats={...S.chats,[k.cid]:c};return true}
  const t=now(),d=meta||{members:[S.uid,k.uid].sort(),updatedAt:t,reads:{[S.uid]:t}};
  if(!await write(()=>DB.set("chats/"+k.cid,d)))return false;S.chats={...S.chats,[k.cid]:{...d}};return true}
+/* 9.4.2 Giden kutusu: sunucudan onayı gelmemiş kendi mesajların. m = {mid:{cid,key,at,p (bildirim için küçük özet),q (Firestore kuyruğunda),l (onay beklemeden dönüldü; bildirimi onay gelince gider)}}.
+   LS kadraj_ob_<uid>: uygulama kapanırsa sonraki açılışta onay beklenir (obBoot), bildirim o zaman gider. Mesajın kendisi burada değil, Firestore'un cihaz kuyruğunda. */
+const OB={m:{},ok:new Set(),n:0,k(){return"kadraj_ob_"+S.uid},
+ save(){const o={};for(const[i,e]of Object.entries(this.m))if(e.q)o[i]=e;if(Object.keys(o).length)LS.set(this.k(),o);else LS.del(this.k())},
+ count(){return Object.values(this.m).filter(e=>e.q).length},
+ add(mid,cid,key,at,p){const o={};for(const x of ["text","post","img","audio","game","call"])if(p[x])o[x]=x==="text"?String(p[x]).slice(0,2000):1;this.m[mid]={cid,key,at,p:o};setTimeout(()=>{if(this.m[mid])this.paint()},navigator.onLine?1300:0)},
+ queued(mid){const e=this.m[mid];if(e){e.q=1;this.save();if(!navigator.onLine)netBar()}},
+ later(mid){const e=this.m[mid];if(e){e.l=1;this.save()}},
+ isLater(key,t0){return Object.values(this.m).some(e=>e.l&&e.key===key&&e.at>=t0)},
+ drop(mid){if(this.m[mid]){delete this.m[mid];this.save();this.paint()}},
+ done(mid,r){const e=this.m[mid];if(!e)return;this.drop(mid);if(!e.l)return;
+  if(!r){if(e.p.text&&!draftOf(e.key))draftSet(e.key,e.p.text);return}
+  if(now()-e.at<24*H)try{KP.afterSend(e.key,e.p,e.at,mid)}catch(x){console.warn("push",x)}
+  this.ok.add(mid);setTimeout(()=>{this.ok.delete(mid);this.paint()},1800);this.n++;clearTimeout(this.t);
+  this.t=setTimeout(()=>{const n=this.n;this.n=0;if(!(S.route.name==="chat"&&chatKey===e.cid))toast(n===1?"Bekleyen mesajın gönderildi":n+" bekleyen mesajın gönderildi")},700);this.paint()},
+ paint(){try{const t=now(),off=!navigator.onLine,late=e=>off||e.l||t-e.at>1200;
+  for(const x of $$("#msgs .msg[data-mid]")){const r=x.closest(".mrow"),e=this.m[x.dataset.mid];if(!r)continue;r.classList.toggle("ob94",!!e&&!!late(e));r.classList.toggle("ob94k",!e&&this.ok.has(x.dataset.mid))}
+  if(S.route.name==="chats"){const c=new Set(Object.values(this.m).filter(late).map(e=>e.key));for(const b of $$("#main [data-chat]")){const s=b.querySelector(".s,small");if(s)s.classList.toggle("ob94c",c.has(b.dataset.chat)&&!s.querySelector(".drf"))}}
+  if(off)netBar()}catch(e){console.warn("ob",e)}}};
+async function obBoot(){const o=LS.get(OB.k(),null);if(!o)return;for(const[i,e]of Object.entries(o))if(!OB.m[i])OB.m[i]={...e,l:1};OB.paint();
+ try{if(S.mode==="cloud"&&FB&&FB.F.waitForPendingWrites)await FB.F.waitForPendingWrites(FB.db)}catch(e){return}
+ for(const i of Object.keys(o)){const e=OB.m[i];if(!e)continue;let d=null;try{d=await DB.get(`chats/${e.cid}/msgs/${i}`)}catch{continue}if(d&&d.del)OB.drop(i);else OB.done(i,!!d)}}
 async function sendMessage(key,payload){const k=keyInfo(key);if(k.type==="dm"&&!childGate(k.uid))return;if(isChild(S.uid)&&payload&&payload.text)payload={...payload,text:cleanText(payload.text)};if(k.type==="bot"){if(S.guest&&!BOT[k.uid].ai)return sendToBot(k.uid,payload);Promise.resolve(sendToBot(k.uid,payload)).catch(()=>{});return true}if(!guard())return;
  const at=now();const mid=at.toString(36)+Math.random().toString(36).slice(2,6);const msg={from:S.uid,at,...payload};if(!msg.text)delete msg.text;
  if(S.route.name==="chat"&&chatKey===k.cid){S.msgs=[...S.msgs,{id:mid,...msg}];renderMsgs()}
  const preview=payload.text||(payload.mus?"Şarkı: "+String(payload.mus.t||""):payload.gpoll?"Anket: "+String(payload.gpoll.q||""):payload.once?"Tek seferlik fotoğraf":payload.post?"Bir paylaşım gönderdi":payload.gif?"GIF":payload.stk?"Çıkartma":payload.img?"Fotoğraf":payload.video?"Video":payload.audio?"Sesli mesaj":payload.call?callLabel(payload.call,false):"");
  const unsent=()=>{if(S.msgs.some(x=>x.id===mid)){S.msgs=S.msgs.filter(x=>x.id!==mid);renderMsgs()}return false};
- const rd=S._noRead?{}:{reads:{[S.uid]:at}};
- if(k.type==="dm"&&!S.chats[k.cid]&&!await dmEnsure(k,{members:[S.uid,k.uid].sort(),last:{text:preview,from:S.uid,at},updatedAt:at,...rd}))return unsent();
- if(!await write(()=>DB.set(`chats/${k.cid}/msgs/${mid}`,msg)))return unsent();
- if(k.type==="meydan")await write(()=>DB.set("chats/meydan",{last:{text:preview,from:S.uid,at},updatedAt:at}),{quiet:true});
- else if(k.type==="group")await write(()=>DB.update("chats/"+k.cid,{last:{text:preview,from:S.uid,at},updatedAt:at,...rd}),{quiet:true});
- else{const meta={members:[S.uid,k.uid].sort(),last:{text:preview,from:S.uid,at},updatedAt:at,...rd};await write(()=>S.chats[k.cid]?DB.update("chats/"+k.cid,meta):DB.set("chats/"+k.cid,meta),{quiet:true})}
+ const rd=S._noRead?{}:{reads:{[S.uid]:at}};OB.add(mid,k.cid,key,at,payload);
+ if(k.type==="dm"&&!S.chats[k.cid]&&!await dmEnsure(k,{members:[S.uid,k.uid].sort(),last:{text:preview,from:S.uid,at},updatedAt:at,...rd})){OB.drop(mid);return unsent()}
+ const meta=()=>{if(k.type==="meydan")return write(()=>DB.set("chats/meydan",{last:{text:preview,from:S.uid,at},updatedAt:at}),{quiet:true});
+  if(k.type==="group")return write(()=>DB.update("chats/"+k.cid,{last:{text:preview,from:S.uid,at},updatedAt:at,...rd}),{quiet:true});
+  const d={members:[S.uid,k.uid].sort(),last:{text:preview,from:S.uid,at},updatedAt:at,...rd};return write(()=>S.chats[k.cid]?DB.update("chats/"+k.cid,d):DB.set("chats/"+k.cid,d),{quiet:true})};
+ const w=write(()=>DB.set(`chats/${k.cid}/msgs/${mid}`,msg));OB.queued(mid);
+ /* 9.4.2: bağlantı yoksa (ya da 5 sn yanıt gelmezse) sohbet özeti de hemen sıraya konur; ikisi de Firestore'un cihazdaki kuyruğunda bekler, uygulama kapansa da gider */
+ let ok=await Promise.race([w,sleep(navigator.onLine?5000:60)]);
+ if(ok===undefined){const mt=meta();
+  if(!(/@rota\b/i.test(payload.text||"")||(payload.reply&&payload.reply.from==="bot:rota"))){OB.later(mid);
+   w.then(r=>{OB.done(mid,r);if(!r){unsent();if(chatKey===k.cid&&S.msgs.length)updateLast(k,S.msgs[S.msgs.length-1])}});return true}
+  ok=await w;if(!ok){OB.drop(mid);return unsent()}OB.done(mid,true);await mt}
+ else{if(!ok){OB.drop(mid);return unsent()}OB.done(mid,true);await meta()}
  if((k.type==="meydan"||k.type==="group")&&/@rota\b/i.test(payload.text||""))rotaInRoom(key,k);return true}
 async function rotaInRoom(key,k){S.botTyping="bot:rota@"+key;renderMsgs();let reply=null;
  try{const sample=S.caps.sample;if(sample){const tr=S.msgs.slice(-8).map(m=>`${P(m.from).name}: ${m.text||"[paylaşım]"}`).join("\n");const r=await sample(`${ROTA_SYS}\n\nŞu an "${k.type==="meydan"?"Meydan (herkese açık ortak sohbet)":"bir grup sohbeti"}" içindesin ve biri seni @rota diye çağırdı. Konuşma:\n${tr}\n\nRota olarak kısa (1-4 cümle) yanıt ver. Sadece yanıt metnini yaz.`,{cache:false,modelTier:"quick"});reply=(r&&r.text||"").trim()}}catch(e){console.warn(e)}
@@ -2169,7 +2199,8 @@ async function admAct(a,t){const u=t.dataset.u;
 
 const RULES=rulesText([]);
 /* ============ Botlar & Rota ============ */
-const APP_GUIDE=`5.4 Tendürek: Satrançta Kadraj'ın kendi motoru Anka çok güçlendi (seviyeleri Kül, Kıvılcım, Alev, Lav, Kıyamet); Anka – Stockfish maçı izlenebilir.
+const APP_GUIDE=`5.4.2: İnternet yokken yazılan mesaj saat işaretiyle bekler, bağlantı gelince kendiliğinden gider ve karşı tarafa bildirimi düşer (uygulama kapansa da).
+5.4 Tendürek: Satrançta Kadraj'ın kendi motoru Anka çok güçlendi (seviyeleri Kül, Kıvılcım, Alev, Lav, Kıyamet); Anka – Stockfish maçı izlenebilir.
 5.3 Sandıras: Sohbet ayrıntıları › Sohbet karnesi (kim çok yazıyor, en sık kelimeler, saat haritası, cevap hızı; sohbete gönderilebilir).
 Kadraj bir sosyal uygulamadır (Firebase üzerinde çalışır, herkes kendi e-postasıyla hesap açar). Alt dok: Akış, Keşfet, ortada + (Oluştur), Sohbet, Ben.
 - Oluştur (+): Fotoğraf, Klaket (kısa video, Kadraj'da Reels'in adı), Hikâye, Not (renkli zeminde yazı), Anket (2-4 seçenek), Çizim (parmakla).
@@ -5167,7 +5198,7 @@ ACT.kntest=()=>{knUnlock();const u=BOT["bot:rota"]?"bot:rota":S.uid;knNotify({ki
 /* ---- gönderirken: karşı tarafa uygulama kapalıyken bildirim ---- */
 const sendMessageBase51N=sendMessage;
 sendMessage=async function(key,payload){const t0=now();const r=await sendMessageBase51N(key,payload);
- if(r===true)try{KP.afterSend(key,payload||{},t0)}catch(e){console.warn("push",e)}return r};
+ if(r===true&&!OB.isLater(key,t0))try{KP.afterSend(key,payload||{},t0)}catch(e){console.warn("push",e)}return r};
 const toggleLikeBase51N=toggleLike;
 toggleLike=async function(id,onlyLike){const was=iLike(id);const r=await toggleLikeBase51N(id,onlyLike);try{const p=postById(id);if(!was&&iLike(id)&&p&&p.uid&&p.uid!==S.uid&&KP.once("like-"+id))KP.send([p.uid],{title:"Yeni beğeni",body:`@${me().username} paylaşımını beğendi`,key:"post:"+id,tag:"like-"+id,kind:"like"},"nLike")}catch{}return r};
 const addCommentBase51N=addComment;
@@ -5233,10 +5264,10 @@ const KP={cache:new Map(),denied:0,
   for(let i=0;i<subs.length;i+=20){const part=subs.slice(i,i+20);let r=null;try{r=await fetch(kAI.url()+"/push",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({subscriptions:part,payload:body})})}catch{return}
    let j=null;try{j=await r.json()}catch{}if(!r.ok||!j||!Array.isArray(j.results))return;for(const x of j.results)if(x&&x.gone&&part[x.i])gone.push(part[x.i].endpoint||part[x.i].fcm)}
   if(gone.length){const all=[...new Set([...gone,...dead])].slice(0,200);LS.set("kadraj_push_dead",all)}}catch(e){console.warn("push send",e)}},
- afterSend(key,payload,t0){if(!this.can())return;let k;try{k=keyInfo(key)}catch{return}if(!k||(k.type!=="dm"&&k.type!=="group"))return;
+ afterSend(key,payload,t0,mid0){if(!this.can())return;let k;try{k=keyInfo(key)}catch{return}if(!k||(k.type!=="dm"&&k.type!=="group"))return;
   const prev=String(payload.text||(payload.post?"Bir paylaşım gönderdi":payload.img?"Fotoğraf":payload.audio?"Sesli mesaj":payload.game?"Satranç daveti":payload.call?"Arama":"Yeni mesaj")).replace(/\s+/g," ").trim();
   const short=prev.length>90?prev.slice(0,88)+"…":prev;const mine=me();
-  let mid="",at=t0;if(typeof chatKey!=="undefined"&&chatKey===k.cid){const m=(S.msgs||[]).filter(x=>x.from===S.uid&&x.at>=t0).pop();if(m){mid=m.id;at=m.at}}
+  let mid=mid0||"",at=t0;if(!mid0&&typeof chatKey!=="undefined"&&chatKey===k.cid){const m=(S.msgs||[]).filter(x=>x.from===S.uid&&x.at>=t0).pop();if(m){mid=m.id;at=m.at}}
   if(k.type==="dm")return this.send([k.uid],{title:mine.name,body:short,key:"u:"+S.uid,tag:"m-"+k.cid,kind:"msg",cid:k.cid,mid,at},"nMsg");
   const c=S.chats[k.cid];if(!c||!Array.isArray(c.members))return;
   this.send(c.members.filter(u=>u!==S.uid),{title:c.name||"Grup",body:`${mine.name}: ${short}`,key:"g:"+k.cid,tag:"m-"+k.cid,kind:"msg",cid:k.cid,mid,at},"nMsg")}};
@@ -13197,3 +13228,8 @@ function chHintLeft(){return Math.max(0,chHintMax()-chHintUsed())}
 {const f=chSave;chSave=function(){f.apply(this,arguments);try{if(!CH||CH.mode!=="bot")return;const k="kadraj_chess_bot_"+S.uid;const d=LS.get(k);if(d){d.hu=CH.hu||0;if(CH.ak)d.ak=1;LS.set(k,d)}}catch(e){}}}
 {const f=chLoad;chLoad=function(mode){const d=LS.get("kadraj_chess_"+mode+"_"+S.uid);const r=f.apply(this,arguments);try{if(r&&d){r.hu=+d.hu||0;if(d.ak)r.ak=r.anka=1}}catch(e){}return r}}
 /*}*/
+/*@js:9402{*/ /* 9.4.2: giden kutusu (OB) çizimi ve açılışta bekleyenler */
+kAfter("renderMsgs",()=>{if(Object.keys(OB.m).length||OB.ok.size)OB.paint()});
+HOOKS.after.push(r=>{if(r==="chats")OB.paint();if(!navigator.onLine)netBar()});HOOKS.enter.push(()=>setTimeout(obBoot,1500));
+addEventListener("offline",()=>OB.paint());addEventListener("online",()=>OB.paint());
+/*}@js:9402*/
