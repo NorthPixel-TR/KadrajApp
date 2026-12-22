@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90714,APP_VER_RAW="9.7.14";
+const APP_V=90715,APP_VER_RAW="9.7.15";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -2598,10 +2598,10 @@ function fbWelcome(){authShell(welScreen(true),"wel");$("#wReg").onclick=fbRegis
 function fbRegister(){let avData=null;
  authShell(`<div>${brandLine}<h2>Hesap oluştur</h2><p class="lead">E-postan sadece giriş ve şifre sıfırlama için kullanılır, başkaları göremez.</p></div>${modeChip()}
  <form id="regF" novalidate><div class="avpick"><span class="av" style="--s:64px"><img id="rAv" src="${initialsAv("Yeni","x")}" alt=""></span><button type="button" class="btn sec sm" id="rAvBtn">${I("image")}Profil fotoğrafı</button></div>
- <div class="field"><label for="rName">Ad soyad</label><input class="in" id="rName" autocomplete="name" maxlength="40" required></div>
+ <div class="field"><label for="rName">Ad soyad</label><input class="in" id="rName" placeholder="Adın" autocomplete="name" maxlength="40" required></div>
  <div class="field"><label for="rUser">Kullanıcı adı</label><input class="in" id="rUser" autocapitalize="off" maxlength="24" placeholder="ornek.kullanici" required></div>
  <div class="field"><label for="rMail">E-posta</label><input class="in" id="rMail" type="email" autocomplete="email" autocapitalize="off" placeholder="ornek@gmail.com" required></div>
- <div class="field"><label for="rPw">Şifre</label><input class="in" id="rPw" type="password" autocomplete="new-password" minlength="6" placeholder="En az 6 karakter" required></div>
+ ${pwField("rPw","Şifre","new-password").replace('minlength="6"','minlength="6" placeholder="En az 6 karakter"')}
  <label class="check"><input type="checkbox" id="rRem" checked>Beni hatırla</label><div class="err" id="rErr"></div><button class="btn block" type="submit">Kayıt ol</button></form><button class="btn ghost" id="toLogin">Zaten hesabım var</button>`);
  const nameIn=$("#rName");nameIn.oninput=()=>{if(!avData)$("#rAv").src=initialsAv(nameIn.value||"Yeni","x");const ui=$("#rUser");if(!ui.dataset.touched)ui.value=slug(nameIn.value)};$("#rUser").oninput=e=>e.target.dataset.touched=1;
  $("#rAvBtn").onclick=async()=>{const r=await pickImage({title:"Profil fotoğrafı"});const u=r&&await avCrop(r.img);if(u){avData=u;const a=$("#rAv");if(a)a.src=u}};
@@ -2617,7 +2617,7 @@ async function usernameTaken(un){try{const{F,db}=FB;const q=await F.getDocs(F.qu
 async function saveNewProfile(name,un,avData){const prof={uid:S.uid,username:un,name,bio:"",avatar:avData||null,following:{"bot:rota":now()},botFollowers:{},private:false,createdAt:now()};await DB.set("profiles/"+S.uid,prof);S.profiles={...S.profiles,[S.uid]:prof};S.registering=false;await startSession(true)}
 function completeProfile(o={}){let avData=o.avData||null;authShell(`<div>${brandLine}<h2>Profilini tamamla</h2><p class="lead">Arkadaşların seni bu adla bulacak.</p></div>${o.msg?`<div class="err">${esc(o.msg)}</div>`:""}
  <form id="cpF" novalidate><div class="avpick"><span class="av" style="--s:64px"><img id="rAv" src="${avData||initialsAv(o.name||"Yeni","x")}" alt=""></span><button type="button" class="btn sec sm" id="rAvBtn">${I("image")}Profil fotoğrafı</button></div>
- <div class="field"><label for="rName">Ad soyad</label><input class="in" id="rName" maxlength="40" value="${esc(o.name||"")}"></div><div class="field"><label for="rUser">Kullanıcı adı</label><input class="in" id="rUser" autocapitalize="off" maxlength="24" value="${esc(o.un||"")}"></div><div class="err" id="rErr"></div><button class="btn block" type="submit">Devam et</button></form><button class="btn ghost" id="cpOut">Çıkış yap</button>`);
+ <div class="field"><label for="rName">Ad soyad</label><input class="in" id="rName" placeholder="Adın" maxlength="40" value="${esc(o.name||"")}"></div><div class="field"><label for="rUser">Kullanıcı adı</label><input class="in" id="rUser" placeholder="ornek.kullanici" autocapitalize="off" maxlength="24" value="${esc(o.un||"")}"></div><div class="err" id="rErr"></div><button class="btn block" type="submit">Devam et</button></form><button class="btn ghost" id="cpOut">Çıkış yap</button>`);
  $("#rAvBtn").onclick=async()=>{const r=await pickImage({title:"Profil fotoğrafı"});const u=r&&await avCrop(r.img);if(u){avData=u;const a=$("#rAv");if(a)a.src=u}};
  $("#cpOut").onclick=()=>FB.A.signOut(FB.auth);
  $("#cpF").onsubmit=async e=>{e.preventDefault();const err=$("#rErr");const name=$("#rName").value.trim(),un=$("#rUser").value.trim().toLowerCase();if(!name)return err.textContent="Adını yaz.";if(!USER_RE.test(un))return err.textContent="Kullanıcı adı 3–24 karakter: küçük harf, rakam, nokta, alt çizgi.";if(BOTS.some(b=>b.username===un)||await usernameTaken(un))return err.textContent=`“${un}” kullanılıyor.`;

@@ -6020,3 +6020,7 @@ a.klk{color:var(--accent);text-decoration:underline;text-underline-offset:2px;te
 @media (max-height:700px) and (max-width:640px){.cov .c9end{margin-top:-62px}}
 .chh-l,.chh-e{margin-left:16px;margin-right:16px}
 /*}*/
+/*@css:9715{*/
+:root[data-ui] .btn.line:not(.ghost):not(.sec):not(.danger):not(.warn){background-color:var(--surface);color:var(--fg);border-color:var(--line)}
+body:has(.auth) #k51Ver{display:none}
+/*}*/
