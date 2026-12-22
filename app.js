@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90717,APP_VER_RAW="9.7.17";
+const APP_V=90718,APP_VER_RAW="9.7.18";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -683,7 +683,7 @@ function vInvite(){const cloud=S.mode==="cloud";
 function vEdit(){const p=me();const d=S.editDraft||{};return`<form class="form" id="editForm"><div class="avpick" style="justify-content:center;flex-direction:column"><span class="av" style="--s:96px"><img id="editAv" src="${esc(d.av||p.avatar)}" alt=""></span><button type="button" class="btn sec sm" id="editAvBtn">${I("image")}Fotoğrafı değiştir</button></div>
  <div class="field"><label for="eName">Ad</label><input class="in" id="eName" value="${esc(d.name??p.name)}" maxlength="40" required></div>
  <div class="field"><label for="eUser">Kullanıcı adı</label><input class="in" id="eUser" value="${esc(d.user??p.username)}" maxlength="24" required autocapitalize="off"></div>
- <div class="field"><label for="eBio">Biyografi</label><textarea class="in" id="eBio" maxlength="160">${esc(d.bio??(p.bio||""))}</textarea></div>
+ <div class="field"><label for="eBio">Biyografi</label><textarea class="in" id="eBio" maxlength="160" placeholder="Kendinden kısaca bahset">${esc(d.bio??(p.bio||""))}</textarea><small class="bio-n" id="eBioN">${(d.bio??(p.bio||"")).length}/160</small></div>
  <div class="err" id="eErr"></div><button class="btn block" type="submit">Kaydet</button></form>`}
 
 /* ============ Render sonrası ============ */
@@ -1202,7 +1202,7 @@ function resetFlow(){const cloud=S.mode==="cloud";
   try{await DB.set(`data/users/${uid}/secret`,{salt,hash})}catch{return err.textContent="Kaydedilemedi."}
   toast("Şifren güncellendi. Şimdi giriş yapabilirsin.");showLogin(cloud?"":$("#rsUser").value)}}
 function remember(on){if(on)LS.set("kadraj_session",S.uid);else LS.del("kadraj_session");SS.set("kadraj_sess",S.uid)}
-function wireEdit(f){const D=S.editDraft||(S.editDraft={});const keep=()=>{const n=$("#eName"),u=$("#eUser"),b=$("#eBio");if(n)D.name=n.value;if(u)D.user=u.value;if(b)D.bio=b.value};f.addEventListener("input",keep);
+function wireEdit(f){const D=S.editDraft||(S.editDraft={});const keep=()=>{const n=$("#eName"),u=$("#eUser"),b=$("#eBio");if(n)D.name=n.value;if(u)D.user=u.value;if(b){D.bio=b.value;const q=$("#eBioN");if(q)q.textContent=b.value.length+"/160"}};f.addEventListener("input",keep);
  $("#editAvBtn").onclick=async()=>{keep();const r=await pickImage({title:"Profil fotoğrafı"});const av=r&&await avCrop(r.img);if(!av)return;D.av=av;const im=$("#editAv");if(im)im.src=av;
   /* fotoğrafı hemen kaydet: sayfa yenilense de kaybolmaz */
   S.profiles={...S.profiles,[S.uid]:{...S.profiles[S.uid],avatar:av}};renderDock();
@@ -3145,7 +3145,7 @@ function vSettings(){const p=me();const pal=accentPal();const dark=isDark();cons
   btn({a:'data-msg="bot:rota"',ic:"spark",c:"#0C7A63",t:"Rota'ya sor",s:"Yapay zekâ rehberi",k:"yardım yapay zeka asistan"})+
   btn({a:'data-act="whatsnew"',ic:"gift",c:"#FF2D55",t:"Neler yeni?",s:`Kadraj ${APP_FULL} yenilikleri`,k:"yenilikler sürüm güncelleme"}));
  h+=sec("hakkinda","Hakkında",
-  kv({ic:"info",c:"#8E8E93",t:"Sürüm",v:`Kadraj ${APP_FULL} · Firebase`,mono:1,k:"versiyon"})+
+  kv({ic:"info",c:"#8E8E93",t:"Sürüm",v:APP_VER,mono:1,k:"versiyon"})+
   btn({a:'data-act="checkver"',ic:"rotate",c:"#0A84FF",t:"Güncellemeleri denetle",k:"güncelle yeni sürüm"})+
   kv({ic:"globe",c:"#30B0C7",t:"Veri",s:S.mode==="cloud"?"Arkadaşlarınla canlı":"Yalnızca bu cihazda",v:S.mode==="cloud"?"Firebase":"Demo",k:"firebase demo"})+
   kv({ic:"radio",c:"#34C759",t:"Şu an açık",v:`${S.online.size+1} kişi`,k:"çevrimiçi aktif"})+

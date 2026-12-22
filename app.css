@@ -6034,3 +6034,8 @@ body:has(.auth) #k51Ver{display:none}
 .st-tb{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .st-cfe{justify-self:start;margin-top:-6px;padding:8px 2px;color:var(--accent);font-weight:600;font-size:.86rem}
 /*}*/
+/*@css:9718{*/
+#k51Ver[data-r="edit"],#k51Ver[data-r="settings"]{display:none}
+.form>label.srow{padding:12px;border-radius:16px;background:var(--surface-2);border-top:0}
+.bio-n{justify-self:end;text-align:right;color:var(--muted);font-size:.76rem;font-variant-numeric:tabular-nums}
+/*}*/
