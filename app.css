@@ -6039,3 +6039,17 @@ body:has(.auth) #k51Ver{display:none}
 .form>label.srow{padding:12px;border-radius:16px;background:var(--surface-2);border-top:0}
 .bio-n{justify-self:end;text-align:right;color:var(--muted);font-size:.76rem;font-variant-numeric:tabular-nums}
 /*}*/
+/*@css:9719{ yan çevrilmiş telefon ve çok dar ekran */
+@media (orientation:landscape) and (max-height:500px){
+#main .chess.c9{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;row-gap:6px;align-content:start;align-items:start;padding:0 12px;min-height:0;max-width:none;width:auto}
+#main .chess.c9>*{grid-column:2;min-width:0;width:auto;max-width:none;margin:0;position:static}
+#main .chess.c9>.cmain{grid-column:1;grid-row:1/span 14;position:relative}
+#main .chess.c9 .cbfr{width:calc(100dvh - 78px);max-width:52vw;flex:none}
+#main .chess.c9 .cmain{padding:4px 4px 8px}
+#main .reel .side{bottom:12px;gap:4px}
+#main .reel .side button>span:first-child{width:2.3rem;height:2.3rem}
+#main .reel .side svg.i{width:1.5rem;height:1.5rem}
+#main .reel .side button>span:not(:first-child){display:none}
+}
+@media (max-width:345px){.c6tile{gap:8px;padding:12px 9px}.c6tile b{font-size:.82rem}}
+/*}*/
