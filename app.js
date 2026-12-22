@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90502,APP_VER_RAW="9.5.2";
+const APP_V=90503,APP_VER_RAW="9.5.3";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -174,7 +174,7 @@ const LocalDB=(()=>{
  function save(){const ok=LS.set(KEY,data);if(!ok)toast("Cihaz depolaması doldu. Birkaç eski paylaşımı sil.");return ok}
  function notify(p){for(const s of subs)s.check(p)}
  function merge(a,b){const o={...a};for(const[k,v]of Object.entries(b)){if(v&&typeof v==="object"&&!Array.isArray(v)&&o[k]&&typeof o[k]==="object"&&!Array.isArray(o[k]))o[k]=merge(o[k],v);else o[k]=v}return o}
- function match(v,w){if(!w)return true;const[f,op,val]=w;if(op==="array-contains")return Array.isArray(v[f])&&v[f].includes(val);if(op==="==")return v[f]===val;return true}
+ function match(v,w){if(!w)return true;const[f,op,val]=w;if(op==="array-contains")return Array.isArray(v[f])&&v[f].includes(val);if(op==="==")return v[f]===val;if(op==="<")return v[f]<val;return true}
  addEventListener("storage",e=>{if(e.key===KEY){data=LS.get(KEY,{})||{};for(const s of subs)s.all()}});
  return{
   async get(p){return data[p]?clone(data[p]):null},
@@ -355,6 +355,7 @@ function renderMsgs(){const box=$("#msgs");if(!box||S.route.name!=="chat")return
  /* 7.5.0 kasma: yalnızca son MW_N mesaj çizilir (300 mesajın hepsini her yenilemede baştan kurmak yavaş telefonda 150+ ms sürüyordu); yukarı kayınca/eskiye atlayınca genişler */
  const mwr=mwCut(key,msgs,atBottom);const older=mwr.cut;if(older>0)msgs.splice(0,older);
  if(older>0)h+=`<button type="button" class="k75-old" data-k75old="1">${I("prev")}<span>Daha eski mesajlar</span><small>${older}</small></button>`;
+ else if(k.type!=="bot"&&eskCan())h+=`<button type="button" class="k75-old" data-k75old="1" data-esk="1"${ESK.busy?" disabled":""}>${I("prev")}<span>${ESK.busy?"Yükleniyor…":"Daha eski mesajlar"}</span></button>`;
  else if(k.type==="meydan")h+=`<div class="hero"><span class="av" style="--s:68px"><img src="${MEYDAN_AV}" alt=""></span><b>Meydan</b><span>Bu sayfaya erişimi olan herkesin ortak sohbeti. Mesajında <b>@rota</b> yazarsan yapay zekâ rehberi de katılır.</span></div>`;
  else if(k.type==="group"){const c=S.chats[k.cid]||{};h+=`<div class="hero"><span class="av" style="--s:68px"><img src="${esc(groupAv(c,k.cid))}" alt=""></span><b>${esc(c.name||"Grup")}</b><span>${esc((c.members||[]).map(u=>"@"+P(u).username).join(" · "))}</span></div>`}
  else{const uid=k.uid;const p=P(uid);h+=`<div class="hero">${avatar(uid,68,{click:false,ring:false})}<b>${esc(p.name)}</b><span>${p.ai?"Uygulamanın nasıl çalıştığını anlatır, açıklama yazar, kod sorularını yanıtlar, test bildirimi üretir."+(S.caps.sample?"":" (Şu an hazır yanıtlarla çalışıyor.)"):"@"+esc(p.username)+(BOT[uid]?" · bot, hazır yanıtlarla konuşur":" · "+esc(seenText(uid)))}</span></div>`}
@@ -1152,10 +1153,23 @@ function subscribeUser(){teardownUser();const u=S.uid;if(S.mode==="cloud"&&FB)us
 let botWatch={};function watchBotChats(){if(!S.uid)return;for(const b of BOTS){if(botWatch[b.key])continue;const k=b.key;botWatch[k]=DB.watchDoc(`data/users/${S.uid}/bot-${k}`,d=>{S.botchats={...S.botchats,[k]:d||{msgs:[]}};scheduleRefresh()});userUnsub.push(botWatch[k])}}
 function teardownUser(){S._chatsIn=0;userUnsub.forEach(f=>{try{f()}catch{}});userUnsub=[];botWatch={};stopChat();S.chats={};S.botchats={};S.saved={};S.games={};S.hidden={};CH=null}
 let chatUnsub=null,chatKey=null;
+/* 9.5.3 eski mesajlar: canlı dinleyici yalnızca son ESK_LIVE mesajı izler; daha eskiler en üste çıkınca (ya da aramada istenince) ESK_N'er getDocs ile
+   bir kez okunur ve S.msgs'in başına eklenir. Bunlar canlı değildir: kendi tepkin/silmen S.msgs'te iyimser güncellenir, başkasının değişikliği
+   sohbet yeniden açılınca görünür. eskMerge canlı liste yenilenince eskileri (ve listeden kayıp eskiyenleri) korur. */
+const ESK_LIVE=300,ESK_N=100;let ESK={cid:null,live:0,on:0,done:0,busy:0};
+function eskMerge(cid,docs){if(ESK.cid!==cid)return docs;ESK.live=docs.length;if(!ESK.on||!docs.length)return docs;const t=docs[0].at,ids=new Set(docs.map(m=>m.id));const old=(S.msgs||[]).filter(m=>m&&m.id&&m.at<=t&&!ids.has(m.id));return old.length?[...old,...docs]:docs}
+function eskCan(){if(!ESK.cid||ESK.cid!==chatKey||ESK.done||ESK.live<ESK_LIVE||!(S.msgs||[]).length)return false;const hc=((S.hidden&&S.hidden.chats)||{})[ESK.cid]||0;return!(hc&&S.msgs[0].at<=hc)}
+/* eklenen mesaj sayısını döndürür; -1: okunamadı */
+async function eskLoad(n=ESK_N){if(!eskCan()||ESK.busy)return 0;const e=ESK,cid=e.cid,t=S.msgs[0].at,w={where:["at","<",t],orderBy:["at","desc"],limit:n};e.busy=1;let L=null,cache=false;eskBtn();
+ try{if(S.mode==="cloud"&&FB&&FB.F){const{F,db}=FB;const s=await withTimeout(F.getDocs(F.query(F.collection(db,`chats/${cid}/msgs`),F.where(...w.where),F.orderBy(...w.orderBy),F.limit(n))),12000);if(s){L=s.docs.map(d=>({id:d.id,...d.data()}));cache=!!(s.metadata&&s.metadata.fromCache);if(!cache)KU.r+=Math.max(1,s.size)}}
+  else L=await admOnceW(`chats/${cid}/msgs`,w)}catch(x){console.warn("eski",x)}
+ e.busy=0;if(ESK!==e||chatKey!==cid)return 0;if(!L||(cache&&L.length<n&&!L.length)){eskBtn();return-1}
+ if(!cache&&L.length<n)e.done=1;const ids=new Set(S.msgs.map(m=>m.id));L=L.filter(m=>m&&m.at&&!ids.has(m.id)).sort((a,b)=>a.at-b.at);if(L.length){e.on=1;S.msgs=[...L,...S.msgs]}return L.length}
+function eskBtn(){const b=$("#msgs .k75-old[data-esk]");if(b){b.disabled=!!ESK.busy;const x=b.querySelector("span");if(x)x.textContent=ESK.busy?"Yükleniyor…":"Daha eski mesajlar"}}
 function openChat(key){if(S.route.name==="chat"&&S.route.params.key===key)return;const k=keyInfo(key);if(k.type==="meydan"&&childBlockMeydan())return;if(k.type==="dm"&&!childGate(k.uid))return;go("chat",{key})}
-function startChat(key){const k=keyInfo(key);if(k.type==="bot"){stopChat();markBotRead(k.uid);return}if(chatKey===k.cid)return;stopChat();chatKey=k.cid;S.msgs=MSGC[k.cid]?MSGC[k.cid].slice():[];S.mw=null;/* 8.3.13: önbellekteki mesajlar hemen çizilir *//* hunt: sohbet yeniden açılınca pencere yine son 60 mesajdan başlasın */
+function startChat(key){const k=keyInfo(key);if(k.type==="bot"){stopChat();markBotRead(k.uid);return}if(chatKey===k.cid)return;stopChat();chatKey=k.cid;S.msgs=MSGC[k.cid]?MSGC[k.cid].slice():[];S.mw=null;ESK={cid:k.cid,live:0,on:0,done:0,busy:0};/* 8.3.13: önbellekteki mesajlar hemen çizilir *//* hunt: sohbet yeniden açılınca pencere yine son 60 mesajdan başlasın */
  if(k.type==="meydan")LS.set("kadraj_meydan_"+S.uid,now());
- chatUnsub=DB.watchCol(`chats/${k.cid}/msgs`,docs=>{S.msgs=docs.sort((a,b)=>a.at-b.at);msgCache(k.cid,S.msgs);if(S.route.name==="chat")renderMsgs();if(k.type==="meydan")LS.set("kadraj_meydan_"+S.uid,now());else markRead(k.cid)},{orderBy:["at","desc"],limit:300})}
+ chatUnsub=DB.watchCol(`chats/${k.cid}/msgs`,docs=>{docs.sort((a,b)=>a.at-b.at);msgCache(k.cid,docs);S.msgs=eskMerge(k.cid,docs);if(S.route.name==="chat")renderMsgs();if(k.type==="meydan")LS.set("kadraj_meydan_"+S.uid,now());else markRead(k.cid)},{orderBy:["at","desc"],limit:300})}
 function stopChat(){if(REC)stopRec(false);if(AUD&&PLAYING){AUD.pause();PLAYING=null}if(chatUnsub){try{chatUnsub()}catch{}}chatUnsub=null;chatKey=null}
 async function markRead(cid){const c=S.chats[cid];if(!c)return;if(document.visibilityState==="hidden")return;const lm=chatKey===cid&&S.msgs.length?S.msgs[S.msgs.length-1].at:0;const la=Math.max((c.last&&c.last.at)||0,lm);if(!la)return;if(((c.reads||{})[S.uid]||0)>=la)return;if(!S.canWrite||S.guest)return;const t=Math.max(now(),la+1);S.chats={...S.chats,[cid]:{...c,reads:{...(c.reads||{}),[S.uid]:t}}};const ns=settings.readReceipts===false;try{await DB.update("chats/"+cid,{reads:{[S.uid]:t},noSeen:{[S.uid]:ns}})}catch{}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S.route.name==="chat"&&chatKey&&chatKey!=="meydan")markRead(chatKey)});
@@ -1340,7 +1354,7 @@ function msgMenu(mid){const key=S.route.params.key;const k=keyInfo(key);const m=
  $("#mmR",l).onclick=()=>{closeLayer("menu");S.replyTo={mid,from:m.from,text:msgPreview(m).slice(0,80)};drawReply();const i=$("#msgIn");if(i)i.focus()};const fw=$("#mmF",l);if(fw)fw.onclick=()=>{closeLayer("menu");fwdSheet(m)};$$("[data-rxp]",l).forEach(b=>b.onclick=()=>{closeLayer("menu");setReact(mid,b.dataset.rxp)});const c=$("#mmC",l);if(c)c.onclick=()=>{closeLayer("menu");copyText(msgCopyText(m),"Mesaj kopyalandı")};
  const ed=$("#mmE",l);if(ed)ed.onclick=()=>{closeLayer("menu");const l2=sheet("medit","Mesajı düzenle",`<form class="form" id="meF"><textarea class="in" id="meT" maxlength="2000">${esc(m.text)}</textarea><button class="btn block">Kaydet</button></form>`);const ta=$("#meT",l2);ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
   $("#meF",l2).onsubmit=async ev=>{ev.preventDefault();if(!guard())return;const v=kidClean(ta.value.trim());if(!v||v===m.text){closeLayer("medit");return}const t=now();S.msgs=S.msgs.map(x=>x.id===mid?{...x,text:v,edited:t}:x);renderMsgs();closeLayer("medit");
-   if(await write(()=>DB.update(`chats/${k.cid}/msgs/${mid}`,{text:v,edited:t}))){const last=S.msgs[S.msgs.length-1];const c0=k.type==="meydan"?S.meydan:S.chats[k.cid];if(m.sch&&m.at>now()){}/* hunt: zamanı gelmemiş mesaj düzenlenince son mesaj özetine sızmasın */else if(last&&last.id===mid)await updateLast(k,last);else if(c0&&c0.last&&c0.last.at===m.at&&c0.last.from===m.from)await updateLast(k,{...m,text:v})}}};
+   if(await write(()=>DB.update(`chats/${k.cid}/msgs/${mid}`,{text:v,edited:t}))){S.msgs=S.msgs.map(x=>x.id===mid?{...x,text:v,edited:t}:x);renderMsgs();const last=S.msgs[S.msgs.length-1];const c0=k.type==="meydan"?S.meydan:S.chats[k.cid];if(m.sch&&m.at>now()){}/* hunt: zamanı gelmemiş mesaj düzenlenince son mesaj özetine sızmasın */else if(last&&last.id===mid)await updateLast(k,last);else if(c0&&c0.last&&c0.last.at===m.at&&c0.last.from===m.from)await updateLast(k,{...m,text:v})}}};
  $("#mmM",l).onclick=()=>{closeLayer("menu");S.hidden=S.hidden||{msgs:{},chats:{}};S.hidden.msgs={...(S.hidden.msgs||{}),[mid]:now()};renderMsgs();saveHidden();toast("Mesaj senden silindi")};
  const dl=$("#mmD",l);if(dl)dl.onclick=()=>{closeLayer("menu");dialog("Herkesten silinsin mi?","Mesaj sohbetteki herkes için kalıcı olarak silinir.",[{label:"Herkesten sil",cls:"danger",fn:async()=>{const c0=k.type==="meydan"?S.meydan:S.chats[k.cid];const wasLast=!(m.sch&&m.at>now())&&(S.msgs[S.msgs.length-1]?.id===mid||!!(c0&&c0.last&&c0.last.at===m.at&&c0.last.from===m.from));S.msgs=S.msgs.filter(x=>x.id!==mid);hdDel(m);renderMsgs();
   if(await write(()=>DB.del(`chats/${k.cid}/msgs/${mid}`))){if(wasLast){const rest=S.msgs.filter(x=>!x.sys&&!(x.sch&&x.at>now()));await updateLast(k,rest[rest.length-1]||null)}
@@ -2043,13 +2057,16 @@ HOOKS.enter.push(()=>setTimeout(()=>{try{if(!isStandalone()||kgal()||LS.get("kad
 function reelDur(v){const k=+v.dataset.dur||0;if(k>0)return k;const d=v.duration;if(!isFinite(d)||!d)return 0;const t=performance.now();if(d!==v._ld){v._ld=d;v._lt=t;return 0}return t-v._lt>1500?d:0}
 function chatList(){const pins=settings.pinChats||[];return chatListOld().map(c=>({...c,pinned:pins.includes(c.key)})).sort((a,b)=>(b.pinned-a.pinned)||(a.pinned&&b.pinned?pins.indexOf(a.key)-pins.indexOf(b.key):b.at-a.at))}
 /* sohbette arama: açık sohbetin yüklü mesajlarında */
-function chatSearch(){const hid=(S.hidden&&S.hidden.msgs)||{};let hc=0;try{hc=((S.hidden&&S.hidden.chats)||{})[keyInfo(S.route.params.key).cid]||0}catch{}/* hunt: "Sohbeti benden sil"den önceki mesajlar aramada çıkmasın */const msgs=(S.msgs||[]).filter(m=>m&&!m.del&&m.text&&!m.sys&&!hid[m.id]&&!(hc&&m.at<=hc)&&!(m.sch&&m.at>now()&&m.from!==S.uid));
+function chatSearch(){const hid=(S.hidden&&S.hidden.msgs)||{};let hc=0;try{hc=((S.hidden&&S.hidden.chats)||{})[keyInfo(S.route.params.key).cid]||0}catch{}/* hunt: "Sohbeti benden sil"den önceki mesajlar aramada çıkmasın */const get=()=>(S.msgs||[]).filter(m=>m&&!m.del&&m.text&&!m.sys&&!hid[m.id]&&!(hc&&m.at<=hc)&&!(m.sch&&m.at>now()&&m.from!==S.uid));let msgs=get();
  const l=sheet("csr","Sohbette ara",`<textarea class="in csr-in k1l" rows="1" id="csrIn" placeholder="Kelime yaz…" autocomplete="off" enterkeyhint="search"></textarea><div class="csr-list" id="csrL"></div>`,{tall:true});const inp=$("#csrIn",l),L=$("#csrL",l);
- const draw=()=>{const q=kbFold(inp.value.trim());if(q.length<2){L.innerHTML=`<p class="muted" style="margin:6px 20px">En az 2 harf yaz. Yalnızca bu sohbette yüklü olan son mesajlarda aranır.</p>`;return}
+  const eski=()=>eskCan()?`<button type="button" class="btn sec sm csr-e" data-csre${ESK.busy?" disabled":""}>${ESK.busy?"Aranıyor…":"Daha eskilerde ara"}</button>`:"";
+ L.addEventListener("click",async e=>{if(!e.target.closest("[data-csre]")||ESK.busy)return;const t0=S.msgs.length?S.msgs[0].at:0,y=L.scrollTop,pr=eskLoad(300);draw();const n=await pr;
+  if(n>0&&S.mw&&!(S.mw.from>0)){S.mw.from=t0;S.mw.keep=1}if(n>=0&&S.route.name==="chat"&&n)renderMsgs();if(!l.isConnected)return;if(n<0)toast("Eski mesajlar alınamadı. İnternetini kontrol et.");msgs=get();draw();L.scrollTop=y});
+ const draw=()=>{const q=kbFold(inp.value.trim());if(q.length<2){L.innerHTML=`<p class="muted" style="margin:6px 20px">En az 2 harf yaz.</p>`;return}
   const hit=msgs.filter(m=>kbFold(m.text).includes(q)).slice(-40).reverse();
-  if(!hit.length){L.innerHTML=`<p class="muted" style="margin:6px 20px">“${esc(inp.value.trim())}” bulunamadı.</p>`;return}
+  if(!hit.length){L.innerHTML=`<p class="muted" style="margin:6px 20px">“${esc(inp.value.trim())}” ${eskCan()?"son "+msgs.length+" mesajda ":""}bulunamadı.</p>${eski()}`;return}
   L.innerHTML=hit.map(m=>{const t=m.text;const i=kbFold(t).indexOf(q);const a=Math.max(0,i-30);const snip=(a?"…":"")+t.slice(a,i)+"\u0000"+t.slice(i,i+q.length)+"\u0001"+t.slice(i+q.length,i+q.length+60);
-   return`<button class="opt" data-csr="${esc(m.id||"")}"><span><b>${esc(m.from===S.uid?"Sen":P(m.from).name)}</b> <span class="muted" style="font-weight:500;font-size:.76rem">${ago(m.at)}</span><small>${esc(snip).replace("\u0000","<mark>").replace("\u0001","</mark>")}</small></span></button>`}).join("");
+   return`<button class="opt" data-csr="${esc(m.id||"")}"><span><b>${esc(m.from===S.uid?"Sen":P(m.from).name)}</b> <span class="muted" style="font-weight:500;font-size:.76rem">${ago(m.at)}</span><small>${esc(snip).replace("\u0000","<mark>").replace("\u0001","</mark>")}</small></span></button>`}).join("")+eski();
   $$("[data-csr]",L).forEach(b=>b.onclick=()=>{closeLayer("csr");const el=document.getElementById("m-"+b.dataset.csr);if(el){el.scrollIntoView({block:"center",behavior:"smooth"});el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash")}})};
  inp.oninput=draw;draw();setTimeout(()=>{try{inp.focus()}catch{}},120)}
 /* mesaj iletme (9.4.3): bir ya da birden çok mesaj, en çok 5 sohbete; seçme sırasıyla değil sohbetteki sırayla gider */
@@ -2220,6 +2237,7 @@ const RULES=rulesText([]);
 /* ============ Botlar & Rota ============ */
 const APP_GUIDE=`5.4.2: İnternet yokken yazılan mesaj saat işaretiyle bekler, bağlantı gelince kendiliğinden gider ve karşı tarafa bildirimi düşer (uygulama kapansa da).
 5.4 Tendürek: Satrançta Kadraj'ın kendi motoru Anka çok güçlendi (seviyeleri Kül, Kıvılcım, Alev, Lav, Kıyamet); Anka – Stockfish maçı izlenebilir. Sohbette mesaja basılı tut › Seç: birden çok mesajı birlikte ilet, kopyala, yıldızla, sil; İlet'te en çok 5 sohbet seçilir.
+- Sohbette en üste çıkınca daha eski mesajlar kendiliğinden gelir (sohbetin başına kadar); Sohbette ara'da "Daha eskilerde ara" düğmesi var.
 - Akış'ta ve paylaşım sayfasında fotoğrafı iki parmakla aç: yakınlaşır, bırakınca yerine döner.
 - 5.5: sohbette art arda atılan fotoğraflar ızgarada yan yana durur. Fotoğrafa dokununca tam ekran açılır: yana kaydır (diğer fotoğraflar), iki parmak ya da çift dokunma (yakınlaştır), aşağı ya da yukarı çek (kapat); altta Kaydet, İlet, Yanıtla. Büyük fotoğrafların net hâli tam ekranda kendiliğinden iner (üstte "Net" yazar); veri tasarrufu açıksa inmez.
 5.3 Sandıras: Sohbet ayrıntıları › Sohbet karnesi (kim çok yazıyor, en sık kelimeler, saat haritası, cevap hızı; sohbete gönderilebilir).
@@ -11370,16 +11388,21 @@ HOOKS.after.push(()=>{if(!rqIsRota())return;rqPaint();if(!rqGet())rqFetch()});
 /* 7.5.0 Nemrut. Sohbet kasması: base renderMsgs yalnızca S.mw.from'dan sonraki mesajları çizer (mwCut, ilk açılışta son 60).
    Burada: "Daha eski mesajlar" düğmesi ve en üste kayınca 60 daha (kaydırma yeri korunur); yanıt alıntısına/aramaya/sabite/ayrıntılara
    dokununca hedef mesaj çizilmemişse pencere önce ona kadar açılır. */
-function mwMore(n){const box=$("#msgs");const w=S.mw;if(!box||!w||!(w.from>0))return;const all=currentMsgs();let i=all.findIndex(m=>m.at>=w.from);if(i<=0)return;
- const j=Math.max(0,i-(n||MW_N));w.from=j>0?all[j].at:-1;w.keep=1;const d=box.scrollHeight-box.scrollTop;box._pin=false;try{cfRelease()}catch{}
- renderMsgs();box.scrollTop=box.scrollHeight-d}
+/* 9.5.3: üste mesaj eklenirken ekrandaki ilk mesaj yerinde kalır (alttan ölçmek, altta boyu değişen satır yüzünden 49 px zıplatıyordu) */
+function mwKeep(box){const y0=box.getBoundingClientRect().top,e=[...box.querySelectorAll(".mrow[data-k]")].find(q=>q.getBoundingClientRect().bottom>y0+4),k=e&&e.dataset.k,y=e?e.getBoundingClientRect().top:0,d=box.scrollHeight-box.scrollTop;
+ box._pin=false;try{cfRelease()}catch{}renderMsgs();box.scrollTop=box.scrollHeight-d;const n=k&&box.querySelector(`.mrow[data-k="${CSS.escape(k)}"]`);if(n)box.scrollTop+=n.getBoundingClientRect().top-y}
+/* pencere bitti: sunucudan daha eskiler; okunan yer ekranda sabit kalır */
+async function eskMore(){const box=$("#msgs");if(!box||!S.mw||ESK.busy)return;const n=await eskLoad();if(n<0)return toast("Eski mesajlar alınamadı. İnternetini kontrol et.");if($("#msgs")!==box||S.route.name!=="chat")return;
+ if(n>0){S.mw.from=n>MW_N?S.msgs[n-MW_N].at:-1;S.mw.keep=1}S.forceBottom=false;mwKeep(box)}
+function mwMore(n){const box=$("#msgs");const w=S.mw;if(box&&w&&!(w.from>0)&&eskCan())return eskMore();if(!box||!w||!(w.from>0))return;const all=currentMsgs();let i=all.findIndex(m=>m.at>=w.from);if(i<=0)return;
+ const j=Math.max(0,i-(n||MW_N));w.from=j>0?all[j].at:-1;w.keep=1;mwKeep(box)}
 function mwShow(mid){if(!mid||document.getElementById("m-"+mid))return;const all=currentMsgs();const i=all.findIndex(m=>m.id===mid);if(i<0||!S.mw)return;
  const j=Math.max(0,i-5);S.mw.from=j>0?all[j].at:-1;S.mw.keep=1;const box=$("#msgs");if(box)box._pin=false;S.forceBottom=false;try{cfRelease()}catch{}renderMsgs();
  const el=document.getElementById("m-"+mid);if(el&&box){box._pin=false;el.scrollIntoView({block:"center"});requestAnimationFrame(()=>{box._pin=false;if(el.isConnected)el.scrollIntoView({block:"center"})})}}
 window.addEventListener("click",e=>{if(!S.route||S.route.name!=="chat"||!e.target||!e.target.closest)return;
  if(e.target.closest("[data-k75old]")){e.preventDefault();e.stopPropagation();mwMore();return}
  const j=e.target.closest("[data-jump],[data-csr],[data-cij],[data-pinj]");if(j)mwShow(j.dataset.jump||j.dataset.csr||j.dataset.cij||j.dataset.pinj)},true);
-document.addEventListener("scroll",e=>{const b=e.target;if(!b||b.id!=="msgs"||b.scrollTop>160||!S.mw||!(S.mw.from>0))return;if(MWT.t&&Date.now()-MWT.t<400)return;MWT.t=Date.now();requestAnimationFrame(()=>mwMore())},true);
+document.addEventListener("scroll",e=>{const b=e.target;if(!b||b.id!=="msgs"||b.scrollTop>160||!S.mw||!(S.mw.from>0||eskCan()))return;if(MWT.t&&Date.now()-MWT.t<400)return;MWT.t=Date.now();requestAnimationFrame(()=>mwMore())},true);
 const MWT={t:0};
 /* Pusula (pusula.js, window.PUSULA, ilk kullanımda yüklenir): kurucuya özel yönetim yardımcısı. Girişler yalnızca k724Own():
    Ayarlar'daki Yönetici paneli kutusunda ikinci satır, kendi profilinde anahtarın yanında pusula, Yönetici paneli › Pusula. */
