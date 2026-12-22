@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90604,APP_VER_RAW="9.6.4";
+const APP_V=90605,APP_VER_RAW="9.6.5";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -418,7 +418,7 @@ let ACTX=null;function actExtra(){if(ACTX&&ACTX.m===S.meta&&ACTX.p===S.posts&&AC
  const un=unOf(me);for(const p of Object.values(S.posts||{}))if(p&&p.uid!==me&&!bad(p.uid)&&!(p.tags||[]).includes(me)&&canSee(p)&&!capLocked(p)&&(mnSet(p.caption).has(un)||mnSet(p.text).has(un)))o.push({t:"men",uid:p.uid,at:p.at,pid:p.id,text:p.caption||p.text,cap:1});
  ACTX={m:S.meta,p:S.posts,f:S.profiles,u:me,o};return o}
 function activity(){const out=[...actExtra()];const mine=new Set(Object.values(S.posts).filter(p=>p.uid===S.uid).map(p=>p.id));
- for(const id of mine){const m=metaOf(id);for(const[u,at]of Object.entries(m.likes||{}))if(at&&u!==S.uid)out.push({t:"like",uid:u,at,pid:id});for(const[,c]of Object.entries(m.comments||{}))if(c&&c.uid!==S.uid)out.push({t:cmFor(c,m.comments,S.uid)==="reply"?"reply":"comment",uid:c.uid,at:c.at,pid:id,text:c.text})}
+ for(const id of mine){const m=metaOf(id);for(const[u,at]of Object.entries(m.likes||{}))if(at&&u!==S.uid)out.push({t:"like",uid:u,at,pid:id});for(const[cid,c]of Object.entries(m.comments||{}))if(c&&c.uid!==S.uid)out.push({t:cmFor(c,m.comments,S.uid)==="reply"?"reply":"comment",uid:c.uid,at:c.at,pid:id,cid,text:c.text})}
  for(const p of Object.values(S.profiles)){const at=p.following?.[S.uid];if(at&&p.uid!==S.uid)out.push({t:"follow",uid:p.uid,at})}
  for(const[u,at]of Object.entries(S.profiles[S.uid]?.botFollowers||{}))if(at&&BOT[u])out.push({t:"follow",uid:u,at});
  /* 6.7: yeniden paylaşım, etiketleme, açılan zaman kapsülü */
@@ -604,7 +604,7 @@ function actView(all,seen){const f=ACT_F.find(x=>x[0]===S._actF)||ACT_F[0];const
   const av=n>1?`<button type="button" class="act-av act-st" data-actg="${gi}" aria-label="${n} kişiyi göster">${avatar(g.u[0],34,{click:false,ring:false,online:false})}${avatar(g.u[1],34,{click:false,ring:false,online:false})}<i class="act-ic" aria-hidden="true">${I(ic)}</i></button>`:`<span class="act-av">${avatar(g.uid,44)}<i class="act-ic" aria-hidden="true">${I(ic)}</i></span>`;
   const who=n===1?nm(g.uid):n===2?`${nm(g.u[0])} ve ${nm(g.u[1])}`:n===3?`${nm(g.u[0])}, ${nm(g.u[1])} ve ${nm(g.u[2])}`:`${nm(g.u[0])}, ${nm(g.u[1])} ve <button type="button" class="act-more" data-actg="${gi}">${n-2} kişi daha</button>`;
   const right=post?`<button class="act-th" data-open="${esc(post.id)}" aria-label="Paylaşımı aç">${th?`<img src="${esc(th)}" alt="" loading="lazy">`:I(post.kind==="poll"?"poll":"type")}</button>`:g.t==="follow"&&n===1&&g.uid!==S.uid&&!BOT[g.uid]&&!isFollowing(S.uid,g.uid)?`<button class="btn sm" data-follow="${esc(g.uid)}">Geri takip et</button>`:g.t==="follow"&&n===1&&isFollowing(S.uid,g.uid)?`<button class="btn sm sec" data-msg="u:${esc(g.uid)}">Mesaj</button>`:"";
-  return`<div class="row act-row${n>1?" act-grp":""}" data-t="${esc(g.t)}">${av}<div class="t" style="white-space:normal">${who} ${esc(n>1?tn||t1:t1)} <span class="muted">${ago(g.at)}</span>${["comment","reply","men","clike"].includes(g.t)&&g.text?g.cap?`<span class="act-q">${esc(g.text)}</span>`:`<button type="button" class="act-q" data-comments="${esc(g.pid)}" aria-label="Yorumları aç">${esc(g.text)}</button>`:""}</div>${right}</div>`};
+  return`<div class="row act-row${n>1?" act-grp":""}" data-t="${esc(g.t)}">${av}<div class="t" style="white-space:normal">${who} ${esc(n>1?tn||t1:t1)} <span class="muted">${ago(g.at)}</span>${["comment","reply","men","clike"].includes(g.t)&&g.text?g.cap?`<span class="act-q">${esc(g.text)}</span>`:`<button type="button" class="act-q" data-comments="${esc(g.pid)}" data-ccid="${esc(g.cid||"")}" aria-label="Yorumları aç">${esc(g.text)}</button>`:""}</div>${right}</div>`};
  const body=secs.length?secs.map(S2=>`<h3 class="sec-h">${esc(S2.n)}</h3><div class="box">${S2.g.map(row).join("")}</div>`).join(""):`<div class="empty act-none"><span class="ic">${I(f[0]==="follow"?"users":f[0]==="comment"?"comment":"heart")}</span><b>Bu türde bildirim yok</b></div>`;
  return chips+body}
 function actPeople(i){const u=(S._actG||[])[+i];if(!u)return;sheet("actp",u.length+" kişi",`<div class="act-pl">${u.map(x=>{const p=P(x);const me=x===S.uid,b=!!BOT[x];
@@ -705,7 +705,7 @@ document.addEventListener("click",async e=>{const t=e.target.closest("button,[da
  if(d.reel)return go("reels",{start:d.reel});
  if(d.like){t.classList.add("pop");setTimeout(()=>t.classList.remove("pop"),300);return toggleLike(d.like)}
  if(d.vote)return vote(d.vote,+d.i);
- if(d.comments)return openComments(d.comments);
+ if(d.comments)return openComments(d.comments,d.ccid);
  if(d.share)return openShare(d.share);
  if(d.save)return toggleSave(d.save);
  if(d.story)return openStories(d.story);
@@ -777,21 +777,28 @@ function dialog(title,text,buttons){const l=openLayer("dialog",`<div class="dial
 function refreshLayers(){if($('[data-layer="comments"]'))renderComments()}
 
 /* yorumlar */
-function openComments(id){S.sheetPost=id;const l=sheet("comments","Yorumlar",`<div id="cmtList"></div>`,{tall:true});
+/* 9.6.5: silinen yorum 6 sn "Geri al" ile döner, yarım yorum paylaşım başına saklanır (CMD), 3'ten fazla yanıt toplanır (CMX = açılmış başlıklar),
+   bildirimden gelince ilgili yoruma kaydırılıp vurgulanır (openComments(id,cid)) */
+const CMD={},CMX=new Set();let CMU=0;
+function cmUndo(pid,cid,c){const f=$("#cmtIn")&&$("#cmtIn").closest("form");if(!f||!c)return;const o=$("#cmUn");if(o)o.remove();clearTimeout(CMU);const b=document.createElement("div");b.id="cmUn";b.className="cm-rb";b.setAttribute("role","status");b.innerHTML=`<span>Yorum silindi</span><button type="button" class="cm-ub">Geri al</button>`;f.before(b);
+ b.querySelector("button").onclick=async()=>{clearTimeout(CMU);b.remove();if(!guard())return;await setMeta(pid,{comments:{[cid]:c}});renderComments()};CMU=setTimeout(()=>b.remove(),6000)}
+function cmGoto(cid){const c=((metaOf(S.sheetPost)||{}).comments||{})[cid];if(!c)return;if(c.re&&!CMX.has(c.re)){CMX.add(c.re);renderComments()}
+ requestAnimationFrame(()=>{const e=$(`#cmtList .cmt[data-cid="${CSS.escape(cid)}"]`);if(!e)return;e.scrollIntoView({block:"center"});e.classList.add("cm-hl");setTimeout(()=>e.classList.remove("cm-hl"),2200)})}
+function openComments(id,cid){S.sheetPost=id;CMX.clear();const l=sheet("comments","Yorumlar",`<div id="cmtList"></div>`,{tall:true});
  const sh=$(".sheet",l);const f=document.createElement("form");f.className="composer";f.innerHTML=`<textarea id="cmtIn" rows="1" placeholder="${S.guest?"Yorum için hesap gerekli":"Yorum ekle…"}" aria-label="Yorum" maxlength="600" ${S.guest?"disabled":""}></textarea><button class="send" type="submit" aria-label="Gönder">${I("send")}</button>`;sh.appendChild(f);
  S.cmRe=null;const rb=document.createElement("div");rb.className="cm-rb";rb.hidden=true;f.before(rb);
- const setRe=c=>{S.cmRe=c?{id:c.re||c.id,un:P(c.uid).username}:null;rb.hidden=!S.cmRe;rb.innerHTML=S.cmRe?`<span>@${esc(S.cmRe.un)} kişisine yanıt veriyorsun</span><button type="button" aria-label="Yanıtı iptal et">${I("close")}</button>`:"";const x=rb.querySelector("button");if(x)x.onclick=()=>setRe(null)};
- l._cmRe=c=>{setRe(c);const i=$("#cmtIn");if(!i||!c)return;const tag="@"+P(c.uid).username+" ";if(c.uid!==S.uid&&!i.value.startsWith(tag))i.value=tag+i.value;i.focus()};
- f.onsubmit=async ev=>{ev.preventDefault();const i=$("#cmtIn");const v=i.value;const re=S.cmRe&&S.cmRe.id;i.value="";setRe(null);const pr=addComment(id,v,re);renderComments();if(!re){const b=$(".sheet .body",l);b.scrollTop=b.scrollHeight}await pr;renderComments()};
- $("#cmtIn").addEventListener("keydown",ev=>{if(ev.key==="Enter"&&!ev.shiftKey){ev.preventDefault();f.requestSubmit()}});renderComments()}
+ const setRe=c=>{l._re=c;if(CMD[id])CMD[id].c=c;S.cmRe=c?{id:c.re||c.id,un:P(c.uid).username}:null;rb.hidden=!S.cmRe;rb.innerHTML=S.cmRe?`<span>@${esc(S.cmRe.un)} kişisine yanıt veriyorsun</span><button type="button" aria-label="Yanıtı iptal et">${I("close")}</button>`:"";const x=rb.querySelector("button");if(x)x.onclick=()=>setRe(null)};
+ l._cmRe=c=>{setRe(c);const i=$("#cmtIn");if(!i||!c)return;const tag="@"+P(c.uid).username+" ";if(c.uid!==S.uid&&!i.value.startsWith(tag))i.value=tag+i.value;CMD[id]={v:i.value,c};i.focus()};
+ f.onsubmit=async ev=>{ev.preventDefault();const i=$("#cmtIn");const v=i.value;const re=S.cmRe&&S.cmRe.id;i.value="";delete CMD[id];if(re)CMX.add(re);setRe(null);const pr=addComment(id,v,re);renderComments();if(!re){const b=$(".sheet .body",l);b.scrollTop=b.scrollHeight}await pr;renderComments()};
+ $("#cmtIn").addEventListener("keydown",ev=>{if(ev.key==="Enter"&&!ev.shiftKey){ev.preventDefault();f.requestSubmit()}});renderComments();const i=$("#cmtIn"),d=CMD[id];if(d&&!S.guest){i.value=d.v;setRe(d.c)}i.addEventListener("input",()=>{if(i.value.trim())CMD[id]={v:i.value,c:l._re};else delete CMD[id]});if(cid)cmGoto(cid)}
 function renderComments(){const box=$("#cmtList");if(!box)return;const p=postById(S.sheetPost);if(!p)return;const cs=commentsOf(p);const pin=metaOf(p.id).pin||"";const own=p.uid===S.uid;
  const ids=new Set(cs.map(c=>c.id));const top=cs.filter(c=>!c.re||!ids.has(c.re));const kids=id=>cs.filter(c=>c.re===id);const pc=top.find(c=>c.id===pin);const order=pc?[pc,...top.filter(c=>c!==pc)]:top;
  const row=(c,rep)=>{const lk=Object.entries(c.likes||{}).filter(([,v])=>v);const mine=!!(c.likes||{})[S.uid];const canLike=!c.id.startsWith("s");const isPin=!rep&&c.id===pin;
   return`<div class="cmt${rep?" rep":""}${isPin?" pinned":""}" data-cid="${esc(c.id)}">${avatar(c.uid,rep?28:36,{click:false})}<div class="t">${isPin?`<span class="cm-pin">${I("pin")}Sabitlendi</span>`:""}<button data-prof="${esc(c.uid)}"><b>${esc(P(c.uid).username)}</b></button> ${richText(c.text)}<small>${ago(c.at)}${lk.length?` · ${lk.length} beğeni`:""}${S.guest?"":` · <button data-crep="${esc(c.id)}" style="font-weight:700">Yanıtla</button>`}${own&&!rep?` · <button data-cpin="${esc(c.id)}" style="font-weight:700">${isPin?"Sabitlemeyi kaldır":"Sabitle"}</button>`:""}${(c.uid===S.uid||own||S.admin)&&!c.id.startsWith("s")?` · <button data-delc="${esc(c.id)}" style="color:var(--heart);font-weight:700">Sil</button>`:""}</small></div>${canLike?`<button class="clike ${mine?"on":""}" data-clike="${esc(c.id)}" aria-label="Yorumu beğen">${I("heart")}</button>`:""}</div>`};
- box.innerHTML=(cs.length?order.map(c=>row(c,false)+kids(c.id).map(k=>row(k,true)).join("")).join(""):`<div class="empty" style="padding:30px"><b>Henüz yorum yok</b>İlk yorumu sen yap.</div>`);
+ box.innerHTML=(cs.length?order.map(c=>{const K=kids(c.id),shut=K.length>3&&!CMX.has(c.id);return row(c,false)+(shut?`<button type="button" class="cm-more" data-cmx="${esc(c.id)}">${K.length} yanıtı gör</button>`:K.map(k=>row(k,true)).join(""))}).join(""):`<div class="empty" style="padding:30px"><b>Henüz yorum yok</b>İlk yorumu sen yap.</div>`);
  const lay=box.closest("[data-layer]");$$("[data-crep]",box).forEach(b=>b.onclick=()=>{const c=cs.find(x=>x.id===b.dataset.crep);if(c&&lay&&lay._cmRe)lay._cmRe(c)});
  $$("[data-cpin]",box).forEach(b=>b.onclick=async()=>{if(!guard())return;const id=b.dataset.cpin;await setMeta(p.id,{pin:id===pin?"":id});toast(id===pin?"Sabitleme kaldırıldı":"Yorum sabitlendi");renderComments()});
- $$("[data-delc]",box).forEach(b=>b.onclick=async()=>{await delComment(p.id,b.dataset.delc);renderComments()});
+ $$("[data-delc]",box).forEach(b=>b.onclick=async()=>{const cid=b.dataset.delc,c=(metaOf(p.id).comments||{})[cid];await delComment(p.id,cid);renderComments();cmUndo(p.id,cid,c)});$$("[data-cmx]",box).forEach(b=>b.onclick=()=>{CMX.add(b.dataset.cmx);renderComments()});
  $$("[data-clike]",box).forEach(b=>b.onclick=async()=>{if(!guard())return;const cid=b.dataset.clike;const cur=((metaOf(p.id).comments||{})[cid]||{}).likes||{};const v=cur[S.uid]?0:now();vib(12);b.classList.add("pop");await setMeta(p.id,{comments:{[cid]:{likes:{[S.uid]:v}}}});renderComments()})}
 /* paylaş */
 function openShare(pid){if(!guard())return;const targets=[...new Set([...chatList().map(c=>c.key),...followingOf(S.uid).map(u=>"u:"+u),...humans().map(u=>"u:"+u)])].filter(k=>k!=="u:bot:rota");
@@ -2275,6 +2282,7 @@ const RULES=rulesText([]);
 /* ============ Botlar & Rota ============ */
 const APP_GUIDE=`5.4.2: İnternet yokken yazılan mesaj saat işaretiyle bekler, bağlantı gelince kendiliğinden gider ve karşı tarafa bildirimi düşer (uygulama kapansa da).
 5.4 Tendürek: Satrançta Kadraj'ın kendi motoru Anka çok güçlendi (seviyeleri Kül, Kıvılcım, Alev, Lav, Kıyamet); Anka – Stockfish maçı izlenebilir. Sohbette mesaja basılı tut › Seç: birden çok mesajı birlikte ilet, kopyala, yıldızla, sil; İlet'te en çok 5 sohbet seçilir.
+- 5.6: silinen yorum 6 saniye içinde Geri al ile döner; yarım yazdığın yorum pencere kapansa da kalır; çok yanıt varsa "N yanıtı gör" ile açılır; Bildirimler'de yoruma dokununca o yorum açılıp vurgulanır.
 - 5.6: yorumda ve paylaşım açıklamasında @ yazınca kişi önerileri çıkar. Yorumuna yanıt gelince, birisi yorumda ya da açıklamada senden bahsedince ve yorumun beğenilince Bildirimler'de görünür; yanıt ve bahsetmede telefona da bildirim gelir (Ayarlar › Bildirimler › Yorumlar).
 - 5.6: sesli mesaj kaydederken ses dalgası canlı görünür; duraklatıp devam edebilir, duraklatınca göndermeden önce dinleyebilirsin; çöp kutusu siler. En fazla 2 dakika; süre dolunca duraklar, kendiliğinden gitmez.
 - 5.6: sohbette fotoğraf ya da video seçince (ya da yapıştırınca, sürükleyince) göndermeden önce önizleme açılır: Yazı ekle kutusu (her fotoğrafa ayrı), Kırp (köşelerden çek, Tamam; Sıfırla ilk haline döndürür), Döndür, Çiz (renkli kalem, Geri al), "1" düğmesi (bir kez görülsün: karşı taraf bir kez açar, sonra kaybolur; tek fotoğrafta), birden çoksa küçük resimlerden geçiş ve çıkarma; sağ alttaki düğme gönderir, sol üstteki çarpı hiçbir şey göndermeden kapatır.
