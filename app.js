@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90713,APP_VER_RAW="9.7.13";
+const APP_V=90714,APP_VER_RAW="9.7.14";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -12795,7 +12795,7 @@ const CHH_WHY={mat:"şah mat",teslim:"teslim",sure:"süre",sureb:"süre",pat:"pa
 function chhSheet(){const l=chhList(),s=chhStats(l);const pc=k=>s.g?Math.round(k/s.g*100):0;
  const head=s.g?`<div class="chh-st"><div class="chh-n"><b>${s.g}</b><small>maç</small></div><div class="chh-n w"><b>${s.w}</b><small>galibiyet</small></div><div class="chh-n d"><b>${s.d}</b><small>berabere</small></div><div class="chh-n l"><b>${s.l}</b><small>yenilgi</small></div></div>
  <div class="chh-bar" aria-label="Galibiyet oranı yüzde ${pc(s.w)}"><i class="w" style="--p:${pc(s.w)}%"></i><i class="d" style="--p:${pc(s.d)}%"></i><i class="l" style="--p:${pc(s.l)}%"></i></div>
- <div class="chh-fx"><span>${I("trophy")}En uzun seri <b>${s.best}</b></span>${s.top?`<span>${I("knight")}En sık <b>${esc(s.top.n)}</b> · %${Math.round(s.top.w/s.top.c*100)} kazandın</span>`:""}</div>`:`<p class="chh-e">Henüz biten maçın yok. Rota'yla bir maç bitir, burada görünsün.</p>`;
+ <div class="chh-fx"><span>${I("trophy")}En uzun seri <b>${s.best}</b></span>${s.top?`<span>${I("knight")}En sık <b>${esc(s.top.n)}</b> · %${Math.round(s.top.w/s.top.c*100)} kazandın</span>`:""}</div>`:`<p class="chh-e">${l.length?"Aynı telefonda oynanan maçlar istatistiğe girmez.":"Henüz biten maçın yok. Anka ya da Stockfish ile bir maç bitir, burada görünsün."}</p>`;
  const rows=l.map((x,i)=>{const o=x.o?x.o.split("|"):null,rt=x.r==="w"?"Kazandın":x.r==="l"?"Kaybettin":x.r==="d"?"Berabere":x.r==="b"?"Siyah kazandı":"Beyaz kazandı";
   return`<button type="button" class="chh-r" data-chh="${i}"><i class="chh-d ${x.r}"></i><span class="chh-m"><b>${esc(String(x.op||"").replace(/^(Rota|Clawd)(?= ·|$)/,"Stockfish"))}</b><small>${o?esc(o[1]):"Açılış adı yok"} · ${Math.ceil(x.n/2)} hamle</small></span><span class="chh-z"><b class="${x.r}">${rt}</b><small>${esc(CHH_WHY[x.why]||"")}${CHH_WHY[x.why]?" · ":""}${esc(ago(x.at))}</small></span></button>`}).join("");
  sheet("chh","Son maçlar",head+(rows?`<div class="chh-l"><small class="chh-h">Dokun, Analiz tahtasında aç</small>${rows}</div>`:""),{tall:true});

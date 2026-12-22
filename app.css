@@ -6011,3 +6011,12 @@ a.klk{color:var(--accent);text-decoration:underline;text-underline-offset:2px;te
 :root .seg.ctcs{display:grid!important;grid-auto-flow:row!important;grid-auto-columns:auto!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;border-radius:18px!important;gap:2px}
 :root .seg.ctcs button{border-radius:14px;min-width:0;min-height:38px}
 /*}*/
+/*@css:9714{*/
+/* maç sonu kartı tahtadan uzunsa altı kesilmesin (düğmeler görünmüyordu) */
+.cbfr:has(.cov.on .c9end){z-index:30}
+.cboard:has(.cov.on .c9end){overflow:visible}
+.cov .c9end{max-height:none!important}
+.c9end .cbtns{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}.c9end .cbtns>*{grid-column:1/-1;min-width:0}.c9end .cbtns>.btn.ghost{grid-column:auto;min-height:2.4rem}.c9end .cbtns>.btn.ghost:last-child:nth-child(odd){grid-column:1/-1}
+@media (max-height:700px) and (max-width:640px){.cov .c9end{margin-top:-62px}}
+.chh-l,.chh-e{margin-left:16px;margin-right:16px}
+/*}*/
