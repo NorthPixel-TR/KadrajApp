@@ -11,7 +11,7 @@ const H=3600e3;
 const APP_URL=location.origin+location.pathname;
 const fmt=n=>new Intl.NumberFormat("tr-TR").format(n);
 const short=n=>n>=1e6?(n/1e6).toFixed(1).replace(".",",")+" Mn":n>=1e4?Math.round(n/1e3)+" B":fmt(n);
-function ago(t){const s=(now()-t)/1e3;if(s<60)return"şimdi";if(s<3600)return Math.floor(s/60)+" dk";if(s<86400)return Math.floor(s/3600)+" sa";if(s<604800)return Math.floor(s/86400)+" g";return Math.floor(s/604800)+" hf"}
+function ago(t){const s=(now()-t)/1e3;if(s<60)return"şimdi";if(s<3600)return Math.floor(s/60)+" dk";if(s<86400)return Math.floor(s/3600)+" sa";if(s<604800)return Math.floor(s/86400)+" g";return s<31536e3?Math.floor(s/604800)+" hf":Math.floor(s/31536e3)+" yıl"}
 const LS={get(k,d=null){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}},del(k){try{localStorage.removeItem(k)}catch{}}};
 const SS={get(k){try{return sessionStorage.getItem(k)}catch{return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch{}},del(k){try{sessionStorage.removeItem(k)}catch{}}};
 function hash32(str,seed){let h=seed>>>0;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16).padStart(8,"0")}
@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90705,APP_VER_RAW="9.7.5";
+const APP_V=90706,APP_VER_RAW="9.7.6";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -631,7 +631,7 @@ function actView(all,seen){const f=ACT_F.find(x=>x[0]===S._actF)||ACT_F[0];const
   const av=n>1?`<button type="button" class="act-av act-st" data-actg="${gi}" aria-label="${n} kişiyi göster">${avatar(g.u[0],34,{click:false,ring:false,online:false})}${avatar(g.u[1],34,{click:false,ring:false,online:false})}<i class="act-ic" aria-hidden="true">${I(ic)}</i></button>`:`<span class="act-av">${avatar(g.uid,44)}<i class="act-ic" aria-hidden="true">${I(ic)}</i></span>`;
   const who=n===1?nm(g.uid):n===2?`${nm(g.u[0])} ve ${nm(g.u[1])}`:n===3?`${nm(g.u[0])}, ${nm(g.u[1])} ve ${nm(g.u[2])}`:`${nm(g.u[0])}, ${nm(g.u[1])} ve <button type="button" class="act-more" data-actg="${gi}">${n-2} kişi daha</button>`;
   const right=post?`<button class="act-th" data-open="${esc(post.id)}" aria-label="Paylaşımı aç">${th?`<img src="${esc(th)}" alt="" loading="lazy">`:I(post.kind==="poll"?"poll":"type")}</button>`:g.t==="follow"&&n===1&&g.uid!==S.uid&&!BOT[g.uid]&&!isFollowing(S.uid,g.uid)?`<button class="btn sm" data-follow="${esc(g.uid)}">Geri takip et</button>`:g.t==="follow"&&n===1&&isFollowing(S.uid,g.uid)?`<button class="btn sm sec" data-msg="u:${esc(g.uid)}">Mesaj</button>`:"";
-  return`<div class="row act-row${n>1?" act-grp":""}" data-t="${esc(g.t)}">${av}<div class="t" style="white-space:normal">${who} ${esc(n>1?tn||t1:t1)} <span class="muted">${ago(g.at)}</span>${["comment","reply","men","clike"].includes(g.t)&&g.text?g.cap?`<span class="act-q">${esc(g.text)}</span>`:`<button type="button" class="act-q" data-comments="${esc(g.pid)}" data-ccid="${esc(g.cid||"")}" aria-label="Yorumları aç">${esc(g.text)}</button>`:""}</div>${right}</div>`};
+  return`<div class="row act-row${n>1?" act-grp":""}" data-t="${esc(g.t)}">${av}<div class="t" style="white-space:normal">${who} ${esc(n>1?tn||t1:t1)} <span class="muted act-tm">${ago(g.at)}</span>${["comment","reply","men","clike"].includes(g.t)&&g.text?g.cap?`<span class="act-q">${esc(g.text)}</span>`:`<button type="button" class="act-q" data-comments="${esc(g.pid)}" data-ccid="${esc(g.cid||"")}" aria-label="Yorumları aç">${esc(g.text)}</button>`:""}</div>${right}</div>`};
  const body=secs.length?secs.map(S2=>`<h3 class="sec-h">${esc(S2.n)}</h3><div class="box">${S2.g.map(row).join("")}</div>`).join(""):`<div class="empty act-none"><span class="ic">${I(f[0]==="follow"?"users":f[0]==="comment"?"comment":"heart")}</span><b>Bu türde bildirim yok</b></div>`;
  return chips+body}
 function actPeople(i){const u=(S._actG||[])[+i];if(!u)return;sheet("actp",u.length+" kişi",`<div class="act-pl">${u.map(x=>{const p=P(x);const me=x===S.uid,b=!!BOT[x];

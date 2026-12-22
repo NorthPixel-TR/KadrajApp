@@ -5952,3 +5952,15 @@ button.act-q{border:0;text-align:left;font-family:inherit;font-weight:inherit;li
 /*@css:9705{*/
 .sr-in>#q{display:block}#srBody>:is(.hmc,.pdk){margin-left:12px!important;margin-right:12px!important;width:calc(100% - 24px)}
 /*}*/
+/*@css:9706{*/
+.act-tm{white-space:nowrap}
+#main .prof>div>b:has(~.sn84){margin-right:8px}
+#main .jar88{margin-left:16px;margin-right:16px}
+.ctile{align-content:start}#overlay .kmp-t{align-content:start}.zrc .bt .btn.ghost{padding-left:0}
+#main .yolc{margin-left:16px;margin-right:16px}
+#main .yolc:has(>.ib){position:relative;display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:12px;row-gap:8px;align-items:center;padding:12px}
+.yolc:has(>.ib)>.t{padding-right:28px}
+.yolc:has(>.ib)>.btn{grid-column:2;justify-self:start}
+:root[data-ui] #main .yolc>.ib{position:absolute;top:4px;right:4px;width:2.2rem;height:2.2rem;min-width:0;min-height:0;border:0;background:none;box-shadow:none;color:var(--muted)}
+.yolc>.ib svg.i{width:1.05rem;height:1.05rem}
+/*}*/
