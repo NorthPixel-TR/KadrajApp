@@ -5821,3 +5821,6 @@ html.reduce-motion #intro .in-vf.hm9 .hm-l{animation:none!important;stroke-dasho
 /*@css:9316{*/.c6 .cend b,.c9 .cend b{color:#fff}.c6 .cch-h b,.c9 .cch-h b{color:#fff}
 .kvp-msg{width:min(80vw,max(15rem,min(28rem,calc(30rem * var(--kvp-ar,.56)))));--kvp-max:30rem}
 /*}*/
+/*@css:9317{*/.kvp.kvp-crop video{object-fit:cover}
+.kvfs .kvp.kvp-crop{width:min(100vw,calc(100dvh * var(--kvp-ar)));height:auto;aspect-ratio:var(--kvp-ar)}
+/*}*/

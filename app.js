@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90316,APP_VER_RAW="9.3.16";
+const APP_V=90317,APP_VER_RAW="9.3.17";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -5937,9 +5937,9 @@ function kvpFs(b){if(b.closest(".kvfs"))return closeLayer("kvfs");const v=kvpV(b
  const l=openLayer("kvfs",`<div class="kvfs" role="dialog" aria-label="Tam ekran video">${kvpHtml({src,poster:v.getAttribute("poster")||"",dur:kvpDur(b),cls:"kvp-full",mus:b.dataset.mus||"",muted:v.muted,loop:v.loop,label:"Tam ekran video",fix:true})}</div>`,{noScrim:true,onClose:()=>{if(!fv)return;const tt=fv.currentTime||0,non=!fv.paused&&!fv.ended,r2=fv.playbackRate||1;try{fv.pause()}catch{}if(kvpMusV===fv){Music.stop();kvpMusV=null}fv.removeAttribute("src");try{fv.load()}catch{}
    try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})}catch{}try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch{}
    const ob=b.isConnected?b:(kid?document.querySelector(`#main .kvp[data-kvid="${CSS.escape(kid)}"]`):null);const ov=ob&&kvpV(ob);if(ov&&ov.getAttribute("src")){try{ov.currentTime=tt}catch{}ov.playbackRate=r2;if(non)kvpPlay(ob);kvpSync(ob)}}});
- const box=l.querySelector(".kvp");fv=kvpV(box);if(mm)box.classList.add("mm");fv.preload="auto";fv.playbackRate=rate;
+ const box=l.querySelector(".kvp");fv=kvpV(box);kvCrop(box);if(mm)box.classList.add("mm");fv.preload="auto";fv.playbackRate=rate;
  const go=()=>{try{fv.currentTime=t}catch{}fv.playbackRate=rate;if(on)kvpPlay(box);kvpSync(box);kvpUi(box)};if(fv.readyState>=1)go();else fv.addEventListener("loadedmetadata",go,{once:true});
- const el=l.querySelector(".kvfs");try{const rq=el.requestFullscreen||el.webkitRequestFullscreen;if(rq){const p=rq.call(el,{navigationUI:"hide"});if(p&&p.then)p.then(()=>{el._fs=1;try{if(v.videoWidth>v.videoHeight&&screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{})}catch{}}).catch(()=>{})}}catch{}
+ const el=l.querySelector(".kvfs");try{const rq=el.requestFullscreen||el.webkitRequestFullscreen;if(rq){const p=rq.call(el,{navigationUI:"hide"});if(p&&p.then)p.then(()=>{el._fs=1;try{if(!box.classList.contains("kvp-crop")&&v.videoWidth>v.videoHeight&&screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{})}catch{}}).catch(()=>{})}}catch{}
  setTimeout(()=>{try{box.focus({preventScroll:true})}catch{}},60)}
 document.addEventListener("fullscreenchange",()=>{if(document.fullscreenElement)return;const l=$('#overlay [data-layer="kvfs"]');const el=l&&l.querySelector(".kvfs");if(el&&el._fs)closeLayer("kvfs")});
 /* medya olayları kabarcıklanmaz; belge düzeyinde yakalama aşamasında dinlenir */
@@ -6054,10 +6054,23 @@ document.addEventListener("click",e=>{const x=e.target.closest&&e.target.closest
  u.ctl.aborted=true;try{u.ctl.xhr&&u.ctl.xhr.abort()}catch{}const i=KVU.indexOf(u);if(i>=0)KVU.splice(i,1);kvuPaint();toast("Video gönderimi iptal edildi")},true);
 function kvMsgHtml(m){const ref=String(m.video||"");const chunk=ref.startsWith("chunk:");const c=vcache[ref];const src=c||(chunk?"":cldPlay(ref));if(!c&&!chunk&&!kvpOkSrc(src))return"";
  const poster=/^data:image\//.test(m.poster||"")?m.poster:"";return kvpHtml({src,ref:chunk&&!c?ref:"",poster,dur:m.dur||0,ar:m.ar||"9/16",cls:"kvp-msg",label:"Video mesaj",id:"m-"+(m.id||"")})}
+/* Dosyanın içine işlenmiş siyah kenarlar (dikey video yatay karede ya da tersi): kapaktan bulunur, oynatıcı içeriğin oranını alır ve
+   object-fit:cover kenarları dışarıda bırakır. Yalnızca simetrik, düz siyah ve kalan içerik gerçek bir ekran/video oranındaysa. */
+const KVCR=new Map();
+function kvBars(d,w,h){const dark=(n,at)=>{let sum=0,mx=0;for(let i=0;i<n;i++){const k=at(i)*4,v=Math.max(d[k],d[k+1],d[k+2]);sum+=v;if(v>mx)mx=v}return sum/n<5&&mx<30};
+ const run=(len,n,at)=>{let a=0,b=0;while(a<len/2&&dark(n,i=>at(a,i)))a++;while(b<len/2&&dark(n,i=>at(len-1-b,i)))b++;return[a,b]};
+ const fr=w/h,ok=(a,b,len)=>a+b>=len*.15&&Math.abs(a-b)<=Math.max(2,len*.02);
+ if(fr>1.2){const[a,b]=run(w,h,(x,i)=>i*w+x),r=(w-a-b)/h;if(ok(a,b,w)&&r>=.4&&r<=.85)return r}
+ if(fr<.9){const[a,b]=run(h,w,(y,i)=>y*w+i),r=w/(h-a-b);if(ok(a,b,h)&&r>=1.2&&r<=2.4)return r}
+ return 0}
+function kvCrop(b){const v=kvpV(b),src=v&&v.getAttribute("poster")||"";if(!src.startsWith("data:image/"))return;
+ const put=r=>{if(!r||!b.isConnected)return;b.dataset.fixar="1";b.style.setProperty("--kvp-ar",String(r));b.classList.add("kvp-crop");const m=b.closest("#msgs");if(m&&m._pin!==false)m.scrollTop=m.scrollHeight};
+ if(KVCR.has(src))return put(KVCR.get(src));
+ const im=new Image();im.onload=()=>{let r=0;try{const w=im.naturalWidth,h=im.naturalHeight,c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");g.drawImage(im,0,0);r=kvBars(g.getImageData(0,0,w,h).data,w,h)}catch{}KVCR.set(src,r);put(r)};im.src=src}
 function kvMsgDecor(keep){if(S.route.name!=="chat")return;const box=$("#msgs");if(!box)return;let added=false;
  for(const m of currentMsgs()){if(!m||!m.video||m.del||!m.id)continue;const el=document.getElementById("m-"+m.id);if(!el||el.querySelector(".kvp"))continue;
   let node=keep&&keep.get("m-"+m.id);if(!node){const h=kvMsgHtml(m);if(!h)continue;const w=document.createElement("div");w.innerHTML=h;node=w.firstElementChild}
-  const anc=[...el.children].filter(c=>c.matches(".fwd,.quote")).pop();if(anc)anc.after(node);else el.prepend(node);el.classList.add("has-kvp");kvpSync(node);added=true}
+  const anc=[...el.children].filter(c=>c.matches(".fwd,.quote")).pop();if(anc)anc.after(node);else el.prepend(node);el.classList.add("has-kvp");kvpSync(node);kvCrop(node);added=true}
  if(added&&box._pin!==false)box.scrollTop=box.scrollHeight}
 const renderMsgsBaseM51=renderMsgs;
 renderMsgs=function(...a){const keep=kvpKeep($("#msgs"));const r=renderMsgsBaseM51.apply(this,a);try{kvMsgDecor(keep)}catch(e){console.warn(e)}try{kvuPaint()}catch(e){console.warn(e)}return r};
