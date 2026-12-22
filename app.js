@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90320,APP_VER_RAW="9.3.20";
+const APP_V=90321,APP_VER_RAW="9.3.21";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -6505,8 +6505,8 @@ HOOKS.after.push(r=>{if(r!=="settings"||S.guest)return;const m=$("#main");if(!m|
 /*@js:51REV{*/
 /* ===== 5.1 · Oyun incelemesi: hamle değerlendirmesi (chess.com benzeri) =====
    ChessCore, CLEVELS ve CHC_LV değişmedi. Her şey sarma ile (…Base51R).
-   - Analiz: ayrı bir Web Worker (RVS.wk, ChessCore.toString()); botun motoruyla (CWK) aynı kuyruğu paylaşmaz, botu yavaşlatmaz.
-     Her konum için search({all:true,depth:3}) (telefonda yavaşsa kendiliğinden 2). Sonuç konum anahtarına göre önbellekte (RVS.cache,
+   - Analiz (9.3.21): Stockfish, ayrı bir Web Worker (RVS.sf, rvSf); açılamazsa Anka (RVS.wk, rvAnka); botun motoruyla (CWK) aynı kuyruğu paylaşmaz, botu yavaşlatmaz.
+     Her konumda bütün hamleler aynı derinlikte puanlanır (derinlik 12 / 0,6 sn). Sonuç konum anahtarına göre önbellekte (RVS.cache,
      CC.toFen(g,true)); geri alma ve yeniden açmada aynı konum tekrar hesaplanmaz. Rota/Clawd düşünürken en fazla 0,8 sn bekler.
      Sıra: en yeni hamle önce (canlı rozet), sonra geriye doğru; oyun bitince eksikler tamamlanır.
    - Sınıflar (RVC): br Muhteşem (!!), gr Harika (!), be En iyi, ex Mükemmel, go İyi, bk Kitap, in Hatalı (?!), mi Hata (?),
@@ -6547,7 +6547,7 @@ const RV_L={
   bl:["Eyvah, bu büyük bir hataydı.","Bunu gerçekten oynamak istedin mi? Geri almak serbest, söylemedim.","Hmm, sanırım bir taşı unuttun.","Teşekkürler, bu hamleyi hesaplarıma hediye olarak yazdım."]},
  c:{br:["Ne?! Bu hamleyi nasıl buldun? Kıskaçlarım titredi.","Muhteşem! Bütün piksellerim ayağa kalktı.","Taş feda mı? Ben olsam kabuğuma saklanırdım. Cesursun!","Bunu görünce yan yan yürümeyi unuttum. Harika!"],
   bl:["Oha! Bu taş bana hediye mi?","Hmm, bu hamleyi bir daha düşünmek ister misin? Ben istemem.","Teşekkürler! Kıskaçlarım zaten açtı.","Bunu gördüm ve dans etmeye başladım."]}};
-const RVS={cache:new Map(),deep:new Map(),wk:null,n:0,pend:{},busy:false,depth:3,timer:0,wait:0,say:false,popK:""};
+const RVS={cache:new Map(),wk:null,n:0,pend:{},busy:false,sf:null,stop:null,depth:5,timer:0,wait:0,say:false,popK:""};
 const RV_M=CC.MATE-1000;
 const RV_PV=[0,100,320,330,500,900,5000];
 const rvKey=f=>String(f).split(" ").slice(0,3).join(" ");
@@ -6577,21 +6577,29 @@ function rvMat(b,c){let s=0;for(let i=0;i<64;i++){const p=b[i];if(p&&(p&7)!==6)s
 
 /* --- analiz işçisi --- */
 function rvWorker(){if(RVS.wk!==null)return RVS.wk;
- try{const src=`const C=(${ChessCore.toString()})();onmessage=e=>{const{id,fen,depth,time}=e.data;let o;try{const g=C.fromFen(fen);const r=C.search(g,time?{depth,time}:{all:true,depth});o=time?{id,d:{u:r.move?C.uci(r.move):null,s:r.score}}:{id,d:(r.all||[]).map(x=>({u:C.uci(x.m),s:x.s}))}}catch(err){o={id,err:String(err)}}postMessage(o)}`;
-  const w=new Worker(URL.createObjectURL(new Blob([src],{type:"text/javascript"})));
-  w.onmessage=e=>{const p=RVS.pend[e.data.id];if(p){delete RVS.pend[e.data.id];p(e.data.err?null:e.data.d)}};
+ try{const w=new Worker("motor.js");
+  w.onmessage=e=>{const p=RVS.pend[e.data.id];if(p){delete RVS.pend[e.data.id];p(e.data.r||null)}};
   w.onerror=()=>{RVS.wk=false;for(const k of Object.keys(RVS.pend)){const p=RVS.pend[k];delete RVS.pend[k];p(undefined)}};RVS.wk=w}catch{RVS.wk=false}return RVS.wk}
-function rvLocal(fen,deep){try{const g=CC.fromFen(fen);if(deep){const r=CC.search(g,{depth:4,time:600});return{u:r.move?CC.uci(r.move):null,s:r.score}}
- const r=CC.search(g,{all:true,depth:2});return(r.all||[]).map(x=>({u:CC.uci(x.m),s:x.s}))}catch{return null}}
+/* Rozetlerin kararı Stockfish'in (9.3.21): tam güçte, bütün hamleleri aynı derinlikte puanlar (en çok 12 derinlik / ms).
+   Kendi işçisi var (botun sırasını bekletmez), satrançtan çıkınca kapanır. Açılamazsa Anka puanlar (rvAnka). */
+function rvSf(fen,ms){return new Promise((res,rej)=>{let w=RVS.sf;if(w===false)return rej(0);
+ if(!w){try{w=RVS.sf=new Worker("stockfish/sf.js")}catch{RVS.sf=false;return rej(0)}w.postMessage("uci");w.postMessage("setoption name MultiPV value 256")}
+ const D={};const bad=()=>{clearTimeout(to);RVS.stop=null;try{w.terminate()}catch{}if(RVS.sf===w)RVS.sf=false;rej(0)};const to=setTimeout(bad,25000);RVS.stop=bad;w.onerror=bad;
+ w.onmessage=e=>{const t=String(e.data||""),m=/^info depth (\d+) .*score (cp|mate) (-?\d+) (?!upper|lower).* pv (\S+)/.exec(t);
+  if(m)(D[m[1]]=D[m[1]]||new Map()).set(m[4],m[2]==="cp"?+m[3]:+m[3]>0?CC.MATE-(2*m[3]-1):-CC.MATE-2*m[3]);
+  else if(t.startsWith("bestmove")){clearTimeout(to);RVS.stop=null;let b=null;for(const k of Object.keys(D).sort((a,b)=>b-a))if(!b||D[k].size>b.size)b=D[k];
+   b?res([...b].map(([u,s])=>({u,s})).sort((x,y)=>y.s-x.s)):rej(0)}};
+ w.postMessage("position fen "+fen);w.postMessage("go depth 12 movetime "+(ms||600))})}
+HOOKS.after.push(()=>{if(RVS.sf&&S.route&&!/^chess/.test(S.route.name)){const f=RVS.stop;if(f)f();else try{RVS.sf.terminate()}catch{}RVS.sf=null}});
+function rvLocal(fen){try{const g=CC.fromFen(fen),r=CC.search(g,{all:true,depth:2});return(r.all||[]).map(x=>({u:CC.uci(x.m),s:x.s}))}catch{return null}}
 const rvPut=(M,k,v)=>{if(M.size>1500){let i=0;for(const x of M.keys()){M.delete(x);if(++i>=200)break}}M.set(k,v)};
-/* deep: false → tüm hamlelerin puanı (RVS.cache), true → derin arama, en iyi hamle (RVS.deep; fedaları ve büyük hataları doğrular) */
-function rvEval(fen,key,deep){const M=deep?RVS.deep:RVS.cache;if(M.has(key))return Promise.resolve(M.get(key));
- return new Promise(res=>{const t0=Date.now();
-  const done=d=>{if(d&&(deep?d.u:d.length))rvPut(M,key,d);else if(deep)rvPut(M,key,{u:null,s:0});if(!deep&&Date.now()-t0>2600&&RVS.depth>2)RVS.depth=2;res(d||null)};
-  const w=rvWorker();
-  if(w){const id=++RVS.n;const to=setTimeout(()=>{if(RVS.pend[id]){delete RVS.pend[id];try{w.terminate()}catch{}RVS.wk=null;RVS.depth=2;done(null)}},20000);
-   RVS.pend[id]=d=>{clearTimeout(to);if(d===undefined)setTimeout(()=>done(rvLocal(fen,deep)),20);else done(d)};w.postMessage(deep?{id,fen,depth:5,time:1300}:{id,fen,depth:RVS.depth});return}
-  setTimeout(()=>done(rvLocal(fen,deep)),30)})}
+function rvAnka(fen){return new Promise(res=>{const t0=Date.now(),w=rvWorker();if(!w)return setTimeout(()=>res(rvLocal(fen)),30);
+ const id=++RVS.n;const to=setTimeout(()=>{if(RVS.pend[id]){delete RVS.pend[id];try{w.terminate()}catch{}RVS.wk=null;RVS.depth=3;res(null)}},20000);
+ RVS.pend[id]=r=>{clearTimeout(to);if(Date.now()-t0>2600&&RVS.depth>3)RVS.depth--;if(r===undefined)setTimeout(()=>res(rvLocal(fen)),20);else res(r&&r.all)};w.postMessage({id,fen,o:{all:true,depth:RVS.depth}})})}
+/* konumdaki tüm hamlelerin puanı, iyiden kötüye (RVS.cache) */
+async function rvEval(fen,key){if(RVS.cache.has(key))return RVS.cache.get(key);
+ let d;try{d=await rvSf(fen)}catch{if(!rvActive())return null;d=await rvAnka(fen)}
+ if(d&&d.length)rvPut(RVS.cache,key,d);return d||null}
 
 /* --- oyunun konumları ve sınıflar --- */
 function rvPos(){const n=CH.moves.length,st=CH.startFen||"";let P=CH._rvP;
@@ -6613,30 +6621,27 @@ function rvClassify(P,i){const u=CH.moves[i]&&CH.moves[i].u;if(!u)return null;
  CC.make(gB,mP);const th=rvThreat(gB);CC.unmake(gB);
  const sac=th[0]-capV-prV-pre;
  let c=cpl<=0||u===A[0].u?"be":loss<=.02?"ex":loss<=.05?"go":loss<=.10?"in":loss<=.20?"mi":"bl";
- /* sığ arama fedayı ya da büyük hatayı yanlış görebilir: derin aramayla doğrula */
- let wQ=wP;if(c!=="be"&&c!=="ex"&&(sac>=200||c==="bl")){const D=RVS.deep.get(P.k[i]);if(!D){o.dp=1;o.fin=false;o.wait=1}else{o.dp=1;if(D.u===u){c="be";wQ=rvWp(D.s);o.l=0;o.sp=D.s;o.dv=1}}}
- if((c==="be"||(c==="ex"&&cpl<=15))&&sac>=200&&wQ>=.45&&(sB>RV_M?mat<=200:sB<600&&mat<600)){c="br";o.st=th[2]}
+ if((c==="be"||(c==="ex"&&cpl<=15))&&sac>=200&&wP>=.45&&(sB>RV_M?mat<=200:sB<600&&mat<600)){c="br";o.st=th[2]}
  if(c==="be"&&A.length>=2){const o2=A.find(x=>x.u!==u);const w2=rvWp(o2.s);const pv=CH.moves[i-1];
   const recap=!!(pv&&pv.m&&pv.m.c&&pv.m.t===mP.t);const a=rvAtk(gB.b,mP.f,side^8);const flee=a>=0&&rvSee(gB.b,a,mP.f)>=100;
   const free=!!(mP.c&&rvSee(gB.b,mP.f,mP.t)>=200);const evade=CC.inCheck(gB)&&A.length<=3;
-  if(!o.dv&&!/#$/.test(CH.moves[i].san||"")&&wB-w2>=.2&&w2<=.8&&wP>=.25&&!recap&&!flee&&!free&&!evade)c="gr"}
- if(["in","mi","bl"].includes(c)&&i>0){const pr=P.res[i-1];if(!pr||pr.wait)o.fin=false;
+  if(!/#$/.test(CH.moves[i].san||"")&&wB-w2>=.2&&w2<=.8&&wP>=.25&&!recap&&!flee&&!free&&!evade)c="gr"}
+ if(["in","mi","bl"].includes(c)&&i>0){const pr=P.res[i-1];if(!pr)o.fin=false;
   else if((pr.c==="mi"||pr.c==="bl")&&pr.l>=.15&&c!=="in"){const Ap=RVS.cache.get(P.k[i-1]);if(Ap&&Ap.length){const base=1-rvWp(Ap[0].s);if(wB>=base+.15&&wP>=base-.05)c="ms"}}}
  o.om=sP<-RV_M&&sB>=-RV_M;o.mm=sB>RV_M&&sP<=RV_M;if(["in","mi","bl"].includes(c)&&(o.mm||(wB>=.85&&wP<=.62)))c="mw";if(th[0]>=200&&th[0]-pre>=150)o.hg=th[2];o.mate=/#$/.test(CH.moves[i].san||"");
  o.c=c;return o}
-const rvR=(P,i)=>{const r=P.res[i];return r&&!r.wait?r:null};
+const rvR=(P,i)=>{const r=P.res[i];return r||null};
 function rvClassAll(){const P=rvPos();for(let i=0;i<P.n;i++){const r=P.res[i];if(r&&r.fin&&r.u===CH.moves[i].u)continue;let x=null;try{x=rvClassify(P,i)}catch(e){console.warn("rv",e)}P.res[i]=x||undefined}return P}
 
 /* --- kuyruk --- */
-function rvActive(){return!!(CH&&CH.mode!=="puzzle"&&S.route&&S.route.name==="chessgame"&&(rvMode()!=="off"||CH._rvForce))}
+function rvActive(){return!!(CH&&CH.mode!=="puzzle"&&!(CH.li&&!CH.over)&&S.route&&S.route.name==="chessgame"&&(rvMode()!=="off"||CH._rvForce))}
 function rvKick(){clearTimeout(RVS.timer);RVS.timer=setTimeout(rvStep,40)}
 async function rvStep(){if(RVS.busy||!rvActive())return;let P;try{P=rvPos()}catch(e){console.warn("rv",e);return}
- let i=-1,deep=false;for(let j=P.n-1;j>=0;j--){if(RVS.cache.has(P.k[j])||rvIsBook(P,j))continue;i=j;break}
- if(i<0){try{rvClassAll()}catch{}for(let j=P.n-1;j>=0;j--){const r=P.res[j];if(r&&r.dp&&!RVS.deep.has(P.k[j])){i=j;deep=true;break}}}
+ let i=-1;for(let j=P.n-1;j>=0;j--){if(RVS.cache.has(P.k[j])||rvIsBook(P,j))continue;i=j;break}
  if(i<0){RVS.wait=0;rvRefresh();return}
  /* Rota/Clawd düşünürken (ayrı işçide) kısa bir süre bekle: telefonda işlemciyi paylaşmasınlar */
  if(CH.thinking&&CH.mode==="bot"){if(!RVS.wait)RVS.wait=Date.now();if(Date.now()-RVS.wait<800){RVS.timer=setTimeout(rvStep,150);return}}
- RVS.wait=0;RVS.busy=true;const tok=CH;try{await rvEval(P.f[i],P.k[i],deep)}catch(e){console.warn("rv",e)}finally{RVS.busy=false}
+ RVS.wait=0;RVS.busy=true;const tok=CH;try{await rvEval(P.f[i],P.k[i])}catch(e){console.warn("rv",e)}finally{RVS.busy=false}
  if(CH===tok)rvRefresh();rvKick()}
 
 /* --- gösterim --- */
@@ -6679,7 +6684,7 @@ function rvStats(P){const st={0:{n:0,s:0,h:0,c:{}},8:{n:0,s:0,h:0,c:{}}};let don
 function rvSeries(P){const n=P.n,out=[];for(let i=0;i<=n;i++){let s=0,c=0;
  const A=i<n?RVS.cache.get(P.k[i]):null;if(A&&A.length){const w=rvWp(A[0].s);s+=P.sd[i]===0?w:1-w;c++}
  if(i>0){const B=RVS.cache.get(P.k[i-1]);const e=B&&B.find(x=>x.u===CH.moves[i-1].u);if(e){const w=rvWp(e.s);s+=P.sd[i-1]===0?w:1-w;c++}}
- let v=c?s/c:null;const pr=i>0?rvR(P,i-1):null;if(pr&&pr.dv){const w=rvWp(pr.sp);v=P.sd[i-1]===0?w:1-w}if(i===n&&CH.over){const o=CH.over;if(o.reason==="mat")v=o.result==="1-0"?1:0;else if(o.result==="1/2"&&o.reason!=="iptal")v=.5}
+ let v=c?s/c:null;if(i===n&&CH.over){const o=CH.over;if(o.reason==="mat")v=o.result==="1-0"?1:0;else if(o.result==="1/2"&&o.reason!=="iptal")v=.5}
  out.push(v)}let last=.5;return out.map(v=>{if(v!=null)last=v;return last})}
 function rvGraph(P,W){const n=P.n,H=96;const ys=rvSeries(P);const X=i=>n?(i/n)*W:0,Y=v=>(1-v)*(H-8)+4;
  let d=`M0 ${H}`;ys.forEach((v,i)=>{d+=` L${X(i).toFixed(1)} ${Y(v).toFixed(1)}`});d+=` L${W} ${H}Z`;
@@ -12834,7 +12839,7 @@ function c9Cp(P,k){const n=P.n;
  const A=k<n?RVS.cache.get(P.k[k]):null;if(A&&A.length)return P.sd[k]===0?A[0].s:-A[0].s;
  if(k>0){const B=RVS.cache.get(P.k[k-1]);const e=B&&B.find(x=>x.u===CH.moves[k-1].u);if(e)return P.sd[k-1]===0?e.s:-e.s}
  return k===0?20:null}
-function c9Pending(P){let p=0;for(let j=0;j<P.n;j++){if(!RVS.cache.has(P.k[j])&&!rvIsBook(P,j))p++;const r=P.res[j];if(r&&r.wait)p++}return p}
+function c9Pending(P){let p=0;for(let j=0;j<P.n;j++){if(!RVS.cache.has(P.k[j])&&!rvIsBook(P,j))p++}return p}
 function c9Sq(s){let x=s&7,y=s>>3;if(CH&&CH.flip){x=7-x;y=7-y}return[x,y]}
 function c9Board(fen,o={}){const g=CC.fromFen(fen);const th=CTHEMES[chThKey()]||CTHEMES.turnuva||["#eeeed2","#769656"];let sq="",pc="";
  const hl=new Set(o.hl||[]),tg=new Set((o.targets||[]).map(m=>m.t));
@@ -13024,11 +13029,11 @@ function c9Opp(){try{const os=CH.my===0?8:0;if(CH.mode==="online"){const u=P(opp
 /*}*/
 /*@js:9100{*/ /* 9.1.0: satrançta bot = Stockfish 17.1 lite (stockfish/sf.js, GPL v3, ilk oyunda ~7 MB iner). Seviye: Aptal (en iyi 10'dan rastgele), Kolay, Orta, Zor, Usta.
    Yüklenemezse ya da 15 sn'de yanıt yoksa eski motor (engineRun) oynar. Clawd lobiden kalktı (kayıtlı Clawd oyunu sürer), Stockfish konuşmaz. */
-const SF_LV=[{mpv:10,sk:0,d:2,rnd:1},{sk:3,d:5},{sk:8,d:9},{sk:14,mt:700},{sk:20,mt:1600}];
+const SF_LV=[{mpv:10,sk:0,d:2,rnd:1},{sk:3,d:5},{sk:8,d:9},{sk:14,mt:700},{sk:20,mt:1600},{sk:20,mt:700}/* analiz tahtası */];
 let SFW=null,SFQ=null,SFL=[];
 function sfInit(){if(SFW)return SFW;try{SFW=new Worker("stockfish/sf.js");SFW.onmessage=e=>{const t=String(e.data||"");for(const f of SFL.slice())f(t)};SFW.onerror=()=>{try{SFW.terminate()}catch(e){}SFW=null};SFW.postMessage("uci")}catch(e){SFW=null}return SFW}
 function sfMove(fen,lv){const P=SF_LV[lv]||SF_LV[1],run=async()=>{const w=sfInit();if(!w)throw 0;
- return await new Promise((res,rej)=>{const pv={};let to;const f=t=>{if(t.startsWith("info")&&/ pv /.test(t)){const m=/multipv (\d+)/.exec(t),k=m?+m[1]:1,c=/score cp (-?\d+)/.exec(t),mt=/score mate (-?\d+)/.exec(t),u=/ pv (\S+)/.exec(t);if(u)pv[k]={u:u[1],s:mt?(+mt[1]>0?CC.MATE-+mt[1]:-CC.MATE-+mt[1]):c?+c[1]:0}}
+ return await new Promise((res,rej)=>{const pv={};let to;const f=t=>{if(t.startsWith("info")&&/ pv /.test(t)){const m=/multipv (\d+)/.exec(t),k=m?+m[1]:1,c=/score cp (-?\d+)/.exec(t),mt=/score mate (-?\d+)/.exec(t),u=/ pv (\S+)/.exec(t);if(u)pv[k]={u:u[1],s:mt?(+mt[1]>0?CC.MATE-(2*mt[1]-1):-CC.MATE-2*mt[1]):c?+c[1]:0}}
   else if(t.startsWith("bestmove")){clearTimeout(to);SFL=SFL.filter(x=>x!==f);const b=t.split(" ")[1];const L=Object.values(pv);let r=pv[1]||{u:b,s:0};if(P.rnd&&L.length)r=L[(Math.random()*L.length)|0];if(!r.u||r.u==="(none)")return rej(0);res({u:r.u,score:r.s})}};
   SFL.push(f);to=setTimeout(()=>{SFL=SFL.filter(x=>x!==f);try{w.postMessage("stop")}catch(e){}rej(0)},15000);
   w.postMessage("setoption name MultiPV value "+(P.mpv||1));w.postMessage("setoption name Skill Level value "+P.sk);w.postMessage("position fen "+fen);w.postMessage(P.mt?"go movetime "+P.mt:"go depth "+P.d)})};

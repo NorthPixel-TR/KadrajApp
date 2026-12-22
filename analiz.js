@@ -1,5 +1,5 @@
 /* Kadraj Analiz Tahtası (7.1.1). İlk kullanımda yüklenir (app.js bölge 711: anLoad/anGo, ACT.anOpen). window.ANALIZ.open({fen?,moves?:[uci],flip?}).
-   İki tarafın taşını da oynatırsın; her konumda motor (engineRun, Web Worker; derinlik 7, en çok 1,5 sn) değerlendirmeyi ve en iyi hamleyi verir:
+   İki tarafın taşını da oynatırsın; her konumda Stockfish (ask; açılamazsa Anka) değerlendirmeyi ve en iyi hamleyi verir:
    üstte değerlendirme çubuğu (beyazın payı), tahtada turuncu ok, altta "En iyi: …". Hamle şeridinden istediğin hamleye dönülür; geçmişte yeni
    hamle yapınca sonrası silinir. Konum penceresi: FEN kopyala / yapıştır / başlangıç. Hamleler PGN olarak kopyalanır (İngilizce harflerle).
    Kadraj'ın genel adlarını kullanır (CC, engineRun, chPimg, CTHEMES, openLayer, sheet, copyText, esc, I, toast). Firebase'e dokunmaz. */
@@ -38,6 +38,9 @@ function sqXY(s){let r=s>>3,f=s&7;if(A.flip){r=7-r;f=7-f}return[(f+.5)*12.5,(r+.
 function arrow(){const e=A.ev;if(!e||!e.u||over())return"";const f=CC.sqIdx(e.u.slice(0,2)),t=CC.sqIdx(e.u.slice(2,4));const[a,b]=sqXY(f),[c,d]=sqXY(t);const dx=c-a,dy=d-b,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,ex=c-ux*3.4,ey=d-uy*3.4;
  return`<svg class="an-ar" viewBox="0 0 100 100" aria-hidden="true"><line x1="${a.toFixed(2)}" y1="${b.toFixed(2)}" x2="${ex.toFixed(2)}" y2="${ey.toFixed(2)}" stroke="#FF8A4C" stroke-opacity=".85" stroke-width="2.4" stroke-linecap="round"/><polygon fill="#FF8A4C" fill-opacity=".9" points="${c.toFixed(2)},${d.toFixed(2)} ${(ex-uy*2.6).toFixed(2)},${(ey+ux*2.6).toFixed(2)} ${(ex+uy*2.6).toFixed(2)},${(ey-ux*2.6).toFixed(2)}"/></svg>`}
 function wp(sc){sc=Math.max(-2000,Math.min(2000,sc));return 1/(1+Math.exp(-.00368*sc))}
+/* Stockfish değerlendirir (sfMove 5: tam güç, 0,7 sn); açılamazsa Anka. Hızlı gezinirken geride kalan konumlar atlanır. */
+let askQ=Promise.resolve();
+function ask(f,live){const p=askQ.catch(()=>{}).then(()=>{if(!live())throw 0;return sfMove(f,5).catch(()=>engineRun(f,{depth:7,time:1500,book:false}))});askQ=p;return p}
 function cls(){if(!A||A.ed||!A.ply||!A.ev||!A.pf)return null;const pv=A.evs[A.pf];if(!pv)return null;const mv=A.moves[A.ply-1];if(!mv)return null;if(pv.u&&pv.u===mv.u)return"be";
  const s=A.g.turn===8?1:-1;const d=wp(s*pv.sc)-wp(s*A.ev.sc);return d<=.02?"ex":d<=.05?"go":d<=.1?"in":d<=.2?"mi":"bl"}
 function bdg(){const c=cls();if(!c||typeof rvIcon!=="function")return"";const t=CC.sqIdx(A.moves[A.ply-1].u.slice(2,4));const[x,y]=sqXY(t);
@@ -72,10 +75,10 @@ function paint(part){if(!L||!A)return;const q=s=>L.querySelector(s);if(part!=="e
  else{const b=q("#anBd");b.querySelectorAll(".an-ar,.an-bdg").forEach(x=>x.remove());b.insertAdjacentHTML("beforeend",bdg()+arrow())}
  q("#anIn").innerHTML=info();q("#anEv").textContent=evTxt();q("#anBar").style.width=evPct().toFixed(1)+"%";q('[data-an="best"]').disabled=!A.ev||!A.ev.u||!!over()}
 function think(){const my=++seq;A.ev=null;const fen=CC.toFen(A.g);
- const prev=()=>{const pf=A.pf;if(!pf||A.evs[pf]||A.ed)return;const g=CC.fromFen(pf),t=g.turn;engineRun(pf,{depth:7,time:1500,book:false}).then(r=>{if(my!==seq||!A||!L)return;A.evs[pf]={u:r.u,sc:t?-r.score:r.score};paint("ev")}).catch(()=>{})};
+ const prev=()=>{const pf=A.pf;if(!pf||A.evs[pf]||A.ed)return;const g=CC.fromFen(pf),t=g.turn;ask(pf,()=>my===seq&&!!A).then(r=>{if(my!==seq||!A||!L)return;A.evs[pf]={u:r.u,sc:t?-r.score:r.score};paint("ev")}).catch(()=>{})};
  if(over()){A.ev={u:null,sc:A.legal.length?0:A.chk?(A.g.turn?1:-1)*CC.MATE:0};A.evs[fen]=A.ev;paint("ev");return prev()}
  if(A.evs[fen]){A.ev=A.evs[fen];paint("ev");return prev()}paint("ev");const turn=A.g.turn;
- engineRun(fen,{depth:7,time:1500,book:false}).then(r=>{if(my!==seq||!A||!L)return;A.ev={u:r.u,sc:turn?-r.score:r.score};A.evs[fen]=A.ev;paint("ev");prev()}).catch(()=>{})}
+ ask(fen,()=>my===seq&&!!A).then(r=>{if(my!==seq||!A||!L)return;A.ev={u:r.u,sc:turn?-r.score:r.score};A.evs[fen]=A.ev;paint("ev");prev()}).catch(()=>{})}
 function play(m){const s=CC.san(A.g,m,"tr"),e=CC.san(A.g,m,"en");A.moves.length=A.ply;A.moves.push({u:CC.uci(m),s,e});A.ply++;rebuild();paint();think();try{CSND&&CSND.play&&settings.chessSound!==false&&CSND.play(m.c?"capture":"move")}catch(_){}}
 function go(p){p=Math.max(0,Math.min(A.moves.length,p));if(p===A.ply)return;A.ply=p;rebuild();paint();think()}
 function tap(s){if(A.pr)return;const g=A.g,p=g.b[s];const hit=A.tg.filter(m=>m.t===s);
