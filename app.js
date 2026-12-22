@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90608,APP_VER_RAW="9.6.8";
+const APP_V=90609,APP_VER_RAW="9.6.9";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -586,7 +586,13 @@ function vProfile(uid){const p=P(uid);const own=uid===S.uid;const posts=postsOf(
  return h}
 function vPeople({uid,type}){const list=type==="followers"?followersOf(uid):followingOf(uid);
  return`<div class="ptabs"><button class="chip" aria-pressed="${type==="followers"}" data-swap="followers">${short(followerCount(uid))} takipçi</button><button class="chip" aria-pressed="${type==="following"}" data-swap="following">${fmt(followingOf(uid).length)} takip</button></div>`+(list.length?`<div class="box">${list.map(u=>personRow(u)).join("")}</div>`:`<div class="empty"><b>Liste boş</b>${type==="followers"&&BOT[uid]?"Bu sayıya test için temsili takipçiler dahil.":"Henüz kimse yok."}</div>`)}
-function vPost(id){const p=postById(id);if(!p)return`<div class="empty"><b>Paylaşım bulunamadı</b>Silinmiş olabilir.</div>`;if(!canSee(p))return`<div class="empty"><span class="ic">${I("lock")}</span><b>Bu hesap gizli</b>Paylaşımlarını görmek için takip et.<button class="btn sm" data-prof="${esc(p.uid)}">Profile git</button></div>`;return postCard(p,{full:true})}
+function vPost(id){const p=postById(id);if(!p)return`<div class="empty"><b>Paylaşım bulunamadı</b>Silinmiş olabilir.</div>`;if(!canSee(p))return`<div class="empty"><span class="ic">${I("lock")}</span><b>Bu hesap gizli</b>Paylaşımlarını görmek için takip et.<button class="btn sm" data-prof="${esc(p.uid)}">Profile git</button></div>`;return postCard(p,{full:true})+postMore(p)}
+/* 9.6.9 paylaşımın altında devamı: ızgaradan (profil, kaydedilenler, etiketler, Keşfet) açıldıysa ızgaranın sırası (route.params.l), yoksa aynı kişinin eskileri */
+const PM_N=10;
+function postMore(p){const pr=S.route.name==="post"?S.route.params:{};const ok=x=>x&&x.id!==p.id&&x.kind!=="reel"&&!x.arch&&canSee(x)&&!capLocked(x);
+ const L=(pr.l||[]).length?pr.l.map(postById).filter(ok):postsOf(p.uid).filter(x=>ok(x)&&x.at<p.at);if(!L.length)return"";const n=pr.n||PM_N,one=L.every(x=>x.uid===p.uid);
+ return`<h3 class="sec-h pm-h">${one?`@${esc(P(p.uid).username)} · diğer paylaşımlar`:"Diğer paylaşımlar"}</h3>`+L.slice(0,n).map(x=>postCard(x)).join("")+(L.length>n?`<button type="button" class="btn sec block pm-b" data-act="pmore">Daha fazla göster</button>`:"")}
+ACT.pmore=()=>{const q=S.route.params;q.n=(q.n||PM_N)+PM_N;render(false)};
 
 /* --- Bildirimler --- */
 function vActivity(){const all=activity();const seen=LS.get("kadraj_act_"+S.uid,0);LS.set("kadraj_act_"+S.uid,now());
@@ -709,7 +715,7 @@ document.addEventListener("click",async e=>{const t=e.target.closest("button,[da
  if(d.call){if(!d.call)return;return startCall(d.call,d.v==="1")}
  if(d.play)return playAudio(d.play);
  if(d.jump){const el=document.getElementById("m-"+d.jump);if(el){el.scrollIntoView({block:"center",behavior:"smooth"});el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash")}else toast("Bu mesaj artık görünmüyor.");return}
- if(d.open){closeAll();const p=postById(d.open);if(p&&p.kind==="reel")return go("reels",{start:p.id});return go("post",{id:d.open})}
+ if(d.open){closeAll();const p=postById(d.open);if(p&&p.kind==="reel")return go("reels",{start:p.id});const gr=t.closest(".grid"),ids=gr?[...gr.querySelectorAll("[data-open]")].map(x=>x.dataset.open):[];return go("post",{id:d.open,l:ids.slice(ids.indexOf(d.open)+1)})}
  if(d.reel)return go("reels",{start:d.reel});
  if(d.like){t.classList.add("pop");setTimeout(()=>t.classList.remove("pop"),300);return toggleLike(d.like)}
  if(d.vote)return vote(d.vote,+d.i);
@@ -834,7 +840,7 @@ function postMenu(id){const p=postById(id);if(!p)return;const own=p.uid===S.uid;
  const ma=$("#mAdm",l);if(ma)ma.onclick=()=>{closeLayer("menu");dialog("Paylaşım kaldırılsın mı?","Yönetici olarak bu paylaşımı herkes için silmek üzeresin.",[{label:"Kaldır",cls:"danger",fn:()=>deletePost(id)},{label:"Vazgeç"}])};
  const ed=$("#mEdit",l);if(ed)ed.onclick=()=>{closeLayer("menu");const l2=sheet("editcap","Açıklamayı düzenle",`<form class="form" id="ecF"><textarea class="in" id="ecIn" maxlength="900">${esc(p.caption||"")}</textarea><button class="btn block">Kaydet</button></form>`);$("#ecF",l2).onsubmit=async ev=>{ev.preventDefault();const v=kidClean($("#ecIn",l2).value.trim());if(await write(()=>DB.update("posts/"+id,{caption:v}))){S.posts={...S.posts,[id]:{...S.posts[id],caption:v}};closeLayer("editcap");toast("Açıklama güncellendi");render(false)}}};
  const del=$("#mDel",l);if(del)del.onclick=()=>{closeLayer("menu");dialog("Paylaşım silinsin mi?","Bu paylaşım ve yorumları kalıcı olarak silinir.",[{label:"Sil",cls:"danger",fn:()=>deletePost(id)},{label:"Vazgeç"}])}}
-async function deletePost(id){const pv=S.posts[id]?.video;if(!await write(()=>DB.del("posts/"+id)))return;DB.del("meta/"+id).catch(()=>{});if(pv&&pv.startsWith("chunk:")){const[,vid,n]=pv.split(":");for(let i=0;i<+n;i++)DB.del(`vchunks/${vid}-${i}`).catch(()=>{})}const ps={...S.posts};delete ps[id];S.posts=ps;toast("Paylaşım silindi");if(S.route.name==="post")back();else render(false)}
+async function deletePost(id){const pv=S.posts[id]?.video;if(!await write(()=>DB.del("posts/"+id)))return;DB.del("meta/"+id).catch(()=>{});if(pv&&pv.startsWith("chunk:")){const[,vid,n]=pv.split(":");for(let i=0;i<+n;i++)DB.del(`vchunks/${vid}-${i}`).catch(()=>{})}const ps={...S.posts};delete ps[id];S.posts=ps;toast("Paylaşım silindi");if(S.route.name==="post"&&S.route.params.id===id)back();else render(false)}
 function profMenu(uid){const l=sheet("menu","",`<button class="opt" id="pmCopy">${I("copy")}Kullanıcı adını kopyala</button>${S.guest?"":`<button class="opt" data-follow="${esc(uid)}">${I("users")}${isFollowing(S.uid,uid)?"Takibi bırak":"Takip et"}</button>`}${!BOT[uid]&&S.online.has(uid)?`<button class="opt" data-nudge="${esc(uid)}">${I("hand")}Dürt</button>`:""}<button class="opt" data-act="close">${I("close")}Vazgeç</button>`);$("#pmCopy",l).onclick=()=>{closeLayer("menu");copyText("@"+P(uid).username,"Kullanıcı adı kopyalandı")}}
 /* resimli tepkiler (3.9): m.reacts[uid]=tür; kalp eski sürümlerle uyum için likes'a da yazılır */
 const RXF="#FFC83D",RXD="#5B3A1A";
@@ -2329,6 +2335,7 @@ const RULES=rulesText([]);
 /* ============ Botlar & Rota ============ */
 const APP_GUIDE=`5.4.2: İnternet yokken yazılan mesaj saat işaretiyle bekler, bağlantı gelince kendiliğinden gider ve karşı tarafa bildirimi düşer (uygulama kapansa da).
 5.4 Tendürek: Satrançta Kadraj'ın kendi motoru Anka çok güçlendi (seviyeleri Kül, Kıvılcım, Alev, Lav, Kıyamet); Anka – Stockfish maçı izlenebilir. Sohbette mesaja basılı tut › Seç: birden çok mesajı birlikte ilet, kopyala, yıldızla, sil; İlet'te en çok 5 sohbet seçilir.
+- 5.6: profilden ya da kaydedilenlerden bir paylaşım açınca aşağı kaydırarak sonrakiler görülür, geri dönmek gerekmez.
 - 5.6: paylaşımı arkadaşına gönderirken birden çok kişi seçilir (en çok 10), arama yapılır ve yanına mesaj eklenir; aynı pencerede Hikâyende paylaş da var.
 - 5.6: profil ya da grup fotoğrafı seçince kırpma ekranı açılır: sürükle, iki parmakla yakınlaştır, döndür, Tamam.
 - 5.6: hikâyeye yazılan yanıt ve tepki sohbette hikâyenin küçük resmiyle görünür, dokununca o hikâye açılır; 24 saat dolunca "Hikâye artık görünmüyor" yazar. Kendi hikâyeni silmeden önce sorar.
