@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90315,APP_VER_RAW="9.3.15";
+const APP_V=90316,APP_VER_RAW="9.3.16";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -5113,7 +5113,7 @@ function knNotify(o){try{if(!o||!settings.notify)return;o.at=o.at||now();o.count
 function knSys(o){if(document.visibilityState==="visible")return;
  const title=o.kind==="msg"?(o.group?(o.title||"Grup"):o.key==="meydan"?"Meydan":o.title):o.title;const body=o.kind==="msg"&&(o.group||o.key==="meydan")?`${o.sub||P(o.uid).name}: ${o.text||""}`:(o.text||"");
  const tag=o.tag||(o.kind==="msg"?"m-"+(o.cid||keyInfo(o.key).cid||"x"):o.kind+"-"+(o.id||o.at));
- const go=mid=>sysNote(title,body,tag,{key:o.key||"",icon:o.uid?P(o.uid).avatar:"",kind:o.kind,mid:mid||"",cid:o.cid||"",from:o.uid||"",at:o.at});
+ const go=mid=>sysNote(title,body,tag,{key:o.key||"",icon:o.uid?(avPng(o.uid)||P(o.uid).avatar):"",kind:o.kind,mid:mid||"",cid:o.cid||"",from:o.uid||"",at:o.at});
  if(o.kind==="msg"&&!o.mid&&o.cid)knLastMid(o.cid,o.uid,o.at).then(go,()=>go(""));else go(o.mid)}
 function knCard(o){const box=knBox();
  /* aynı sohbetten yeni mesaj: kartı güncelle */
@@ -7389,7 +7389,7 @@ function cfRows(box,st,top){const rows=new Map(),order=[];let pk=null;
   const o={el,bel:b,x:r.left,w:r.width,y:r.top-top+st,h:r.height,b:q&&q.width?{x:q.left,y:q.top-top+st,w:q.width,h:q.height}:null};
   if(k==="ty"){const a=el.querySelector(":scope>.av,:scope>.mn-avs");const ar=a&&a.getBoundingClientRect();if(ar&&ar.width)o.a={el:a,x:ar.left,y:ar.top-top+st,w:ar.width}}
   rows.set(k,o);order.push(k)}
- const avs=new Map();for(const a of box.querySelectorAll(".seenrow:not(.sr-ph) .seenav[data-seen]")){const r=a.getBoundingClientRect();avs.set(a.dataset.seen,{el:a,x:r.left,y:r.top-top+st,w:r.width})}
+ const avs=new Map();for(const a of box.querySelectorAll(".seenrow:not(.sr-ph) .seenav[data-seen]")){const r=a.getBoundingClientRect();const pr=a.closest(".seenrow").previousElementSibling,pm=pr&&pr.querySelector&&pr.querySelector(".msg");avs.set(a.dataset.seen,{el:a,x:r.left,y:r.top-top+st,w:r.width,pm:pm?(pm.dataset.mid||pm.dataset.bmc||""):""})}
  /* birebirde yazıyor satırındaki fotoğraf, görüldü fotoğrafıyla aynı kişi: biri öbürüne kayar */
  return{rows,order,avs}}
 function cfTake(box,k){const br=box.getBoundingClientRect(),st=box.scrollTop;return{st,top:br.top,...cfRows(box,st,br.top)}}
@@ -7486,7 +7486,7 @@ function cfAfter(box,key,k,old,pinned,fresh){
   if(Math.abs(dy)>.5||(it&&Math.abs(it.vy)>8))items.set(kk,{el:n.el,x:0,y:dy,vx:0,vy:it?cfNoOver(dy,it.vy):0})}
  for(const[u,a]of N.avs){const o=old.avs.get(u);if(!o){if(!CF.en.has("av:"+u))CF.en.set("av:"+u,{t0,kind:"av"});continue}
   const dx=o.x-a.x,dy=vis(o,1)-vis(a,0),ds=(o.w&&a.w?o.w/a.w:1)-1;const it=CF.items.get("av:"+u);
-  if(Math.abs(dx)>.5||Math.abs(dy)>.5||Math.abs(ds)>.01||(it&&Math.abs(it.vy)>8))items.set("av:"+u,{el:a.el,av:1,x:dx,y:dy,s:ds,vx:it?cfNoOver(dx,it.vx):0,vy:it?cfNoOver(dy,it.vy):0,vs:0})}
+  if(o.pm!==a.pm&&a.pm)CF.en.set("av:"+u,{t0,kind:"av"});else if(Math.abs(dx)>.5||Math.abs(dy)>.5||Math.abs(ds)>.01||(it&&Math.abs(it.vy)>8))items.set("av:"+u,{el:a.el,av:1,x:dx,y:dy,s:ds,vx:it?cfNoOver(dx,it.vx):0,vy:it?cfNoOver(dy,it.vy):0,vs:0})}
  CF.items=items;CF.els=cur;CF.avEls=N.avs;
  if(pinned){const was=CF.bottom&&CF.raf;CF.bottom=true;CF.off=max1-stS;CF.v=was?cfNoOver(CF.off,CF.v):0;cfNewHide()}
  else{CF.bottom=false;CF.off=0;CF.v=0;const s=Math.max(0,Math.min(max1,stS));if(Math.abs(box.scrollTop-s)>.5)box.scrollTop=s;
@@ -11482,8 +11482,14 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
    bildiriminde uygulama profiles/{uid}.avatar'ı kendisi okur, cache/av'de 12 saat saklar). Ses artık kanaldan değil uygulamadan
    (RingtoneManager, telefon sessizde/rahatsız etmede çalmaz): kanal "kadraj_m" sessiz + titreşimli, böylece kanal sesi kapalı gelen
    telefonlarda da ses gelir. Uygulama açıkken sayfadaki bildirim kartının sesi de telefonun bildirim sesi (KadrajGaleri.sesCal). */
-function k781Av(x){try{let u=x&&x.from||"";const k=String(x&&x.key||"");if(!u&&k.startsWith("u:"))u=k.slice(2);const p=u&&S.profiles&&S.profiles[u];const a=p&&p.avatar;
- return typeof a==="string"&&/^data:image\/(png|jpe?g|webp);base64,/.test(a)&&a.length<400000?a:""}catch{return""}}
+function k781Av(x){try{let u=x&&x.from||"";const k=String(x&&x.key||"");if(!u&&k.startsWith("u:"))u=k.slice(2);return avPng(u)}catch{return""}}
+/* 9.3.16: fotoğrafı olmayanın bildirim simgesi Kadraj logosu yerine baş harfli varsayılan avatarı (initialsAv ile aynı renk), PNG olarak */
+const AVPNG={};
+function avPng(u){try{const p=u&&S.profiles&&S.profiles[u];if(!p)return"";const a=p.avatar;if(typeof a==="string"&&/^data:image\/(png|jpe?g|webp);base64,/.test(a)&&a.length<400000)return a;
+ const nm=p.name||p.username||"?",ck=u+"|"+nm;if(AVPNG[ck])return AVPNG[ck];
+ const c=PALETTE[parseInt(hash32(u||nm||"x",5).slice(0,6),16)%PALETTE.length];const ini=nm.trim().split(/\s+/).map(w=>w[0]).slice(0,2).join("").toLocaleUpperCase("tr");
+ const cv=document.createElement("canvas");cv.width=cv.height=192;const g=cv.getContext("2d");g.fillStyle=c;g.fillRect(0,0,192,192);g.fillStyle="#fff";g.font="700 77px Helvetica,Arial,sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(ini,96,100);
+ return AVPNG[ck]=cv.toDataURL("image/png")}catch{return""}}
 {const f=knChime;knChime=function(kind,force){try{if(typeof KLN!=="undefined"&&KLN.on&&KLN.p&&typeof KLN.p.sesCal==="function"){
  if(!force&&(settings.msgSound===false||!settings.notify))return;if(!force&&now()-KN.lastSnd<900)return;if(typeof CALL!=="undefined"&&CALL)return;if(typeof REC!=="undefined"&&REC)return;
  KN.lastSnd=now();KLN.p.sesCal().catch(()=>{});return}}catch{}return f.apply(this,arguments)}}
