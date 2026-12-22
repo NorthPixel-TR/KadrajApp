@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90703,APP_VER_RAW="9.7.3";
+const APP_V=90704,APP_VER_RAW="9.7.4";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -2236,12 +2236,12 @@ document.addEventListener("pointerdown",e=>{const pr=e.target.closest&&e.target.
 /* bulanık arka plan: kapak 12x20'ye küçültülüp büyütülür (canlı filtre yok) */
 function rblurFill(){for(const d of $$(".rblur[data-p]")){const src=d.dataset.p;d.removeAttribute("data-p");const im=new Image();im.onload=()=>{try{const c=document.createElement("canvas");c.width=12;c.height=20;c.getContext("2d").drawImage(im,0,0,12,20);d.style.backgroundImage=`url(${c.toDataURL("image/jpeg",.7)})`}catch{}};im.src=src}}
 HOOKS.after.push(r=>{if(r==="reels")setTimeout(rblurFill,60)});
-/* ===== 4.6: Klakette basılı tutunca 2x hız ===== */
+/* ===== 4.6: Klakette basılı tutunca kenarlarda 2x hız; 9.7.4: ortada durur ve yazılar gizlenir (.rhold), bırakınca sürer ===== */
 document.addEventListener("pointerdown",e=>{const r=e.target.closest&&e.target.closest(".reel");if(!r||e.target.closest("button,.rprog,a"))return;const v=r.querySelector("video");if(!v)return;
- /* 4.7: yalnızca sağ ve sol kenarda */const rc=r.getBoundingClientRect(),rx=rc.width?(e.clientX-rc.left)/rc.width:.5;if(rx>.3&&rx<.7)return;
- const x0=e.clientX,y0=e.clientY;let t=setTimeout(()=>{t=0;if(v.paused)return;r._fast=true;v.playbackRate=2;let f=r.querySelector(".rfast");if(!f){f=document.createElement("span");f.className="rfast";f.innerHTML=`${I("play")}${I("play")}2x`;r.appendChild(f)}f.hidden=false;vib(10)},450);
+ if(e.button>0)return;const rc=r.getBoundingClientRect(),rx=rc.width?(e.clientX-rc.left)/rc.width:.5,mid=rx>.3&&rx<.7;let was=false,on=false;
+ const x0=e.clientX,y0=e.clientY;let t=setTimeout(()=>{t=0;if(mid){on=r._fast=true;was=!v.paused;r.classList.add("rhold");if(was)v.pause();return}if(v.paused)return;r._fast=true;v.playbackRate=2;let f=r.querySelector(".rfast");if(!f){f=document.createElement("span");f.className="rfast";f.innerHTML=`${I("play")}${I("play")}2x`;r.appendChild(f)}f.hidden=false;vib(10)},mid?260:450);
  const mv=ev=>{if(t&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>12){clearTimeout(t);t=0}};
- const end=()=>{if(t)clearTimeout(t);removeEventListener("pointermove",mv,true);removeEventListener("pointerup",end,true);removeEventListener("pointercancel",end,true);if(r._fast){v.playbackRate=+settings.reelRate||1;const f=r.querySelector(".rfast");if(f)f.hidden=true;setTimeout(()=>{r._fast=false},80)}};
+ const end=()=>{if(t)clearTimeout(t);removeEventListener("pointermove",mv,true);removeEventListener("pointerup",end,true);removeEventListener("pointercancel",end,true);if(on){r.classList.remove("rhold");if(was&&activeReel===r)v.play().catch(()=>{});setTimeout(()=>{r._fast=false},80);return}if(r._fast){v.playbackRate=+settings.reelRate||1;const f=r.querySelector(".rfast");if(f)f.hidden=true;setTimeout(()=>{r._fast=false},80)}};
  addEventListener("pointermove",mv,true);addEventListener("pointerup",end,true);addEventListener("pointercancel",end,true)});
 document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest(".reel video"))e.preventDefault()});
 /* ===== 4.9 ===== */
@@ -2362,6 +2362,7 @@ const RULES=rulesText([]);
 /* ============ Botlar & Rota ============ */
 const APP_GUIDE=`5.4.2: İnternet yokken yazılan mesaj saat işaretiyle bekler, bağlantı gelince kendiliğinden gider ve karşı tarafa bildirimi düşer (uygulama kapansa da).
 5.4 Tendürek: Satrançta Kadraj'ın kendi motoru Anka çok güçlendi (seviyeleri Kül, Kıvılcım, Alev, Lav, Kıyamet); Anka – Stockfish maçı izlenebilir. Sohbette mesaja basılı tut › Seç: birden çok mesajı birlikte ilet, kopyala, yıldızla, sil; İlet'te en çok 5 sohbet seçilir.
+- 5.7: Klaket'in ortasına basılı tutunca video durur ve yazılar gizlenir, bırakınca sürer; sağ ya da sol kenarına basılı tutunca 2x hızlanır.
 - 5.7: hikâyeye basılı tutunca durur, bırakınca sürer; bilgisayarda sağ/sol ok ve boşluk tuşu çalışır.
 - 5.7: Sohbetler sayfasındaki arama kutusu mesajların içinde de arar (bütün sohbetler, bu cihazdaki mesajlar); sonuca dokununca o mesaja gider.
 - 5.7: grup kurarken ve üye eklerken yüzlere dokunarak birden çok kişi seçilir; kim eklendi, çıkarıldı, ayrıldı, ad ya da fotoğraf değişti grup sohbetinde küçük bir satırla yazar.

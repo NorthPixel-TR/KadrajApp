@@ -5961,3 +5961,6 @@ button.act-q{border:0;text-align:left;font-family:inherit;font-weight:inherit;li
 /*@css:9703{*/
 .sv .bars,.sv .shd,.sv .ft{transition:opacity .15s}.sv.sv-hold :is(.bars,.shd,.ft,.sv-mus){opacity:0;pointer-events:none}.sv .tap{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 /*}*/
+/*@css:9704{*/
+.reel>:not(video,.rblur){transition:opacity .15s}.reel.rhold>:not(video,.rblur){opacity:0!important;pointer-events:none}.reel.rhold .rpause{display:none!important}
+/*}*/
