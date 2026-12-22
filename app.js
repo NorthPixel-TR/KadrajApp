@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90503,APP_VER_RAW="9.5.3";
+const APP_V=90504,APP_VER_RAW="9.5.4";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -2237,6 +2237,7 @@ const RULES=rulesText([]);
 /* ============ Botlar & Rota ============ */
 const APP_GUIDE=`5.4.2: İnternet yokken yazılan mesaj saat işaretiyle bekler, bağlantı gelince kendiliğinden gider ve karşı tarafa bildirimi düşer (uygulama kapansa da).
 5.4 Tendürek: Satrançta Kadraj'ın kendi motoru Anka çok güçlendi (seviyeleri Kül, Kıvılcım, Alev, Lav, Kıyamet); Anka – Stockfish maçı izlenebilir. Sohbette mesaja basılı tut › Seç: birden çok mesajı birlikte ilet, kopyala, yıldızla, sil; İlet'te en çok 5 sohbet seçilir.
+- Sohbet ayrıntılarında Medya, Paylaşımlar ve Bağlantılar'ın altındaki Daha eskileri getir düğmesi eski fotoğrafları ve bağlantıları da gösterir.
 - Sohbette en üste çıkınca daha eski mesajlar kendiliğinden gelir (sohbetin başına kadar); Sohbette ara'da "Daha eskilerde ara" düğmesi var.
 - Akış'ta ve paylaşım sayfasında fotoğrafı iki parmakla aç: yakınlaşır, bırakınca yerine döner.
 - 5.5: sohbette art arda atılan fotoğraflar ızgarada yan yana durur. Fotoğrafa dokununca tam ekran açılır: yana kaydır (diğer fotoğraflar), iki parmak ya da çift dokunma (yakınlaştır), aşağı ya da yukarı çek (kapat); altta Kaydet, İlet, Yanıtla. Büyük fotoğrafların net hâli tam ekranda kendiliğinden iner (üstte "Net" yazar); veri tasarrufu açıksa inmez.
@@ -8517,11 +8518,15 @@ function chatInfo(key){key=key||(S.route.params&&S.route.params.key);if(!key)ret
   if(tab==="media")body=media.length?`<div class="ci-grid">${media.map(m=>m.img?`<button type="button" class="cim"><img src="${esc(m.img)}" alt="Fotoğraf" data-view="1" loading="lazy" decoding="async"></button>`:`<button type="button" data-cij="${esc(m.id||"")}" aria-label="Videoya git">${m.poster?`<img src="${esc(R(m.poster))}" alt="" loading="lazy" decoding="async">`:""}<span class="k">${I("play")}</span></button>`).join("")}</div>`:`<div class="ci-empty">Bu sohbette paylaşılan fotoğraf ya da video yok.</div>`;
   else if(tab==="posts")body=posts.length?`<div class="ci-grid">${posts.map(m=>{const q=postById(m.post);const th2=postThumb(q);return`<button type="button" data-open="${esc(q.id)}" aria-label="Paylaşımı aç">${th2?`<img src="${esc(th2)}" alt="" loading="lazy" decoding="async">`:`<span class="nt" style="background:${q.kind==="poll"?"#4F46E5":NOTE_BG[q.bg||0]}">${esc((q.text||q.question||"").slice(0,60))}</span>`}${q.kind==="reel"?`<span class="k">${I("reels")}</span>`:""}</button>`}).join("")}</div>`:`<div class="ci-empty">Bu sohbette gönderilen paylaşım yok.</div>`;
   else body=links.length?`<div class="ci-links">${links.map(({u,m})=>{let h="";try{h=new URL(u).hostname.replace(/^www\./,"")}catch{}return`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${I("link")}<span>${esc(h||u)}<small>${esc(u)} · ${esc(P(m.from).username)}, ${ago(m.at)}</small></span></a>`}).join("")}</div>`:`<div class="ci-empty">Bu sohbette paylaşılan bağlantı yok.</div>`;
+  /* 9.5.4: yüklü son mesajlardan daha eskileri de getir (aramadaki eskLoad) */
+  if(k.cid===chatKey&&eskCan())body+=`<button type="button" class="btn sec sm csr-e" data-cie${ESK.busy?" disabled":""}>${ESK.busy?"Yükleniyor…":"Daha eskileri getir"}</button>`;
   return top+acts+rows+tabs+body};
  const l=openLayer("cinfo",`<div class="full cinfo" role="dialog" aria-label="Sohbet ayrıntıları"><div class="hd"><button class="ib plain" data-act="close" aria-label="Kapat">${I("back")}</button><h1>Ayrıntılar</h1><span style="width:2.6rem"></span></div><div class="body" id="ciB"></div></div>`,{noScrim:true});
  let tab="media";const paint=()=>{const b=$("#ciB",l);if(!b)return;const y=b.scrollTop;b.innerHTML=draw(tab);b.scrollTop=y;wire()};
  const wire=()=>{const b=$("#ciB",l);
   $$("[data-cit]",b).forEach(x=>x.onclick=()=>{tab=x.dataset.cit;paint()});
+  const eb=$("[data-cie]",b);if(eb)eb.onclick=async()=>{if(ESK.busy)return;const t0=S.msgs.length?S.msgs[0].at:0,pr=eskLoad(300);paint();const n=await pr;if(n<0)toast("Eski mesajlar alınamadı. İnternetini kontrol et.");
+   if(n>0&&S.route.name==="chat"&&chatKey===k.cid){if(S.mw&&!(S.mw.from>0)){S.mw.from=t0;S.mw.keep=1}renderMsgs()}if(l.isConnected)paint()};
   $$("[data-cij]",b).forEach(x=>x.onclick=()=>{closeLayer("cinfo");const el=document.getElementById("m-"+x.dataset.cij);if(el){el.scrollIntoView({block:"center",behavior:"smooth"});el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash")}});
   $$("[data-ci]",b).forEach(x=>x.onclick=()=>ciAct(x.dataset.ci,key,k,paint))};
  paint();l._ciPaint=paint}
