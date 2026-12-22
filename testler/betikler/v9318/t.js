@@ -1,0 +1,33 @@
+// 9.3.18 Anka motoru: perft, engineRun Anka Worker'ıyla, ipucu, all:true, motor.js yokken eski motora düşme
+const W=+process.argv[2]||390;const L=require('/home/user/kadrajapp/testler/betikler/m70/lib.js');
+let ok=0,n=0;const t=(c,m)=>{n++;if(c)ok++;console.log((c?"OK  ":"FAIL ")+m)};
+(async()=>{
+ const A=require('/home/user/kadrajapp/motor.js');
+ const PF=[["rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",4,197281],["r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",3,97862],["8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",4,43238],["r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",3,9467],["rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",3,62379]];
+ t(PF.every(([f,d,c])=>A.perft(f,d)===c),"perft (başlangıç, kiwipete, 3 konum daha) doğru");
+ const m1=A.bestMove("6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",{time:300});t(m1.uci==="d1d8"&&m1.score>99000,"Node: bir hamlede mat bulundu "+JSON.stringify(m1));
+ let {b,p,errors}=await L.open(W,844);
+ let r=await p.evaluate(async()=>{const x=await engineRun(CC.START,{depth:4,time:600});const g=CC.fromFen(CC.START);return{u:x.u,legal:!!CC.fromUci(g,x.u),cwa:CWA,score:typeof x.score}});
+ t(r.legal&&r.cwa===1&&r.score==="number","engineRun Anka Worker'ıyla yasal hamle döndürdü "+JSON.stringify(r));
+ r=await p.evaluate(async()=>{const x=await engineRun("r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",{depth:4,time:800});return x});
+ t(r.u==="h5f7","Anka matı görüyor (Vxf7#) "+r.u);
+ r=await p.evaluate(async()=>{const x=await engineRun(CC.START,{all:true,depth:2});return{n:x.all&&x.all.length,u:x.u,s:x.all&&x.all.every(y=>typeof y.s==="number"&&y.u)}});
+ t(r.n===20&&r.s,"all:true 20 hamlenin hepsini puanladı "+JSON.stringify(r));
+ await p.evaluate(()=>{document.querySelector('#webGate')?.remove();closeAll();go("chess")});await p.waitForTimeout(800);
+ r=await p.evaluate(()=>{const i=document.querySelector('.c6anka .ak-logo img');return i&&i.getAttribute("src")+"|"+i.alt+"|"+Math.round(i.getBoundingClientRect().width)});t(r==="img/anka-yazi.webp|Anka|220","lobide ANKA yazı logosu "+r);
+ await p.evaluate(()=>{document.querySelector('#webGate')?.remove();closeAll();window.achCheck=()=>{};settings.chessColor="w";chNew("bot",{my:"w",level:0});go("chessgame")});
+ await p.waitForTimeout(1200);await p.evaluate(()=>{CH.thinking=false;CH.my=CH.g.turn;chUI()});
+ await p.click('#cCtl [data-chs="hint"]');await p.waitForTimeout(3000);
+ r=await p.evaluate(()=>({hint:!!(CH&&CH.hint),t:[...document.querySelectorAll('#toasts *')].map(x=>x.textContent).join("|")}));
+ t(r.hint&&/Anka: Ben olsam \S+ oynardım\./.test(r.t),"ipucu: ok + \"Anka: Ben olsam … oynardım.\" "+JSON.stringify(r));
+ await p.waitForTimeout(400);r=await p.evaluate(()=>{const i=document.querySelector('#toasts img.anka-ic');return i?{src:i.getAttribute("src"),w:i.naturalWidth}:null});t(r&&r.src==="img/anka-64.png"&&r.w>0,"ipucu bildiriminde Anka resmi yüklendi "+JSON.stringify(r));
+ r=await p.evaluate(async()=>{window.sfMove=()=>Promise.reject(new Error("yok"));CH.thinking=false;CH.my=CH.g.turn^8;chBot();await sleep(3500);await sleep(300);const im=[...document.querySelectorAll('.c6 img.sfav, .c9 img.sfav')].map(x=>x.getAttribute("src")+":"+x.naturalWidth);return{anka:!!CH.anka,moved:CH.moves.length,im}});
+ t(r.anka&&r.moved>=1&&r.im.length&&r.im.every(x=>/^img\/anka\.png:[1-9]/.test(x)),"Stockfish yokken Anka oynadı, rakip resmi Anka "+JSON.stringify(r));
+ r=await p.evaluate(()=>{CH.li="x";const h=chHintMax();CH.li=null;return h});t(r===0,"Lichess oyununda ipucu hakkı 0");
+ await p.screenshot({path:'/tmp/claude-0/-home-user/de2b9ee9-f1cc-5362-a195-b9aefa1af271/scratchpad/anka/ip'+W+'.png'});
+ t(!errors.length,"hata yok "+errors.join("|"));await b.close();
+ process.env.KBLOCK="/motor.js";({b,p,errors}=await L.open(W,844));
+ r=await p.evaluate(async()=>{const x=await engineRun(CC.START,{depth:3,time:500});const g=CC.fromFen(CC.START);return{u:x.u,legal:!!CC.fromUci(g,x.u),cwa:CWA}});
+ t(r.legal&&r.cwa===0,"motor.js yokken eski motora düştü "+JSON.stringify(r));
+ t(!errors.length,"yedekte hata yok "+errors.join("|"));await b.close();
+ console.log(ok+"/"+n)})();

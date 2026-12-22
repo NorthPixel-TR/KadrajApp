@@ -72,10 +72,10 @@ function paint(part){if(!L||!A)return;const q=s=>L.querySelector(s);if(part!=="e
  else{const b=q("#anBd");b.querySelectorAll(".an-ar,.an-bdg").forEach(x=>x.remove());b.insertAdjacentHTML("beforeend",bdg()+arrow())}
  q("#anIn").innerHTML=info();q("#anEv").textContent=evTxt();q("#anBar").style.width=evPct().toFixed(1)+"%";q('[data-an="best"]').disabled=!A.ev||!A.ev.u||!!over()}
 function think(){const my=++seq;A.ev=null;const fen=CC.toFen(A.g);
- const prev=()=>{const pf=A.pf;if(!pf||A.evs[pf]||A.ed)return;const g=CC.fromFen(pf),t=g.turn;engineRun(pf,{depth:7,time:1500}).then(r=>{if(my!==seq||!A||!L)return;A.evs[pf]={u:r.u,sc:t?-r.score:r.score};paint("ev")}).catch(()=>{})};
+ const prev=()=>{const pf=A.pf;if(!pf||A.evs[pf]||A.ed)return;const g=CC.fromFen(pf),t=g.turn;engineRun(pf,{depth:7,time:1500,book:false}).then(r=>{if(my!==seq||!A||!L)return;A.evs[pf]={u:r.u,sc:t?-r.score:r.score};paint("ev")}).catch(()=>{})};
  if(over()){A.ev={u:null,sc:A.legal.length?0:A.chk?(A.g.turn?1:-1)*CC.MATE:0};A.evs[fen]=A.ev;paint("ev");return prev()}
  if(A.evs[fen]){A.ev=A.evs[fen];paint("ev");return prev()}paint("ev");const turn=A.g.turn;
- engineRun(fen,{depth:7,time:1500}).then(r=>{if(my!==seq||!A||!L)return;A.ev={u:r.u,sc:turn?-r.score:r.score};A.evs[fen]=A.ev;paint("ev");prev()}).catch(()=>{})}
+ engineRun(fen,{depth:7,time:1500,book:false}).then(r=>{if(my!==seq||!A||!L)return;A.ev={u:r.u,sc:turn?-r.score:r.score};A.evs[fen]=A.ev;paint("ev");prev()}).catch(()=>{})}
 function play(m){const s=CC.san(A.g,m,"tr"),e=CC.san(A.g,m,"en");A.moves.length=A.ply;A.moves.push({u:CC.uci(m),s,e});A.ply++;rebuild();paint();think();try{CSND&&CSND.play&&settings.chessSound!==false&&CSND.play(m.c?"capture":"move")}catch(_){}}
 function go(p){p=Math.max(0,Math.min(A.moves.length,p));if(p===A.ply)return;A.ply=p;rebuild();paint();think()}
 function tap(s){if(A.pr)return;const g=A.g,p=g.b[s];const hit=A.tg.filter(m=>m.t===s);
