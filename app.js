@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90323,APP_VER_RAW="9.3.23";
+const APP_V=90324,APP_VER_RAW="9.3.24";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -1712,7 +1712,8 @@ async function chOver(){if(!CH||!CH.over)return;const o=CH.over;const res=o.resu
 function confetti(){const host=$("#cBoard");if(!host)return;const cols=["#ffcf4d","#3fd3ab","#e23e57","#1d4ed8","#f97316"];for(let i=0;i<40;i++){const c=document.createElement("i");c.className="conf";c.style.cssText=`left:${Math.random()*100}%;background:${cols[i%5]};animation-delay:${Math.random()*.4}s;animation-duration:${1.4+Math.random()}s;transform:rotate(${Math.random()*360}deg)`;host.appendChild(c);setTimeout(()=>c.remove(),2600)}}
 /* açma */
 function chOpen(){S.stack=S.route.name==="chessgame"?S.stack:[...S.stack,S.route];S.route={name:"chessgame",params:{}};render(true)}
-function chStartBot(){const ak=akOn(),lv=(ak?settings.chessLvA:settings.chessLevel)??1;let col=settings.chessColor||"w";if(col==="r")col=Math.random()<.5?"w":"b";chNew("bot",{my:col==="b"?8:0,level:lv});if(ak)CH.ak=CH.anka=1;chSave();chOpen();setTimeout(()=>{chBubble(pick([`${chLvO().n} seviyedeyim. Hazırsan başlayalım!`,"İyi şanslar! Merak etme, nazik oynarım. Belki.","Hadi bakalım, ilk hamle "+(CH.my===0?"senden.":"benden.")]));if(CH.my===8)setTimeout(chBot,500)},350)}
+/* same: Rövanş ve Yeni oyun, lobide ne seçili olursa olsun aynı rakip ve seviyeyle başlar */
+function chStartBot(same){const c=same===true&&CH&&CH.mode==="bot"?CH:null,ak=c?!!c.ak:akOn(),lv=(c?c.level:ak?settings.chessLvA:settings.chessLevel)??1;let col=settings.chessColor||"w";if(col==="r")col=Math.random()<.5?"w":"b";chNew("bot",{my:col==="b"?8:0,level:lv});if(ak)CH.ak=CH.anka=1;chSave();chOpen();setTimeout(()=>{chBubble(pick([`${chLvO().n} seviyedeyim. Hazırsan başlayalım!`,"İyi şanslar! Merak etme, nazik oynarım. Belki.","Hadi bakalım, ilk hamle "+(CH.my===0?"senden.":"benden.")]));if(CH.my===8)setTimeout(chBot,500)},350)}
 async function chessAct(a,t){if(!CH&&!["botnew","botresume","invite","pass","passresume"].includes(a))return;
  if(a==="botnew")return chStartBot();
  if(a==="botresume"){if(!(CH&&CH.mode==="bot"&&!CH.over))chLoad("bot");if(!CH)return;chOpen();if(CH.g.turn!==CH.my)setTimeout(chBot,400);return}
@@ -1723,9 +1724,9 @@ async function chessAct(a,t){if(!CH&&!["botnew","botresume","invite","pass","pas
  if(a==="prev"||a==="next"){const n=CH.moves.length;let v=CH.view==null?n:CH.view;if(a==="prev"){v=Math.max(0,v-1);CH.view=v;CH.sel=-1;CH.targets=[];return chDraw()}
   if(v>=n)return;const m=CH.moves[v].m;v++;CH.view=v>=n?null:v;chAnim(m);CSND.play(m.c?"capture":"move");chMarks();return chUI()}
  if(a==="undo"){if(CH.thinking)return;const ov=$("#cOv");if(ov){ov.classList.remove("on");ov.innerHTML=""}const k=CH.mode==="bot"?(CH.g.turn===CH.my?2:1):1;const list=CH.moves.slice(0,Math.max(0,CH.moves.length-k)).map(x=>x.u);
-  const keep={mode:CH.mode,my:CH.my,level:CH.level,flip:CH.flip,eval:CH.eval,rated:CH.rated};chNew(keep.mode,{my:keep.my,level:keep.level});CH.flip=keep.flip;CH.eval=keep.eval;CH.rated=keep.rated;chReplay(list);CH.over=null;chSave();chDraw();if(CH.mode==="bot"){chBubble(pick(["Tamam, geri alalım.","Bir şans daha!","Peki, tekrar düşün."]));if(CH.g.turn!==CH.my)setTimeout(chBot,400)}return}
+  const keep={mode:CH.mode,my:CH.my,level:CH.level,flip:CH.flip,eval:CH.eval,rated:CH.rated};const eng={ak:CH.ak,anka:CH.anka,hu:CH.hu};chNew(keep.mode,{my:keep.my,level:keep.level});Object.assign(CH,eng);CH.flip=keep.flip;CH.eval=keep.eval;CH.rated=keep.rated;chReplay(list);CH.over=null;chSave();chDraw();if(CH.mode==="bot"){chBubble(pick(["Tamam, geri alalım.","Bir şans daha!","Peki, tekrar düşün."]));if(CH.g.turn!==CH.my)setTimeout(chBot,400)}return}
  if(a==="hint"){if(!chCanMove()||chHintLeft()<=0||CH.li)return;if(CH.mode==="online")LS.set("kadraj_hu_"+CH.gid,chHintUsed()+1);else{CH.hu=(CH.hu||0)+1;chSave()}$$('[data-chs="hint"]').forEach(b=>b.disabled=true);chBubble("Bir bakayım…",2000);const r=await engineRun(CC.toFen(CH.g),{depth:4,time:1200,keys:CH.keys});const m=r.u&&CC.fromUci(CH.g,r.u);if(!m||!CH)return chUI();CH.hint={f:m.f,t:m.t};chMarks();chArrow();chUI();const hs=`Anka: Ben olsam ${CC.san(CH.g,m)} oynardım.`;chBubble(hs,4500);toast(hs);{const tl=$("#toasts")&&$("#toasts").lastElementChild;if(tl)tl.insertAdjacentHTML("afterbegin",'<img class="anka-ic" src="img/anka-64.png?v=3" alt="" width="18" height="18">')}return}
- if(a==="again"){const ov=$("#cOv");ov.classList.remove("on");ov.innerHTML="";if(CH.mode==="local"){chNew("local");chSave();return chDraw()}return chStartBot()}
+ if(a==="again"){const ov=$("#cOv");ov.classList.remove("on");ov.innerHTML="";if(CH.mode==="local"){chNew("local");chSave();return chDraw()}return chStartBot(true)}
  if(a==="review"){const ov=$("#cOv");ov.classList.remove("on");ov.innerHTML="";return}
  if(a==="share")return chShare();
  if(a==="menu")return chMenu();
@@ -1736,7 +1737,7 @@ async function chessAct(a,t){if(!CH&&!["botnew","botresume","invite","pass","pas
 function chMenu(){const l=sheet("cmenu","Satranç",`${CH.mode!=="online"?`<button class="opt" id="cmNew">${I("rotate")}Yeni oyun</button>`:""}${CH.mode==="bot"&&!CH.over?`<button class="opt red" id="cmRes">${I("flag")}Teslim ol</button>`:""}
  <div class="set" style="margin:0 0 6px"><h3>Tahta</h3><div class="cthemes" style="padding:0 12px">${Object.entries(CTHEMES).map(([k,[a,b,n]])=>`<button data-cth="${k}" aria-pressed="${(settings.board||"kadraj")===k}"><i style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></i>${n}</button>`).join("")}</div></div>
  <label class="srow"><span class="t">Ses</span><span class="sw"><input type="checkbox" id="cmSnd" ${settings.chessSound!==false?"checked":""}><span></span></span></label>${CH.mode==="bot"?`<label class="srow"><span class="t">Değerlendirme çubuğu<small>Kimin önde olduğunu gösterir</small></span><span class="sw"><input type="checkbox" id="cmEv" ${settings.evalBar!==false?"checked":""}><span></span></span></label>`:""}<button class="opt" data-act="close">${I("close")}Kapat</button>`);
- const nw=$("#cmNew",l);if(nw)nw.onclick=()=>{closeLayer("cmenu");if(CH.mode==="local"){chNew("local");chSave();return chDraw()}dialog("Yeni oyun?","Bu oyun yarıda kalır.",[{label:"Yeni oyun",fn:()=>chStartBot()},{label:"Vazgeç"}])};
+ const nw=$("#cmNew",l);if(nw)nw.onclick=()=>{closeLayer("cmenu");if(CH.mode==="local"){chNew("local");chSave();return chDraw()}dialog("Yeni oyun?","Bu oyun yarıda kalır.",[{label:"Yeni oyun",fn:()=>chStartBot(true)},{label:"Vazgeç"}])};
  const rs=$("#cmRes",l);if(rs)rs.onclick=()=>{closeLayer("cmenu");CH.over={over:true,result:CH.my===0?"0-1":"1-0",reason:"teslim"};chOver()};
  $("#cmSnd",l).onchange=e=>{settings.chessSound=e.target.checked;saveSettings()};const ev=$("#cmEv",l);if(ev)ev.onchange=e=>{settings.evalBar=e.target.checked;saveSettings();chUI()}}
 function chSetTheme(k){settings.board=k;saveSettings();$$("[data-cth]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.cth===k));const c=$(".chess");if(c){c.style.setProperty("--cl",CTHEMES[k][0]);c.style.setProperty("--cd",CTHEMES[k][1])}}
