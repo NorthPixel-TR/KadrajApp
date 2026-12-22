@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90607,APP_VER_RAW="9.6.7";
+const APP_V=90608,APP_VER_RAW="9.6.8";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -809,10 +809,21 @@ function renderComments(){const box=$("#cmtList");if(!box)return;const p=postByI
  $$("[data-delc]",box).forEach(b=>b.onclick=async()=>{const cid=b.dataset.delc,c=(metaOf(p.id).comments||{})[cid];await delComment(p.id,cid);renderComments();cmUndo(p.id,cid,c)});$$("[data-cmx]",box).forEach(b=>b.onclick=()=>{CMX.add(b.dataset.cmx);renderComments()});
  $$("[data-clike]",box).forEach(b=>b.onclick=async()=>{if(!guard())return;const cid=b.dataset.clike;const cur=((metaOf(p.id).comments||{})[cid]||{}).likes||{};const v=cur[S.uid]?0:now();vib(12);b.classList.add("pop");await setMeta(p.id,{comments:{[cid]:{likes:{[S.uid]:v}}}});renderComments()})}
 /* paylaş */
-function openShare(pid){if(!guard())return;const targets=[...new Set([...chatList().map(c=>c.key),...followingOf(S.uid).map(u=>"u:"+u),...humans().map(u=>"u:"+u)])].filter(k=>k!=="u:bot:rota");
- const row=(av,name,sub,k)=>`<div class="row">${av}<div class="t"><div><b>${name}</b></div><div class="s">${sub}</div></div><button class="btn sm" data-sendto="${esc(k)}">Gönder</button></div>`;
- const l=sheet("share","Arkadaşına gönder",`<div class="box">${row(`<span class="av" style="--s:44px"><img src="${MEYDAN_AV}" alt=""></span>`,"Meydan","Herkesle paylaş","meydan")}${targets.map(k=>{if(k.startsWith("g:")){const c=S.chats[k.slice(2)]||{};return row(`<span class="av" style="--s:44px"><img src="${esc(groupAv(c,k.slice(2)))}" alt=""></span>`,esc(c.name||"Grup"),"Grup",k)}const u=k.slice(2);const p=P(u);return row(avatar(u,44,{click:false,ring:false}),esc(p.name)+badge(u),"@"+esc(p.username),k)}).join("")}</div>`);
- $$("[data-sendto]",l).forEach(b=>b.onclick=async()=>{b.disabled=true;b.textContent="Gönderiliyor…";const ok=await sendMessage(b.dataset.sendto,{post:pid,text:""});b.textContent=ok?"Gönderildi":"Gönderilemedi";if(!ok)setTimeout(()=>{b.disabled=false;b.textContent="Gönder"},1800)})}
+/* 9.6.8 paylaşma penceresi tek parça: yüz ızgarası (Meydan, sohbetler, takip edilenler, herkes), arama, en çok SHR_N seçim, isteğe bağlı mesaj, Hikâyende paylaş */
+const SHR_N=10;
+function openShare(pid){if(!guard())return;const p=postById(pid);if(!p)return toast("Paylaşım bulunamadı.");
+ const keys=[...new Set(["meydan",...chatList().map(c=>c.key),...followingOf(S.uid).map(u=>"u:"+u),...humans().map(u=>"u:"+u)])].filter(k=>!k.startsWith("u:bot:")&&k!=="u:"+S.uid&&!(k==="meydan"&&isChild(S.uid)));
+ const T=keys.map(k=>{if(k==="meydan")return{k,n:"Meydan",a:"Herkes",img:MEYDAN_AV};if(k.startsWith("g:")){const c=S.chats[k.slice(2)]||{};return{k,n:c.name||"Grup",a:"Grup",img:groupAv(c,k.slice(2))}}const u=k.slice(2),x=P(u);return{k,u,n:x.name||x.username,a:"@"+x.username}});T.push({k:"u:"+S.uid,u:S.uid,n:"Kendine not",a:"Yalnızca sen"});
+ const st=(p.kind==="photo"||p.kind==="note")&&!S.guest&&!capLocked(p);
+ const l=sheet("share","Arkadaşına gönder",`${T.length>8?`<input class="in csr-in" id="shQ" type="search" placeholder="Kişi ya da grup ara" autocomplete="off" aria-label="Kişi ya da grup ara">`:""}<div class="shr">${T.map(t=>`<button type="button" role="checkbox" aria-checked="false" data-sendto="${esc(t.k)}" aria-label="${esc(t.n)}">${t.u?avatar(t.u,60,{click:false,ring:false}):`<span class="av" style="--s:60px"><img src="${esc(t.img)}" alt=""></span>`}<i class="ck95"></i><b>${esc(t.n)}</b><small>${esc(t.a)}</small></button>`).join("")}<p class="muted" hidden>Kimse bulunamadı.</p></div><div class="shr-f">${st?`<button type="button" class="shr-s" id="shSt">${I("add")}<span>Hikâyende paylaş</span></button>`:""}<div class="shr-g" hidden><textarea class="in" id="shTx" rows="1" maxlength="600" placeholder="Mesaj ekle…" aria-label="Mesaj ekle"></textarea><button type="button" class="btn" id="shGo">Gönder</button></div></div>`);
+ const sel=new Set(),B=$$("[data-sendto]",l),g=$(".shr-g",l),go=$("#shGo",l),s0=$("#shSt",l),q=$("#shQ",l),tx=$("#shTx",l);
+ const upd=()=>{B.forEach(b=>b.setAttribute("aria-checked",sel.has(b.dataset.sendto)));g.hidden=!sel.size;if(s0)s0.hidden=!!sel.size;go.textContent=sel.size>1?`Gönder (${sel.size})`:"Gönder"};
+ B.forEach(b=>b.onclick=()=>{const k=b.dataset.sendto;if(sel.has(k))sel.delete(k);else if(sel.size>=SHR_N)return toast(`Bir seferde en çok ${SHR_N} kişi seçebilirsin.`);else sel.add(k);vib(8);upd()});
+ if(q)q.oninput=()=>{const v=kbFold(q.value.trim());let n=0;B.forEach((b,i)=>{const ok=!v||kbFold(T[i].n+" "+T[i].a).includes(v);b.hidden=!ok;if(ok)n++});$(".shr>p",l).hidden=!!n};
+ if(s0)s0.onclick=()=>shStory(pid);
+ tx.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();go.click()}});
+ go.onclick=async()=>{if(!sel.size||go.disabled)return;const text=tx.value.trim();go.disabled=true;go.textContent="Gönderiliyor…";let n=0;for(const k of[...sel])if(await sendMessage(k,{post:pid,text}).catch(()=>false)){sel.delete(k);n++}
+  if(!l.isConnected){if(n)toast("Gönderildi");return}go.disabled=false;if(sel.size){upd();return toast(`${sel.size} kişiye gönderilemedi. Tekrar deneyebilirsin.`)}closeLayer("share");toast(n>1?`${n} sohbete gönderildi`:"Gönderildi")}}
 /* menüler */
 function postMenu(id){const p=postById(id);if(!p)return;const own=p.uid===S.uid;
  const l=sheet("menu","",`${own?`${S.posts[id]?`<button class="opt" id="mPP">${I("pin")}${pinsOf(S.uid).includes(id)?"Profilde sabitlemeyi kaldır":"Profilde sabitle"}</button><button class="opt" id="mEdit">${I("edit")}Açıklamayı düzenle</button><button class="opt" id="mKid">${I("lock")}${p.noKids?"Çocuk modundakiler de görsün":"Çocuk modundakiler göremesin"}</button>`:""}<button class="opt red" id="mDel">${I("trash")}Paylaşımı sil</button>`:`<button class="opt" data-follow="${esc(p.uid)}">${I("users")}${isFollowing(S.uid,p.uid)?"Takibi bırak":"Takip et"}</button><button class="opt" data-msg="${esc(p.uid)}">${I("chat")}Mesaj gönder</button>${BOT[p.uid]?"":`<button class="opt" id="mRep">${I("flag")}Şikayet et</button>`}`}<button class="opt" data-share="${esc(p.id)}">${I("send")}Arkadaşına gönder</button><button class="opt" data-prof="${esc(p.uid)}">${I("info")}Profili gör</button>${S.admin&&S.posts[id]?`<button class="opt" id="mPin">${I("spark")}${pinnedId()===id?"Öne çıkarmayı kaldır":"Yönetici: öne çıkar"}</button>${own?"":`<button class="opt red" id="mAdm">${I("trash")}Yönetici: paylaşımı kaldır</button>`}`:""}<button class="opt" data-act="close">${I("close")}Vazgeç</button>`);
@@ -2318,6 +2329,7 @@ const RULES=rulesText([]);
 /* ============ Botlar & Rota ============ */
 const APP_GUIDE=`5.4.2: İnternet yokken yazılan mesaj saat işaretiyle bekler, bağlantı gelince kendiliğinden gider ve karşı tarafa bildirimi düşer (uygulama kapansa da).
 5.4 Tendürek: Satrançta Kadraj'ın kendi motoru Anka çok güçlendi (seviyeleri Kül, Kıvılcım, Alev, Lav, Kıyamet); Anka – Stockfish maçı izlenebilir. Sohbette mesaja basılı tut › Seç: birden çok mesajı birlikte ilet, kopyala, yıldızla, sil; İlet'te en çok 5 sohbet seçilir.
+- 5.6: paylaşımı arkadaşına gönderirken birden çok kişi seçilir (en çok 10), arama yapılır ve yanına mesaj eklenir; aynı pencerede Hikâyende paylaş da var.
 - 5.6: profil ya da grup fotoğrafı seçince kırpma ekranı açılır: sürükle, iki parmakla yakınlaştır, döndür, Tamam.
 - 5.6: hikâyeye yazılan yanıt ve tepki sohbette hikâyenin küçük resmiyle görünür, dokununca o hikâye açılır; 24 saat dolunca "Hikâye artık görünmüyor" yazar. Kendi hikâyeni silmeden önce sorar.
 - 5.6: silinen yorum 6 saniye içinde Geri al ile döner; yarım yazdığın yorum pencere kapansa da kalır; çok yanıt varsa "N yanıtı gör" ile açılır; Bildirimler'de yoruma dokununca o yorum açılıp vurgulanır.
@@ -8189,8 +8201,6 @@ async function shStory(pid){if(!guard())return;if(!S.admin&&typeof k51Flag==="fu
   const H=Math.max(240,L.length*58+90);const Y=Math.round((1280-H-84)/2);card(X,Y,W,H+84);const g2=x.createLinearGradient(X,Y,X+W,Y+H);g2.addColorStop(0,cs[0]);g2.addColorStop(1,cs[1]||cs[0]);x.save();shRR(x,X+12,Y+12,W-24,H-12,22);x.fillStyle=g2;x.fill();x.restore();
   x.fillStyle="#fff";x.textAlign="center";x.textBaseline="middle";x.font=`800 44px ${font}`;L.forEach((t,i)=>x.fillText(t,360,Y+12+(H-12)/2+(i-(L.length-1)/2)*58));x.textAlign="left";foot(X,Y+H+42,W)}
  else return;closeAll();S.cmp={kind:"story",filter:0,ar:"1/1",slides:[],fx:"zoom",music:"lofi",text:"",bg:0,options:["",""],mode:"slides",img:cv,src:null};drawComposer()}
-{const f=openShare;openShare=function(pid,...a){const r=f.call(this,pid,...a);try{const p=postById(pid);const l=$('#overlay [data-layer="share"]');const box=l&&l.querySelector(".box");
- if(p&&box&&(p.kind==="photo"||p.kind==="note")&&!S.guest&&!capLocked(p)){const d=document.createElement("div");d.className="box sh-st";d.innerHTML=`<button class="row" type="button" style="width:100%">${I("add")}<div class="t"><b>Hikâyende paylaş</b><div class="s">Paylaşım hikâyende kart olarak görünür</div></div>${I("next")}</button>`;d.firstChild.onclick=()=>shStory(pid);box.before(d)}}catch(e){console.warn(e)}return r}}
 /* 6.3.1: sahibi "cephe ve satranç görünmeyen bir yerde olsun" dedi: Keşfet'teki Oyunlar kartı kalktı, Ayarlar'da #k63G satırı (gmHub); sohbette + › Oyunlar duruyor.
    Keşfet'te yerine okul sayacı (okulHtml): sıradaki tatil, okulun kapanması (MEB 2026-2027: 25 Haziran 2027) ve LGS (13 Haziran 2027 Pazar, MEB takvimi).
    Kart .chesscard sınıfını taşır (Clawd'ın Keşfet odası). Yeni yılda OKUL_* tarihlerini güncelle. */

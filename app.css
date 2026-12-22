@@ -3088,7 +3088,6 @@ textarea.in.k1l{box-sizing:border-box;height:3rem;min-height:3rem!important;padd
 .nm-sh{display:flex;flex-direction:column;gap:10px;padding:0 16px 16px}
 
 .nm-v{display:flex;flex-direction:column;gap:8px;margin-top:4px}
-.sh-st{margin-bottom:10px}
 .square.okc{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;padding:14px 10px;cursor:default}
 .okc-i{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;min-width:0;padding:4px 2px}
 .okc-i+.okc-i{border-left:1px solid rgba(255,255,255,.18)}
@@ -5931,4 +5930,11 @@ button.act-q{border:0;text-align:left;font-family:inherit;font-weight:inherit;li
 .avc-s i{position:absolute;inset:0;margin:auto;border-radius:50%;pointer-events:none;box-shadow:0 0 0 1.5px #fff,0 0 0 2000px rgba(0,0,0,.6)}
 .avc-z{display:flex;align-items:center;gap:12px;padding:16px 24px 4px;flex:none;max-width:520px;width:100%;box-sizing:border-box;margin:0 auto}.avc-z .i{width:20px;height:20px;flex:none}.avc-z input{flex:1;min-width:0;height:32px;margin:0;accent-color:#fff}
 .avc-f{padding:10px 16px 16px;flex:none;max-width:520px;width:100%;box-sizing:border-box;margin:0 auto}
+/*}*/
+/*@css:9608{*/
+.shr{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px 4px;padding:4px 12px 12px;max-height:44vh;overflow-y:auto;align-content:start}.shr [hidden]{display:none!important}.shr>p{grid-column:1/-1;text-align:center;margin:18px 0}
+.shr>button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:8px 2px;border:0;background:none;color:var(--fg);font:inherit;border-radius:12px;cursor:pointer}.shr>button b,.shr>button small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.shr>button b{font-size:.8rem;font-weight:600;margin-top:4px}.shr>button small{font-size:.7rem;color:var(--muted)}
+.shr .ck95{position:absolute;left:calc(50% + 12px);top:48px;opacity:0;box-shadow:0 0 0 2px var(--surface)}.shr>[aria-checked="true"]>.ck95{opacity:1}
+.shr-f{padding:10px 16px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}.shr-f [hidden]{display:none!important}.shr-g{display:flex;gap:8px;align-items:center}.shr-g textarea{flex:1;min-width:0;height:44px;min-height:44px;resize:none;margin:0;padding:10px 14px;line-height:22px;box-sizing:border-box}.shr-g .btn{flex:none;min-height:44px}
+.shr-s{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 4px;border:0;background:none;color:var(--fg);font:inherit;font-weight:600;cursor:pointer}.shr-s .i{width:22px;height:22px}
 /*}*/
