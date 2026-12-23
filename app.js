@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90917,APP_VER_RAW="9.9.17";
+const APP_V=90918,APP_VER_RAW="9.9.18";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -1758,7 +1758,7 @@ function pieceSvgs(){
 const CC=ChessCore();const PIMG=pieceSvgs();
 const CLEVELS=[{n:"Acemi",r:250,all:true,depth:2,sigma:170,bl:.22},{n:"Kolay",r:800,all:true,depth:2,sigma:60,bl:.07},{n:"Orta",r:1400,all:true,depth:3,sigma:18,bl:.02},{n:"Zor",r:2000,depth:5,time:1400},{n:"Usta",r:2700,depth:8,time:2800}];
 /* Anka seviyeleri (9.3.20): puanlar arenada Stockfish seviyelerine karşı ölçülerek verildi */
-const ANKA_AD="Shark 4.1";/* ekranda görünen ad + motor sürümü (büyük yenilik 4 → 5, küçük 4.1); geçmiş kayıtları "Anka" kalır */
+const ANKA_AD="Shark 4.2";/* ekranda görünen ad + motor sürümü (büyük yenilik 4 → 5, küçük 4.1); geçmiş kayıtları "Anka" kalır */
 const AK_LV=[{n:"Wyvern",r:250,all:true,depth:1,sigma:410,bl:.37},{n:"Basilisk",r:550,all:true,depth:3,sigma:30,bl:.02},{n:"Hydra",r:900,all:true,depth:5,sigma:8,bl:0},{n:"Kraken",r:1250,depth:8},{n:"Leviathan",r:1650,depth:40,time:2000}];
 const chLvO=()=>{const L=CH.ak?AK_LV:CLEVELS;return L[CH.level]||L[1]};
 const akOn=()=>settings.chessEng==="anka";
@@ -3509,7 +3509,9 @@ renderDock=function(){const d=$("#dock");const old=d&&d.firstElementChild;render
  const fi=nav.querySelector('[data-tab="feed"] svg.i');if(fi)fi.innerHTML=IP.vzfeed;
  const ei=nav.querySelector('[data-tab="explore"] svg.i');if(ei)ei.innerHTML=IP.vzlens;
  const c=nav.querySelector(".create");if(c)c.insertAdjacentHTML("afterbegin",VZ_IRIS);
- const f=document.createElement("i");f.className="vz-focus";f.setAttribute("aria-hidden","true");nav.prepend(f);vzFocusPlace(true)};
+ const f=document.createElement("i");f.className="vz-focus";f.setAttribute("aria-hidden","true");nav.prepend(f);vzFocusSoon()};
+/* 9.9.18: gösterge çizim karesinde ölçülür; burada ölçmek, birazdan silinecek eski sayfanın düzenini boşuna hesaplatıyordu */
+function vzFocusSoon(){requestAnimationFrame(()=>vzFocusPlace(true))}
 function vzFocusPlace(anim){const nav=$("#dock nav");const f=nav&&nav.querySelector(".vz-focus");if(!f)return;
  const b=nav.querySelector('button[aria-current="page"]');if(!b||!b.offsetWidth){f.classList.add("off");return}
  const x=b.offsetLeft,w=b.offsetWidth,L=vzFocusPlace.last;
@@ -5726,7 +5728,7 @@ function k51Sync(){try{annSync()}catch(e){console.warn("duyuru",e)}try{mdnSync()
  if(S.authed&&now()-(S._k51Lz||0)>3000){S._k51Lz=now();setTimeout(()=>{try{duzeltApply();rzOwnerSync()}catch(e){console.warn(e)}},0)}}
 const render51=render;
 render=function(full){if(S.authed&&!S.admin&&S.uid&&k51SusOf(S.uid)&&S.route.name!=="settings"){S._k51Sus=true;return k51SusRender()}
- const m=main();const st=m?m.scrollTop:0;let r;S._k51R=true;try{r=render51.apply(this,arguments)}finally{S._k51R=false}
+ const m=main();const st=m&&!full?m.scrollTop:0;let r;S._k51R=true;try{r=render51.apply(this,arguments)}finally{S._k51R=false}
  k51Sync();try{if(!full&&m&&m.firstElementChild&&m.firstElementChild.id==="k51Ann"&&m.scrollTop!==st)m.scrollTop=st}catch{}return r};
 const renderTop51=renderTop;
 renderTop=function(...a){const r=renderTop51.apply(this,a);if(!S._k51R)k51Sync();return r};
@@ -8871,7 +8873,7 @@ srPaint=function(...a){const r=srPaintBase60.apply(this,a);try{k6Seg();k6Img()}c
 /* --- Klasik: dokta kayan gösterge, pencere kapanışı, üst çubuk çizgisi --- */
 const renderDockBase60=renderDock;
 renderDock=function(...a){const r=renderDockBase60.apply(this,a);
- try{if(!vzOn()){const nav=$("#dock nav");if(nav&&!nav.querySelector(":scope>.vz-focus")){const f=document.createElement("i");f.className="vz-focus";f.setAttribute("aria-hidden","true");nav.prepend(f);vzFocusPlace(true)}}}catch(e){console.warn("k6",e)}
+ try{if(!vzOn()){const nav=$("#dock nav");if(nav&&!nav.querySelector(":scope>.vz-focus")){const f=document.createElement("i");f.className="vz-focus";f.setAttribute("aria-hidden","true");nav.prepend(f);vzFocusSoon()}}}catch(e){console.warn("k6",e)}
  return r};
 const closeLayerBase60=closeLayer;
 closeLayer=function(name){if(!vzNoGhost&&!vzOn()&&!kbReduce())try{vzGhost(name)}catch{}return closeLayerBase60(name)};
@@ -9876,7 +9878,7 @@ k69Apply();
 /* --- ışınlanmasın: sohbet, Klaket ve satranç da kayarak gelir --- */
 {const f=render;render=function(full,...a){const nav=(typeof K6!=="undefined"&&K6.nav)||"tab";const prev=K69.r;const r=f.call(this,full,...a);
  try{const n=S.route&&S.route.name;K69.r=n;const d=k69Dur();if(full&&d>0&&["chat","reels","chessgame"].includes(n)&&prev!==n){const dir=nav==="back"?"l":nav==="tab"?"u":"r";
-  for(const el of [$("#main"),n==="chat"?$("#top"):null]){if(!el)continue;el.classList.remove("k69-in-r","k69-in-l","k69-in-u");void el.offsetWidth;el.classList.add("k69-in-"+dir);clearTimeout(el._k69);el._k69=setTimeout(()=>el.classList.remove("k69-in-"+dir),d*1000+80)}}}catch(e){console.warn("k69",e)}return r}}
+  for(const el of [$("#main"),n==="chat"?$("#top"):null]){if(!el)continue;if(/k69-in-/.test(el.className)){el.classList.remove("k69-in-r","k69-in-l","k69-in-u");void el.offsetWidth}el.classList.add("k69-in-"+dir);clearTimeout(el._k69);el._k69=setTimeout(()=>el.classList.remove("k69-in-"+dir),d*1000+80)}}}catch(e){console.warn("k69",e)}return r}}
 /* --- @bahsetmeler: sohbette .mtag da mavi (CSS); burada yalnızca çift dokunma tepkisi --- */
 {const f=reactMsg;reactMsg=function(mid,...a){const t=settings.dblRx;if(t&&t!=="heart"&&typeof setReact==="function"&&typeof RX!=="undefined"&&RX[t])return setReact(mid,t);return f.call(this,mid,...a)}}
 /* --- gönderme sesi --- */
@@ -10913,11 +10915,15 @@ function kDUid(d){let i=KDU.m.get(d);if(i==null){if(KDU.a.length>3000){KDU.m.cle
 function kDUesc(s){if(KDU.m.has(s))return KDU_TAG+KDU.m.get(s)+"x";if(/^data:[a-z]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$/.test(s))return KDU_TAG+kDUid(s)+"x";return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function kDU(h){return h.replace(/data:[a-z]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]{1500,}/g,m=>KDU_TAG+kDUid(m)+"x")}
 function kDURe(h){return h.indexOf(KDU_TAG)<0?h:h.replace(/kdu7015x(\d+)x/g,(m,i)=>KDU.a[+i]!=null?KDU.a[+i]:m)}
-function kDUfix(root){const all=root.nodeType===1?[root,...root.querySelectorAll("*")]:root.querySelectorAll?[...root.querySelectorAll("*")]:[];
+/* 9.9.18: işaretin hangi özniteliklerde geçtiği html'den bulunur, yalnızca o öğeler gezilir; emin olunamazsa null (hepsi gezilir) */
+function kDUsel(h){const S1=new Set();for(let i=h.indexOf(KDU_TAG);i>=0;i=h.indexOf(KDU_TAG,i+1)){const q=h.lastIndexOf('="',i);if(q<0||h.slice(q+2,i).includes('"'))return null;
+  let a=q;while(a>0&&/[a-z0-9-]/.test(h[a-1]))a--;if(a===q||!/\s/.test(h[a-1]||""))return null;S1.add(h.slice(a,q))}
+ return [...S1].map(n=>`[${n}*="${KDU_TAG}"]`).join(",")}
+function kDUfix(root,h){const sel=h==null?null:kDUsel(h);if(sel==="")return;const all=sel?[...root.querySelectorAll(sel)]:root.nodeType===1?[root,...root.querySelectorAll("*")]:root.querySelectorAll?[...root.querySelectorAll("*")]:[];
  for(const n of all){if(!n.attributes||!n.attributes.length)continue;for(const at of [...n.attributes]){if(at.value.indexOf(KDU_TAG)>=0)n.setAttribute(at.name,kDURe(at.value))}}}
 function kHTML(el,html,morph){let h;try{h=kDU(html)}catch(e){el.innerHTML=html;return}
  try{
-  if(!morph||!el.childNodes.length){el.innerHTML=h;kDUfix(el);el._kh=h;el._kn=el.childNodes.length;for(const n of el.childNodes)n._ks=n.nodeType===1?n.outerHTML:"#"+n.textContent;return}
+  if(!morph||!el.childNodes.length){el.innerHTML=h;kDUfix(el,h);el._kh=h;el._kn=el.childNodes.length;for(const n of el.childNodes)n._ks=n.nodeType===1?n.outerHTML:"#"+n.textContent;return}
   if(h===el._kh){let n=0;for(const o of el.childNodes)if(o._ks!=null)n++;if(n===el._kn){for(const o of [...el.childNodes])if(o._ks==null)o.remove();return}}
   const tp=document.createElement("template");tp.innerHTML=h;const pool=new Map();
   for(const o of el.childNodes){if(o._ks==null)continue;const q=pool.get(o._ks);q?q.push(o):pool.set(o._ks,[o])}

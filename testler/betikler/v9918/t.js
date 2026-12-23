@@ -1,0 +1,21 @@
+/* 9.9.18: sayfa geçişinde boşuna düzen hesabı yok. node t.js <genişlik> [dark] */
+const {open}=require('../m70/lib.js');const W=+process.argv[2]||390,dark=process.argv[3]==='dark';
+(async()=>{const {b,p,errors}=await open(W,800,{dark,ui:dark?'vizor':'klasik'});let ok=0,no=0;const t=(n,v,x)=>{v?ok++:no++;console.log((v?'ok  ':'HATA ')+n+(v?'':' '+JSON.stringify(x)))};const ev=(f,a)=>p.evaluate(f,a);
+await ev(async()=>{document.querySelector('#webGate')?.remove();achCheck=()=>{};closeAll();settings.accent='cam';applyTheme();applyAccent();window.W=ms=>new Promise(r=>setTimeout(r,ms));
+ const c=document.createElement('canvas');c.width=c.height=240;const g=c.getContext('2d');for(let i=0;i<300;i++){g.fillStyle='hsl('+i*7+' 60% 50%)';g.fillRect(Math.random()*240,Math.random()*240,40,40)}window.D=c.toDataURL('image/jpeg',.8);
+ for(let i=0;i<12;i++)await DB.set('posts/zz'+i,{uid:'u'+(1+i%5),at:Date.now()-i*6e4,kind:'photo',src:D,caption:'deneme '+i,ar:1});for(let i=1;i<6;i++)await DB.update('profiles/u'+i,{avatar:D});await W(600)});
+let r=await ev(async()=>{const o=[];for(const n of['explore','chats','activity','profile','feed']){n==='activity'?go(n):tab(n);await W(500);const h=$('#main').innerHTML;o.push([n,h.includes(KDU_TAG),[...document.querySelectorAll('#main img')].filter(i=>i.complete&&!i.naturalWidth&&/^data|kdu/.test(i.src)).length,$('#main').innerHTML.includes('data:image/jpeg')])}openChat('u:u2');await W(600);o.push(['sohbet',document.body.innerHTML.includes(KDU_TAG),0,true]);return o});
+t('resimler her sayfada yerinde, işaret kalmıyor',r.every(x=>!x[1]&&!x[2]&&x[3]),r);
+r=await ev(()=>{const g=KDU_TAG+'0x';return[kDUsel(`<img src="${g}"><i style="background:url('${g}')">`),kDUsel(`<b>x</b>`),kDUsel(`<b a="1">${g}</b>`),kDUsel(`<b a='${g}'>`)]});
+t('işaret bulunamayınca hepsi gezilir',r[0].split(',').length===2&&r[1]===''&&r[2]===null&&r[3]===null,r);
+r=await ev(async()=>{const o=[];for(const n of['feed','explore','chats','profile']){tab(n);await W(700);const f=$('#dock .vz-focus'),c=$('#dock button[aria-current="page"]');o.push([n,parseFloat(f.style.getPropertyValue('--x'))-c.offsetLeft,f.classList.contains('off')])}return o});
+t('alt menü göstergesi seçili sekmenin altında',r.every(x=>Math.abs(x[1])<=2&&!x[2]),r);
+r=await ev(async()=>{tab('feed');await W(800);const m=$('#main');m.scrollTop=400;await W(100);const a=m.scrollTop;render(false);const c=m.scrollTop;tab('explore');await W(300);return[a,c,m.scrollTop]});
+t('yenilemede yer korunur, yeni sayfa baştan açılır',r[0]>200&&r[0]===r[1]&&r[2]===0,r);
+r=await ev(async()=>{tab('feed');await W(700);const m=$('#main');let n=0;const d=Object.getOwnPropertyDescriptor(Element.prototype,'scrollTop');Object.defineProperty(m,'scrollTop',{configurable:true,get(){if(m.childNodes.length&&!S._bit)n++;return d.get.call(m)},set(v){d.set.call(m,v)}});let o=0;const w=Object.getOwnPropertyDescriptor(HTMLElement.prototype,'offsetWidth');const f=vzFocusPlace;vzFocusPlace=function(){o++;return f.apply(this,arguments)};const k=kHTML;kHTML=function(){S._bit=1;return k.apply(this,arguments)};tab('explore');const x=[n,o];S._bit=0;await W(200);x.push(o);kHTML=k;vzFocusPlace=f;delete m.scrollTop;return x});
+t('eski sayfa boşuna ölçülmez',r[0]===0&&r[1]===0&&r[2]>=1,r);
+r=await ev(async()=>{tab('chats');await W(700);openChat('u:u2');await W(60);const a=/k69-in-/.test($('#main').className);await W(1700);const m=$('#msgs')||$('.msgs');const s=m.scrollHeight>m.clientHeight?m.scrollHeight-m.scrollTop-m.clientHeight:0;return[a,/k69-in-/.test($('#main').className),s]});
+t('sohbet kayarak açılır, en altta durur',r[0]&&!r[1]&&r[2]<4,r);
+r=await ev(async()=>{closeAll();const f='r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';settings.chessEng='anka';go('chess');await W(900);const y=await engineRun(f,{time:500,book:false});return[document.querySelector('.c6bot [data-chs=botnew]').innerText.trim(),!!y&&y.depth>5,(await fetch('anka.nnue').then(r=>r.arrayBuffer())).byteLength]});
+t("Shark 4.2 oynuyor, beyin dosyası yerinde",/Shark 4\.2/.test(r[0])&&r[1]&&r[2]===197392,r);
+t('sayfa hatası yok',!errors.length,errors);console.log(ok+' geçti, '+no+' kaldı');await b.close();process.exit(no?1:0)})();
