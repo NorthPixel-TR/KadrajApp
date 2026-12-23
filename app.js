@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90909,APP_VER_RAW="9.9.9";
+const APP_V=90910,APP_VER_RAW="9.9.10";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -2688,7 +2688,7 @@ function fbChangePw(){const l=sheet("pw","Şifreyi değiştir",`<form class="for
 function fbDelete(){const l=sheet("del","Hesabı sil",`<form class="form" id="dlF"><p class="muted" style="margin:0">Profilin, paylaşımların ve hikâyelerin kalıcı olarak silinir. Onaylamak için şifreni yaz.</p><div class="field"><label for="dl0">Şifre</label><input class="in" id="dl0" type="password" autocomplete="current-password"></div><div class="err" id="dlE"></div><button class="btn block" style="background:var(--heart);color:#fff">Hesabı kalıcı olarak sil</button></form>`);
  $("#dlF",l).onsubmit=async e=>{e.preventDefault();const er=$("#dlE",l);try{const{A,auth}=FB;const u=auth.currentUser;await A.reauthenticateWithCredential(u,A.EmailAuthProvider.credential(u.email,$("#dl0",l).value));const uid=S.uid;
   for(const p of Object.values(S.posts).filter(p=>p.uid===uid)){await DB.del("posts/"+p.id).catch(()=>{});await DB.del("meta/"+p.id).catch(()=>{});delChunks(p.video)}for(const st of Object.values(S.stories).filter(x=>x.uid===uid))await DB.del("stories/"+st.id).catch(()=>{});
-  const un0=(S.profiles[uid]||{}).username;if(un0)await DB.del("unames/"+un0).catch(()=>{});await DB.del("presence/"+uid).catch(()=>{});await DB.del(`data/users/${uid}/saved`).catch(()=>{});await DB.del("kurtar/"+uid).catch(()=>{});await DB.del(`data/users/${uid}/posta`).catch(()=>{});await DB.del("profiles/"+uid).catch(()=>{});
+  const un0=(S.profiles[uid]||{}).username;if(un0)await DB.del("unames/"+un0).catch(()=>{});await DB.del("presence/"+uid).catch(()=>{});await DB.del(`data/users/${uid}/saved`).catch(()=>{});await DB.del("kurtar/"+uid).catch(()=>{});await DB.del("games/gh-"+uid).catch(()=>{});await DB.del(`data/users/${uid}/posta`).catch(()=>{});await DB.del("profiles/"+uid).catch(()=>{});
   endSession();await A.deleteUser(u);toast("Hesabın silindi")}catch(ex){er.textContent=authErr(ex)}}}
 
 /* ============ Açılış ============ */
@@ -12926,7 +12926,7 @@ function chh86Rec(){if(!CH||!CH.over||CH._h86||!S.uid)return;if(!["bot","local",
  const res=CH.over.result;if(!res)return;const u=CH.moves.map(x=>x.u),o=opName(u.slice(0,12));
  const r=res==="1/2"?"d":CH.mode==="local"?(res==="1-0"?"w":"b"):((res==="1-0")===(CH.my===0)?"w":"l");
  const e={at:Date.now(),k:CH.mode,my:CH.my,op:chhOpp(),r,why:CH.over.reason||"",n:u.length,mv:u.slice(0,400),o:o?o.e+"|"+o.n:""};
- const l=chhList();l.unshift(e);LS.set(chhKey(),l.slice(0,40))}
+ const l=chhList();if(CH.gid)e.g=CH.gid;l.unshift(e);LS.set(chhKey(),l.slice(0,40));setTimeout(ghSync,1500)}
 {const f=chOver;chOver=function(...a){try{chh86Rec()}catch{}return f.apply(this,a)}}
 {const f=chhOpp;chhOpp=function(){return String(f()||"").replace(/^(Rota|Clawd)(?= ·|$)/,CH&&CH.anka?"Shark":"Stockfish")}}
 function chhStats(l){const g=l.filter(x=>x.k!=="local");const w=g.filter(x=>x.r==="w").length,d=g.filter(x=>x.r==="d").length,ls=g.filter(x=>x.r==="l").length;
@@ -12939,12 +12939,52 @@ function chhSheet(){const l=chhList(),s=chhStats(l);const pc=k=>s.g?Math.round(k
  <div class="chh-bar" aria-label="Galibiyet oranı yüzde ${pc(s.w)}"><i class="w" style="--p:${pc(s.w)}%"></i><i class="d" style="--p:${pc(s.d)}%"></i><i class="l" style="--p:${pc(s.l)}%"></i></div>
  <div class="chh-fx"><span>${I("trophy")}En uzun seri <b>${s.best}</b></span>${s.top?`<span>${I("knight")}En sık <b>${esc(s.top.n)}</b> · %${Math.round(s.top.w/s.top.c*100)} kazandın</span>`:""}</div>`:`<p class="chh-e">${l.length?"Aynı telefonda oynanan maçlar istatistiğe girmez.":"Henüz biten maçın yok. Shark ya da Stockfish ile bir maç bitir, burada görünsün."}</p>`;
  const rows=l.map((x,i)=>{const o=x.o?x.o.split("|"):null,rt=x.r==="w"?"Kazandın":x.r==="l"?"Kaybettin":x.r==="d"?"Berabere":x.r==="b"?"Siyah kazandı":"Beyaz kazandı";
-  return`<button type="button" class="chh-r" data-chh="${i}"><i class="chh-d ${x.r}"></i><span class="chh-m"><b>${esc(String(x.op||"").replace(/^(Rota|Clawd)(?= ·|$)/,"Stockfish").replace(/^Anka(?= ·|$)/,"Shark").replace(/^(Stockfish · )Aptal$/,"$1Acemi"))}</b><small>${o?esc(o[1]):"Açılış adı yok"} · ${Math.ceil(x.n/2)} hamle</small></span><span class="chh-z"><b class="${x.r}">${rt}</b><small>${esc(CHH_WHY[x.why]||"")}${CHH_WHY[x.why]?" · ":""}${esc(ago(x.at))}</small></span></button>`}).join("");
- sheet("chh","Son maçlar",head+(rows?`<div class="chh-l"><small class="chh-h">Dokun, Analiz tahtasında aç</small>${rows}</div>`:""),{tall:true});
+  return`<button type="button" class="chh-r" data-chh="${i}"><i class="chh-d ${x.r}"></i><span class="chh-m"><b>${esc(chhNm(x.op))}</b><small>${o?esc(o[1]):"Açılış adı yok"} · ${Math.ceil(x.n/2)} hamle</small></span><span class="chh-z"><b class="${x.r}">${rt}</b><small>${esc(CHH_WHY[x.why]||"")}${CHH_WHY[x.why]?" · ":""}${esc(ago(x.at))}</small></span></button>`}).join("");
+ sheet("chh","Son maçlar",head+(rows?`<div class="chh-l"><small class="chh-h">Dokun, Analiz tahtasında aç. Biten maçların Kadraj yöneticisine de görünür.</small>${rows}</div>`:""),{tall:true});
  const ly=$('#overlay [data-layer="chh"]');if(!ly)return;ly.querySelectorAll("[data-chh]").forEach(b=>b.onclick=()=>{const x=l[+b.dataset.chh];if(!x)return;closeLayer("chh");anGo({moves:x.mv,flip:x.my===8})})}
+/* eski kayıtlardaki motor adları bugünkü adlarıyla */
+const chhNm=op=>String(op||"").replace(/^(Rota|Clawd)(?= ·|$)/,"Stockfish").replace(/^Anka(?= ·|$)/,"Shark").replace(/^(Stockfish · )Aptal$/,"$1Acemi");
 ACT.chh86=()=>chhSheet();
 {const f=vChess;vChess=function(...a){let h=f.apply(this,a);try{const l=chhList(),s=chhStats(l);const sub=s.g?`${s.w} galibiyet · ${s.d} berabere · ${s.l} yenilgi`:l.length?`${l.length} maç`:"Biten maçların burada";
  h=h.replace(/(<button class="c6tile c6an")/,`<button class="c6tile c6an c6h86" data-act="chh86"><span class="ic">${I("trophy")}<i></i></span><span class="tx"><b>Son maçlar</b><small>${esc(sub)}</small></span></button>$1`)}catch{}return h}}
+/*@js:9910{*/ /* 9.9.10: Yönetici › Satranç geçmişi (sahibinin isteği). Biten her maç (bot, arkadaş, aynı telefon) cihazdaki Son maçlar listesinden
+   games/gh-<uid> belgesine de yazılır {gh:1,uid,at,l:[kayıt; hamleler tek yazı]} (en çok 60 maç; kural değişikliği yok). Maç başına 1 okuma + 1 yazma,
+   açılışta yalnızca liste değiştiyse. Eski maçlar kişi bu sürümü açınca gelir. Panelde ayrıca sunucuda duran biten cg- oyunları (2 gün) gösterilir. */
+let ghBusy=false;
+async function ghSync(){if(ghBusy||!S.uid||S.guest||!S.authed)return;const u=S.uid,k="kadraj_gh_"+u,l=chhList();if(!l.length)return;const sig=l[0].at+":"+l.length;if(LS.get(k)===sig)return;
+ if(navigator.onLine===false)return;ghBusy=true;
+ try{const d=await DB.get("games/gh-"+u),m=new Map();for(const x of(d&&Array.isArray(d.l)?d.l:[]))m.set(x.at,x);for(const x of l)m.set(x.at,{...x,mv:(x.mv||[]).join(" ")});
+  if(S.uid!==u)return;await DB.set("games/gh-"+u,{gh:1,uid:u,at:now(),l:[...m.values()].sort((a,b)=>b.at-a.at).slice(0,60)});LS.set(k,sig)}catch(e){console.warn("gh",e)}finally{ghBusy=false}}
+HOOKS.enter.push(()=>setTimeout(ghSync,7000));
+const GH={l:null,who:"",n:30,busy:false};
+async function ghLoad(){if(GH.busy)return;GH.busy=true;GH.err=false;
+ try{const[a,b]=await Promise.all([admOnceW("games",{where:["gh","==",1],limit:200}),admOnceW("games",{where:["status","==","over"],limit:200})]);if(!a&&!b){GH.err=true;return}
+  const out=[],gor=new Set();
+  for(const d of a||[])for(const x of Array.isArray(d.l)?d.l:[]){const mv=String(x.mv||"").split(" ").filter(Boolean);out.push({...x,mv,uid:d.uid});if(x.g)gor.add(d.uid+x.g);if(x.k==="online")gor.add(d.uid+mv.join())}
+  for(const d of b||[]){if(!String(d.id).startsWith("cg-")||!Array.isArray(d.moves)||d.moves.length<2||d.reason==="iptal")continue;
+   for(const u of d.players||[]){if(gor.has(u+d.id)||gor.has(u+d.moves.join()))continue;const w=d.w===u,o=opName(d.moves.slice(0,16));
+    out.push({at:d.updatedAt||d.at||0,k:"online",my:w?0:8,op:"@"+((S.profiles[w?d.b:d.w]||{}).username||"silinmiş"),r:d.result==="1/2"?"d":(d.result==="1-0")===w?"w":"l",why:d.reason||"",n:d.moves.length,mv:d.moves,o:o?o.e+"|"+o.n:"",uid:u,g:d.id})}}
+  GH.l=out.sort((x,y)=>y.at-x.at)}catch(e){console.warn("gh",e);GH.err=true}finally{GH.busy=false}}
+/* herkes görünümünde aynı arkadaş maçı iki tarafta da kayıtlıysa bir kez */
+function ghList(){let l=GH.l||[];if(GH.who)return l.filter(x=>x.uid===GH.who);const s=new Set();return l.filter(x=>{if(x.k!=="online")return true;const k=x.g||x.mv.join();if(s.has(k))return false;s.add(k);return true})}
+function ghBody(){if(!GH.l)return GH.err?`<p class="chh-e">Yüklenemedi. İnternetini kontrol edip Yenile'ye dokun.</p>`:`<p class="chh-e">Yükleniyor…</p>`;
+ const ppl=[...new Set(GH.l.map(x=>x.uid))].filter(u=>S.profiles[u]);const cs=p=>(p&&p.chess)||{};const all=Object.values(S.profiles).filter(p=>cs(p).g&&!ppl.includes(p.uid)).map(p=>p.uid);
+ if(GH.who&&!ppl.includes(GH.who)&&!all.includes(GH.who))GH.who="";
+ const l=ghList(),c=GH.who?cs(S.profiles[GH.who]):null;
+ const chips=`<div class="gh-c" role="group" aria-label="Kişi">${[["","Herkes"],...[...ppl,...all].map(u=>[u,"@"+S.profiles[u].username])].map(([u,t])=>`<button type="button" class="chip" data-ghw="${esc(u)}" aria-pressed="${GH.who===u}">${esc(t)}</button>`).join("")}</div>`;
+ const oz=c?`<p class="gh-o">Puanı <b>${c.r||800}</b> · toplam <b>${c.g||0}</b> puanlı maç: ${c.w||0} galibiyet, ${c.d||0} berabere, ${c.l||0} yenilgi</p>`:"";
+ const rt={w:["Kazandı","w"],l:["Kaybetti","l"],d:["Berabere","d"],B:["Siyah kazandı","b"],W:["Beyaz kazandı",""]};
+ const rows=l.slice(0,GH.n).map(x=>{const p=S.profiles[x.uid],t=x.k==="local"&&x.r!=="d"?rt[x.r==="b"?"B":"W"]:rt[x.r]||rt.d,o=x.o?x.o.split("|")[1]:"";
+  return`<button type="button" class="chh-r" data-ghi="${GH.l.indexOf(x)}">${avatar(x.uid,38,{click:false,ring:false,online:false})}<span class="chh-m"><b>${p?"@"+esc(p.username):"Silinmiş hesap"}</b><small>${esc(chhNm(x.op))}</small><small>${esc(o||"Açılış adı yok")} · ${Math.ceil(x.n/2)} hamle</small></span><span class="chh-z"><b class="${t[1]}">${t[0]}</b><small>${esc(CHH_WHY[x.why]||"")}</small><small>${esc(ago(x.at))}</small></span></button>`}).join("");
+ return chips+oz+(rows?`<div class="chh-l">${rows}</div>${l.length>GH.n?`<button type="button" class="btn sec block" data-ghm>Daha fazla göster</button>`:""}`:`<p class="chh-e">${GH.who?"Bu kişinin hamleleri henüz gelmedi. Kadraj'ı yeni sürümle açınca telefonundaki son maçları burada görünür.":"Henüz kayıtlı maç yok."}</p>`)}
+function ghHtml(){return`<div class="gh"><p class="muted gh-t">Herkesin biten maçları. Dokununca Analiz tahtasında hamle hamle açılır. Eski maçlar, kişi Kadraj'ı yeni sürümle açınca gelir (telefonundaki son 40 maç).</p><button type="button" class="btn sm sec" data-ghr>${I("rotate")}Yenile</button><div class="gh-b">${ghBody()}</div></div>`}
+function ghWire(el){const ciz=()=>{const b=el.isConnected&&el.querySelector(".gh-b");if(b)b.innerHTML=ghBody()};const al=()=>{GH.l=null;ciz();ghLoad().then(()=>{const b=document.querySelector(".gh-b");if(b)b.innerHTML=ghBody()})};
+ if(!el._gh){el._gh=1;el.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.ghr!=null)return al();if(d.ghm!=null){GH.n+=30;return ciz()}if(d.ghw!=null){GH.who=d.ghw;GH.n=30;return ciz()}
+  if(d.ghi!=null){const x=GH.l&&GH.l[+d.ghi];if(x)anGo({moves:x.mv,flip:x.my===8})}})}
+ if(!GH.l&&!GH.busy)al()}
+ADM_EXTRA.push({id:"sgec",title:"Satranç geçmişi",desc:"Herkesin oynadığı maçlar, hamleleriyle",icon:"knight",order:68.5,count:()=>GH.l?{t:ghList().length+" maç",c:"on"}:{t:"Aç",c:"dim"},html:ghHtml,wire:ghWire});
+/*}@js:9910*/
 /*}@js:8600*/
 /*@js:8700{*/
 /* 8.7.0 Kızıldağ: Kolaj. Oluştur › Kolaj: 2-4 fotoğraf seç (phPick), hazır düzenlerden birini seç, boşluk, köşe, zemin rengi ve
