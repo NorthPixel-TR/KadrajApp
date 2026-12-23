@@ -30,6 +30,14 @@ pub struct Engine {
     t0: f64,
     hard: f64,
     root: (Mv, i32),
+    pub x: u32,
+    evs: [i32; MAXPLY + 4],
+    cx: [usize; MAXPLY + 4],
+    exc: [Mv; MAXPLY + 4],
+    rd: i32,
+    ch: Vec<i16>,
+    cap: Box<[[[i16; 8]; 64]; 16]>,
+    cor: Box<[[i16; 16384]; 2]>,
     pub now: fn() -> f64,
 }
 pub struct Res { pub mv: Mv, pub score: i32, pub depth: i32, pub nodes: u64, pub all: Vec<(Mv, i32)> }
@@ -41,12 +49,13 @@ impl Engine {
         for d in 1..64 { for i in 1..64 { lmr[d][i] = (0.75 + (d as f64).ln() * (i as f64).ln() / 2.25) as u8 } }
         Engine { p: Pos::new(), tt: vec![Tt::default(); 1 << ttb], ttm: (1 << ttb) - 1, gen: 0, ec: vec![(0, 0); ECN], pt: vec![PawnEnt::default(); PHN],
             mv: vec![0; MAXPLY * 256 + 256], ms: vec![0; MAXPLY * 256 + 256], kil: [[0; 2]; MAXPLY + 2], his: Box::new([[0; 4096]; 2]), cmv: Box::new([[0; 64]; 16]),
-            pmv: [0; MAXPLY + 2], lmr, nodes: 0, next: 0, node_limit: 0, stop: false, t0: 0.0, hard: 0.0, root: (0, 0), now }
+            pmv: [0; MAXPLY + 2], lmr, nodes: 0, next: 0, node_limit: 0, stop: false, t0: 0.0, hard: 0.0, root: (0, 0), x: 7, evs: [0; MAXPLY + 4], cx: [384; MAXPLY + 4], exc: [0; MAXPLY + 4], rd: 0, ch: vec![0; 1 << 20], cap: Box::new([[[0; 8]; 64]; 16]), cor: Box::new([[0; 16384]; 2]), now }
     }
     pub fn clear(&mut self) {
         self.tt.fill(Tt::default()); self.clear_eval();
-        self.his.iter_mut().for_each(|h| h.fill(0)); self.cmv.iter_mut().for_each(|h| h.fill(0));
+        self.his.iter_mut().for_each(|h| h.fill(0)); self.cmv.iter_mut().for_each(|h| h.fill(0)); self.ch.fill(0); self.cor.iter_mut().for_each(|h| h.fill(0)); self.cap.iter_mut().for_each(|a| a.fill([0; 8]));
     }
+    #[inline(always)] fn on(&self, i: u32) -> bool { self.x >> i & 1 == 1 }
     pub fn clear_eval(&mut self) { self.ec.fill((0, 0)); self.pt.fill(PawnEnt::default()) }
     #[cold]
     fn time_up(&mut self) {
@@ -106,14 +115,16 @@ impl Engine {
         let pm = self.pmv[ply];
         let cm = if pm != 0 { self.cmv[p.at(mt(pm))][mt(pm)] } else { 0 };
         let h = &self.his[p.stm];
+        let (ct, cpt) = (self.on(1), self.on(11));
+        let (c1, c2) = (self.cx[ply] << 10, if ply > 0 { self.cx[ply - 1] << 10 } else { 384 << 10 });
         for (m, s) in self.mv[base..n].iter().zip(&mut self.ms[base..n]) {
             let m = *m;
             let (c, k) = (p.at(mt(m)), mk(m));
             *s = if m == ttm { 1 << 30 }
-                else if c != 6 || k == 1 { 100_000_000 + if k == 1 { 10 } else { ((c & 7) as i32 + 1) * 10 } - (p.at(mf(m)) & 7) as i32 + if k == 7 { 900 } else { 0 } }
+                else if c != 6 || k == 1 { 100_000_000 + if k == 1 { 10 } else { ((c & 7) as i32 + 1) * 10 } - (p.at(mf(m)) & 7) as i32 + if k == 7 { 900 } else { 0 } + if cpt { ((c & 7) as i32 + 1) * 4000 + self.cap[p.at(mf(m)) & 15][mt(m)][c & 7] as i32 / 2 } else { 0 } }
                 else if k >= 4 { if k == 7 { 99_000_000 } else { -300_000_000 + k as i32 } }
                 else if m == k1 { 90_000_000 } else if m == k2 { 89_000_000 } else if m == cm { 88_000_000 }
-                else { h[(m & 4095) as usize] as i32 };
+                else if ct { let i = p.at(mf(m)) << 6 | mt(m); h[(m & 4095) as usize] as i32 + self.ch[c1 | i] as i32 + self.ch[c2 | i] as i32 } else { h[(m & 4095) as usize] as i32 };
         }
     }
     /// en yüksek puanlıyı öne alır; kötü alış (SEE<0) sıraya gelince sona atılır (SEE tembel hesaplanır)
@@ -178,23 +189,29 @@ impl Engine {
             if a >= b { return a }
         }
         let chk = self.p.chk != 0;
-        if chk { d += 1 }
+        if chk && (!self.on(3) || self.exc[ply] == 0 && (ply as i32) < 2 * self.rd) { d += 1 }
         if d <= 0 { return self.qs(a, b, ply) }
         self.nodes += 1;
         if ply >= MAXPLY - 2 { return self.evaluate() }
+        let exc = self.exc[ply];
         let pv = b - a > 1;
         let tt = self.tt_get(ply);
         let mut ttm = 0;
-        if let Some((m, s, td, f)) = tt { ttm = m; if !pv && ply > 0 && td >= d && (f == 1 || f == 2 && s >= b || f == 3 && s <= a) { return s } }
+        if let Some((m, s, td, f)) = tt { ttm = m; if !pv && ply > 0 && exc == 0 && td >= d && (f == 1 || f == 2 && s >= b || f == 3 && s <= a) { return s } }
         let mut ev = if chk { -INF } else { self.evaluate() };
-        if let (Some((_, s, _, f)), false) = (tt, chk) { if f == 1 || f == 2 && s > ev || f == 3 && s < ev { ev = s } }
         let us = self.p.stm;
-        if !pv && !chk && ply > 0 {
-            if d <= 7 && ev - 80 * d >= b && b.abs() < MB { return ev }
+        let ci = self.p.ph as usize & 16383;
+        if self.on(5) && !chk && ev.abs() < 5000 { ev += self.cor[us][ci] as i32 / 64 }
+        let sev = ev;
+        self.evs[ply + 2] = ev;
+        let imp = if self.on(0) { !chk && ply >= 2 && { let o = self.evs[ply]; if o == -INF { ply < 4 || self.evs[ply - 2] == -INF || ev > self.evs[ply - 2] } else { ev > o } } } else { true };
+        if let (Some((_, s, _, f)), false) = (tt, chk) { if f == 1 || f == 2 && s > ev || f == 3 && s < ev { ev = s } }
+        if !pv && !chk && ply > 0 && exc == 0 {
+            if d <= 7 && ev - if self.on(0) { 90 * d - 50 * imp as i32 } else { 80 * d } >= b && b.abs() < MB { return if self.on(14) { (ev + b) / 2 } else { ev } }
             let npm = self.p.col[us] & !(self.p.bb[0] | self.p.bb[5]) != 0;
             if d >= 2 && ev >= b && npm && self.pmv[ply] != 0 {
-                let r = 3 + (d >> 2) + 3.min((ev - b) / 200);
-                self.p.make_null(); self.pmv[ply + 1] = 0;
+                let r = if self.on(13) { 4 + d / 3 + 3.min((ev - b) / 200) } else { 3 + (d >> 2) + 3.min((ev - b) / 200) };
+                self.p.make_null(); self.pmv[ply + 1] = 0; self.cx[ply + 1] = 384;
                 let s = -self.ab(d - 1 - r, -b, -b + 1, ply + 1, !cut);
                 self.p.unmake_null();
                 if self.stop { return 0 }
@@ -203,6 +220,17 @@ impl Engine {
             if d <= 3 && ev + 200 + 250 * d <= a { let s = self.qs(a, b, ply); if self.stop { return 0 } if s <= a { return s } }
         }
         if ttm == 0 && d >= 4 && (pv || cut) { d -= 1 }
+        let mut sx = 0;
+        if self.on(2) && ply > 0 && d >= 7 && ttm != 0 && exc == 0 && (ply as i32) < 2 * self.rd {
+            if let Some((_, s, td, f)) = tt { if td >= d - 3 && f != 3 && s.abs() < 20000 {
+                let sb = s - 2 * d;
+                self.exc[ply] = ttm;
+                let v = self.ab((d - 1) / 2 - chk as i32, sb - 1, sb, ply, cut);
+                self.exc[ply] = 0;
+                if self.stop { return 0 }
+                if v < sb { sx = if self.on(15) && !pv && v < sb - 25 { 2 } else { 1 } } else if sb >= b && self.on(16) { return sb } else if s >= b { sx = -1 }
+            } }
+        }
         let base = ply * 256;
         let n = base + self.p.gen(&mut self.mv[base..base + 256], false);
         self.score(base, n, ply, ttm);
@@ -212,32 +240,48 @@ impl Engine {
         let oa = a;
         let mut ql = [0 as Mv; 64];
         let mut nq = 0;
-        let fut = !pv && !chk && d <= 6 && ev + 100 + 90 * d <= a;
+        let mut cl = [0 as Mv; 32];
+        let mut nc = 0;
+        let ttc = self.on(12) && ttm != 0 && (self.p.at(mt(ttm)) != 6 || mk(ttm) >= 4);
+        let (c1, c2) = (self.cx[ply] << 10, if ply > 0 { self.cx[ply - 1] << 10 } else { 384 << 10 });
+        let fut = !pv && !chk && d <= if self.on(8) { 9 } else { 6 } && ev + 100 + 90 * d <= a;
         for i in base..n {
             let (m, ms) = self.pick(i, n);
+            if m == exc && exc != 0 { continue }
             let quiet = mk(m) < 4 && mk(m) != 1 && self.p.at(mt(m)) == 6;
-            if ply > 0 && best > -MB && !chk && !pv && d <= 4 {
-                if quiet { if quiets >= 3 + d * d * 2 { continue } }
-                else if ms < 0 && !self.p.see_ge(m, -90 * d) { continue }
+            if ply > 0 && best > -MB && !chk && !pv && d <= if self.on(8) { 8 } else { 4 } {
+                if quiet {
+                    if quiets >= if self.on(8) { (3 + d * d) * (1 + imp as i32) / if self.on(0) { 2 } else { 1 } } else { 3 + d * d * 2 } { continue }
+                    if self.on(7) && d <= 5 && ms < -3500 * d { continue }
+                    if self.on(6) && !self.p.see_ge(m, -50 * d) { continue }
+                } else if ms < 0 && !self.p.see_ge(m, -90 * d) { continue }
             }
             if !self.p.legal(m, pin) { continue }
             legal += 1;
+            let pi = self.p.at(mf(m)) << 6 | mt(m);
             if quiet && fut && ply > 0 && best > -MB && !self.p.quiet_checks(m, disc) { quiets += 1; continue }
             self.p.make(m);
             let gc = self.p.chk != 0;
             if quiet { quiets += 1; if nq < 64 { ql[nq] = m; nq += 1 } }
-            self.pmv[ply + 1] = m;
+            else if nc < 32 { cl[nc] = m; nc += 1 }
+            self.pmv[ply + 1] = m; self.cx[ply + 1] = pi;
             let mut s;
-            if legal == 1 { s = -self.ab(d - 1, -b, -a, ply + 1, false) }
+            let nd = d - 1 + if m == ttm { sx } else { 0 };
+            if legal == 1 { s = -self.ab(nd, -b, -a, ply + 1, if self.on(18) { !pv && !cut } else { false }) }
             else {
                 let mut r = 0;
                 if d >= 3 && legal > 2 && quiet && !gc {
                     r = self.lmr[d.min(63) as usize][legal.min(63)] as i32 - pv as i32 + cut as i32 - (ms >= 88_000_000) as i32;
-                    r = (r - self.his[us][(m & 4095) as usize] as i32 / 6000).max(0).min(d - 2);
-                }
-                s = -self.ab(d - 1 - r, -a - 1, -a, ply + 1, true);
-                if s > a && r > 0 { s = -self.ab(d - 1, -a - 1, -a, ply + 1, !cut) }
-                if s > a && s < b { s = -self.ab(d - 1, -b, -a, ply + 1, false) }
+                    if self.on(17) { r += cut as i32 }
+                    if self.on(0) { r += !imp as i32 }
+                    r += ttc as i32;
+                    let h = self.his[us][(m & 4095) as usize] as i32;
+                    let h = if self.on(1) { (h + self.ch[c1 | pi] as i32 + self.ch[c2 | pi] as i32) / 9000 } else { h / 6000 };
+                    r = (r - h).max(0).min(d - 2);
+                } else if self.on(4) && d >= 3 && legal > 2 && !quiet && !gc && ms < 0 { r = (self.lmr[d.min(63) as usize][legal.min(63)] as i32 / 2 + 1 - pv as i32).max(0).min(d - 2) }
+                s = -self.ab(nd - r, -a - 1, -a, ply + 1, true);
+                if s > a && r > 0 { s = -self.ab(nd, -a - 1, -a, ply + 1, !cut) }
+                if s > a && s < b { s = -self.ab(nd, -b, -a, ply + 1, false) }
             }
             self.p.unmake();
             if self.stop { return 0 }
@@ -254,15 +298,24 @@ impl Engine {
                             let bon = (d * d * 16).min(1600);
                             for q in &ql[..nq] {
                                 let h = &mut self.his[us][(*q & 4095) as usize];
-                                *h += ((if *q == m { bon } else { -bon }) - (*h as i32 * bon >> 14)) as i16;
+                                let g = if *q == m { bon } else { -bon };
+                                *h += (g - (*h as i32 * bon >> 14)) as i16;
+                                if self.on(1) { let i = self.p.at(mf(*q)) << 6 | mt(*q); for c in [c1, c2] { let h = &mut self.ch[c | i]; *h += (g - (*h as i32 * bon >> 14)) as i16 } }
                             }
                         }
+                        if self.on(11) { let bon = (d * d * 16).min(1600); for q in &cl[..nc] { let h = &mut self.cap[self.p.at(mf(*q)) & 15][mt(*q)][self.p.at(mt(*q)) & 7]; *h += ((if *q == m { bon } else { -bon }) - (*h as i32 * bon >> 14)) as i16 } }
                         break;
                     }
                 }
             }
         }
+        if legal == 0 && exc != 0 { return a }
         if legal == 0 { return if chk { -MATE + ply as i32 } else { 0 } }
+        if exc != 0 { return best }
+        if self.on(5) && !chk && best.abs() < 5000 && (bm == 0 || best <= oa || self.p.at(mt(bm)) == 6 && mk(bm) < 4) && !(best >= b && best <= sev) && !(best <= oa && best >= sev) {
+            let w = (d + 1).min(16); let h = &mut self.cor[us][ci];
+            *h = ((*h as i32 * (256 - w) + (best - sev + *h as i32 / 64).clamp(-256, 256) * 64 * w) / 256).clamp(-6400, 6400) as i16;
+        }
         self.tt_put(d, best, if best >= b { 2 } else if best > oa { 1 } else { 3 }, bm, ply);
         best
     }
@@ -275,13 +328,15 @@ impl Engine {
         for h in self.his.iter_mut() { for x in h.iter_mut() { *x >>= 2 } }
         let rm = self.p.legal_list();
         if rm.is_empty() { return Res { mv: 0, score: if self.p.chk != 0 { -MATE } else { 0 }, depth: 0, nodes: 0, all: vec![] } }
+        self.rd = 64;
         if o.all { return self.run_all(o, rm) }
         self.hard = o.time;
+        self.evs = [-INF; MAXPLY + 4]; self.cx = [384; MAXPLY + 4]; self.exc = [0; MAXPLY + 4]; self.rd = 64;
         let maxd = 64.min(if o.depth > 0 && (o.time <= 0.0 || o.depth > 20) { o.depth } else { 64 });
         let (mut best, mut bs, mut done) = (rm[0], 0, 0);
         if rm.len() == 1 && o.time > 0.0 { self.hard = o.time.min(50.0) }
         for d in 1..=maxd {
-            self.root = (0, 0);
+            self.root = (0, 0); self.rd = d;
             let (mut a, mut b, mut w) = (-INF, INF, 30);
             if d >= 4 { a = (bs - w).max(-INF); b = (bs + w).min(INF) }
             let mut s;

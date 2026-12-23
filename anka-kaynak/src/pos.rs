@@ -422,7 +422,8 @@ impl Pos {
         let i = self.ai & (AMAX - 1);
         let h = n.h;
         let (a, b) = self.acc[i * 2 * h..(i + 1) * 2 * h].split_at(h);
-        if self.stm == 0 { n.out(a, b) } else { n.out(b, a) }
+        let c = (self.col[0] | self.col[1]).count_ones();
+        if self.stm == 0 { n.out(a, b, c) } else { n.out(b, a, c) }
     }
     pub fn nn_scratch(&mut self) -> i32 { let i = self.ai & (AMAX - 1); self.refresh(i); self.nn_eval() }
     pub fn legal_list(&self) -> Vec<Mv> {

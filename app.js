@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90900,APP_VER_RAW="9.9.0";
+const APP_V=90901,APP_VER_RAW="9.9.1";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -519,7 +519,7 @@ function renderTop(){if(!S.authed)return;const r=S.route.name;const t=$("#top");
  else if(r==="invite")h=backBtn+`<h1>Arkadaşlarını getir</h1>`;
  else if(r==="admin")h=backBtn+`<h1>Yönetici</h1>`;
  else if(r==="chess")h=(S.stack.length?backBtn:"")+`<h1>Satranç</h1>`;
- else if(r==="chessgame")h=backBtn+`<h1>${CH?(CH.mode==="bot"?(CH.anka?"Anka · ":"Stockfish · ")+chLvO().n:CH.mode==="local"?"İki kişilik oyun":"@"+esc(P(oppOf(CH.doc||{})).username)):"Satranç"}</h1>`;
+ else if(r==="chessgame")h=backBtn+`<h1>${CH?(CH.mode==="bot"?(CH.anka?ANKA_AD+" · ":"Stockfish · ")+chLvO().n:CH.mode==="local"?"İki kişilik oyun":"@"+esc(P(oppOf(CH.doc||{})).username)):"Satranç"}</h1>`;
  t.innerHTML=h}
 function renderDock(){if(!S.authed)return;const r=S.route.name;const isCur=n=>n==="profile"?r===n&&((S.route.params||{}).uid||S.uid)===S.uid:r===n||(n==="chats"&&r==="chat");const curTab=["feed","explore","chats","activity","profile"].find(isCur)||"";const na=newActivity();const pop=S._dockCur!==curTab;S._dockCur=curTab;const cur=n=>isCur(n)?(pop?'class="pop" ':"")+'aria-current="page"':"";const u=unreadCount();
  $("#dock").innerHTML=`<nav aria-label="Ana menü"><button data-tab="feed" ${cur("feed")}>${I("home")}<span class="dl">Akış</span></button><button data-tab="explore" ${cur("explore")}>${I("search")}<span class="dl">Keşfet</span></button><button data-tab="chats" ${cur("chats")}>${I("chat")}<span class="dl">Sohbet</span>${u?`<span class="cnt-badge">${u}</span>`:""}</button><button data-act="create" aria-label="Oluştur"><span class="create">${I("add")}</span></button><button data-go="reels">${I("reels")}<span class="dl">Klaket</span></button><button data-tab="activity" ${cur("activity")}>${I("bell")}<span class="dl">Bildirim</span>${na?`<span class="cnt-badge">${na>99?"99+":na}</span>`:""}</button><button data-tab="profile" ${cur("profile")}><span class="me"><img src="${esc(me().avatar)}" alt="" style="width:100%;height:100%;object-fit:cover"></span><span class="dl">Ben</span></button></nav>`}
@@ -1740,6 +1740,7 @@ function pieceSvgs(){
 const CC=ChessCore();const PIMG=pieceSvgs();
 const CLEVELS=[{n:"Aptal",r:250,all:true,depth:2,sigma:170,bl:.22},{n:"Kolay",r:800,all:true,depth:2,sigma:60,bl:.07},{n:"Orta",r:1400,all:true,depth:3,sigma:18,bl:.02},{n:"Zor",r:2000,depth:5,time:1400},{n:"Usta",r:2700,depth:8,time:2800}];
 /* Anka seviyeleri (9.3.20): puanlar arenada Stockfish seviyelerine karşı ölçülerek verildi */
+const ANKA_AD="Anka 4";/* ekranda görünen ad + motor sürümü (büyük yenilik 4 → 5, küçük 4.1); geçmiş kayıtları "Anka" kalır */
 const AK_LV=[{n:"Kül",r:250,all:true,depth:1,sigma:410,bl:.37},{n:"Kıvılcım",r:550,all:true,depth:3,sigma:30,bl:.02},{n:"Alev",r:900,all:true,depth:5,sigma:8,bl:0},{n:"Lav",r:1250,depth:8},{n:"Kıyamet",r:1650,depth:40,time:2000}];
 const chLvO=()=>{const L=CH.ak?AK_LV:CLEVELS;return L[CH.level]||L[1]};
 const akOn=()=>settings.chessEng==="anka";
@@ -1801,7 +1802,7 @@ function vChess(){const st=chessStats(S.uid);const lv=settings.chessLevel??1;con
  let h=`<div class="chero"><div class="chero-bot">${botFace(84)}<div class="cbub show">Bir oyuna ne dersin? Seviyeni seç, ben hazırım.</div></div></div>`;
  h+=`<div class="box cbox"><span class="lbl">Rakibin: Rota</span><div class="lvls" role="group" aria-label="Seviye">${CLEVELS.map((l,i)=>`<button class="lvl" data-clvl="${i}" aria-pressed="${lv===i}"><b>${l.n}</b><span>${l.r}</span></button>`).join("")}</div>
  <span class="lbl">Taşların</span><div class="seg">${[["w","Beyaz"],["r","Rastgele"],["b","Siyah"]].map(([v,l])=>`<button data-ccol="${v}" aria-pressed="${col===v}">${l}</button>`).join("")}</div>
- <button class="btn block" data-chs="botnew">${I("knight")}Rota'ya karşı oyna</button>${saved&&saved.moves&&saved.moves.length?`<button class="btn sec block" data-chs="botresume">Yarım kalan oyuna dön · ${CLEVELS[saved.level]?.n||""}, ${Math.ceil(saved.moves.length/2)}. hamle</button>`:""}</div>`;
+ <button class="btn block" data-chs="botnew">${I("knight")}Rota'ya karşı oyna</button>${saved&&saved.moves&&saved.moves.length?`<button class="btn sec block" data-chs="botresume">Devam et · ${CLEVELS[saved.level]?.n||""}, ${Math.ceil(saved.moves.length/2)}. hamle</button>`:""}</div>`;
  h+=`<div class="cstats"><div><b>${st.r}</b><span>Puanın</span></div><div><b>${st.w}</b><span>Galibiyet</span></div><div><b>${st.d}</b><span>Beraberlik</span></div><div><b>${st.l}</b><span>Yenilgi</span></div></div>`;
  h+=`<h3 class="sec-h"><span>Arkadaşlarınla</span></h3><div class="quick" style="grid-template-columns:1fr 1fr"><button data-chs="invite">${I("users")}Arkadaşını davet et</button><button data-chs="${pass&&pass.moves&&pass.moves.length?"passresume":"pass"}">${I("rotate")}Aynı telefonda iki kişi</button></div>`;
  if(S.gamesDenied)h+=`<div class="banner">${I("info")}<span>Arkadaşla satranç için uygulamanın sahibi Firebase kurallarını güncellemeli (games satırı).</span></div>`;
@@ -1844,7 +1845,7 @@ function chMaterial(g){const cnt={0:[0,0,0,0,0,0,0],8:[0,0,0,0,0,0,0]};for(let s
 function chPlayerBar(side){const g=CH.g;const mat=chMaterial(chViewGame());const caps=mat.capBy(side);const adv=side===0?mat.diff:-mat.diff;const turn=!CH.over&&g.turn===side&&CH.view==null;
  const capH=`<span class="ccap">${caps.map(p=>`<img src="${PIMG[p]}" alt="">`).join("")}${adv>0?`<b>+${adv}</b>`:""}</span>`;
  let who="",av="",extra="";
- if(CH.mode==="bot"&&side!==CH.my){const L=chLvO();av=`<span class="cbotav ${CH.mood||""} ${CH.thinking?"thinking":""}">${botFace(46)}</span>`;who=`<b>${CH.anka?"Anka":"Stockfish"}</b> <span class="crt">${L.n} · ${L.r}</span>`;extra=`<div class="cbub ${CH.bubble?"show":""}" id="cBub">${esc(CH.bubble||"")}</div>`}
+ if(CH.mode==="bot"&&side!==CH.my){const L=chLvO();av=`<span class="cbotav ${CH.mood||""} ${CH.thinking?"thinking":""}">${botFace(46)}</span>`;who=`<b>${CH.anka?ANKA_AD:"Stockfish"}</b> <span class="crt">${L.n} · ${L.r}</span>`;extra=`<div class="cbub ${CH.bubble?"show":""}" id="cBub">${esc(CH.bubble||"")}</div>`}
  else if(CH.mode==="local"){av=`<span class="cside ${side?"b":"w"}"><img src="${PIMG[side|6]}" alt=""></span>`;who=`<b>${side?"Siyah":"Beyaz"}</b>`}
  else{const uid=CH.mode==="online"?(side===CH.my?S.uid:oppOf(CH.doc||{})):S.uid;const p=P(uid);av=avatar(uid,46,{click:false,ring:false});who=`<b>${esc(uid===S.uid?"Sen":p.name)}</b> <span class="crt">${chessStats(uid).r}</span>`}
  return`<div class="cpl-in ${turn?"turn":""}">${av}<div class="cwho"><div>${who}</div>${capH}</div>${turn&&side!==CH.my&&(CH.mode==="online"||(CH.mode==="bot"&&CH.thinking))?'<span class="cdots"><i></i><i></i><i></i></span>':""}</div>${extra}`}
@@ -1957,7 +1958,7 @@ async function chShare(){if(!guard())return;const W=1080;const cv=document.creat
  if(CH.last){x.fillStyle="rgba(255,214,10,.42)";for(const s of[CH.last.f,CH.last.t]){const[a,b]=sqXY(s);x.fillRect(a*z,b*z,z,z)}}
  try{const imgs={};for(let s=0;s<64;s++){const p=g.b[s];if(!p)continue;imgs[p]=imgs[p]||await loadImg(PIMG[p]);const[a,b]=sqXY(s);x.drawImage(imgs[p],a*z+4,b*z+4,z-8,z-8)}cv.toDataURL("image/jpeg",.5)}
  catch{for(let s=0;s<64;s++){const p=g.b[s];if(!p)continue;const[a,b]=sqXY(s);x.fillStyle=p&8?"#26332e":"#fbfaf5";x.beginPath();x.arc(a*z+z/2,b*z+z/2,z*.36,0,7);x.fill();x.fillStyle=p&8?"#fff":"#111";x.font=`700 ${z*.38}px sans-serif`;x.textAlign="center";x.textBaseline="middle";x.fillText(" PAFKVŞ"[p&7],a*z+z/2,b*z+z/2)}}
- const res=CH.over?CH.over.result:null;const myWin=res&&((res==="1-0"&&CH.my===0)||(res==="0-1"&&CH.my===8));const opp=CH.mode==="bot"?`${CH.anka?"Anka":"Stockfish"} (${chLvO().n})`:CH.mode==="online"?"@"+P(oppOf(CH.doc||{})).username:"";
+ const res=CH.over?CH.over.result:null;const myWin=res&&((res==="1-0"&&CH.my===0)||(res==="0-1"&&CH.my===8));const opp=CH.mode==="bot"?`${CH.anka?ANKA_AD:"Stockfish"} (${chLvO().n})`:CH.mode==="online"?"@"+P(oppOf(CH.doc||{})).username:"";
  const line=!res?"Kadraj satranç":res==="1/2"?(opp?`${opp} ile berabere`:"Berabere"):CH.mode==="local"?(res==="1-0"?"Beyaz kazandı":"Siyah kazandı"):myWin?`${opp} karşısında galibiyet`:`${opp} karşısında mağlubiyet`;
  x.fillStyle="#fff";x.font="700 60px 'Plus Jakarta Sans', sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(line,W/2,W+105,W-100);x.fillStyle="#3fd3ab";x.font="600 38px 'Avenir Next', sans-serif";x.fillText(`${Math.ceil(CH.moves.length/2)} hamle · ${REASON[CH.over?.reason]||"oyun sürüyor"} · kadraj`,W/2,W+185,W-100);
  const cap=!res?"Kadraj'da satranç oynuyorum. #satranç":CH.mode==="local"?(res==="1/2"?"Karşılıklı oynadık, berabere bitti. #satranç":`Karşılıklı oynadık, ${res==="1-0"?"Beyaz":"Siyah"} kazandı. #satranç`):res==="1/2"?`${opp} ile berabere kaldık. #satranç`:myWin?`${opp} karşısında kazandım! ${Math.ceil(CH.moves.length/2)} hamle sürdü. #satranç`:`${opp} bu sefer kazandı, rövanş yakında. #satranç`;
@@ -4529,7 +4530,7 @@ function chTray(side,caps,adv){const grp={};for(const p of caps)(grp[p&7]=grp[p&
  return`<span class="ccap ctray">${h}${adv>0?`<b class="cadv">+${adv}</b>`:""}</span>`}
 chPlayerBar=function(side){const g=CH.g;const mat=chMaterial(chViewGame());const caps=mat.capBy(side);const adv=side===0?mat.diff:-mat.diff;const turn=!CH.over&&g.turn===side&&CH.view==null;
  let who="",av="",extra="";
- if(CH.mode==="bot"&&side!==CH.my){const L=chLvO();av=`<span class="cbotav ${CH.mood||""} ${CH.thinking?"thinking":""}">${botFace(46)}</span>`;who=`<b>${CH.anka?"Anka":"Stockfish"}</b> <span class="crt">${L.n} · ${L.r}</span>`;extra=`<div class="cbub ${CH.bubble?"show":""}" id="cBub">${esc(CH.bubble||"")}</div>`}
+ if(CH.mode==="bot"&&side!==CH.my){const L=chLvO();av=`<span class="cbotav ${CH.mood||""} ${CH.thinking?"thinking":""}">${botFace(46)}</span>`;who=`<b>${CH.anka?ANKA_AD:"Stockfish"}</b> <span class="crt">${L.n} · ${L.r}</span>`;extra=`<div class="cbub ${CH.bubble?"show":""}" id="cBub">${esc(CH.bubble||"")}</div>`}
  else if(CH.mode==="local"){av=`<span class="cside ${side?"b":"w"}"><img src="${chPimg(side|6)}" alt=""></span>`;who=`<b>${side?"Siyah":"Beyaz"}</b>`}
  else{const uid=CH.mode==="online"?(side===CH.my?S.uid:oppOf(CH.doc||{})):S.uid;const p=P(uid);av=avatar(uid,46,{click:false,ring:false});who=`<b>${esc(uid===S.uid?"Sen":p.name)}</b> <span class="crt">${chessStats(uid).r}</span>`}
  const dots=turn&&side!==CH.my&&(CH.mode==="online"||(CH.mode==="bot"&&CH.thinking))?'<span class="cdots"><i></i><i></i><i></i></span>':"";
@@ -5075,7 +5076,7 @@ const chwKey=()=>"kadraj_avs_"+(S.uid||"misafir");
 function chwScore(){const d=LS.get(chwKey(),{})||{};return{c:d.c|0,r:d.r|0,d:d.d|0}}
 const chwL=(who,i)=>{const L=who==="c"?AK_LV:CLEVELS;return L[i]||L[1]};
 const chwImg=(who,n)=>`<img class="sfav" src="${who==="c"?"img/anka.png?v=4":"img/stockfish.jpg"}" alt="" width="${n}" height="${n}">`;
-const chwN=who=>who==="c"?"Anka":"Stockfish";
+const chwN=who=>who==="c"?ANKA_AD:"Stockfish";
 function chwStart(){const lc=chLvClamp(settings.avA??4),lr=chLvClamp(settings.avS??2);
  if(CH&&CH.mode==="watch")clearTimeout(CH._bt);
  chNew("watch",{my:0});CH.wv={cw:settings.chwSwap?8:0,lc,lr,think:"",paused:false,ply:0,done:false,running:false};
@@ -5104,7 +5105,7 @@ async function chwEnd(){if(!chwOn())return;const W=CH.wv,tok=CH;if(W.done)return
  await sleep(1400);if(CH!==tok||S.route.name!=="chessgame")return;chwCard()}
 function chwCard(){const ov=$("#cOv");if(!ov||!chwOn()||!CH.over)return;const W=CH.wv,o=CH.over,res=o.result,draw=res==="1/2",win=(res==="1-0")===(W.cw===0)?"c":"r",s=chwScore();
  ov.innerHTML=`<div class="cend chwend"><div class="ct ${draw?"":"face"}">${draw?I("knight"):chwImg(win,60)}</div><b>${draw?"Berabere":chwN(win)+" kazandı"}</b><span>${esc(REASON[o.reason]||o.reason||"")} · ${Math.ceil(CH.moves.length/2)} hamle</span>
- <div class="chw-sco" aria-label="Skor"><span>Anka</span><b>${s.c} – ${s.r}</b><span>Stockfish</span></div><small class="chw-sd">${s.d} berabere</small>
+ <div class="chw-sco" aria-label="Skor"><span>${ANKA_AD}</span><b>${s.c} – ${s.r}</b><span>Stockfish</span></div><small class="chw-sd">${s.d} berabere</small>
  <div class="cbtns"><div class="chw-b2"><button class="btn" data-chs="wvrestart">${I("rotate")}Rövanş</button><button class="btn sec" data-chs="wvswap">${I("chswap")}Renkler</button></div><button class="btn ghost" data-chs="review">Tahtaya bak</button></div></div>`;ov.classList.add("on")}
 function chwBar(side){const W=CH.wv,g=CH.g;const who=side===W.cw?"c":"r";const mat=chMaterial(chViewGame());const caps=mat.capBy(side);const adv=side===0?mat.diff:-mat.diff;const turn=!CH.over&&g.turn===side&&CH.view==null;
  const L=chwL(who,who==="c"?W.lc:W.lr);
@@ -5115,7 +5116,7 @@ function chwUI(){const W=CH.wv;const mv=$("#cMoves");if(mv&&!CH.moves.length){co
  const n=CH.moves.length,v=CH.view==null?n:CH.view;const B=(a,ic,l,dis,pr)=>`<button data-chs="${a}" ${dis?"disabled":""}${pr!=null?` aria-pressed="${pr}"`:""}>${I(ic)}<span>${l}</span></button>`;
  const ctl=$("#cCtl");if(ctl)ctl.innerHTML=B("wvpause",W.paused?"play":"pause",W.paused?"Devam":"Duraklat",!!CH.over,W.paused)+B("wvrestart","rotate","Baştan")+B("wvswap","chswap","Renkler")+B("prev","prev","Önceki",v<=0)+B("next","next","Sonraki",v>=n)+B("menu","more","Seçenekler");
  const bar=$("#chwBar");if(bar){const s=chwScore(),sp=chwSpd();const sig=[s.c,s.r,s.d,sp].join("|");if(bar._sig!==sig){bar._sig=sig;
-  bar.innerHTML=`<span class="chw-sc" title="${s.d} berabere"><span>Anka</span><b>${s.c}–${s.r}</b><span>Stockfish</span></span><div class="seg chw-sp" role="group" aria-label="Hız">${Object.entries(CHW_SPD).map(([k,[,l]])=>`<button data-chs="wvspd" data-v="${k}" aria-pressed="${sp===k}">${l}</button>`).join("")}</div>`}}}
+  bar.innerHTML=`<span class="chw-sc" title="${s.d} berabere"><span>${ANKA_AD}</span><b>${s.c}–${s.r}</b><span>Stockfish</span></span><div class="seg chw-sp" role="group" aria-label="Hız">${Object.entries(CHW_SPD).map(([k,[,l]])=>`<button data-chs="wvspd" data-v="${k}" aria-pressed="${sp===k}">${l}</button>`).join("")}</div>`}}}
 
 /* --- çevrim içi oyunda sohbet --- */
 const CHM_Q=["İyi oyun!","Vay!","Rövanş?","Güzel hamle!","Düşünüyorum…","Hadi, sıra sende"];
@@ -5203,7 +5204,7 @@ function chcLobbyLine(){if(!CHC.lobby)CHC.lobby=pick(CHC_L.lobby);return CHC.lob
 function chcOppPick(opp){return`<div class="copp" role="group" aria-label="Rakip"><button data-act="chopp" data-v="rota" aria-pressed="${opp==="rota"}"><span class="copp-f">${botFace(40)}</span><span><b>Rota</b><small>Sakin, hesapçı</small></span></button><button data-act="chopp" data-v="clawd" aria-pressed="${opp==="clawd"}"><span class="copp-f cwav">${chcFace(46,"","idle")}</span><span><b>Clawd</b><small>Atak, şakacı</small></span></button></div>`}
 function chwLvRow(who,cur){return`<div class="lvls" role="group" aria-label="${chwN(who)} seviyesi">${(who==="c"?AK_LV:CLEVELS).map((l,i)=>`<button class="lvl" data-act="chwlvl" data-who="${who}" data-v="${i}" aria-pressed="${cur===i}"><b>${l.n}</b><span>${l.r}</span></button>`).join("")}</div>`}
 function chwLobbyCard(){const s=chwScore();const lc=chLvClamp(settings.avA??4),lr=chLvClamp(settings.avS??2);
- return`<h3 class="sec-h"><span>Anka – Stockfish</span>${I("eye")}</h3><div class="box chwcard"><div class="chw-top"><div class="chw-p">${chwImg("c",60)}<b>Anka</b></div><div class="chw-vs"><b>${s.c} – ${s.r}</b><small>${s.d} berabere</small></div><div class="chw-p">${chwImg("r",60)}<b>Stockfish</b></div></div>
+ return`<h3 class="sec-h"><span>Anka – Stockfish</span>${I("eye")}</h3><div class="box chwcard"><div class="chw-top"><div class="chw-p">${chwImg("c",60)}<b>${ANKA_AD}</b></div><div class="chw-vs"><b>${s.c} – ${s.r}</b><small>${s.d} berabere</small></div><div class="chw-p">${chwImg("r",60)}<b>Stockfish</b></div></div>
  <span class="lbl">Anka'nın seviyesi</span>${chwLvRow("c",lc)}<span class="lbl">Stockfish'in seviyesi</span>${chwLvRow("r",lr)}
  <span class="lbl">Anka'nın taşları</span><div class="seg" role="group" aria-label="Anka'nın taşları">${[["w","Beyaz"],["b","Siyah"]].map(([v,l])=>`<button data-act="chwcol" data-v="${v}" aria-pressed="${(settings.chwSwap?"b":"w")===v}">${l}</button>`).join("")}</div>
  <button class="btn block" data-chs="wvnew">${I("eye")}Maçı izle</button></div>`}
@@ -5217,7 +5218,7 @@ function chcLobby(h){const opp=settings.chessOpp==="clawd"?"clawd":"rota";
   if(lvE>0){const row=opp==="clawd"?`<div class="lvls" role="group" aria-label="Clawd'un seviyesi">${CHC_LV.map((l,i)=>`<button class="lvl" data-act="chclvl" data-v="${i}" aria-pressed="${chcLv()===i}"><b>${l.n}</b><span>${l.r}</span></button>`).join("")}</div>`:h.slice(lv0,lvE+6);
    h=h.slice(0,b0)+`<span class="lbl">Seviye</span>${row}`+h.slice(lvE+6)}}
  if(opp==="clawd"){const c0=h.indexOf('<button class="btn block" data-chs="botnew">');if(c0>=0){const c1=h.indexOf("</div>",c0);const sv=LS.get(chcKey());
-  if(c1>c0)h=h.slice(0,c0)+`<button class="btn block" data-chs="cwnew">${I("clawd")}Clawd'a karşı oyna</button>`+(sv&&Array.isArray(sv.moves)&&sv.moves.length?`<button class="btn sec block" data-chs="cwresume">Yarım kalan oyuna dön · ${esc((CHC_LV[sv.level]||CHC_LV[1]).n)}, ${Math.ceil(sv.moves.length/2)}. hamle</button>`:"")+h.slice(c1)}}
+  if(c1>c0)h=h.slice(0,c0)+`<button class="btn block" data-chs="cwnew">${I("clawd")}Clawd'a karşı oyna</button>`+(sv&&Array.isArray(sv.moves)&&sv.moves.length?`<button class="btn sec block" data-chs="cwresume">Devam et · ${esc((CHC_LV[sv.level]||CHC_LV[1]).n)}, ${Math.ceil(sv.moves.length/2)}. hamle</button>`:"")+h.slice(c1)}}
  h=h.replace("<em>Rota'ya karşı ve aynı telefonda</em>","<em>botlara karşı ve aynı telefonda</em>");
  const st=chcStats(S.uid);const f0=h.indexOf('<h3 class="sec-h"><span>Arkadaşlarınla</span>');
  const row=st.g||opp==="clawd"?`<div class="chcst"><span class="cwav">${chcFace(46,"","idle")}</span><div><b>Clawd'a karşı puanın: ${st.r}</b><small>${st.w} galibiyet · ${st.d} beraberlik · ${st.l} yenilgi · ana puanını etkilemez</small></div></div>`:"";
@@ -6982,8 +6983,8 @@ function rvGraph(P,W){const n=P.n,H=96;const ys=rvSeries(P);const X=i=>n?(i/n)*W
  let dots="";for(let i=0;i<n;i++){const r=rvR(P,i);if(!r||!["br","gr","mi","bl","ms"].includes(r.c))continue;dots+=`<circle cx="${X(i+1).toFixed(1)}" cy="${Y(ys[i+1]).toFixed(1)}" r="4" fill="${RVC[r.c][1]}" stroke="#fff" stroke-width="1.5"/>`}
  const v=CH.view==null?n:CH.view;const cx=X(v).toFixed(1);
  return`<svg class="rv-gr" id="rvGr" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Değerlendirme grafiği. Bir noktaya dokununca o hamleye gider."><rect width="${W}" height="${H}" fill="#403f3c"/><path d="${d}" fill="#f2f1ec"/><line x1="0" y1="${H/2}" x2="${W}" y2="${H/2}" stroke="#8a8a85" stroke-width="1" stroke-dasharray="3 3"/><line x1="${cx}" y1="0" x2="${cx}" y2="${H}" stroke="var(--accent)" stroke-width="2"/>${dots}</svg>`}
-function rvNames(){if(chwOn()){const cw=CH.wv.cw;return{0:cw===0?"Anka":"Stockfish",8:cw===8?"Anka":"Stockfish"}}
- if(CH.mode==="bot"){const o=chcOn()?"Clawd":CH.anka?"Anka":"Stockfish";return{[CH.my]:"Sen",[CH.my^8]:o}}
+function rvNames(){if(chwOn()){const cw=CH.wv.cw;return{0:cw===0?ANKA_AD:"Stockfish",8:cw===8?ANKA_AD:"Stockfish"}}
+ if(CH.mode==="bot"){const o=chcOn()?"Clawd":CH.anka?ANKA_AD:"Stockfish";return{[CH.my]:"Sen",[CH.my^8]:o}}
  if(CH.mode==="online"){const op=oppOf(CH.doc||{});return{[CH.my]:"Sen",[CH.my^8]:op?P(op).name:"Rakip"}}
  return{0:"Beyaz",8:"Siyah"}}
 const rvPct=v=>v==null?"…":v.toLocaleString("tr-TR",{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -7128,7 +7129,7 @@ chRate=async function(...a){const tok=CH;const d=await chRateBase60.apply(this,a
 function ch60Who(side){const cw=chcOn();
  if(CH.mode==="bot"){if(side===CH.my)return{av:avatar(S.uid,48,{click:false,ring:false}),n:"Sen",r:(cw?chcStats(S.uid):chessStats(S.uid)).r};
   if(cw){const L=CHC_LV[CH.level]||CHC_LV[1];return{av:`<span class="cbotav cwav">${chcFace(46,"","idle")}</span>`,n:"Clawd",r:L.r}}
-  const L=chLvO();return{av:`<span class="cbotav"><img class="sfav" src="${CH.anka?"img/anka.png?v=4":"img/stockfish.jpg"}" alt="" width="48" height="48"></span>`,n:CH.anka?"Anka":"Stockfish",r:L.r}}
+  const L=chLvO();return{av:`<span class="cbotav"><img class="sfav" src="${CH.anka?"img/anka.png?v=4":"img/stockfish.jpg"}" alt="" width="48" height="48"></span>`,n:CH.anka?ANKA_AD:"Stockfish",r:L.r}}
  if(CH.mode==="online"){const uid=side===CH.my?S.uid:oppOf(CH.doc||{});return{av:avatar(uid,48,{click:false,ring:false}),n:uid===S.uid?"Sen":P(uid).name,r:chessStats(uid).r}}
  return{av:`<span class="cside ${side?"b":"w"}"><img src="${chPimg(side|6)}" alt=""></span>`,n:side?"Siyah":"Beyaz",r:null}}
 function ch60End(){if(!CH||!CH.over||chwOn()||CH.mode==="puzzle")return;const ov=$("#cOv");if(!ov||!ov.classList.contains("on")||!ov.querySelector(".cend"))return;
@@ -7261,16 +7262,16 @@ function ch60BotBox(){const opp="rota";const cw=opp==="clawd";const col=settings
  const lv=cw?`<div class="lvls" role="group" aria-label="Clawd'un seviyesi">${CHC_LV.map((l,i)=>`<button class="lvl" data-act="chclvl" data-v="${i}" aria-pressed="${chcLv()===i}"><b>${l.n}</b><span>${l.r}</span></button>`).join("")}</div>`
   :`<div class="lvls" role="group" aria-label="Seviye">${(akOn()?AK_LV:CLEVELS).map((l,i)=>`<button class="lvl" ${akOn()?`data-act="aklv" data-v="${i}"`:`data-clvl="${i}"`} aria-pressed="${((akOn()?settings.chessLvA:settings.chessLevel)??1)===i}"><b>${l.n}</b><span>${l.r}</span></button>`).join("")}</div>`;
  const ak=akOn();const sv=cw?LS.get(chcKey()):LS.get("kadraj_chess_bot_"+S.uid);const L=cw?CHC_LV:sv&&sv.ak?AK_LV:CLEVELS;
- const resume=sv&&Array.isArray(sv.moves)&&sv.moves.length?`<button class="btn sec block" data-chs="${cw?"cwresume":"botresume"}">${I("play")}Yarım kalan oyuna dön · ${cw?"":sv.ak?"Anka ":"Stockfish "}${esc((L[sv.level]||L[1]).n)}, ${Math.ceil(sv.moves.length/2)}. hamle</button>`:"";
+ const resume=sv&&Array.isArray(sv.moves)&&sv.moves.length?`<button class="btn sec block" data-chs="${cw?"cwresume":"botresume"}">${I("play")}Devam et · ${cw?"":sv.ak?ANKA_AD+" ":"Stockfish "}${esc((L[sv.level]||L[1]).n)}, ${Math.ceil(sv.moves.length/2)}. hamle</button>`:"";
  const face=cw?`<span class="c6bf cw">${chcFace(64,"happy","idle")}</span>`:"";
  const line=cw?chcLobbyLine():"";
  const eng=(v,n,d,im)=>`<button data-act="akeng" data-v="${v}" aria-pressed="${(v==="anka")===ak}"><span class="copp-f"><img class="sfav" src="${im}" alt="" width="46" height="46"></span><span><b>${n}</b><small>${d}</small></span></button>`;
  const cst=chcStats(S.uid);const cwRow=cw?`<div class="chcst c6cst"><span class="cwav">${chcFace(46,"","idle")}</span><div><b>Clawd'a karşı puanın: ${cst.r}</b><small>${cst.w} galibiyet · ${cst.d} beraberlik · ${cst.l} yenilgi · ana puanını etkilemez</small></div></div>`:"";
- return`<h3 class="sec-h" id="c6bots"><span>Botlara karşı</span>${I("admbot")}</h3><div class="box cbox c6bot">${cw?`<div class="c6say">${face}<div class="c6sb">${esc(line)}</div></div>`:`<div class="copp" role="group" aria-label="Rakip">${eng("anka","Anka","Kadraj'ın motoru","img/anka.png?v=4")}${eng("sf","Stockfish","En güçlü motor","img/stockfish.jpg")}</div>`}
+ return`<h3 class="sec-h" id="c6bots"><span>Botlara karşı</span>${I("admbot")}</h3><div class="box cbox c6bot">${cw?`<div class="c6say">${face}<div class="c6sb">${esc(line)}</div></div>`:`<div class="copp" role="group" aria-label="Rakip">${eng("anka",ANKA_AD,"Kadraj'ın motoru","img/anka.png?v=4")}${eng("sf","Stockfish","En güçlü motor","img/stockfish.jpg")}</div>`}
  <span class="lbl">Seviye</span>${lv}
  <span class="lbl">Taşların</span><div class="seg">${[["w","Beyaz"],["r","Rastgele"],["b","Siyah"]].map(([v,l])=>`<button data-ccol="${v}" aria-pressed="${col===v}">${l}</button>`).join("")}</div>
  <span class="lbl">Süre<em>botlara, arkadaşlara ve aynı telefonda</em></span><div class="seg ctcs" role="group" aria-label="Süre">${TCS.map(([v,l])=>`<button data-act="chtc" data-v="${v}" aria-pressed="${tc===v}">${v==="0"?"":I("chclock")}${esc(l)}</button>`).join("")}</div>
- <button class="btn block" data-chs="${cw?"cwnew":"botnew"}">${I(cw?"clawd":"knight")}${cw?"Clawd'a karşı oyna":ak?"Anka'ya karşı oyna":"Stockfish'e karşı oyna"}</button>${resume}${cwRow}</div>`}
+ <button class="btn block" data-chs="${cw?"cwnew":"botnew"}">${I(cw?"clawd":"knight")}${cw?"Clawd'a karşı oyna":ak?ANKA_AD+"'e karşı oyna":"Stockfish'e karşı oyna"}</button>${resume}${cwRow}</div>`}
 function ch60Board(){const lb=Object.values(S.profiles).filter(p=>p&&p.chess&&p.chess.g).sort((a,b)=>b.chess.r-a.chess.r).slice(0,10);
  return`<h3 class="sec-h"><span>Kadraj sıralaması</span>${I("trophy")}</h3>`+(lb.length?`<div class="box">${lb.map((p,i)=>`<button class="row ${p.uid===S.uid?"meh":""}" data-prof="${esc(p.uid)}"><span class="rank">${i+1}</span>${avatar(p.uid,40,{click:false,ring:false})}<div class="t"><div><b>${esc(P(p.uid).name)}</b></div><div class="s">${p.chess.w} galibiyet · ${p.chess.d} beraberlik · ${p.chess.l} yenilgi</div></div><b class="crate">${p.chess.r}</b></button>`).join("")}</div>`:`<div class="empty" style="padding:16px 24px">Henüz kimse oynamadı. İlk sıraya sen yerleş.</div>`)}
 function ch60Lobby(){const st=chessStats(S.uid),pr=P(S.uid);const pass=LS.get("kadraj_chess_local_"+S.uid);const passOn=!!(pass&&pass.moves&&pass.moves.length);

@@ -6,7 +6,7 @@ fn clock() -> f64 { unsafe { now() } }
 struct G { e: Engine, buf: Vec<u8>, out: Vec<i32>, hist: Vec<u64> }
 static mut S: Option<G> = None;
 #[allow(static_mut_refs)]
-fn g() -> &'static mut G { unsafe { S.get_or_insert_with(|| G { e: Engine::new(20, clock), buf: vec![], out: vec![], hist: vec![] }) } }
+fn g() -> &'static mut G { unsafe { S.get_or_insert_with(|| { let mut e = Engine::new(20, clock); e.x = 0; G { e, buf: vec![], out: vec![], hist: vec![] } }) } }
 fn text(n: usize) -> String { String::from_utf8_lossy(&g().buf[..n.min(g().buf.len())]).into_owned() }
 fn enc(m: Mv) -> i32 { m as i32 }
 #[no_mangle] pub extern "C" fn buf(n: usize) -> *mut u8 { let b = &mut g().buf; b.resize(n, 0); b.as_mut_ptr() }
@@ -33,6 +33,7 @@ fn enc(m: Mv) -> i32 { m as i32 }
 #[no_mangle] pub extern "C" fn load_net(n: usize) -> i32 {
     let s = g();
     s.e.p.net = if n > 0 { Net::parse(&s.buf[..n]) } else { None };
+    s.e.x = if s.e.p.net.is_some() { 7 } else { 0 }; // ağsız zayıf seviyelerin (Kül-Lav) gücü değişmesin
     s.buf = vec![]; s.e.p.acc_reset(); s.e.clear();
     s.e.p.net.as_ref().map_or(0, |x| x.h as i32)
 }

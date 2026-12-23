@@ -7,7 +7,9 @@ pub struct Net {
     pub ft: Vec<i16>,
     pub fb: Vec<i16>,
     pub ow: Vec<i16>,
-    pub ob: i32,
+    pub ob: Vec<i32>,
+    /// çıkış kovası sayısı (v3: 8, taş sayısına göre)
+    pub kv: usize,
     /// biçim v2: ağ, elle yazılmış değerlendirmenin üstüne düzeltme verir
     pub ek: bool,
     /// |çıkış ağırlığı| <= 128: x*w 16 bite sığar, hızlı yol
@@ -18,22 +20,24 @@ impl Net {
         if b.len() < 12 || &b[..4] != b"ANKN" { return None }
         let u = |o: usize| u32::from_le_bytes([b[o], b[o + 1], b[o + 2], b[o + 3]]);
         let h = u(8) as usize;
-        if !(1..=2).contains(&u(4)) || h == 0 || h > 1024 || h % 16 != 0 || b.len() < 12 + 2 * (768 * h + h + 2 * h) + 4 { return None }
+        let kv = if u(4) == 3 { 8 } else { 1 };
+        if !(1..=3).contains(&u(4)) || h == 0 || h > 1024 || h % 16 != 0 || b.len() < 12 + 2 * (768 * h + h + 2 * h * kv) + 4 * kv { return None }
         let mut o = 12;
         let mut rd = |n: usize| { let v: Vec<i16> = (0..n).map(|i| i16::from_le_bytes([b[o + 2 * i], b[o + 2 * i + 1]])).collect(); o += 2 * n; v };
         let ft = rd(768 * h);
         let fb = rd(h);
-        let ow = rd(2 * h);
-        let ob = u(12 + 2 * (768 * h + 3 * h)) as i32;
+        let ow = rd(2 * h * kv);
+        let ob = (0..kv).map(|i| u(12 + 2 * (769 * h + 2 * h * kv) + 4 * i) as i32).collect();
         let fast = h <= 512 && ow.iter().all(|w| (*w as i32).abs() <= 128);
-        Some(Net { h, ft, fb, ow, ob, ek: u(4) == 2, fast })
+        Some(Net { h, ft, fb, ow, ob, kv, ek: u(4) >= 2, fast })
     }
     #[inline(always)]
     pub fn row(&self, i: usize) -> &[i16] { &self.ft[i * self.h..(i + 1) * self.h] }
-    pub fn out(&self, me: &[i16], op: &[i16]) -> i32 {
-        let (w1, w2) = self.ow.split_at(self.h);
+    pub fn out(&self, me: &[i16], op: &[i16], n: u32) -> i32 {
+        let k = if self.kv > 1 { ((n.max(2) as usize - 2) / 4).min(7) } else { 0 };
+        let (w1, w2) = self.ow[2 * self.h * k..2 * self.h * (k + 1)].split_at(self.h);
         let sum = if self.fast { dot(me, w1) + dot(op, w2) } else { slow(me, w1) + slow(op, w2) };
-        ((sum / QA as i64 + self.ob as i64) * SCALE as i64 / (QA * QB) as i64) as i32
+        ((sum / QA as i64 + self.ob[k] as i64) * SCALE as i64 / (QA * QB) as i64) as i32
     }
 }
 fn slow(a: &[i16], w: &[i16]) -> i64 {

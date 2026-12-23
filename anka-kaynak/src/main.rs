@@ -42,7 +42,7 @@ fn main() {
         // stdin "FEN;uci" → alışverişin eşik aralığı
         "see" => { let mut p = Pos::new(); for l in std::io::stdin().lock().lines() { let l = l.unwrap(); p.set_fen(&l); let mut o = vec![]; for m in p.legal_list() { if p.at(mt(m)) != 6 || mk(m) == 1 { let mut v = -3000; while p.see_ge(m, v + 10) { v += 10 } o.push(format!("{}:{}", uci(m), v)) } } println!("{}", o.join(" ")) } }
         // bench [derinlik] [ağ]
-        "bench" => { let mut e = Engine::new(20, clock); if a.len() > 2 { net(&mut e, arg(2)) } let t = Instant::now(); let mut n = 0; for f in FENS { e.clear(); e.setup(f, &[]); let r = e.run(Opt { depth: num(1, 11) as i32, ..Opt::default() }); n += r.nodes; println!("{:6} {:6} d{} {}", uci(r.mv), r.score, r.depth, r.nodes) } let s = t.elapsed().as_secs_f64(); println!("{n} düğüm {:.2} sn {:.0} bin/sn", s, n as f64 / s / 1000.0) }
+        "bench" => { let mut e = Engine::new(20, clock); e.x = num(3, 0) as u32; if a.len() > 2 { net(&mut e, arg(2)) } let t = Instant::now(); let mut n = 0; for f in FENS { e.clear(); e.setup(f, &[]); let r = e.run(Opt { depth: num(1, 11) as i32, ..Opt::default() }); n += r.nodes; println!("{:6} {:6} d{} {}", uci(r.mv), r.score, r.depth, r.nodes) } let s = t.elapsed().as_secs_f64(); println!("{n} düğüm {:.2} sn {:.0} bin/sn", s, n as f64 / s / 1000.0) }
         // netrand <dosya> <H> <tohum>: rastgele deneme ağı
         "netrand" => {
             let h = num(2, 128) as usize; let mut r = Rng(num(3, 1)); let mut b = b"ANKN".to_vec(); b.extend(1u32.to_le_bytes()); b.extend((h as u32).to_le_bytes());
@@ -64,13 +64,14 @@ fn main() {
             }
             println!("{n} karşılaştırma, {bad} fark");
         }
-        "datagen" => datagen(arg(1), num(2, 100), num(3, 5000), num(4, 1), arg(5)),
+        "mac" => mac(arg(1), num(2, 0) as u32, num(3, 0) as u32, num(4, 100), num(5, 50) as f64, num(6, 1), num(7, 3)),
+        "datagen" => datagen(arg(1), num(2, 100), num(3, 5000), num(4, 1), arg(5), num(6, 0) as u32),
         _ => println!("perft | genfens n tohum | eval [ağ] | see | bench [d] [ağ] | netrand dosya H tohum | nntest ağ oyun | datagen çıktı oyun düğüm tohum [ağ]"),
     }
 }
 /// kendi kendine oyun: 8-9 rastgele yarım hamle, sonra sabit düğüm. Şah altı, alış/terfi hamleli ve mat puanlı konumlar yazılmaz.
-fn datagen(out: &str, games: u64, nodes: u64, seed: u64, nf: &str) {
-    let mut e = Engine::new(16, clock);
+fn datagen(out: &str, games: u64, nodes: u64, seed: u64, nf: &str, x: u32) {
+    let mut e = Engine::new(16, clock); e.x = x;
     if !nf.is_empty() { net(&mut e, nf) }
     let mut r = Rng(seed.wrapping_mul(0xD1342543DE82EF95) ^ 0x5DEECE66D);
     let mut w = std::io::BufWriter::new(std::fs::OpenOptions::new().create(true).append(true).open(out).expect("çıktı"));
@@ -115,4 +116,48 @@ fn datagen(out: &str, games: u64, nodes: u64, seed: u64, nf: &str) {
     }
     w.flush().unwrap();
     eprintln!("bitti: {g} oyun, {pos} konum, beyaz/ber/siyah {}/{}/{}, {:.1} sn", res3[2], res3[1], res3[0], t.elapsed().as_secs_f64());
+}
+
+/// mac ağ xA xB çift ms tohum iş: aynı açılış iki renkle; + oyunlar
+fn mac(nf: &str, xa: u32, xb: u32, pairs: u64, ms: f64, seed: u64, th: u64) {
+    use std::sync::{atomic::*, Mutex};
+    let nx = AtomicU64::new(0); let w = Mutex::new([0i64; 3]);
+    std::thread::scope(|sc| { for _ in 0..th { std::thread::Builder::new().stack_size(16 << 20).spawn_scoped(sc, || {
+        let mut es = [Engine::new(19, clock), Engine::new(19, clock)];
+        let nb = std::env::var("NB").unwrap_or(nf.to_string());
+        for ((e, x), f) in es.iter_mut().zip([xa, xb]).zip([nf, &nb]) { net(e, f); e.x = x }
+        loop {
+            let g = nx.fetch_add(1, Ordering::Relaxed); if g >= pairs { break }
+            let mut r = Rng((seed * 1000003 + g).wrapping_mul(0xD1342543DE82EF95) ^ 0x1234567);
+            let (mut fen, mut h0) ;
+            loop {
+                let mut p = Pos::new(); p.set_fen(START); h0 = vec![p.hash]; let mut ok = true;
+                for _ in 0..8 { let l = p.legal_list(); if l.is_empty() { ok = false; break } p.make(l[r.below(l.len())]); h0.push(p.hash) }
+                if !ok || p.legal_list().is_empty() { continue }
+                fen = p.fen(); es[1].clear(); es[1].setup(&fen, &h0);
+                if es[1].run(Opt { nodes: 20000, ..Opt::default() }).score.abs() < 90 { break }
+            }
+            for c in 0..2usize { // c: A'nın rengi
+                es[0].clear(); es[1].clear();
+                let (mut fen, mut hist) = (fen.clone(), h0.clone()); let (mut win, mut dr) = (0i32, 0);
+                let z = loop { // 0 siyah 1 ber 2 beyaz
+                    let mut p = Pos::new(); p.set_fen(&fen);
+                    if p.legal_list().is_empty() { break if p.chk == 0 { 1 } else if p.stm == 0 { 0 } else { 2 } }
+                    if p.half >= 100 || p.insuff() || hist.iter().filter(|h| **h == p.hash).count() >= 3 || hist.len() > 400 { break 1 }
+                    let e = &mut es[(p.stm != c) as usize]; e.setup(&fen, &hist);
+                    let q = e.run(Opt { time: ms, ..Opt::default() });
+                    let ws = if p.stm == 0 { q.score } else { -q.score };
+                    win = if ws > 700 { win.max(0) + 1 } else if ws < -700 { win.min(0) - 1 } else { 0 };
+                    dr = if ws.abs() <= 8 && hist.len() > 80 { dr + 1 } else { 0 };
+                    if win >= 6 { break 2 } if win <= -6 { break 0 } if dr >= 12 { break 1 }
+                    p.make(q.mv); hist.push(p.hash); fen = p.fen();
+                };
+                let k = if z == 1 { 1 } else if (z == 2) == (c == 0) { 0 } else { 2 };
+                let mut w = w.lock().unwrap(); w[k] += 1;
+                let n = w.iter().sum::<i64>();
+                if n % 50 == 0 || n == 2 * pairs as i64 { let n = n as f64; let s = (w[0] as f64 + w[1] as f64 / 2.0) / n; let sd = ((w[0] as f64 * (1.0 - s).powi(2) + w[1] as f64 * (0.5 - s).powi(2) + w[2] as f64 * s * s) / n / n).sqrt(); let el = |s: f64| -400.0 * (1.0 / s - 1.0).log10();
+                    println!("{xa:#x} {xb:#x} {}G {}B {}M  %{:.1}  {:+.0} ±{:.0}", w[0], w[1], w[2], s * 100.0, el(s), (el((s + 2.0 * sd).min(0.999)) - el((s - 2.0 * sd).max(0.001))) / 2.0) }
+            }
+        }
+    }).unwrap(); } });
 }

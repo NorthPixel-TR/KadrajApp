@@ -34,3 +34,8 @@ Sihirli bitboard denendi (`--features magic`): masaüstünde arama ~%8 hızlı, 
 - Aynı koşul (c1, 2 sn/hamle) Stockfish Zor (Skill 14) karşısında: 24 oyun 0G 13B 11M (%27, ≈ −172 Elo); b2 beyni 1 sn/hamleyle 20 oyunda 0G 7B 13M almıştı.
 - **9.8.3: d1 beyni** (H=128, aynı boy). Veriye c1 beyinli Anka'nın kendi oyunlarından yaklaşık 5,08 milyon konum daha eklendi (üçüncü nesil; başka motorun verisi yok), eğitim ayarı aynı. c1'e karşı 100 ms/hamle: 360 oyun 127G 143B 90M (%55,1 ± 4,0; ≈ +36 Elo). H=256 (d1-256, doğrulama 0,01250; H=128 0,01251) maçla denenmedi.
 - d1, 2 sn/hamle, Stockfish Zor karşısında: 24 oyun 0G 14B 10M (%29, ≈ −155 Elo; c1 aynı koşulda 0G 13B 11M). Fark ölçüm gürültüsünün içinde.
+- **Anka 4 (9.9.1): arama yenilendi**, beyin aynı (d1). `Engine.x` bitleri: 1 = konum iyileşiyor mu (LMP, futility, LMR), 2 = devam geçmişi (önceki hamleye göre sessiz hamle sırası), 4 = tekil hamle uzatması. Yerel ikili, eşleşmeli maçlar (40-60 ms): 1+2 eskiye 132G 181B 87M (≈ +39), 4 bunun üstüne 155G 232B 113M (≈ +29). Denenip alınmayanlar: +8 ±24, −7, −1, +1, −16.
+- wasm, canlı 9.8.3 sürümüne karşı 100 ms/hamle: 200 oyun 64G 88B 48M (%54, ≈ +28 Elo; belirsizlik yaklaşık ±36). Süre uzadıkça kazancın değişimi ölçülmedi.
+- Stockfish Zor (Skill 14) karşısında 2 sn/hamle: 48 oyun **1G 21B 26M** (%24, ≈ −200 Elo). d1'in 24 oyunluk %29'uyla fark gürültü içinde: Zor hâlâ belirgin üstün.
+- Ağ yokken `x = 0`: `net:false` seviyeler (Kül–Lav) düğüm düğüm eskisiyle aynı (5 konum, derinlik 2-8, 20/20). perft(4) 197281.
+- Aynı veriyle denenip d1'i geçemeyen ağlar (500'er oyun): 8 bölmeli H=128 148G 204B 148M, 8 bölmeli H=256 151G 172B 177M, H=256 149G 200B 151M. Yeni veri (4. nesil) gerekiyor.
