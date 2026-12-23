@@ -6089,3 +6089,6 @@ body:has(.auth) #k51Ver{display:none}
 /* 9.8.4 sesli mesajın yazısı mesaj yazısı kadar okunaklı */
 #msgs .stt7921.t{font-size:.95rem;line-height:1.4;max-width:min(17.5rem,64vw);min-width:0}
 /*}*/
+/*@css:9806{*/
+.msg.ai ol{margin:4px 0;padding-left:24px}.msg.ai li{margin:3px 0}.msg.ai p+ul,.msg.ai p+ol{margin-top:2px}
+/*}*/

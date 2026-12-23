@@ -321,7 +321,8 @@ function outText(r) {
 // medium 0,4-0,7 sn ve mantık tuzaklarının hepsi doğru (low bazılarını kaçırabiliyor, high 0,6-1 sn ama 3 kat jeton yakar; ücretsiz planda
 // model başına dakikada 10 istek / 8000 jeton). Yedekler ayrı kotalı: gpt-oss-20b (medium), qwen3.8-27b. Toplam en çok GROQ_TOTAL.
 const GROQ_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
-const GROQ_TOTAL = 4200, GROQ_TRY = 3200, GROQ_429_MS = 20000;
+// 23 Aralık 2026 (9.8.6): cevaplar uzadı, süre 9 / 6,5 sn oldu.
+const GROQ_TOTAL = 9000, GROQ_TRY = 6500, GROQ_429_MS = 20000;
 async function getGroqConfig(env) {
   let apiKey = String(env.GROQ_API_KEY || "").trim(), model = "";
   if (!apiKey && env.AI_CONFIG && typeof env.AI_CONFIG.get === "function") {
@@ -430,7 +431,7 @@ async function askFree(env, body, uid, fetcher = fetch, opt = {}) {
       if (res.length) {
         sources = res.map((x) => ({ title: x.title, url: x.url }));
         sys +=
-          "\n\nİnternet araması sonuçları (bugünün tarihi " + new Date().toISOString().slice(0, 10) + "). Soruyu bu sonuçlara dayanarak, kısa ve doğru yanıtla; sonuçlarda yoksa bilmediğini söyle, uydurma. " +
+          "\n\nİnternet araması sonuçları (bugünün tarihi " + new Date().toISOString().slice(0, 10) + "). Soruyu bu sonuçlara dayanarak, doğru ve doyurucu yanıtla; sonuçlarda yoksa bilmediğini söyle, uydurma. " +
           "Yanıtın sonuna yeni satırda \"Kaynak:\" yazıp en fazla iki sitenin yalnızca adını yaz (bağlantı yazma).\n" +
           res.map((x, i) => "[" + (i + 1) + "] " + x.title + " (" + hostOf(x.url) + ")\n" + x.content).join("\n\n");
       }
@@ -458,7 +459,7 @@ async function askFree(env, body, uid, fetcher = fetch, opt = {}) {
   // olmazsa FREE_MODEL (Llama 3.3 70B), o da olmazsa daha az kota harcayan FALLBACK_MODEL denenir. SMART_MODEL="off" ilk adımı kapatır.
   const run = async (m) => {
     if (/gpt-oss/.test(m)) {
-      const r = await env.AI.run(m, { input: msgs, reasoning: { effort: "low" }, max_output_tokens: 2500 });
+      const r = await env.AI.run(m, { input: msgs, reasoning: { effort: "medium" }, max_output_tokens: 3000 });
       return outText(r);
     }
     const r = await env.AI.run(m, { messages: msgs, max_tokens: 1500 });
