@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90903,APP_VER_RAW="9.9.3";
+const APP_V=90904,APP_VER_RAW="9.9.4";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -830,7 +830,7 @@ function openComments(id,cid){S.sheetPost=id;CMX.clear();const l=sheet("comments
  S.cmRe=null;const rb=document.createElement("div");rb.className="cm-rb";rb.hidden=true;f.before(rb);
  const setRe=c=>{l._re=c;if(CMD[id])CMD[id].c=c;S.cmRe=c?{id:c.re||c.id,un:P(c.uid).username}:null;rb.hidden=!S.cmRe;rb.innerHTML=S.cmRe?`<span>@${esc(S.cmRe.un)} kişisine yanıt veriyorsun</span><button type="button" aria-label="Yanıtı iptal et">${I("close")}</button>`:"";const x=rb.querySelector("button");if(x)x.onclick=()=>setRe(null)};
  l._cmRe=c=>{setRe(c);const i=$("#cmtIn");if(!i||!c)return;const tag="@"+P(c.uid).username+" ";if(c.uid!==S.uid&&!i.value.startsWith(tag))i.value=tag+i.value;CMD[id]={v:i.value,c};i.focus()};
- f.onsubmit=async ev=>{ev.preventDefault();const i=$("#cmtIn");const v=i.value;const re=S.cmRe&&S.cmRe.id;i.value="";delete CMD[id];if(re)CMX.add(re);setRe(null);const pr=addComment(id,v,re);renderComments();if(!re){const b=$(".sheet .body",l);b.scrollTop=b.scrollHeight}await pr;renderComments()};
+ f.onsubmit=async ev=>{ev.preventDefault();const i=$("#cmtIn");const v=i.value;if(!v.trim()||!guard())return;/* susturulmuşsa yazdığı silinmesin */const re=S.cmRe&&S.cmRe.id;i.value="";delete CMD[id];if(re)CMX.add(re);setRe(null);const pr=addComment(id,v,re);renderComments();if(!re){const b=$(".sheet .body",l);b.scrollTop=b.scrollHeight}await pr;renderComments()};
  $("#cmtIn").addEventListener("keydown",ev=>{if(ev.key==="Enter"&&!ev.shiftKey){ev.preventDefault();f.requestSubmit()}});renderComments();const i=$("#cmtIn"),d=CMD[id];if(d&&!S.guest){i.value=d.v;setRe(d.c)}i.addEventListener("input",()=>{if(i.value.trim())CMD[id]={v:i.value,c:l._re};else delete CMD[id]});if(cid)cmGoto(cid)}
 function renderComments(){const box=$("#cmtList");if(!box)return;const p=postById(S.sheetPost);if(!p)return;const cs=commentsOf(p);const pin=metaOf(p.id).pin||"";const own=p.uid===S.uid;
  const ids=new Set(cs.map(c=>c.id));const top=cs.filter(c=>!c.re||!ids.has(c.re));const kids=id=>cs.filter(c=>c.re===id);const pc=top.find(c=>c.id===pin);const order=pc?[pc,...top.filter(c=>c!==pc)]:top;
@@ -1447,10 +1447,11 @@ async function dmEnsure(k,meta){if(k.type!=="dm"||S.chats[k.cid])return true;let
 const OB={m:{},ok:new Set(),n:0,k(){return"kadraj_ob_"+S.uid},
  save(){const o={};for(const[i,e]of Object.entries(this.m))if(e.q)o[i]=e;if(Object.keys(o).length)LS.set(this.k(),o);else LS.del(this.k())},
  count(){return Object.values(this.m).filter(e=>e.q).length},
- add(mid,cid,key,at,p){const o={};for(const x of ["text","post","img","audio","game","call"])if(p[x])o[x]=x==="text"?String(p[x]).slice(0,2000):1;this.m[mid]={cid,key,at,p:o};setTimeout(()=>{if(this.m[mid])this.paint()},navigator.onLine?1300:0)},
+ add(mid,cid,key,at,p){const o={};for(const x of ["text","call"])if(p[x])o[x]=x==="text"?String(p[x]).slice(0,2000):1;if(!p.call)o.pv=payPrev(p).slice(0,200);this.m[mid]={cid,key,at,p:o};setTimeout(()=>{if(this.m[mid])this.paint()},navigator.onLine?1300:0)},
  queued(mid){const e=this.m[mid];if(e){e.q=1;this.save();if(!navigator.onLine)netBar()}},
  later(mid){const e=this.m[mid];if(e){e.l=1;this.save()}},
  isLater(key,t0){return Object.values(this.m).some(e=>e.l&&e.key===key&&e.at>=t0)},
+ edit(mid,v){const e=this.m[mid];if(e){e.p.text=v;if(e.p.pv)e.p.pv=v.slice(0,200);this.save()}},
  drop(mid){if(this.m[mid]){delete this.m[mid];this.save();this.paint()}},
  done(mid,r){const e=this.m[mid];if(!e)return;this.drop(mid);if(!e.l)return;
   if(!r){if(e.p.text&&!draftOf(e.key))draftSet(e.key,e.p.text);return}
@@ -1464,10 +1465,12 @@ const OB={m:{},ok:new Set(),n:0,k(){return"kadraj_ob_"+S.uid},
 async function obBoot(){const o=LS.get(OB.k(),null);if(!o)return;for(const[i,e]of Object.entries(o))if(!OB.m[i])OB.m[i]={...e,l:1};OB.paint();
  try{if(S.mode==="cloud"&&FB&&FB.F.waitForPendingWrites)await FB.F.waitForPendingWrites(FB.db)}catch(e){return}
  for(const i of Object.keys(o)){const e=OB.m[i];if(!e)continue;let d=null;try{d=await DB.get(`chats/${e.cid}/msgs/${i}`)}catch{continue}if(d&&d.del)OB.drop(i);else OB.done(i,!!d)}}
+/* mesajın kısa hâli: sohbet özeti, giden kutusu ve telefon bildirimi aynı yazıyı kullanır */
+function payPrev(payload){if(payload.pv)return payload.pv;return styPrev(payload)||payload.text||(payload.mus?"Şarkı: "+String(payload.mus.t||""):payload.gpoll?"Anket: "+String(payload.gpoll.q||""):payload.once?"Tek seferlik fotoğraf":payload.post?"Bir paylaşım gönderdi":payload.gif?"GIF":payload.stk?"Çıkartma":payload.img?"Fotoğraf":payload.dos?"Dosya: "+String(payload.dos.n||""):payload.video?"Video":payload.audio?"Sesli mesaj":payload.call?callLabel(payload.call,false):payload.game?"Satranç daveti":"")}
 async function sendMessage(key,payload){const k=keyInfo(key);if(k.type==="dm"&&!childGate(k.uid))return;if(isChild(S.uid)&&payload&&payload.text)payload={...payload,text:cleanText(payload.text)};if(k.type==="bot"){if(S.guest&&!BOT[k.uid].ai)return sendToBot(k.uid,payload);Promise.resolve(sendToBot(k.uid,payload)).catch(()=>{});return true}if(!guard())return;
  const at=now();const mid=at.toString(36)+Math.random().toString(36).slice(2,6);const msg={from:S.uid,at,...payload};if(!msg.text)delete msg.text;
  if(S.route.name==="chat"&&chatKey===k.cid){S.msgs=[...S.msgs,{id:mid,...msg}];renderMsgs()}
- const preview=styPrev(payload)||payload.text||(payload.mus?"Şarkı: "+String(payload.mus.t||""):payload.gpoll?"Anket: "+String(payload.gpoll.q||""):payload.once?"Tek seferlik fotoğraf":payload.post?"Bir paylaşım gönderdi":payload.gif?"GIF":payload.stk?"Çıkartma":payload.img?"Fotoğraf":payload.dos?"Dosya: "+String(payload.dos.n||""):payload.video?"Video":payload.audio?"Sesli mesaj":payload.call?callLabel(payload.call,false):"");
+ const preview=payPrev(payload);
  const unsent=()=>{if(S.msgs.some(x=>x.id===mid)){S.msgs=S.msgs.filter(x=>x.id!==mid);renderMsgs()}return false};
  const rd=S._noRead?{}:{reads:{[S.uid]:at}};OB.add(mid,k.cid,key,at,payload);
  if(k.type==="dm"&&!S.chats[k.cid]&&!await dmEnsure(k,{members:[S.uid,k.uid].sort(),last:{text:preview,from:S.uid,at,...(payload.sys?{sys:at}:{})},updatedAt:at,...rd})){OB.drop(mid);return unsent()}
@@ -1501,7 +1504,7 @@ function msgMenu(mid){const key=S.route.params.key;const k=keyInfo(key);const m=
  const l=sheet("menu","",`${k.type!=="bot"?`<div class="rxpick" role="group" aria-label="Tepki seç">${REACTS.map(([t,lb])=>`<button type="button" data-rxp="${t}" class="${msgReacts(m)[S.uid]===t?"on":""}" aria-label="${lb}">${rxSvg(t)}</button>`).join("")}</div>`:""}<button class="opt" id="mmR">${I("reply")}Yanıtla</button>${fwdPay(m)?`<button class="opt" id="mmF">${I("send")}İlet</button>`:""}${msgCopyText(m)?`<button class="opt" id="mmC">${I("copy")}Metni kopyala</button>`:""}${canEdit?`<button class="opt" id="mmE">${I("edit")}Düzenle</button>`:""}<button class="opt" id="mmM">${I("trash")}Benden sil</button>${canAll?`<button class="opt red" id="mmD">${I("trash")}Herkesten sil</button>`:""}<button class="opt" data-act="close">${I("close")}Vazgeç</button>`);
  $("#mmR",l).onclick=()=>{closeLayer("menu");S.replyTo=qtRp(m,mid);drawReply();const i=$("#msgIn");if(i)i.focus()};const fw=$("#mmF",l);if(fw)fw.onclick=()=>{closeLayer("menu");fwdSheet(m)};$$("[data-rxp]",l).forEach(b=>b.onclick=()=>{closeLayer("menu");setReact(mid,b.dataset.rxp)});const c=$("#mmC",l);if(c)c.onclick=()=>{closeLayer("menu");copyText(msgCopyText(m),"Mesaj kopyalandı")};
  const ed=$("#mmE",l);if(ed)ed.onclick=()=>{closeLayer("menu");const l2=sheet("medit","Mesajı düzenle",`<form class="form" id="meF"><textarea class="in" id="meT" maxlength="2000">${esc(m.text)}</textarea><button class="btn block">Kaydet</button></form>`);const ta=$("#meT",l2);ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
-  $("#meF",l2).onsubmit=async ev=>{ev.preventDefault();if(!guard())return;const v=kidClean(ta.value.trim());if(!v||v===m.text){closeLayer("medit");return}const t=now();S.msgs=S.msgs.map(x=>x.id===mid?{...x,text:v,edited:t}:x);renderMsgs();closeLayer("medit");
+  $("#meF",l2).onsubmit=async ev=>{ev.preventDefault();if(!guard())return;const v=kidClean(ta.value.trim());if(!v||v===m.text){closeLayer("medit");return}const t=now();S.msgs=S.msgs.map(x=>x.id===mid?{...x,text:v,edited:t}:x);renderMsgs();closeLayer("medit");OB.edit(mid,v);
    if(await write(()=>DB.update(`chats/${k.cid}/msgs/${mid}`,{text:v,edited:t}))){S.msgs=S.msgs.map(x=>x.id===mid?{...x,text:v,edited:t}:x);renderMsgs();const last=S.msgs[S.msgs.length-1];const c0=k.type==="meydan"?S.meydan:S.chats[k.cid];if(m.sch&&m.at>now()){}/* hunt: zamanı gelmemiş mesaj düzenlenince son mesaj özetine sızmasın */else if(last&&last.id===mid)await updateLast(k,last);else if(c0&&c0.last&&c0.last.at===m.at&&c0.last.from===m.from)await updateLast(k,{...m,text:v})}}};
  $("#mmM",l).onclick=()=>{closeLayer("menu");S.hidden=S.hidden||{msgs:{},chats:{}};S.hidden.msgs={...(S.hidden.msgs||{}),[mid]:now()};renderMsgs();saveHidden();toast("Mesaj senden silindi")};
  const dl=$("#mmD",l);if(dl)dl.onclick=()=>{closeLayer("menu");dialog("Herkesten silinsin mi?","Mesaj sohbetteki herkes için kalıcı olarak silinir.",[{label:"Herkesten sil",cls:"danger",fn:async()=>{const c0=k.type==="meydan"?S.meydan:S.chats[k.cid];const wasLast=!(m.sch&&m.at>now())&&(S.msgs[S.msgs.length-1]?.id===mid||!!(c0&&c0.last&&c0.last.at===m.at&&c0.last.from===m.from));const kalan=S.msgs=S.msgs.filter(x=>x.id!==mid);hdDel(m);renderMsgs();
@@ -5505,7 +5508,7 @@ const KP={cache:new Map(),denied:0,
    let j=null;try{j=await r.json()}catch{}if(!r.ok||!j||!Array.isArray(j.results))return;for(const x of j.results)if(x&&x.gone&&part[x.i])gone.push(part[x.i].endpoint||part[x.i].fcm)}
   if(gone.length){const all=[...new Set([...gone,...dead])].slice(0,200);LS.set("kadraj_push_dead",all)}}catch(e){console.warn("push send",e)}},
  afterSend(key,payload,t0,mid0){if(!this.can())return;let k;try{k=keyInfo(key)}catch{return}if(!k||(k.type!=="dm"&&k.type!=="group"))return;
-  const prev=String(styPrev(payload)||payload.text||(payload.post?"Bir paylaşım gönderdi":payload.img?"Fotoğraf":payload.dos?"Dosya: "+String(payload.dos.n||""):payload.audio?"Sesli mesaj":payload.game?"Satranç daveti":payload.call?"Arama":"Yeni mesaj")).replace(/\s+/g," ").trim();
+  const prev=String(payload.call&&!payload.text?"Arama":payPrev(payload)||"Yeni mesaj").replace(/\s+/g," ").trim();
   const short=prev.length>90?prev.slice(0,88)+"…":prev;const mine=me();
   let mid=mid0||"",at=t0;if(!mid0&&typeof chatKey!=="undefined"&&chatKey===k.cid){const m=(S.msgs||[]).filter(x=>x.from===S.uid&&x.at>=t0).pop();if(m){mid=m.id;at=m.at}}
   if(k.type==="dm")return this.send([k.uid],{title:mine.name,body:short,key:"u:"+S.uid,tag:"m-"+k.cid,kind:"msg",cid:k.cid,mid,at},"nMsg");
