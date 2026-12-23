@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90904,APP_VER_RAW="9.9.4";
+const APP_V=90905,APP_VER_RAW="9.9.5";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -1893,7 +1893,7 @@ function chUser(m){if(!chCanMove())return;const st=chApply(m);chAnim(m);chSoundF
 /* Rota'nın hamlesi */
 async function chBot(){if(!CH||CH.over||CH.mode!=="bot"||CH.g.turn===CH.my||CH.thinking)return;const tok=CH;CH.thinking=true;chUI();const L=chLvO();const t0=Date.now();
  const before=CH.my===0?CH.eval:-CH.eval;
- const r=(!tok.ak&&await sfMove(CC.toFen(CH.g),CH.level).catch(()=>null))||(tok.anka||(tok.anka=1,setTimeout(()=>{try{if(CH===tok)renderTop()}catch{}},0)),await engineRun(CC.toFen(CH.g),{...(L.all?{all:true,depth:L.depth}:{depth:L.depth,time:L.time}),keys:CH.keys}));
+ const r=(!tok.ak&&await sfMove(CC.toFen(CH.g),CH.level,sfHist(CC.toFen(CH.g))).catch(()=>null))||(tok.anka||(tok.anka=1,setTimeout(()=>{try{if(CH===tok)renderTop()}catch{}},0)),await engineRun(CC.toFen(CH.g),{...(L.all?{all:true,depth:L.depth}:{depth:L.depth,time:L.time}),keys:CH.keys}));
  await sleep(Math.max(0,(L.all?650:300)+Math.random()*650-(Date.now()-t0)));
  if(CH!==tok||CH.over||CH.g.turn===CH.my){if(CH===tok){CH.thinking=false;chUI()}return}
  CH.thinking=false;let u=r.u,score=r.score;
@@ -5091,7 +5091,7 @@ function chwStart(){const lc=chLvClamp(settings.avA??4),lr=chLvClamp(settings.av
 /* bekleme kapısı: duraklatıldıysa, geçmişe bakılıyorsa, sayfa/sekme açık değilse bekle */
 async function chwGate(tok){while(CH===tok&&(CH.wv.paused||CH.view!=null||S.route.name!=="chessgame"||document.hidden))await sleep(200);return CH===tok}
 /* Stockfish ilk seferde ~7 MB iner: üç kez dene; olmazsa yerine başka motor koymadan maçı duraklat */
-async function chwSf(tok,fen,lv){for(let i=0;i<3&&CH===tok;i++){try{return await sfMove(fen,lv)}catch{await sleep(1200)}}return null}
+async function chwSf(tok,fen,lv){for(let i=0;i<3&&CH===tok;i++){try{return await sfMove(fen,lv,sfHist(fen))}catch{await sleep(1200)}}return null}
 async function chwRun(tok){if(CH!==tok||!chwOn())return;const W=CH.wv;if(W.running||W.done)return;W.running=true;
  try{while(CH===tok&&!CH.over){if(!(await chwGate(tok)))return;if(CH.over)break;
    if(W.ply>=300){CH.over={over:true,result:"1/2",reason:"uzun"};break}
@@ -13449,11 +13449,13 @@ function c9Opp(){try{const os=CH.my===0?8:0;if(CH.mode==="online"){const u=P(opp
 const SF_LV=[{mpv:10,sk:0,d:2,rnd:1},{sk:3,d:5},{sk:8,d:9},{sk:14,mt:700},{sk:20,mt:1600},{sk:20,mt:700}/* analiz tahtası */];
 let SFW=null,SFQ=null,SFL=[];
 function sfInit(){if(SFW)return SFW;try{SFW=new Worker("stockfish/sf.js");SFW.onmessage=e=>{const t=String(e.data||"");for(const f of SFL.slice())f(t)};SFW.onerror=()=>{try{SFW.terminate()}catch(e){}SFW=null};SFW.postMessage("uci")}catch(e){SFW=null}return SFW}
-function sfMove(fen,lv){const P=SF_LV[lv]||SF_LV[1],run=async()=>{const w=sfInit();if(!w)throw 0;
+/* 9.9.5: Stockfish'e hamle geçmişi de verilir; yoksa tekrarı bilmediği için kazandığı maçı üç kez tekrarla berabere bitiriyordu */
+function sfHist(fen){try{if(!CH||!CH.moves||!CH.moves.length)return"";const f0=CH.startFen||CC.START,g=CC.fromFen(f0),L=[];for(const x of CH.moves){const m=CC.fromUci(g,x.u);if(!m)return"";CC.make(g,m);L.push(x.u)}return CC.toFen(g)===fen?"position fen "+f0+" moves "+L.join(" "):""}catch(e){return""}}
+function sfMove(fen,lv,pos){const P=SF_LV[lv]||SF_LV[1],run=async()=>{const w=sfInit();if(!w)throw 0;
  return await new Promise((res,rej)=>{const pv={};let to;const f=t=>{if(t.startsWith("info")&&/ pv /.test(t)){const m=/multipv (\d+)/.exec(t),k=m?+m[1]:1,c=/score cp (-?\d+)/.exec(t),mt=/score mate (-?\d+)/.exec(t),u=/ pv (\S+)/.exec(t);if(u)pv[k]={u:u[1],s:mt?(+mt[1]>0?CC.MATE-(2*mt[1]-1):-CC.MATE-2*mt[1]):c?+c[1]:0}}
   else if(t.startsWith("bestmove")){clearTimeout(to);SFL=SFL.filter(x=>x!==f);const b=t.split(" ")[1];const L=Object.values(pv);let r=pv[1]||{u:b,s:0};if(P.rnd&&L.length)r=L[(Math.random()*L.length)|0];if(!r.u||r.u==="(none)")return rej(0);res({u:r.u,score:r.s})}};
   SFL.push(f);to=setTimeout(()=>{SFL=SFL.filter(x=>x!==f);try{w.postMessage("stop")}catch(e){}rej(0)},15000);
-  w.postMessage("setoption name MultiPV value "+(P.mpv||1));w.postMessage("setoption name Skill Level value "+P.sk);w.postMessage("position fen "+fen);w.postMessage(P.mt?"go movetime "+P.mt:"go depth "+P.d)})};
+  w.postMessage("setoption name MultiPV value "+(P.mpv||1));w.postMessage("setoption name Skill Level value "+P.sk);w.postMessage(pos||"position fen "+fen);w.postMessage(P.mt?"go movetime "+P.mt:"go depth "+P.d)})};
  const p=(SFQ||Promise.resolve()).catch(()=>{}).then(run);SFQ=p;return p}
 {const f=chBubble;chBubble=function(){if(CH&&CH.mode==="bot"&&!chcOn())return;return f.apply(this,arguments)}}
 {const f=botFace;botFace=function(size=56){if(CH&&CH.mode==="bot"&&!chcOn()&&S.route&&/^chess/.test(S.route.name))return CH.anka?`<img class="sfav" src="img/anka.png?v=4" alt="Anka" width="${size}" height="${size}">`:`<img class="sfav" src="img/stockfish.jpg" alt="Stockfish" width="${size}" height="${size}">`;return f.apply(this,arguments)}}
