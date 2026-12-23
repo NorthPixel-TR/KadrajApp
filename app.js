@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100000,APP_VER_RAW="10.0.0";
+const APP_V=100001,APP_VER_RAW="10.0.1";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -1298,9 +1298,11 @@ async function eskLoad(n=ESK_N){if(!eskCan()||ESK.busy)return 0;const e=ESK,cid=
  if(!cache&&L.length<n)e.done=1;const ids=new Set(S.msgs.map(m=>m.id));L=L.filter(m=>m&&m.at&&!ids.has(m.id)).sort((a,b)=>a.at-b.at);if(L.length){e.on=1;S.msgs=[...L,...S.msgs]}return L.length}
 function eskBtn(){const b=$("#msgs .k75-old[data-esk]");if(b){b.disabled=!!ESK.busy;const x=b.querySelector("span");if(x)x.textContent=ESK.busy?"Yükleniyor…":"Daha eski mesajlar"}}
 function openChat(key){if(S.route.name==="chat"&&S.route.params.key===key)return;const k=keyInfo(key);if(k.type==="meydan"&&childBlockMeydan())return;if(k.type==="dm"&&!childGate(k.uid))return;go("chat",{key})}
+function msgEq(a,b){if(a===b)return true;if(!a||!b||typeof a!=="object"||typeof b!=="object"||Array.isArray(a)!==Array.isArray(b))return false;const k=Object.keys(a);if(k.length!==Object.keys(b).length)return false;for(const x of k)if(!(x in b)||!msgEq(a[x],b[x]))return false;return true}
 function startChat(key){const k=keyInfo(key);if(k.type==="bot"){stopChat();markBotRead(k.uid);return}if(chatKey===k.cid)return;stopChat();chatKey=k.cid;S.msgs=MSGC[k.cid]?MSGC[k.cid].slice():[];S.mw=null;ESK={cid:k.cid,live:0,on:0,done:0,busy:0};/* 8.3.13: önbellekteki mesajlar hemen çizilir *//* hunt: sohbet yeniden açılınca pencere yine son 60 mesajdan başlasın */
  if(k.type==="meydan")LS.set("kadraj_meydan_"+S.uid,now());
- chatUnsub=DB.watchCol(`chats/${k.cid}/msgs`,docs=>{docs.sort((a,b)=>a.at-b.at);msgCache(k.cid,docs);S.msgs=eskMerge(k.cid,docs);if(S.route.name==="chat")renderMsgs();if(k.type==="meydan")LS.set("kadraj_meydan_"+S.uid,now());else markRead(k.cid)},{orderBy:["at","desc"],limit:300})}
+ const t0=performance.now();/* 10.0.1: açılışta gelen liste önbellekten çizilenin aynısıysa ikinci kez çizilmez */
+ chatUnsub=DB.watchCol(`chats/${k.cid}/msgs`,docs=>{docs.sort((a,b)=>a.at-b.at);msgCache(k.cid,docs);const once=S.msgs,ayni=performance.now()-t0<4000&&!!docs.length;S.msgs=eskMerge(k.cid,docs);if(S.route.name==="chat"&&!(ayni&&msgEq(once,S.msgs)))renderMsgs();if(k.type==="meydan")LS.set("kadraj_meydan_"+S.uid,now());else markRead(k.cid)},{orderBy:["at","desc"],limit:300})}
 function stopChat(){if(REC)stopRec(false);if(AUD&&PLAYING){AUD.pause();PLAYING=null}if(chatUnsub){try{chatUnsub()}catch{}}chatUnsub=null;chatKey=null}
 async function markRead(cid){const c=S.chats[cid];if(!c)return;if(document.visibilityState==="hidden")return;/* zamanı gelmemiş mesaj sayılmaz: yoksa okundu anı geleceğe yazılır, o saate kadar gelen her şey okunmuş görünürdü */const lm=chatKey===cid?S.msgs.reduce((a,m)=>m.sch&&m.at>now()?a:Math.max(a,m.at||0),0):0;const la=Math.max((c.last&&c.last.at)||0,lm);if(!la)return;const rd=(c.reads||{})[S.uid]||0;if(rd>=la&&rd<=Math.max(now()+6e4,la+1))return;/* geleceğe yazılmış eski kayıt düzeltilir */if(!S.canWrite||S.guest)return;const t=Math.max(now(),la+1);S.chats={...S.chats,[cid]:{...c,reads:{...(c.reads||{}),[S.uid]:t}}};const ns=settings.readReceipts===false;try{await DB.update("chats/"+cid,{reads:{[S.uid]:t},noSeen:{[S.uid]:ns}})}catch{}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S.route.name==="chat"&&chatKey&&chatKey!=="meydan")markRead(chatKey)});
