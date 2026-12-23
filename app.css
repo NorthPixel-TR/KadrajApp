@@ -5800,7 +5800,7 @@ html.reduce-motion #intro .in-vf.hm9 .hm-l{animation:none!important;stroke-dasho
 /*@css:9316{*/.c6 .cend b,.c9 .cend b{color:#fff}.c6 .cch-h b,.c9 .cch-h b{color:#fff}
 .kvp-msg{width:min(80vw,max(15rem,min(28rem,calc(30rem * var(--kvp-ar,.56)))));--kvp-max:30rem}
 /*}*/
-/*@css:9318m{*/.toast img.anka-ic{width:18px;height:18px;border-radius:5px;flex:none;vertical-align:middle}
+/*@css:9318m{*/.toast img.anka-ic{width:28px;height:28px;border-radius:5px;flex:none;vertical-align:middle}
 .c6anka{margin-top:10px;padding:12px;display:flex;flex-direction:column;gap:8px}.c6anka .ak-logo{background:#121010;border-radius:10px;padding:6px 10px;display:flex;justify-content:center}.c6anka .ak-logo img{width:min(280px,100%);height:auto;display:block}.c6anka p{margin:0;font-size:.82rem;line-height:1.35;color:var(--muted)}
 /*}*/
 /*@css:9317{*/.kvp.kvp-crop video{object-fit:cover}
@@ -6134,3 +6134,4 @@ body:has(.auth) #k51Ver{display:none}
 .dsv-e{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center}.dsv-e p{margin:0;color:var(--muted);font-size:.88rem;max-width:20rem}.dsv-e .dsg-p{width:10rem}.dsv-e .in{max-width:16rem}
 @media (min-width:900px){.dsv-k{max-width:none}.dsv-p{width:calc(100% * 0.62)}}
 /*}*/
+/*@css:9906{*//* Shark logosu: açık temada beyaz zemin, koyu temada aynı resim ters çevrilir (siyah zemin) */img.shk{box-shadow:inset 0 0 0 1px var(--line)}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) img.shk{filter:invert(1)}}:root[data-theme="dark"] img.shk,html:root[data-app-theme="dark"] img.shk{filter:invert(1)}html:root[data-app-theme="light"] img.shk{filter:none}:root .lvls .lvl b{letter-spacing:-.02em}@media (max-width:400px){:root .lvls .lvl:last-child b{font-size:.68rem}}/*}*/
