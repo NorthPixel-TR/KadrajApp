@@ -1298,7 +1298,7 @@ function wireComposer(){const f=$("#composer"),inp=$("#msgIn");if(!f)return;cons
  const icon=()=>{if(btn&&voice){const has=!!inp.value.trim();btn.innerHTML=I(has?"send":"mic");btn.setAttribute("aria-label",has?"Gönder":"Sesli mesaj kaydet")}};
  inp.addEventListener("input",()=>{grow();icon();typingPing(key)});
  inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&settings.enterSend!==false){e.preventDefault();if(inp.value.trim())f.requestSubmit()}});
- f.onsubmit=async e=>{e.preventDefault();const v=inp.value.trim();if(!v){/* hunt: gönder düğmesine çift dokunmada ikinci dokunuş ses kaydı başlatmasın */if(voice&&!(f._sentAt&&now()-f._sentAt<700))startRec();return}f._sentAt=now();inp.value="";grow();icon();typingStop();S.forceBottom=true;const extra=S.replyTo?{reply:S.replyTo}:{};S.replyTo=null;drawReply();try{inp.focus({preventScroll:true})}catch{inp.focus()}await sendMessage(key,{text:v,...extra});try{inp.focus({preventScroll:true})}catch{}};
+ f.onsubmit=async e=>{e.preventDefault();const v=inp.value.trim();if(!v){/* hunt: gönder düğmesine çift dokunmada ikinci dokunuş ses kaydı başlatmasın */if(voice&&!(f._sentAt&&now()-f._sentAt<700))startRec();return}f._sentAt=now();inp.value="";grow();icon();typingStop();S.forceBottom=true;const extra=S.replyTo?{reply:S.replyTo}:{};S.replyTo=null;drawReply();try{inp.focus({preventScroll:true})}catch{inp.focus()}const ok=await sendMessage(key,{text:v,...extra});/* bu arada başka yere (arama, pencere) geçildiyse odağı geri alma */const a=document.activeElement;if((!a||a===document.body)&&!$$("#overlay .layer").length)try{inp.focus({preventScroll:true})}catch{}return ok};
  drawReply();grow()}
 function drawReply(){const b=$("#replyBar");if(!b)return;const r=S.replyTo;b.innerHTML=r?`<div class="replybar">${I("reply")}<span class="quote">${qtIn(qtOf(r))}</span><button class="ib plain" data-act="noreply" aria-label="Yanıtı iptal et" style="width:2.2rem;height:2.2rem">${I("close")}</button></div>`:""}
 /* ---- sesli mesaj ---- */
@@ -2335,8 +2335,8 @@ wireComposer=function(){wireComposerBase();const f=$("#composer"),inp=$("#msgIn"
  const dv=draftOf(key);if(dv&&!inp.value){inp.value=dv;cfGrow(inp,true);const btn=$("#sendBtn");if(btn&&keyInfo(key).type!=="bot"){btn.innerHTML=I("send");btn.setAttribute("aria-label","Gönder")}}
  let t=0;inp.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(()=>draftSet(key,inp.value),300)});
  const os=f.onsubmit;f.onsubmit=async e=>{e.preventDefault();clearTimeout(t);const v=inp.value.trim();if(!v)return os&&os.call(f,e);
-  const rp=S.replyTo;const p=sendMessage;let ok;sendMessage=async(...a)=>(ok=await p(...a));try{await os.call(f,e)}finally{sendMessage=p}
-  if(ok===true)draftSet(key,"");else if(!inp.value&&inp.isConnected){inp.value=v;draftSet(key,v);if(rp&&!S.replyTo){S.replyTo=rp;drawReply()}inp.dispatchEvent(new Event("input"))}}};
+  const rp=S.replyTo;draftSet(key,"");/* taslak baştan silinir: mesaj giderken yazılan yenisi kalsın */const ok=await os.call(f,e);if(ok===true)return ok;
+  if(!inp.isConnected||inp.value){if(!draftOf(key))draftSet(key,v)}else{inp.value=v;draftSet(key,v);if(rp&&!S.replyTo){S.replyTo=rp;drawReply()}inp.dispatchEvent(new Event("input"))}}};
 HOOKS.after.push(r=>{if(r!=="chats")return;const d=LS.get(draftKey(),{})||{};for(const b of $$("#main [data-chat]")){const v=d[b.dataset.chat];const x=v&&b.querySelector(".s,small");if(x)x.innerHTML=`<span class="drf">Taslak:</span> ${esc(v.replace(/\s+/g," ").slice(0,60))}`}});
 async function admSet(id,doc){return write(()=>DB.set("admin/"+id,{...doc,by:S.uid,at:doc.at||now()}))}
 async function admWipe(uid,{posts=true,stories=true}={}){let k=0;
