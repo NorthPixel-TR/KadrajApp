@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90907,APP_VER_RAW="9.9.7";
+const APP_V=90908,APP_VER_RAW="9.9.8";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -1742,7 +1742,7 @@ function pieceSvgs(){
 
 /* ============ Satranç ============ */
 const CC=ChessCore();const PIMG=pieceSvgs();
-const CLEVELS=[{n:"Aptal",r:250,all:true,depth:2,sigma:170,bl:.22},{n:"Kolay",r:800,all:true,depth:2,sigma:60,bl:.07},{n:"Orta",r:1400,all:true,depth:3,sigma:18,bl:.02},{n:"Zor",r:2000,depth:5,time:1400},{n:"Usta",r:2700,depth:8,time:2800}];
+const CLEVELS=[{n:"Acemi",r:250,all:true,depth:2,sigma:170,bl:.22},{n:"Kolay",r:800,all:true,depth:2,sigma:60,bl:.07},{n:"Orta",r:1400,all:true,depth:3,sigma:18,bl:.02},{n:"Zor",r:2000,depth:5,time:1400},{n:"Usta",r:2700,depth:8,time:2800}];
 /* Anka seviyeleri (9.3.20): puanlar arenada Stockfish seviyelerine karşı ölçülerek verildi */
 const ANKA_AD="Shark 4.1";/* ekranda görünen ad + motor sürümü (büyük yenilik 4 → 5, küçük 4.1); geçmiş kayıtları "Anka" kalır */
 const AK_LV=[{n:"Wyvern",r:250,all:true,depth:1,sigma:410,bl:.37},{n:"Basilisk",r:550,all:true,depth:3,sigma:30,bl:.02},{n:"Hydra",r:900,all:true,depth:5,sigma:8,bl:0},{n:"Kraken",r:1250,depth:8},{n:"Leviathan",r:1650,depth:40,time:2000}];
@@ -12939,7 +12939,7 @@ function chhSheet(){const l=chhList(),s=chhStats(l);const pc=k=>s.g?Math.round(k
  <div class="chh-bar" aria-label="Galibiyet oranı yüzde ${pc(s.w)}"><i class="w" style="--p:${pc(s.w)}%"></i><i class="d" style="--p:${pc(s.d)}%"></i><i class="l" style="--p:${pc(s.l)}%"></i></div>
  <div class="chh-fx"><span>${I("trophy")}En uzun seri <b>${s.best}</b></span>${s.top?`<span>${I("knight")}En sık <b>${esc(s.top.n)}</b> · %${Math.round(s.top.w/s.top.c*100)} kazandın</span>`:""}</div>`:`<p class="chh-e">${l.length?"Aynı telefonda oynanan maçlar istatistiğe girmez.":"Henüz biten maçın yok. Shark ya da Stockfish ile bir maç bitir, burada görünsün."}</p>`;
  const rows=l.map((x,i)=>{const o=x.o?x.o.split("|"):null,rt=x.r==="w"?"Kazandın":x.r==="l"?"Kaybettin":x.r==="d"?"Berabere":x.r==="b"?"Siyah kazandı":"Beyaz kazandı";
-  return`<button type="button" class="chh-r" data-chh="${i}"><i class="chh-d ${x.r}"></i><span class="chh-m"><b>${esc(String(x.op||"").replace(/^(Rota|Clawd)(?= ·|$)/,"Stockfish").replace(/^Anka(?= ·|$)/,"Shark"))}</b><small>${o?esc(o[1]):"Açılış adı yok"} · ${Math.ceil(x.n/2)} hamle</small></span><span class="chh-z"><b class="${x.r}">${rt}</b><small>${esc(CHH_WHY[x.why]||"")}${CHH_WHY[x.why]?" · ":""}${esc(ago(x.at))}</small></span></button>`}).join("");
+  return`<button type="button" class="chh-r" data-chh="${i}"><i class="chh-d ${x.r}"></i><span class="chh-m"><b>${esc(String(x.op||"").replace(/^(Rota|Clawd)(?= ·|$)/,"Stockfish").replace(/^Anka(?= ·|$)/,"Shark").replace(/^(Stockfish · )Aptal$/,"$1Acemi"))}</b><small>${o?esc(o[1]):"Açılış adı yok"} · ${Math.ceil(x.n/2)} hamle</small></span><span class="chh-z"><b class="${x.r}">${rt}</b><small>${esc(CHH_WHY[x.why]||"")}${CHH_WHY[x.why]?" · ":""}${esc(ago(x.at))}</small></span></button>`}).join("");
  sheet("chh","Son maçlar",head+(rows?`<div class="chh-l"><small class="chh-h">Dokun, Analiz tahtasında aç</small>${rows}</div>`:""),{tall:true});
  const ly=$('#overlay [data-layer="chh"]');if(!ly)return;ly.querySelectorAll("[data-chh]").forEach(b=>b.onclick=()=>{const x=l[+b.dataset.chh];if(!x)return;closeLayer("chh");anGo({moves:x.mv,flip:x.my===8})})}
 ACT.chh86=()=>chhSheet();
@@ -13445,7 +13445,7 @@ function c9Opp(){try{const os=CH.my===0?8:0;if(CH.mode==="online"){const u=P(opp
   for(let n=Math.min(u.length,16);n>0;n--){const o=M.get(n+"#"+K(u.slice(0,n)));if(o)return o}return null};
 }
 /*}*/
-/*@js:9100{*/ /* 9.1.0: satrançta bot = Stockfish 17.1 lite (stockfish/sf.js, GPL v3, ilk oyunda ~7 MB iner). Seviye: Aptal (en iyi 10'dan rastgele), Kolay, Orta, Zor, Usta.
+/*@js:9100{*/ /* 9.1.0: satrançta bot = Stockfish 17.1 lite (stockfish/sf.js, GPL v3, ilk oyunda ~7 MB iner). Seviye: Acemi (en iyi 10'dan rastgele), Kolay, Orta, Zor, Usta.
    Yüklenemezse ya da 15 sn'de yanıt yoksa eski motor (engineRun) oynar. Clawd lobiden kalktı (kayıtlı Clawd oyunu sürer), Stockfish konuşmaz. */
 const SF_LV=[{mpv:10,sk:0,d:2,rnd:1},{sk:3,d:5},{sk:8,d:9},{sk:14,mt:700},{sk:20,mt:1600},{sk:20,mt:700}/* analiz tahtası */];
 let SFW=null,SFQ=null,SFL=[];
