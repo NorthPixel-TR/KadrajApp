@@ -1307,13 +1307,13 @@ let REC=null,AUD=null,PLAYING=null;
 /* 9.7.16: APOS sesli mesajların kaldığı yer (yalnızca bellekte); duraklatınca durur, sonra oradan sürer */
 const APOS={};
 function audHtml(m){const id=m.id||"",q=APOS[id],on=PLAYING===id&&!!id;return`<span class="audm"><button class="ap" data-play="${esc(id)}" aria-label="Sesli mesajı ${on?"duraklat":"oynat"}">${I(on?"pause":"play")}</button><span class="bar"><i id="ab-${esc(id)}"${q?` style="width:${Math.min(100,q.t/q.d*100).toFixed(1)}%"`:""}></i></span><span class="t" id="at-${esc(id)}">${mmss(q?q.t:m.dur)}</span><button type="button" class="arate" data-arate="1" aria-label="Oynatma hızı">${rateTxt(audRate())}</button></span>`}
-async function startRec(){if(!guard()||REC)return;if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)return toast("Bu tarayıcı ses kaydını desteklemiyor.");
+async function startRec(){if(!guard()||REC)return;const key=S.route.params.key;if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)return toast("Bu tarayıcı ses kaydını desteklemiyor.");
  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){return toast(e&&e.name==="NotAllowedError"?"Mikrofon izni verilmedi. Tarayıcı ayarlarından bu siteye mikrofon izni ver.":"Mikrofon açılamadı.")}
  const types=["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus","audio/webm"];const mt=types.find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||"";
  let mr;try{mr=new MediaRecorder(stream,mt?{mimeType:mt,audioBitsPerSecond:32000}:{audioBitsPerSecond:32000})}catch{mr=new MediaRecorder(stream)}
- const chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};if(REC||S.route.name!=="chat"){stream.getTracks().forEach(t=>t.stop());return}
+ const chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};if(REC||S.route.name!=="chat"||S.route.params.key!==key){stream.getTracks().forEach(t=>t.stop());return}
  if(AUD&&PLAYING){AUD.pause();PLAYING=null;renderMsgs()}
- const r=REC={mr,stream,chunks,start:now(),acc:0,on:1,lv:[],key:S.route.params.key,ac:null,au:null};mr.start(250);vib(30);
+ const r=REC={mr,stream,chunks,start:now(),acc:0,on:1,lv:[],key,ac:null,au:null};mr.start(250);vib(30);
  try{const AC=window.AudioContext||window.webkitAudioContext;r.ac=new AC();const an=r.an=r.ac.createAnalyser();an.fftSize=1024;r.ac.createMediaStreamSource(stream).connect(an);if(r.ac.state==="suspended")r.ac.resume().catch(()=>{})}catch(e){r.an=null}
  const f=$("#composer");if(f){f.classList.add("rc96");f.innerHTML=`<button type="button" class="ib" data-act="reccancel" aria-label="Kaydı sil">${I("trash")}</button><div class="rec"><i class="dot"></i><button type="button" class="ib" data-act="recplay" aria-label="Kaydı dinle" hidden>${I("play")}</button><canvas id="recW" aria-hidden="true"></canvas><span id="recT" class="mono" role="timer">0:00</span></div><button type="button" class="ib" data-act="recpause" aria-label="Kaydı duraklat">${I("pause")}</button><button type="button" class="send" data-act="recsend" aria-label="Sesli mesajı gönder">${I("send")}</button>`}
  const buf=r.an?new Float32Array(r.an.fftSize):null;
