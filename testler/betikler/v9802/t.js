@@ -1,0 +1,28 @@
+// 9.8.2 yanıt alıntısı: ad + küçük resim, silinen/gizlenen, dokununca git, sağ alttaki düğmeyle geri dön, 300'den eski mesaj
+const W = +process.argv[2] || 390, { open } = require('../m70/lib.js');
+(async () => {
+  const { b, p, errors } = await open(W, 740, { dark: process.argv[3] === 'dark' }); let ok = 0, n = 0; const t = (c, m) => { n++; if (c) ok++; console.log((c ? 'OK  ' : 'FAIL ') + m) }, w = ms => p.waitForTimeout(ms), shot = async a => { if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/${a}${W}.png` }) };
+  await p.evaluate(async () => {
+    document.querySelector('#webGate')?.remove(); closeAll(); const n = now(), c = cidFor('u1', 'u2'), P = (i, o) => DB.set('chats/' + c + '/msgs/' + i, o); window.C = c; await DB.set('chats/' + c, { members: ['u1', 'u2'], updatedAt: n, last: { text: 'x', from: 'u2', at: n }, reads: { u1: n + 1e6 } });
+    for (let i = 0; i < 330; i++) await P('e' + String(i).padStart(3, '0'), { from: i % 2 ? 'u1' : 'u2', at: n - 4e6 + i * 1e3, text: 'eski ' + i });
+    await P('f1', { from: 'u2', at: n - 9e5, text: '', img: await (async () => { const k = document.createElement('canvas'); k.width = k.height = 300; const x = k.getContext('2d'); x.fillStyle = '#e0592a'; x.fillRect(0, 0, 300, 300); x.fillStyle = '#ffd54a'; x.beginPath(); x.arc(150, 150, 80, 0, 7); x.fill(); return k.toDataURL('image/jpeg') })() });
+    await P('f2', { from: 'u2', at: n - 89e4, text: '', once: 1, img: 'img/kahve.jpg' }); await P('f3', { from: 'u2', at: n - 88e4, text: 'gizli şey', del: true }); await P('f4', { from: 'u1', at: n - 87e4, text: 'Uzun uzun ' + 'yazılmış bir mesaj '.repeat(12) + '<b>x</b>' });
+    for (let i = 0; i < 25; i++) await P('g' + i, { from: 'u2', at: n - 8e5 + i * 1e3, text: 'ara mesaj ' + i });
+    const R = (i, mid, from, text, me, x) => P('r' + i, { from: me ? 'u1' : 'u2', at: n - 1e5 + i * 1e3, text: 'yanıt ' + i, reply: { mid, from, text, ...x } });
+    await R(1, 'f1', 'u2', 'Fotoğraf', 1); await R(2, 'f2', 'u2', 'Tek seferlik fotoğraf', 1); await R(3, 'f3', 'u2', 'gizli şey', 1); await R(4, 'f4', 'u1', ('Uzun uzun ' + 'yazılmış bir mesaj '.repeat(12)).slice(0, 80) + '<b>x</b>', 0); await R(5, 'e003', 'u1', 'eski 3', 1, { at: n - 4e6 + 3e3 });
+    openChat('u:u2')
+  }); await w(900);
+  const q = i => p.evaluate(i => { const e = document.querySelector(`[data-jby="r${i}"]`); if (!e) return null; const r = e.getBoundingClientRect(), m = e.closest('.msg').getBoundingClientRect(); return { ad: e.querySelector('b').textContent, t: e.querySelector('.q-t>span').textContent, img: !!e.querySelector('img'), w: r.width, h: r.height, ic: r.right <= m.right + 1 && r.left >= m.left - 1, svg: !!e.querySelector('svg') } }, i);
+  const L = []; for (let i = 1; i < 6; i++) L.push(await q(i)); const adi = await p.evaluate(() => P('u2').name);
+  t(L[0] && L[0].ad === adi && L[0].img, 'fotoğrafa yanıtta ad ve küçük resim'); t(L[1] && !L[1].img && L[1].svg, 'tek seferlik fotoğrafın resmi görünmez'); t(L[2] && /silindi/.test(L[2].t) && !/gizli/.test(L[2].t), 'silinen mesajın yazısı alıntıda da görünmez');
+  t(L[3] && L[3].ad === 'Sen' && /<b>x/.test(L[3].t) && L[3].h < 80, 'uzun yazı iki satır, güvenli, "Sen"'); t(L.every(x => x && x.ic), 'alıntılar balonun içinde'); await shot('qt1');
+  const gor = id => p.evaluate(id => { const e = document.getElementById('m-' + id), z = document.querySelector('#msgs').getBoundingClientRect(); if (!e) return false; const r = e.getBoundingClientRect(); return r.bottom > z.top && r.top < z.bottom }, id);
+  t(!await gor('f1'), 'fotoğraf önce ekranda değil'); await p.click('[data-jby="r1"]'); await w(900); t(await gor('f1'), 'dokununca fotoğrafa gider'); t(await p.evaluate(() => document.querySelector('#jmp93')?.getAttribute('aria-label')) === 'Yanıta geri dön', 'düğme: yanıta geri dön'); await shot('qt2');
+  await p.click('#jmp93'); await w(900); t(await gor('r1'), 'yanıta geri döner'); await p.evaluate(() => { const b = document.querySelector('#msgs'); b.scrollTop = b.scrollHeight }); await w(300);
+  await p.evaluate(() => document.querySelector('[data-jby="r5"]').click()); await w(2500); t(await gor('e003'), "300'den eski mesaj getirilip gösterilir"); await p.click('#jmp93'); await w(900); t(await gor('r5'), 'eskiden de geri döner');
+  await p.evaluate(() => { const b = document.querySelector('#msgs'); b.scrollTop = b.scrollHeight }); await w(300); await p.evaluate(() => msgMenu('r1')); await w(400); await p.evaluate(() => document.querySelector('#mmR').click()); await w(400);
+  const f1 = await p.evaluate(() => { S.replyTo = qtRp(S.msgs.find(m => m.id === 'f1')); drawReply(); const b = document.querySelector('.replybar .quote'), r = b.getBoundingClientRect(); return { img: !!b.querySelector('img'), w: r.right <= innerWidth, r: S.replyTo } }); t(f1.img && f1.w && f1.r.at > 0, 'yazarken üstte de küçük resim'); await w(200); await shot('qt3');
+  await p.fill('#msgIn', 'çok güzel'); await p.keyboard.press('Enter'); await w(700); t(await p.evaluate(() => { const m = S.msgs[S.msgs.length - 1]; return m.text === 'çok güzel' && m.reply.mid === 'f1' && m.reply.at > 0 && !document.querySelector('.replybar') }), 'yanıt gönderilir');
+  await p.evaluate(() => DB.update('chats/' + C + '/msgs/f1', { del: true, img: '' })); await w(600); t(await p.evaluate(() => [...document.querySelectorAll('[data-jump="f1"]')].every(e => /silindi/.test(e.textContent) && !e.querySelector('img'))), 'asıl mesaj silinince alıntı da güncellenir');
+  t(!errors.length, 'hata yok ' + errors.join('|')); console.log(ok + '/' + n); await b.close();
+})().catch(e => { console.log('PATLADI', e.message || e); process.exit(1) });

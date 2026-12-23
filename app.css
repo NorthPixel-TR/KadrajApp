@@ -6072,3 +6072,16 @@ body:has(.auth) #k51Ver{display:none}
 .cm-cap{padding-bottom:12px;margin-bottom:6px;border-bottom:1px solid var(--line)}
 .cm-ct{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;white-space:pre-line}.cm-cap.open .cm-ct{display:block}
 /*}*/
+/*@css:9802{*/
+#main .quote{display:flex;align-items:stretch;gap:8px;min-width:0;white-space:normal;overflow:hidden}
+#main #msgs .quote{position:relative;border-radius:10px;padding:6px 10px 6px 12px;max-width:16rem;opacity:1}
+#main .quote::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:currentColor;opacity:.55}
+.quote .q-t{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;line-height:1.3}
+.quote .q-t b{font-weight:700;font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quote .q-t span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;opacity:.85}
+.quote .q-t .i{width:.95em;height:.95em;vertical-align:-.12em;margin-right:4px;display:inline-block}
+.quote>img{width:42px;height:42px;flex:none;border-radius:6px;object-fit:cover;align-self:center;margin:0 -4px 0 0}
+.quote.qd .q-t span{font-style:italic;opacity:.65}
+#main .replybar .quote{position:relative;flex:1;margin:0;max-width:none;border:0;border-radius:10px;padding:5px 10px 5px 12px;background:rgba(127,127,127,.12)}
+#main .replybar .quote .q-t span{-webkit-line-clamp:1}
+/*}*/
