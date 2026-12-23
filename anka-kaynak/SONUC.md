@@ -33,3 +33,4 @@ Sihirli bitboard denendi (`--features magic`): masaüstünde arama ~%8 hızlı, 
 - Kıyamet koşulu (c1, 2 sn/hamle) Stockfish Orta (1400) karşısında: 24 oyun 17G 6B 1M (%83, ≈ +280 Elo → yaklaşık 1680). Telefon daha yavaş olabileceği için uygulamada 1650 yazıldı.
 - Aynı koşul (c1, 2 sn/hamle) Stockfish Zor (Skill 14) karşısında: 24 oyun 0G 13B 11M (%27, ≈ −172 Elo); b2 beyni 1 sn/hamleyle 20 oyunda 0G 7B 13M almıştı.
 - **9.8.3: d1 beyni** (H=128, aynı boy). Veriye c1 beyinli Anka'nın kendi oyunlarından yaklaşık 5,08 milyon konum daha eklendi (üçüncü nesil; başka motorun verisi yok), eğitim ayarı aynı. c1'e karşı 100 ms/hamle: 360 oyun 127G 143B 90M (%55,1 ± 4,0; ≈ +36 Elo). H=256 (d1-256, doğrulama 0,01250; H=128 0,01251) maçla denenmedi.
+- d1, 2 sn/hamle, Stockfish Zor karşısında: 24 oyun 0G 14B 10M (%29, ≈ −155 Elo; c1 aynı koşulda 0G 13B 11M). Fark ölçüm gürültüsünün içinde.
