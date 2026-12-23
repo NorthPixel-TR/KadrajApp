@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90912,APP_VER_RAW="9.9.12";
+const APP_V=90913,APP_VER_RAW="9.9.13";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -8592,7 +8592,9 @@ ACT.pmusic=()=>pmSheet();
 /* 6.1 Rota resim çizer: Rota'ya "kedi çiz", "çiz: uzayda bir kedi", "deniz kenarı resmi yap" yazınca (rotaDrawQ) istem köprünün /image yoluna gider
    (kAI.image; Workers AI FLUX, süzgeç ve günlük sınır köprüde, çocuk modunda daha sıkı). Resim botImg ile 640 px'e küçültülüp Rota'nın mesajı olarak
    (img) data/users/{uid}/bot-rota'ya yazılır; botSlim son 3 resmi tutar. Köprü eskiyse (404) Rota güncelleme gerektiğini söyler. */
-kAI.image=async function(prompt,{child=false,timeout=120000}={}){if(!this.ready())throw this.err("off","Yapay zekâ bağlantısı kurulmamış.");
+/* 9.9.13: çizim modeli ara sıra boş döner; bir kez kendiliğinden yeniden denenir (kota dolu ve uygunsuz istekte denenmez) */
+kAI.image=async function(p,o){try{return await this.image1(p,o)}catch(e){if(!e||e.code!=="image_failed")throw e;await sleep(1800);return this.image1(p,o)}};
+kAI.image1=async function(prompt,{child=false,timeout=120000}={}){if(!this.ready())throw this.err("off","Yapay zekâ bağlantısı kurulmamış.");
  let tok="";try{tok=await FB.auth.currentUser.getIdToken()}catch{throw this.err("auth","Oturum doğrulanamadı, yeniden giriş yap.")}
  const ac=new AbortController();const t=setTimeout(()=>ac.abort(),timeout);let r;
  try{r=await fetch(this.url()+"/image",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({prompt:String(prompt).slice(0,400),child:!!child}),signal:ac.signal})}
