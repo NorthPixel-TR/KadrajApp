@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90906,APP_VER_RAW="9.9.6";
+const APP_V=90907,APP_VER_RAW="9.9.7";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -1745,7 +1745,7 @@ const CC=ChessCore();const PIMG=pieceSvgs();
 const CLEVELS=[{n:"Aptal",r:250,all:true,depth:2,sigma:170,bl:.22},{n:"Kolay",r:800,all:true,depth:2,sigma:60,bl:.07},{n:"Orta",r:1400,all:true,depth:3,sigma:18,bl:.02},{n:"Zor",r:2000,depth:5,time:1400},{n:"Usta",r:2700,depth:8,time:2800}];
 /* Anka seviyeleri (9.3.20): puanlar arenada Stockfish seviyelerine karşı ölçülerek verildi */
 const ANKA_AD="Shark 4.1";/* ekranda görünen ad + motor sürümü (büyük yenilik 4 → 5, küçük 4.1); geçmiş kayıtları "Anka" kalır */
-const AK_LV=[{n:"Sığ Su",r:250,all:true,depth:1,sigma:410,bl:.37},{n:"Dalga",r:550,all:true,depth:3,sigma:30,bl:.02},{n:"Akıntı",r:900,all:true,depth:5,sigma:8,bl:0},{n:"Derin",r:1250,depth:8},{n:"Megalodon",r:1650,depth:40,time:2000}];
+const AK_LV=[{n:"Wyvern",r:250,all:true,depth:1,sigma:410,bl:.37},{n:"Basilisk",r:550,all:true,depth:3,sigma:30,bl:.02},{n:"Hydra",r:900,all:true,depth:5,sigma:8,bl:0},{n:"Kraken",r:1250,depth:8},{n:"Leviathan",r:1650,depth:40,time:2000}];
 const chLvO=()=>{const L=CH.ak?AK_LV:CLEVELS;return L[CH.level]||L[1]};
 const akOn=()=>settings.chessEng==="anka";
 const CTHEMES={kadraj:["#e6efe9","#6f9f8d","Kadraj"],yesil:["#ebecd0","#779556","Klasik"],ahsap:["#f0d9b5","#b58863","Ahşap"],gece:["#dee3e6","#8ca2ad","Gece"]};
@@ -2396,7 +2396,7 @@ const RULES=rulesText([]);
 /* ============ Botlar & Rota ============ */
 const APP_GUIDE=`- 5.8: sohbette + › Dosya ile PDF, Word, sunum gibi dosyalar gönderilir (en çok 8 MB, birden çok seçilebilir); PDF, yazı ve resim dosyaları Kadraj içinde açılır, Sohbet ayrıntıları › Dosyalar hepsini listeler. Yanıtlanan mesajın üstünde kimin yazdığı ve fotoğrafsa küçük resmi görünür; dokununca o mesaja gider (çok eskiyse getirir), sağ alttaki düğme yanıta geri döndürür.
 5.4.2: İnternet yokken yazılan mesaj saat işaretiyle bekler, bağlantı gelince kendiliğinden gider ve karşı tarafa bildirimi düşer (uygulama kapansa da).
-5.4 Tendürek: Satrançta Kadraj'ın kendi motoru Shark çok güçlendi (eski adı Anka; seviyeleri Sığ Su, Dalga, Akıntı, Derin, Megalodon); Shark – Stockfish maçı izlenebilir. Sohbette mesaja basılı tut › Seç: birden çok mesajı birlikte ilet, kopyala, yıldızla, sil; İlet'te en çok 5 sohbet seçilir.
+5.4 Tendürek: Satrançta Kadraj'ın kendi motoru Shark çok güçlendi (eski adı Anka; seviyeleri Wyvern, Basilisk, Hydra, Kraken, Leviathan); Shark – Stockfish maçı izlenebilir. Sohbette mesaja basılı tut › Seç: birden çok mesajı birlikte ilet, kopyala, yıldızla, sil; İlet'te en çok 5 sohbet seçilir.
 - 5.7: Klaket'in ortasına basılı tutunca video durur ve yazılar gizlenir, bırakınca sürer; sağ ya da sol kenarına basılı tutunca 2x hızlanır.
 - 5.7: hikâyeye basılı tutunca durur, bırakınca sürer; bilgisayarda sağ/sol ok ve boşluk tuşu çalışır.
 - 5.7: Sohbetler sayfasındaki arama kutusu mesajların içinde de arar (bütün sohbetler, bu cihazdaki mesajlar); sonuca dokununca o mesaja gider.
@@ -2868,7 +2868,7 @@ setTimeout(verTidyCache,9000);
 /* ---- A · Neler yeni ---- */
 /* Yalnızca şu anki ara sürümün maddeleri gösterilir (v: o sürümün APP_V'si); yeni sürümde eski maddeleri silip yenilerini yaz. */
 const WN_ITEMS=[
-  {v:90900,ic:"knight",g:"#0B0B0C",t:"Anka artık Shark",d:"Kadraj'ın satranç motorunun yeni adı, logosu ve seviyeleri: Sığ Su'dan Megalodon'a.",go:"chess"},
+  {v:90900,ic:"knight",g:"#0B0B0C",t:"Anka artık Shark",d:"Kadraj'ın satranç motorunun yeni adı, logosu ve seviyeleri: Wyvern'den Leviathan'a.",go:"chess"},
   {v:90900,ic:"dosya99",g:"#E5484D",t:"Sohbette dosya gönder",d:"+ › Dosya: PDF, Word, ders notu. PDF'ler Kadraj'ın içinde açılır.",go:"chats"},
   {v:90900,ic:"type",g:"#5E5CE6",t:"Videolarda altyazı",d:"CC'ye dokun: Klaketlerde ve sohbet videolarında konuşulanlar ekranda yazar.",go:"reels"},
   {v:90900,ic:"spark",g:"#0095F6",t:"Rota daha iyi düşünüyor",d:"Sohbeti hatırlar, önce çözüp kontrol eder, sonra doyurucu cevap verir.",go:"chats"},
