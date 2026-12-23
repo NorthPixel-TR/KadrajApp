@@ -1479,7 +1479,9 @@ async function sendMessage(key,payload){const k=keyInfo(key);if(k.type==="dm"&&!
    w.then(r=>{OB.done(mid,r);if(!r){unsent();if(chatKey===k.cid&&S.msgs.length)updateLast(k,S.msgs[S.msgs.length-1])}});return true}
   ok=await w;if(!ok){OB.drop(mid);return unsent()}OB.done(mid,true);await mt}
  else{if(!ok){OB.drop(mid);return unsent()}OB.done(mid,true);await meta()}
- if((k.type==="meydan"||k.type==="group")&&/@rota\b/i.test(payload.text||""))rotaInRoom(key,k);return true}
+ if((k.type==="meydan"||k.type==="group")&&/@rota\b/i.test(payload.text||""))rotaInRoom(key,k,payload);return true}
+/* cid sohbetinin yüklü mesajları: beklerken başka sohbete geçildiyse S.msgs onundur, önbellekten okunur. own: az önce gönderilen kendi mesajım */
+function msgsOf(cid,own){if(chatKey===cid)return S.msgs||[];const L=MSGC[cid]||[];return own&&own.text&&!L.some(m=>m.from===S.uid&&m.text===own.text&&now()-m.at<6e4)?[...L,{...own,from:S.uid,at:now()}]:L}
 async function rotaInRoom(key,k){S.botTyping="bot:rota@"+key;renderMsgs();let reply=null;
  try{const sample=S.caps.sample;if(sample){const tr=S.msgs.slice(-8).map(m=>`${P(m.from).name}: ${m.text||"[paylaşım]"}`).join("\n");const r=await sample(`${ROTA_SYS}\n\nŞu an "${k.type==="meydan"?"Meydan (herkese açık ortak sohbet)":"bir grup sohbeti"}" içindesin ve biri seni @rota diye çağırdı. Konuşma:\n${tr}\n\nRota olarak kısa (1-4 cümle) yanıt ver. Sadece yanıt metnini yaz.`,{cache:false,modelTier:"quick"});reply=(r&&r.text||"").trim()}}catch(e){console.warn(e)}
  if(!reply)reply=fallbackRota(S.msgs[S.msgs.length-1]?.text||"");S.botTyping=null;
@@ -7409,7 +7411,7 @@ const sendMessageBase520=sendMessage;
 sendMessage=async function(key,payload,...rest){const r=await sendMessageBase520.call(this,key,payload,...rest);
  try{const k=keyInfo(key);const men=/@rota\b/i.test((payload&&payload.text)||"");const rep=!!(payload&&payload.reply&&payload.reply.from==="bot:rota");
   /* DM'de @rota; 5.2.3: her sohbette Rota'nın mesajına kaydırıp yanıt verince de Rota konuşur (grup/Meydan'daki @rota'yı eski kod zaten çağırıyor) */
-  if(r===true&&k&&(k.type==="dm"||k.type==="group"||k.type==="meydan")&&((k.type==="dm"&&men)||(rep&&!(men&&k.type!=="dm"))))rotaJoin(key,k)}catch(e){console.warn(e)}return r};
+  if(r===true&&k&&(k.type==="dm"||k.type==="group"||k.type==="meydan")&&((k.type==="dm"&&men)||(rep&&!(men&&k.type!=="dm"))))rotaJoin(key,k,payload)}catch(e){console.warn(e)}return r};
 /* mesajlardaki @etiketler, benden bahsedenler, DM'deki Rota etiketi, grupta yazanlar */
 function mnUserMap(){const m=new Map([["rota","bot:rota"],["rota.rehber","bot:rota"]]);for(const[u,p]of Object.entries(S.profiles||{}))if(p&&p.username)m.set(String(p.username).toLowerCase(),u);return m}
 function mnTag(el,map,myU){const re=/@([\w.ğüşıöçĞÜŞİÖÇ]{2,30})/g;let hit=false;const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);const nodes=[];while(w.nextNode())if(w.currentNode.nodeValue.includes("@")&&!w.currentNode.parentElement.closest(".mtag,.rq,.reply,button,a"))nodes.push(w.currentNode);
@@ -7458,9 +7460,9 @@ renderMsgs=function(...a){const b0=$("#msgs");const g0=glBefore(b0);const was=!!
  document.addEventListener("click",e=>{const row=e.target.closest&&e.target.closest("#msgs .mrow");if(row&&row._swpAt&&now()-row._swpAt<400){e.stopPropagation();e.preventDefault()}},true)})();
 /* 5.2.3: @rota ile çağrılan Rota (DM, grup, Meydan) tek yerden: yazıyor göstergesi, harf harf yanıt (rtTypewrite),
    sorunun kendisiyle internet araması, anlaşılır hata yanıtı. Eskileri rotaJoinOld / rotaInRoomOld. */
-rotaJoin=async function(key,k){S.botTyping="bot:rota@"+key;renderMsgs();let reply=null,err=null;
+rotaJoin=async function(key,k,own){S.botTyping="bot:rota@"+key;renderMsgs();let reply=null,err=null;
  const place=k.type==="dm"?`iki arkadaşın (${me().name} ve ${P(k.uid).name}) özel sohbeti`:k.type==="meydan"?"Meydan (herkese açık ortak sohbet)":"bir grup sohbeti";
- const vis=(S.msgs||[]).filter(m=>m&&!(m.sch&&m.at>now()));/* hunt: zamanı gelmemiş mesajlar Rota'ya gitmesin */const mine=[...vis].reverse().find(m=>m.from===S.uid);const rq=mine&&mine.reply&&mine.reply.from==="bot:rota"?`\n(${me().name}, senin "${String(mine.reply.text||"").slice(0,120)}" mesajına yanıt verdi.)`:"";const q=String((mine&&mine.text)||"").replace(/@rota(\.rehber)?\b/ig,"").trim().slice(0,400);
+ const vis=msgsOf(k.cid,own).filter(m=>m&&!(m.sch&&m.at>now()));/* hunt: zamanı gelmemiş mesajlar Rota'ya gitmesin */const mine=[...vis].reverse().find(m=>m.from===S.uid);const rq=mine&&mine.reply&&mine.reply.from==="bot:rota"?`\n(${me().name}, senin "${String(mine.reply.text||"").slice(0,120)}" mesajına yanıt verdi.)`:"";const q=String((mine&&mine.text)||"").replace(/@rota(\.rehber)?\b/ig,"").trim().slice(0,400);
  try{const sample=S.caps.sample;if(sample){const tr=vis.slice(-14).map(m=>`${P(m.from).name}: ${m.text||"[paylaşım]"}`).join("\n");
   const r=await sample(`${ROTA_SYS}\n\nŞu an ${place} içindesin; ${me().name} ${rq?"senin mesajına yanıt verdi":"seni @rota diye sohbete çağırdı"}. Konuşma:\n${tr}${rq}\n\nRota olarak konuşmaya uygun, kısa (1-4 cümle) bir yanıt ver. Sadece yanıt metnini yaz.`,{cache:false,modelTier:"quick",...(q?{search:q}:{})});reply=(r&&r.text||"").trim()}}catch(e){err=e;console.warn(e)}
  if(!reply)reply=err&&err.code==="rate_limited"?(/hızlı/i.test(err.message||"")?"Çok hızlı soruyorsun. 1 dakika sonra yeniden dene.":"Kullanım hakkın bitti. 00:00'da yenilenir."):err?"Şu an bağlanamadım, birazdan yine dene.":fallbackRota(q);
@@ -7469,7 +7471,7 @@ rotaJoin=async function(key,k){S.botTyping="bot:rota@"+key;renderMsgs();let repl
  await write(()=>DB.set(`chats/${k.cid}/msgs/${mid}`,msg),{quiet:true});
  const last={last:{text:reply.slice(0,80),from:"bot:rota",at},updatedAt:at};
  if(k.type==="meydan")await write(()=>DB.set("chats/meydan",last),{quiet:true});else await write(()=>DB.update("chats/"+k.cid,last),{quiet:true})};
-rotaInRoom=function(key,k){return rotaJoin(key,k)};
+rotaInRoom=function(key,k,own){return rotaJoin(key,k,own)};
 /*}@js:520*/
 /*@js:530{*/
 /* 5.3.0 Çoklu fotoğraf: bir paylaşımda en fazla PH_MAX fotoğraf. İlk fotoğraf eskisi gibi `src`/`img` alanında durur
@@ -12351,7 +12353,7 @@ function rpopOk(k,payload){try{if(!k||k.type!=="group"||!S.uid||S.mode!=="cloud"
  const d=new Date(t+3*3600e3).toISOString().slice(0,10),lk="kadraj_rpop_"+S.uid,st=LS.get(lk)||{};if(st.d===d&&(st.n||0)>=RPOP_DAY)return false;
  if(Math.random()>=(window.__rpopP!=null?window.__rpopP:RPOP_P))return false;LS.set(lk,{d,n:(st.d===d?st.n||0:0)+1});return true}catch(e){return false}}
 async function rotaPop(key,k){RPOP_BUSY=1;try{await new Promise(r=>setTimeout(r,window.__rpopWait!=null?window.__rpopWait:2000+Math.random()*3000));
- const c=S.chats[k.cid]||{};if(c.rotaOff)return;const t=now(),vis=(S.msgs||[]).filter(m=>m&&!m.sys&&!(m.sch&&m.at>t));
+ const c=S.chats[k.cid]||{};if(c.rotaOff)return;const t=now(),vis=msgsOf(k.cid).filter(m=>m&&!m.sys&&!(m.sch&&m.at>t));
  const tr=vis.slice(-14).map(m=>`${m.from==="bot:rota"?"Rota":P(m.from).name}: ${m.text||"[fotoğraf/paylaşım]"}`).join("\n");if(!tr)return;
  if(chatKey===k.cid){S.botTyping="bot:rota@"+key;renderMsgs()}let reply="";
  try{const r=await S.caps.sample(`${ROTA_SYS}\n\nŞu an "${c.name||"grup"}" adlı arkadaş grubunun sohbetindesin. Kimse seni çağırmadı; muhabbete kendiliğinden, bir arkadaş gibi araya giriyorsun. Konuşma:\n${tr}\n\nSon konuşulana uygun tek bir kısa mesaj yaz (en çok 1-2 cümle): yerinde bir espri, takılma ya da eğlenceli bir yorum. Kimseyi kırma, kimsenin özelini ifşa etme, konuyu değiştirme, soru-cevap gibi açıklama yapma, "araya giriyorum" deme. Sadece mesaj metnini yaz.`,{cache:false,modelTier:"quick"});reply=String((r&&r.text)||"").trim().replace(/^Rota:\s*/i,"")}catch(e){console.warn(e)}
