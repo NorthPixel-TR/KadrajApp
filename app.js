@@ -13677,6 +13677,7 @@ function kpvOpen(key,items){return new Promise(res=>{let done=false,i=0,ink=fals
  const show=()=>{cur=null;const q=x();st.innerHTML=q.img?`<canvas></canvas><canvas class="ik"></canvas>`:q.url?`<video src="${esc(q.url)}" controls playsinline muted loop></video>`:`<p>Video hazır</p>`;ta.value=q.cap;tools();strips();if(q.img)fit()};
  const go=()=>{if(cr)return;x().cap=once?"":ta.value;const out=[];for(const q of L){const cap=q.cap.replace(/\s+/g," ").trim().slice(0,KPV_MAX);if(q.img){let img=q.img;try{img=kpvBake(q)}catch(e){console.warn("kpv",e)}out.push({...q.o,img,cap,once:once&&onceOk?1:0})}else out.push({...q.o,cap})}fin(out);closeLayer("kpv")};
  const quit=()=>{if(L.some(q=>q.cap.trim()||q.st.length||q.org)||ta.value.trim())return dialog("Vazgeçilsin mi?","Yazdığın ve çizdiğin şeyler silinir, fotoğraf gönderilmez.",[{label:"Vazgeç",cls:"danger",fn:()=>closeLayer("kpv")},{label:"Devam et",cls:"sec"}]);closeLayer("kpv")};
+ l._guard=()=>{if(cr)crop(false);else quit();return true};/* geri tuşu ve Esc, çarpı düğmesi gibi */
  l.addEventListener("click",e=>{const b=e.target.closest("[data-kpv],[data-kpvi],[data-kpvc]");if(!b)return;e.stopPropagation();
   if(b.dataset.kpvc){col=b.dataset.kpvc;tools();return}
   if(b.dataset.kpvi){x().cap=ta.value;i=+b.dataset.kpvi;show();return}
