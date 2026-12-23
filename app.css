@@ -4912,7 +4912,7 @@ html.reduce-motion #intro .in-vf .in-ring{display:none}
 #main>.auth.wel{height:100%;min-height:0;box-sizing:border-box}
 #main>.auth.wel .wel-art{flex:1 1 0;height:auto;min-height:8.5rem;max-height:25rem}
 #main>.auth.wel .np-from{margin-top:auto;padding-top:4px}
-#main:has(>.auth.wel){overscroll-behavior:none}
+html.welon #main{overscroll-behavior:none}
 #main>.auth:not(.wel){box-sizing:border-box}
 #main>.auth:not(.wel) .np-from{margin:auto auto 0;padding-top:6px}
 @media (max-height:800px){#main>.auth:not(.wel){gap:14px;padding-top:16px;padding-bottom:12px}}
@@ -5377,9 +5377,9 @@ html,body{overscroll-behavior:none}
 /*@css:9000C{*/
 /* 9.0 (w9) Satranç: chess.com düzeni (.chess.c9), Claude yorumlu sonuç kartı (.c9end), oyun incelemesi (.c9rv), yönetici sesleri (.c9adm).
    Renkler yalnızca satranç oyunu ekranı açıkken (html:has) koyulaşır; sonsuz animasyon yok, backdrop-filter yok. */
-/* !important: seçili renk teması (applyAccent) bu değişkenleri html'e satır içi yazar (9.9.9) */html:has(#main .chess.c9){--bg:#302e2b!important;--surface:#262421!important;--surface-2:#3c3a37!important;--line:#45423e!important;--fg:#ffffffe6!important;--muted:#a7a6a2!important;--accent:#81b64c!important;--accent-ink:#fff!important;--accent-soft:#3a4a2a!important;color-scheme:dark}
-html:has(#main .chess.c9) body,html:has(#main .chess.c9) .shell,html:has(#main .chess.c9) #main{background:#302e2b}
-html:has(#main .chess.c9) #top{background:#262421;color:#fff;border-color:#3c3a37}
+/* !important: seçili renk teması (applyAccent) bu değişkenleri html'e satır içi yazar (9.9.9) */html.c9on:not(#_._){--bg:#302e2b!important;--surface:#262421!important;--surface-2:#3c3a37!important;--line:#45423e!important;--fg:#ffffffe6!important;--muted:#a7a6a2!important;--accent:#81b64c!important;--accent-ink:#fff!important;--accent-soft:#3a4a2a!important;color-scheme:dark}
+html.c9on:not(#_._) body,html.c9on:not(#_._) .shell,html.c9on:not(#_._) #main{background:#302e2b}
+html.c9on:not(#_._) #top{background:#262421;color:#fff;border-color:#3c3a37}
 .chess.c9{--accent:#81b64c;--accent-ink:#fff;--accent-soft:rgba(129,182,76,.18);color:var(--fg)}
 .c9 #dgt85{display:none!important}
 /* telefonda sıra: açılış adı, rakip, tahta, sen, hamleler, inceleme, sohbet, araç çubuğu */
@@ -5634,7 +5634,7 @@ html.reduce-motion #intro .in-vf.hm9 .hm-l{animation:none!important;stroke-dasho
 #webGate .wg-mk svg{width:56px!important;height:56px!important;color:var(--fg)!important}
 /*}@css:9000U*/
 /*@css:9006{*/#op86,#op86 *{color:#fff!important}/*}*/
-/*@css:9007{*/#cBub{color:#fff!important}html:has(#main .chess.c9) #top{background:#302e2b!important;border-color:#302e2b!important}html:has(#main .chess.c9) #top,html:has(#main .chess.c9) #top *{color:#fff!important}/*}*/
+/*@css:9007{*/#cBub{color:#fff!important}html.c9on:not(#_._) #top{background:#302e2b!important;border-color:#302e2b!important}html.c9on:not(#_._) #top,html.c9on:not(#_._) #top *{color:#fff!important}/*}*/
 /*@css:9008{*/.c9end .c6e-tt b{font-weight:900!important}/*}*/
 /*@css:9010{*/.c9end .c6e-tt b{white-space:pre-line;line-height:1.15}
 #c9Say:empty::before{content:"Bir saniye, oyunu inceliyorum…"}
@@ -5692,7 +5692,7 @@ html.reduce-motion #intro .in-vf.hm9 .hm-l{animation:none!important;stroke-dasho
 /*@css:9021{*/.c9end .c9ld-tb{border-radius:8px;box-shadow:none}
 .c9end .c9ld-tb i{background:#5b5955!important}.c9end .c9ld-tb i:nth-child(odd){background:#6f6d69!important}
 .c9end .c9ld-tb img{transition:transform .32s ease!important}/*}*/
-/*@css:9100{*/img.sfav{border-radius:22%;object-fit:cover;display:block}#cBub{display:none}html:has(#main .chess.c9) .c6bf img.sfav{width:64px;height:64px}/*}*/
+/*@css:9100{*/img.sfav{border-radius:22%;object-fit:cover;display:block}#cBub{display:none}html.c9on:not(#_._) .c6bf img.sfav{width:64px;height:64px}/*}*/
 /*@css:9200{*/
 .pc.k84-fall img,.pc.k84-win img,.pc.k84-dr img{animation:none!important;transform:none!important;filter:none!important}
 .cfx .k92sq{position:absolute;left:0;top:0;width:12.5%;height:12.5%;pointer-events:none;background:#E0393E;animation:k92sq 1.9s ease both}
@@ -6000,7 +6000,7 @@ a.klk{color:var(--accent);text-decoration:underline;text-underline-offset:2px;te
 /*}*/
 /*@css:9715{*/
 :root[data-ui] .btn.line:not(.ghost):not(.sec):not(.danger):not(.warn){background-color:var(--surface);color:var(--fg);border-color:var(--line)}
-body:has(.auth) #k51Ver{display:none}
+html.authon #k51Ver{display:none}
 /*}*/
 /*@css:9717{*/
 .st-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.st-bar .btn{min-width:0;padding:0 8px;gap:6px;font-size:.88rem}.st-bar .btn svg{flex:none}.st-bar .btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
