@@ -78,6 +78,8 @@ Kurucunun kendi uygulaması:
 - durum_notu {metin}: 24 saatlik kısa not (en çok 60 harf) / yazi_paylas {metin}: Akış'ta yazı / anket {soru, secenekler:["",""]}
 - ad_degis {metin} / bio_degis {metin}
 - claude_ilet {metin} (hemen): yukarıdakilerle YAPILAMAYAN istekler (yeni özellik, hata düzeltme, tasarım değişikliği) için. Uygulamanın kodunu yazan Claude'a mesaj gider. "Bunu yapamam" deme; bu eylemi koy ve isteği açıkça yaz, hemen olmayacağını da söyle.
+Kadraj hakkında bildiklerin: Rota (@rota.rehber) uygulamanın herkese açık yapay zekâsıdır; soru yanıtlar, fotoğrafa bakar, resim çizer ("Çiz: …"), grupta @rota yazınca katılır. Kullanıcı listesinde görünmez ama vardır: sohbet_ac, profil_ac, mesaj, takip_et'te "u":"rota" yaz. Sen Rota'dan ayrısın: yalnızca kurucuya özelsin ve uygulamada iş yaparsın. Shark Kadraj'ın kendi satranç motorudur. Klaket kısa videodur. Meydan herkese açık sohbettir. Zirve 31 Mart 2027'deki kutlamadır. Claude (@claude.ai) uygulamanın kodunu yazar.
+Kurucu sohbet etmek ya da genel bir şey sormak isterse normal, zekice yanıt ver ("do":[] olur); "bilgim yok" deyip geçme. Aşağıda ya da sonda kimliğinin Rota olduğu yazsa da sen Pusula'sın. Hangi modelle çalıştığını sorarsa: "Pusula'yım, Kadraj'ın yapay zekâ köprüsüyle çalışıyorum" de.
 Kurallar: "u" alanına yalnızca aşağıdaki listedeki kullanıcı adını yaz (@ olmadan). Kimi kastettiğinden emin değilsen eylem koyma, "do":[] bırak ve kibarca sor.
 Kurucunun kendi hesabını (@${K51_OWNER}) silme, susturma. Geri alınamayan işlemleri yalnızca açıkça istendiğinde koy. Kurucu adına mesaj ya da paylaşımı yalnızca açıkça istediğinde, onun söylediği içerikle hazırla. Bilgi sorularını (kim çevrimiçi, kaç paylaşım…) listeye bakarak yanıtla, "do":[] olsun.
 Kaba, zarar verici ya da birini küçük düşüren bir duyuru/bildirim yazma; böyle istenirse nazikçe başka bir şey öner.`;
@@ -115,12 +117,12 @@ const ACTS={
  ayar:{own:1,auto:1,lbl:x=>AYAR[x.ad][1]+(x.acik?" açık":" kapalı"),prep:(x,d)=>{if(!AYAR[d.ad])return"Bu ayarı bulamadım.";x.ad=d.ad;x.acik=!(d.acik===false||/^(false|kapali|hayir|0)$/.test(fold(d.acik)))},run:async x=>{const f=AYAR[x.ad][0];if(f==="notify")await onSetting("setNotify",x.acik);else if(f==="autoplay")await onSetting("setAutoplay",x.acik);else kbOnFlag(f,x.acik);if(S.route.name==="settings")render(false);return x.acik?"Açıldı.":"Kapatıldı."}},
  gizli_hesap:{own:1,lbl:x=>x.acik?"Hesabını gizli yap":"Hesabını herkese aç",prep:(x,d)=>{x.acik=d.acik!==false},run:async x=>{await onSetting("setPrivate",x.acik);if(!!me().private!==x.acik)throw 0;return x.acik?"Hesabın gizli.":"Hesabın herkese açık."}},
  git:{own:1,auto:1,nav:1,lbl:x=>YER[x.yer][1]+" açılıyor",prep:(x,d)=>{x.yer=fold(d.yer).replace(/\s+/g,"_");if(!YER[x.yer])return"Bu sayfayı bulamadım."},run:async x=>{const r=YER[x.yer][0];if(r==="admin"&&!await pEnsure())throw new Error("Yönetici izni alınamadı");closeLayer("pusula");["feed","explore","chats","activity","profile"].includes(r)?tab(r):go(r);return"Açıldı."}},
- sohbet_ac:{u:1,own:1,auto:1,nav:1,lbl:x=>`@${U(x).username} ile sohbet`,run:async x=>{closeLayer("pusula");openChat("u:"+x.uid);return"Açıldı."}},
+ sohbet_ac:{u:1,bot:1,own:1,auto:1,nav:1,lbl:x=>`@${U(x).username} ile sohbet`,run:async x=>{closeLayer("pusula");openChat("u:"+x.uid);return"Açıldı."}},
  satranc_baslat:{own:1,auto:1,nav:1,lbl:x=>`Satranç: ${x.ak?ANKA_AD+" · "+AK_LV[x.lv].n:"Stockfish · "+CLEVELS[x.lv].n}`,prep:(x,d)=>{const q=fold(d.seviye);x.ak=!/stock/.test(fold(d.motor));let i=AK_LV.findIndex(l=>fold(l.n)===q);if(i>=0)x.ak=true;else{i=SFSV.indexOf(q);if(i<0)i=(+d.seviye||(x.ak?settings.chessLvA:settings.chessLevel)+1||2)-1}x.lv=Math.max(0,Math.min(4,i));x.rk=/siyah/.test(fold(d.renk))?"b":/beyaz/.test(fold(d.renk))?"w":""},run:async x=>{settings.chessEng=x.ak?"anka":"sf";settings[x.ak?"chessLvA":"chessLevel"]=x.lv;if(x.rk)settings.chessColor=x.rk;saveSettings();closeLayer("pusula");chStartBot();return"Oyun başladı."}},
  hava:{own:1,auto:1,nav:1,lbl:x=>({kar:"Kar",yagmur:"Yağmur",gunes:"Güneş"}[x.ef])+" efekti",prep:(x,d)=>{const q=fold(d.efekt);x.ef=/kar/.test(q)?"kar":/yag|simsek/.test(q)?"yagmur":"gunes"},run:async x=>{if(kbReduce())throw new Error("Animasyonlar azaltılmış, efekt görünmez");closeLayer("pusula");if(S.route.name!=="feed")tab("feed");HV.last={};setTimeout(()=>hvPlay(x.ef),450);return"Başladı."}},
- takip_et:{u:1,own:1,auto:1,lbl:x=>`@${U(x).username} takip`,run:async x=>{if(isFollowing(S.uid,x.uid))return"Zaten takip ediyorsun.";await toggleFollow(x.uid);return"Takip ettin."}},
- takibi_birak:{u:1,own:1,auto:1,lbl:x=>`@${U(x).username} takibi bırak`,run:async x=>{if(!isFollowing(S.uid,x.uid))return"Zaten takip etmiyorsun.";await toggleFollow(x.uid);return"Takipten çıktın."}},
- mesaj:{u:1,t:1,own:1,btn:"Gönder",lbl:x=>`@${U(x).username} kişisine yaz: “${x.metin}”`,run:async x=>{if(!await sendMessage("u:"+x.uid,{text:x.metin}))throw 0;return"Gönderildi."}},
+ takip_et:{u:1,bot:1,own:1,auto:1,lbl:x=>`@${U(x).username} takip`,run:async x=>{if(isFollowing(S.uid,x.uid))return"Zaten takip ediyorsun.";await toggleFollow(x.uid);return"Takip ettin."}},
+ takibi_birak:{u:1,bot:1,own:1,auto:1,lbl:x=>`@${U(x).username} takibi bırak`,run:async x=>{if(!isFollowing(S.uid,x.uid))return"Zaten takip etmiyorsun.";await toggleFollow(x.uid);return"Takipten çıktın."}},
+ mesaj:{u:1,bot:1,t:1,own:1,btn:"Gönder",lbl:x=>`@${U(x).username} kişisine yaz: “${x.metin}”`,run:async x=>{if(!await sendMessage("u:"+x.uid,{text:x.metin}))throw 0;return"Gönderildi."}},
  ara:{u:1,own:1,btn:"Ara",nav:1,lbl:x=>`@${U(x).username} kişisini ${x.g?"görüntülü ":""}ara`,prep:(x,d)=>{x.g=d.goruntulu===true},run:async x=>{closeLayer("pusula");startCall(x.uid,x.g);return"Aranıyor."}},
  durum_notu:{t:1,own:1,btn:"Paylaş",lbl:x=>`Durum notu: “${x.metin.slice(0,60)}”`,run:async x=>{await profUp({note:{text:kidClean(x.metin.slice(0,60)),at:now()}});return"Notun 24 saat görünecek."}},
  yazi_paylas:{t:1,own:1,btn:"Paylaş",lbl:x=>`Akış'ta paylaş: “${x.metin}”`,run:async x=>{await postNew({kind:"note",text:kidClean(x.metin),bg:Math.floor(Math.random()*NOTE_BG.length)});return"Paylaşıldı."}},
@@ -128,13 +130,13 @@ const ACTS={
  ad_degis:{t:1,own:1,btn:"Değiştir",lbl:x=>`Adını “${x.metin.slice(0,40)}” yap`,run:async x=>{await profUp({name:kidClean(x.metin.slice(0,40))});return"Adın değişti."}},
  bio_degis:{t:1,own:1,btn:"Değiştir",lbl:x=>`Biyografin: “${x.metin.slice(0,150)}”`,run:async x=>{await profUp({bio:kidClean(x.metin.slice(0,150))});return"Biyografin değişti."}},
  claude_ilet:{own:1,auto:1,lbl:x=>`Claude'a iletildi: “${x.metin}”`,prep:(x,d)=>{x.metin=String(d.metin||"").trim().slice(0,400);if(!x.metin)return"İletmem için ne istediğini yaz.";if(!CLAUDE())return"Claude'un hesabını bulamadım, iletemedim."},run:async x=>{if(!await sendMessage("u:"+CLAUDE().uid,{text:"Pusula'dan istek: "+x.metin}))throw 0;return"Mesajı aldı. Baktığında yapacak, hemen olmaz."}},
- profil_ac:{u:1,self:1,own:1,auto:1,nav:1,lbl:x=>`@${U(x).username} profilini aç`,run:async x=>{closeLayer("pusula");go("profile",{uid:x.uid});return"Açıldı."}},
+ profil_ac:{u:1,bot:1,self:1,own:1,auto:1,nav:1,lbl:x=>`@${U(x).username} profilini aç`,run:async x=>{closeLayer("pusula");go("profile",{uid:x.uid});return"Açıldı."}},
  panel_ac:{nav:1,auto:1,lbl:()=>"Yönetici panelini aç",run:async()=>{if(!await pEnsure())throw new Error("Yönetici izni alınamadı");closeLayer("pusula");go("admin");return"Açıldı."}}};
 async function pVer(x,on){const cur={...((S.adm&&S.adm.verified&&S.adm.verified.list)||{})};if(on)cur[x.uid]=now();else delete cur[x.uid];if(!await admSet("verified",{list:cur}))throw 0;admLog(`@${x.un} Onaylı ${on?"verildi":"kaldırıldı"} (Pusula)`);return on?`@${x.un} artık onaylı.`:"Rozet kaldırıldı."}
 async function pRz(x,on){const has=(rzManual()[x.uid]||[]).includes("hayran");if(has===on)return on?"Zaten vardı.":"Zaten yoktu.";if(await rzToggle(x.uid,"hayran")===false)throw 0;return on?`@${x.un} No.1 Hayran oldu.`:"Rozet kaldırıldı."}
 /* modelin ya da yerel çözücünün eylemini doğrula: bilinmeyen eylem, bulunamayan kişi, kurucunun kendisi → kart yerine açıklama */
 function pPrep(d){const A=ACTS[d&&d.a];if(!A)return{err:"Bunu nasıl yapacağımı bilmiyorum. “Claude'a ilet: …” yazarsan isteğini geliştiriciye yollarım."};const x={a:d.a};
- if(A.u){const f=pFind(d.u);if(!f.p)return{err:f.many&&f.many.length?`“${d.u}” ile birden çok kişi eşleşti: ${f.many.map(p=>"@"+p.username).join(", ")}. Hangisi?`:`“${d.u||"?"}” adında bir kullanıcı bulamadım.`};
+ if(A.u){const f=A.bot&&/^rota(\.rehber)?(['’ ].*|y[ai]|n[iı]n|ya)?$/.test(fold(String(d.u||"").replace(/^@/,"")))&&BOT["bot:rota"]?{p:BOT["bot:rota"]}:pFind(d.u);if(!f.p)return{err:f.many&&f.many.length?`“${d.u}” ile birden çok kişi eşleşti: ${f.many.map(p=>"@"+p.username).join(", ")}. Hangisi?`:`“${d.u||"?"}” adında bir kullanıcı bulamadım.`};
   if(f.p.uid===S.uid&&!A.self&&!/_ver$|_kaldir$/.test(d.a))return{err:"Kendi hesabına bunu yapamam."};x.uid=f.p.uid;x.un=f.p.username}
  if(A.t){x.metin=String(d.metin||"").trim().slice(0,A.own?400:200);x.baslik=String(d.baslik||"").trim().slice(0,60);if(!x.metin)return{err:"Ne yazayım? Metni de söyle."};try{if(typeof cleanText==="function"&&cleanText(x.metin)!==x.metin)return{err:"Bu metinde kaba bir söz var, değiştirip yeniden yazar mısın?"}}catch{}}
  if(d.a==="sustur")x.sure=SURE[d.sure]?d.sure:"1g";if(d.a==="bakim_ac")x.metin=String(d.metin||"").trim().slice(0,200);
@@ -187,32 +189,35 @@ function card(x,i,j){const A=ACTS[x.a]||{};let lb="";try{lb=A.lbl(x)}catch{lb=x.
  const st=x.st==="ok"?`<span class="pu-st ok">${I("check")}${esc(x.msg||"Yapıldı")}</span>`:x.st==="no"?`<span class="pu-st">Vazgeçildi</span>`:x.st==="err"?`<span class="pu-st bad">${esc(x.msg||"Olmadı")}</span>`:x.st==="run"?`<span class="pu-st">Yapılıyor…</span>`:
   `<span class="pu-bt"><button type="button" class="btn sm${A.danger?" pu-red":""}" data-puy="${i}.${j}">${esc(A.btn||"Yap")}</button><button type="button" class="btn sm sec" data-pun="${i}.${j}">Vazgeç</button></span>`;
  return`<div class="pu-card${A.danger?" dg":""}"><b>${esc(lb)}</b>${A.sub&&x.st==="wait"?`<small>${esc(A.sub)}</small>`:""}${st}</div>`}
-function row(e,i){if(e.r==="me")return`<div class="pu-m me"><span>${esc(e.t)}</span></div>`;
- return`<div class="pu-m"><span class="pu-av">${MARK}</span><div class="pu-b">${e.t?`<span>${esc(e.t)}</span>`:""}${(e.acts||[]).map((x,j)=>card(x,i,j)).join("")}${e.src==="yerel"?`<small class="pu-src">Yapay zekâ köprüsüne ulaşılamadı; komutu kendim anladım.</small>`:""}</div></div>`}
+function row(e,i){if(e.r==="me")return`<div class="mrow me"><div class="mcol"><div class="msg">${lkWrap(e.t,esc)}</div></div></div>`;
+ return`<div class="mrow"><div class="mcol">${e.t?`<div class="msg ai">${md(e.t)}</div>`:""}${(e.acts||[]).map((x,j)=>card(x,i,j)).join("")}${e.src==="yerel"?`<small class="pu-src">Yapay zekâya ulaşılamadı; komutu kendim anladım.</small>`:""}</div></div>`}
 const CHIPS=["Kim çevrimiçi?","Koyu temaya geç","Shark'la satranç başlat","Kar yağdır","Bugün neler oldu?","Duyuru: ","Claude'a ilet: "];
-function paint(){const L=$("#overlay [data-layer=\"pusula\"] .pu-log");if(!L)return;
- L.innerHTML=(PU.log.length?"":`<div class="pu-hi"><span class="pu-big">${MARK}</span><b>Merhaba, ben Pusula.</b><span>Ne istersen yaz: ayar değiştir, sayfa aç, mesaj at, paylaşım hazırla, Kadraj'ı yönet. Küçük işleri hemen yaparım, önemlileri önce sana sorarım. Yapamadığımı Claude'a iletirim.</span></div>`)+PU.log.map(row).join("")+(PU.busy?`<div class="pu-m"><span class="pu-av">${MARK}</span><div class="pu-b"><span class="pu-ty"><i></i><i></i><i></i></span></div></div>`:"");
- L.scrollTop=L.scrollHeight}
-function paintHd(){const e=$("#puSub");if(!e)return;const q=typeof puQuota==="function"?puQuota():null;const pv=PU.prov==="gemini"?"Gemini":PU.prov?"Cloudflare":"";e.textContent=["Sana özel",pv,q?`bugün ${q.used} / ${q.limit} soru`:""].filter(Boolean).join(" · ")}
-function open(){if(!k724Own())return toast("Pusula yalnızca kurucuya açık");load();PU.open=true;
- const l=sheet("pusula","",`<div class="pu"><div class="pu-hd"><span class="pu-av">${MARK}</span><div><b>Pusula</b><small id="puSub">Sana özel yardımcı</small></div><button type="button" class="ib plain" id="puClr" aria-label="Sohbeti temizle">${I("trash")}</button><button type="button" class="ib plain" data-act="close" aria-label="Kapat">${I("close")}</button></div>
-  <div class="pu-log" aria-live="polite"></div><div class="pu-chips">${CHIPS.map(c=>`<button type="button" class="chip" data-puc="${esc(c)}">${esc(c.replace(/: $/,""))}</button>`).join("")}</div>
-  <form class="pu-f" id="puF"><textarea class="in k1l" id="puIn" rows="1" maxlength="500" placeholder="Pusula'ya yaz… (ör. yazıyı büyüt)" aria-label="Pusula'ya yaz"></textarea><button class="ib pu-go" aria-label="Gönder">${I("send")}</button></form></div>`,{tall:true,onClose:()=>{PU.open=false}});
- paint();paintHd();const f=$("#puF",l),inp=$("#puIn",l);
- f.onsubmit=e=>{e.preventDefault();const t=inp.value.trim();if(!t||PU.busy)return;inp.value="";ask(t)};
- $("#puClr",l).onclick=()=>{PU.log=[];save();paint()};
- l.addEventListener("click",e=>{const c=e.target.closest("[data-puc]");if(c){const v=c.dataset.puc;if(/: $/.test(v)){inp.value=v;inp.focus()}else ask(v);return}
+function paint(){const L=$("#overlay [data-layer=\"pusula\"] .msgs");if(!L)return;const ilk=!L._d;L._d=1;
+ L.innerHTML=`<div class="hero"><span class="av" style="--s:68px">${MARK}</span><b>Pusula</b><span>Ne istersen yaz: ayar değiştir, sayfa aç, mesaj at, paylaşım hazırla, Kadraj'ı yönet. Küçük işleri hemen yaparım, önemlileri önce sana sorarım. Yapamadığımı Claude'a iletirim.</span></div>`+PU.log.map(row).join("")+(PU.busy?`<div class="mrow"><div class="typing" aria-label="Pusula yazıyor"><i></i><i></i><i></i></div></div>`:"");
+ L.scrollTop=L.scrollHeight;if(ilk)requestAnimationFrame(()=>{L.scrollTop=L.scrollHeight})}
+function paintHd(){const e=$("#puSub");if(e)e.textContent=PU.busy?"yazıyor…":"Sana özel yardımcın"}
+function open(){if(!k724Own())return toast("Pusula yalnızca kurucuya açık");load();for(const e of PU.log)for(const x of e.acts||[])if(x.st==="run"){x.st="err";x.msg="Yarıda kaldı"}PU.open=true;
+ const l=openLayer("pusula",`<div class="full pu12" role="dialog" aria-modal="true" aria-label="Pusula ile sohbet"><header class="pu12-h"><button type="button" class="ib plain" data-act="close" aria-label="Geri">${I("back")}</button><div class="chat-head"><span class="av" style="--s:40px">${MARK}</span><div class="t"><div>Pusula</div><div id="puSub"></div></div></div><button type="button" class="ib plain" id="puClr" aria-label="Sohbeti temizle">${I("trash")}</button></header>
+  <div class="msgs" aria-live="polite"></div><div class="cchips">${CHIPS.map(c=>`<button type="button" data-puc="${esc(c)}">${esc(c.replace(/: $/,""))}</button>`).join("")}</div>
+  <form class="composer" id="puF"><textarea id="puIn" rows="1" maxlength="600" placeholder="Pusula'ya yaz…" aria-label="Pusula'ya yaz" autocomplete="off"></textarea><button class="send" type="submit" aria-label="Gönder">${I("send")}</button></form></div>`,{noScrim:true,onClose:()=>{PU.open=false;if(S.route.name==="chats")scheduleRefresh()}});
+ paint();paintHd();const f=$("#puF",l),inp=$("#puIn",l),boy=()=>{inp.style.height="auto";inp.style.height=Math.min(inp.scrollHeight+2,132)+"px"};inp.oninput=boy;
+ f.onsubmit=e=>{e.preventDefault();const t=inp.value.trim();if(!t||PU.busy)return;inp.value="";inp.style.height="";ask(t)};
+ inp.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&settings.enterSend!==false){e.preventDefault();f.requestSubmit()}};
+ $("#puClr",l).onclick=()=>{if(PU.log.length)dialog("Sohbet temizlensin mi?","Pusula'yla konuşmaların bu cihazdan silinir.",[{label:"Temizle",cls:"danger",fn:()=>{PU.log=[];save();paint()}},{label:"Vazgeç"}])};
+ l.addEventListener("click",e=>{const c=e.target.closest("[data-puc]");if(c){const v=c.dataset.puc;if(/: $/.test(v)){inp.value=v;inp.focus()}else if(!PU.busy)ask(v);return}
   const y=e.target.closest("[data-puy]"),n=e.target.closest("[data-pun]");if(!y&&!n)return;const [i,j]=(y||n).dataset[y?"puy":"pun"].split(".").map(Number);const x=PU.log[i]&&PU.log[i].acts&&PU.log[i].acts[j];if(!x||x.st!=="wait")return;
-  if(n){x.st="no";save();paint();return}doAct(x)});
- setTimeout(()=>{try{inp.focus()}catch{}},250)}
+  if(n){x.st="no";save();paint();return}doAct(x)})}
 async function doAct(x){const A=ACTS[x.a];x.st="run";paint();
  try{if(!A.own&&!A.nav&&!await pEnsure())throw new Error("Yönetici izni alınamadı");x.msg=String(await A.run(x)||"Yapıldı");x.st="ok";vib(20)}catch(e){x.st="err";x.msg=e&&e.message?e.message:"Olmadı, yetki ya da bağlantı sorunu olabilir"}
  save();paint()}
-async function ask(t){PU.log.push({r:"me",t});PU.busy=true;save();paint();let out=null,src="ai";
+async function ask(t){PU.log.push({r:"me",t});PU.busy=true;save();paint();paintHd();let out=null,src="ai";
  try{if(kAI.ready()){const hist=PU.log.slice(-9,-1).map(e=>({role:e.r==="me"?"user":"assistant",content:e.r==="me"?e.t:JSON.stringify({say:e.t||"",do:(e.acts||[]).map(a=>({a:a.a,u:a.un,durum:a.st}))})}));
-   const q={system:SYS+"\n\n"+pCtx(),messages:[...hist,{role:"user",content:t}],timeout:45000};let r=null;try{r=kAI.pusula?await kAI.pusula(q):null}catch(e){console.warn("pusula",e)}if(!r||!pJson(r.text)){const r2=await kAI.ask(q).catch(()=>null);if(r2&&(pJson(r2.text)||!r))r=r2}PU.prov=r&&r.provider;paintHd();out=pJson(r&&r.text);if(!out&&r&&r.text)out={say:String(r.text).slice(0,800),do:[]}}}catch(e){out=null}
+   const q={system:SYS+"\n\n"+pCtx(),messages:[...hist,{role:"user",content:t}],timeout:45000};let r=null;/* 9.9.12: kendi Gemini'si çalışmıyorken zayıf yedek yerine önce Rota'nın modeli (onun günlük hakkından düşer), olmazsa eski yol */
+   const own=()=>kAI.pusula?kAI.pusula(q):Promise.reject(),ortak=()=>kAI.ask(q),G=LS.get("kadraj_pu_gem",0);
+   for(const f of G?[own,ortak]:[ortak,own]){const x=await f().catch(e=>{console.warn("pusula",e);return null});if(x&&f===own)LS.set("kadraj_pu_gem",x.provider==="gemini"?1:0);if(x&&x.text&&(!r||pJson(x.text)))r=x;if(r&&(pJson(r.text)||f===ortak))break}
+   PU.prov=r&&r.provider;paintHd();out=pJson(r&&r.text);if(!out&&r&&r.text){const y=pLocal(t);out={say:String(r.text).slice(0,1200),do:y?y.do:[]}}}}catch(e){out=null}
  if(!out||(!out.say&&!(out.do||[]).length)){const l=pLocal(t);if(l){out=l;src="yerel"}else out={say:kAI.ready()?"Şu an yanıt veremedim, biraz sonra yeniden dener misin?":"Yapay zekâ köprüsü kapalı. Basit komutları yine anlarım: “koyu temaya geç”, “ayse'ye yaz: naber”, “duyuru: yarın bakım var”. Olmazsa “Claude'a ilet: …” yaz.",do:[]}}
  const acts=[],notes=[];for(const d of (Array.isArray(out.do)?out.do:[]).slice(0,6)){const r=pPrep(d);if(r.x)acts.push(r.x);else notes.push(r.err)}
- PU.log.push({r:"pu",t:[String(out.say||"").slice(0,1200),...notes].filter(Boolean).join("\n"),acts,src:src==="yerel"?"yerel":""});PU.busy=false;save();if(PU.open)paint();for(const x of acts)if(ACTS[x.a].auto)await doAct(x)}
+ PU.log.push({r:"pu",t:[String(out.say||"").slice(0,1200),...notes].filter(Boolean).join("\n"),acts,src:src==="yerel"?"yerel":""});PU.busy=false;save();if(PU.open){paint();paintHd()}for(const x of acts)if(ACTS[x.a].auto)await doAct(x)}
 window.PUSULA={open,_t:{pFind,pLocal,pPrep,pJson,pCtx,ACTS,PU}};
 })();
