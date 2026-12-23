@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90916,APP_VER_RAW="9.9.16";
+const APP_V=90917,APP_VER_RAW="9.9.17";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -1235,8 +1235,9 @@ function remember(on){if(on)LS.set("kadraj_session",S.uid);else LS.del("kadraj_s
 function wireEdit(f){const D=S.editDraft||(S.editDraft={});const keep=()=>{const n=$("#eName"),u=$("#eUser"),b=$("#eBio");if(n)D.name=n.value;if(u)D.user=u.value;if(b){D.bio=b.value;const q=$("#eBioN");if(q)q.textContent=b.value.length+"/160"}};f.addEventListener("input",keep);
  $("#editAvBtn").onclick=async()=>{keep();const r=await pickImage({title:"Profil fotoğrafı"});const av=r&&await avCrop(r.img);if(!av)return;D.av=av;const im=$("#editAv");if(im)im.src=av;
   /* fotoğrafı hemen kaydet: sayfa yenilense de kaybolmaz */
-  S.profiles={...S.profiles,[S.uid]:{...S.profiles[S.uid],avatar:av}};renderDock();
-  if(await write(()=>DB.update("profiles/"+S.uid,{avatar:av}))){toast("Profil fotoğrafın güncellendi")}};
+  const av0=(S.profiles[S.uid]||{}).avatar||null;S.profiles={...S.profiles,[S.uid]:{...S.profiles[S.uid],avatar:av}};renderDock();
+  if(await write(()=>DB.update("profiles/"+S.uid,{avatar:av}))){toast("Profil fotoğrafın güncellendi")}
+  else{/* kaydedilmedi: taslakta kalır (Kaydet yeniden dener), başka yerde eskisi görünür */S.profiles={...S.profiles,[S.uid]:{...S.profiles[S.uid],avatar:av0}};renderDock()}};
  f.onsubmit=async e=>{e.preventDefault();const err=$("#eErr");const name=$("#eName").value.trim(),un=$("#eUser").value.trim().toLowerCase(),bio=$("#eBio").value.trim();
   if(!name)return err.textContent="Adını yaz.";if(!USER_RE.test(un))return err.textContent="Kullanıcı adı 3–24 karakter: küçük harf, rakam, nokta, alt çizgi.";if(takenUsername(un,S.uid))return err.textContent=`“${un}” başka birinde.`;
   const patch={name:kidClean(name),username:un,bio:kidClean(bio)};if(D.av)patch.avatar=D.av;
@@ -1953,7 +1954,7 @@ async function chessAct(a,t){if(!CH&&!["botnew","botresume","invite","pass","pas
  if(a==="prev"||a==="next"){const n=CH.moves.length;let v=CH.view==null?n:CH.view;if(a==="prev"){v=Math.max(0,v-1);CH.view=v;CH.sel=-1;CH.targets=[];return chDraw()}
   if(v>=n)return;const m=CH.moves[v].m;v++;CH.view=v>=n?null:v;chAnim(m);CSND.play(m.c?"capture":"move");chMarks();return chUI()}
  if(a==="undo"){if(CH.thinking)return;const ov=$("#cOv");if(ov){ov.classList.remove("on");ov.innerHTML=""}const k=CH.mode==="bot"?(CH.g.turn===CH.my?2:1):1;const list=CH.moves.slice(0,Math.max(0,CH.moves.length-k)).map(x=>x.u);
-  const keep={mode:CH.mode,my:CH.my,level:CH.level,flip:CH.flip,eval:CH.eval,rated:CH.rated};const eng={ak:CH.ak,anka:CH.anka,hu:CH.hu},tc0=CH.tc;chNew(keep.mode,{my:keep.my,level:keep.level});Object.assign(CH,eng);CH.flip=keep.flip;CH.eval=keep.eval;CH.rated=keep.rated;if(!tc0){delete CH.tc;delete CH.clk}chReplay(list);CH.over=null;chSave();chDraw();if(CH.mode==="bot"){chBubble(pick(["Tamam, geri alalım.","Bir şans daha!","Peki, tekrar düşün."]));if(CH.g.turn!==CH.my)setTimeout(chBot,400)}return}
+  const keep={mode:CH.mode,my:CH.my,level:CH.level,flip:CH.flip,eval:CH.eval,rated:CH.rated};const eng={ak:CH.ak,anka:CH.anka,hu:CH.hu,_hAt:CH._hAt},tc0=CH.tc;chNew(keep.mode,{my:keep.my,level:keep.level});Object.assign(CH,eng);CH.flip=keep.flip;CH.eval=keep.eval;CH.rated=keep.rated;if(!tc0){delete CH.tc;delete CH.clk}chReplay(list);CH.over=null;chSave();chDraw();if(CH.mode==="bot"){chBubble(pick(["Tamam, geri alalım.","Bir şans daha!","Peki, tekrar düşün."]));if(CH.g.turn!==CH.my)setTimeout(chBot,400)}return}
  if(a==="hint"){if(!chCanMove()||chHintLeft()<=0||CH.li)return;if(CH.mode==="online")LS.set("kadraj_hu_"+CH.gid,chHintUsed()+1);else{CH.hu=(CH.hu||0)+1;chSave()}$$('[data-chs="hint"]').forEach(b=>b.disabled=true);chBubble("Bir bakayım…",2000);const tok=CH,n0=CH.moves.length,r=await engineRun(CC.toFen(CH.g),{depth:4,time:1200,keys:CH.keys});if(CH!==tok||CH.over||CH.moves.length!==n0)return chUI();const m=r.u&&CC.fromUci(CH.g,r.u);if(!m||!CH)return chUI();CH.hint={f:m.f,t:m.t};chMarks();chArrow();chUI();const hs=`Shark: Ben olsam ${CC.san(CH.g,m)} oynardım.`;chBubble(hs,4500);toast(hs);{const tl=$("#toasts")&&$("#toasts").lastElementChild;if(tl)tl.insertAdjacentHTML("afterbegin",'<img class="anka-ic shk" src="img/shark.png?v=1" alt="" width="28" height="28">')}return}
  if(a==="again"){const ov=$("#cOv");ov.classList.remove("on");ov.innerHTML="";if(CH.mode==="local"){chNew("local");chSave();return chDraw()}return chStartBot(true)}
  if(a==="review"){const ov=$("#cOv");ov.classList.remove("on");ov.innerHTML="";return}
@@ -2601,10 +2602,10 @@ async function sendToBot(uid,payload){const b=BOT[uid];const k=b.key;const path=
  /* geçmiş resim küçültüldükten sonra okunur: önce okununca bu sırada yollanan öteki mesajların üstüne yazıyordu */const cur=(S.botchats[k]?.msgs||[]).slice(-60);
  let msgs=[...cur,mine].sort((a,b)=>a.at-b.at);S.botchats={...S.botchats,[k]:{msgs,readAt:now()}};renderMsgs();
  if(!S.guest)DB.set(path,{msgs:botSlim(msgs),readAt:now()}).catch(()=>{});
- S.botTyping=uid;renderMsgs();let reply="";
+ S.botTyping=uid;S._btN=(S._btN||0)+1;renderMsgs();let reply="";
  let aiErr=null;if(b.ai)try{kaiSync()}catch{}try{reply=await botReply(b,msgs)}catch(e){console.warn(e);aiErr=e}
  if(!reply){const cn=b.replies||BOT_CANNED[k]||["Merhaba!"];reply=b.ai?(aiErr&&aiErr.code==="rate_limited"?(/hızlı/i.test(aiErr.message||"")&&(typeof ht84Push!=="function"||ht84Push(true)||1)?"Çok hızlı soruyorsun. 1 dakika sonra yeniden dene.":"Kullanım hakkın bitti. 00:00'da yenilenir."):rotaWhy(aiErr)+fallbackRota(payload.text||"")):cn[Math.floor(Math.random()*cn.length)]}
- S.botTyping=null;S.stream=null;
+ /* arka arkaya soru: öteki yanıt sürüyorsa "yazıyor" kalır */S._btN=Math.max(0,(S._btN||1)-1);S.botTyping=S._btN?uid:null;S.stream=null;
  const son=S.botchats[k]?.msgs;if(son&&!son.some(m=>m.at===mine.at&&m.from===S.uid))return renderMsgs();/* beklerken sohbet silindi: silinmiş soruya yanıt boş sohbete düşmesin */
  msgs=[...(son||msgs),{from:uid,text:reply,at:now()}];const onScreen=S.route.name==="chat"&&S.route.params.key==="u:"+uid;S.botchats={...S.botchats,[k]:{msgs,readAt:onScreen?now():0}};
  if(!S.guest)DB.set(path,{msgs:botSlim(msgs.slice(-80)),readAt:onScreen?now():0}).catch(()=>{});
@@ -5523,7 +5524,7 @@ const KP={cache:new Map(),denied:0,
   const body={...payload,at:payload.at||now()};const gone=[];
   for(let i=0;i<subs.length;i+=20){const part=subs.slice(i,i+20);let r=null;try{r=await fetch(kAI.url()+"/push",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({subscriptions:part,payload:body})})}catch{return}
    let j=null;try{j=await r.json()}catch{}if(!r.ok||!j||!Array.isArray(j.results))return;for(const x of j.results)if(x&&x.gone&&part[x.i])gone.push(part[x.i].endpoint||part[x.i].fcm)}
-  if(gone.length){const all=[...new Set([...gone,...dead])].slice(0,200);LS.set("kadraj_push_dead",all)}}catch(e){console.warn("push send",e)}},
+  if(gone.length){const all=[...new Set([...gone,...dead])].slice(0,200);LS.set("kadraj_push_dead",all)}return subs.length-gone.length}catch(e){console.warn("push send",e)}},
  afterSend(key,payload,t0,mid0){if(!this.can())return;let k;try{k=keyInfo(key)}catch{return}if(!k||(k.type!=="dm"&&k.type!=="group"))return;
   const prev=String(payload.call&&!payload.text?"Arama":payPrev(payload)||"Yeni mesaj").replace(/\s+/g," ").trim();
   const short=prev.length>90?prev.slice(0,88)+"…":prev;const mine=me();
@@ -12946,8 +12947,8 @@ function chhOpp(){if(CH.mode==="local")return"Aynı telefonda";if(CH.mode==="onl
 function chh86Rec(){if(!CH||!CH.over||CH._h86||!S.uid)return;if(!["bot","local","online"].includes(CH.mode)||CH.startFen||CH.moves.length<2)return;CH._h86=1;
  const res=CH.over.result;if(!res)return;const u=CH.moves.map(x=>x.u),o=opName(u.slice(0,12));
  const r=res==="1/2"?"d":CH.mode==="local"?(res==="1-0"?"w":"b"):((res==="1-0")===(CH.my===0)?"w":"l");
- const e={at:Date.now(),k:CH.mode,my:CH.my,op:chhOpp(),r,why:CH.over.reason||"",n:u.length,mv:u.slice(0,400),o:o?o.e+"|"+o.n:""};
- const l=chhList();if(CH.gid){if(l.some(x=>x.g===CH.gid))return;/* biten oyunu yeniden açınca ikinci kez yazma */e.g=CH.gid}l.unshift(e);LS.set(chhKey(),l.slice(0,40));setTimeout(ghSync,1500)}
+ const eski=CH.gid?0:CH._hAt;/* bitmiş oyunda Geri al: yeni kayıt eskisinin yerine geçer */const e={at:eski||Date.now(),k:CH.mode,my:CH.my,op:chhOpp(),r,why:CH.over.reason||"",n:u.length,mv:u.slice(0,400),o:o?o.e+"|"+o.n:""};
+ const l=chhList().filter(x=>!eski||x.at!==eski);CH._hAt=e.at;if(CH.gid){if(l.some(x=>x.g===CH.gid))return;/* biten oyunu yeniden açınca ikinci kez yazma */e.g=CH.gid}l.unshift(e);LS.set(chhKey(),l.slice(0,40));setTimeout(ghSync,1500)}
 {const f=chOver;chOver=function(...a){try{chh86Rec()}catch{}return f.apply(this,a)}}
 {const f=chhOpp;chhOpp=function(){return String(f()||"").replace(/^(Rota|Clawd)(?= ·|$)/,CH&&CH.anka?"Shark":"Stockfish")}}
 function chhStats(l){const g=l.filter(x=>x.k!=="local");const w=g.filter(x=>x.r==="w").length,d=g.filter(x=>x.r==="d").length,ls=g.filter(x=>x.r==="l").length;
@@ -12972,7 +12973,7 @@ ACT.chh86=()=>chhSheet();
    games/gh-<uid> belgesine de yazılır {gh:1,uid,at,l:[kayıt; hamleler tek yazı]} (en çok 60 maç; kural değişikliği yok). Maç başına 1 okuma + 1 yazma,
    açılışta yalnızca liste değiştiyse. Eski maçlar kişi bu sürümü açınca gelir. Panelde ayrıca sunucuda duran biten cg- oyunları (2 gün) gösterilir. */
 let ghBusy=false;
-async function ghSync(){if(ghBusy||!S.uid||S.guest||!S.authed)return;const u=S.uid,k="kadraj_gh_"+u,l=chhList();if(!l.length)return;const sig=l[0].at+":"+l.length;if(LS.get(k)===sig)return;
+async function ghSync(){if(ghBusy||!S.uid||S.guest||!S.authed)return;const u=S.uid,k="kadraj_gh_"+u,l=chhList();if(!l.length)return;const sig=l[0].at+":"+l.length+":"+l[0].n+l[0].r;if(LS.get(k)===sig)return;
  if(navigator.onLine===false)return;ghBusy=true;
  try{const d=await DB.get("games/gh-"+u),m=new Map();for(const x of(d&&Array.isArray(d.l)?d.l:[]))m.set(x.at,x);for(const x of l)m.set(x.at,{...x,mv:(x.mv||[]).join(" ")});
   if(S.uid!==u)return;await DB.set("games/gh-"+u,{gh:1,uid:u,at:now(),l:[...m.values()].sort((a,b)=>b.at-a.at).slice(0,60)});LS.set(k,sig)}catch(e){console.warn("gh",e)}finally{ghBusy=false}}
@@ -13098,7 +13099,7 @@ function jarDoc(u){return(S.meta||{})[jarId(u)]||JK[u]||null}
 function jarList(u){const d=jarDoc(u);if(!d||!d.w)return[];return Object.entries(d.w).filter(([k,x])=>x&&typeof x.t==="string"&&x.t.trim()&&k!==u&&!(typeof isBlk==="function"&&isBlk(k)))
  .map(([k,x])=>({uid:k,t:x.t.slice(0,JAR_MAX),c:JAR_C.includes(x.c)?x.c:JAR_C[0],at:+x.at||0})).sort((a,b)=>a.at-b.at)}
 function jarFetch(u,cb){if(!S.uid||!u)return cb&&cb();if(jarDoc(u)||JK[u]!==undefined){if(JK[u]===null&&cb){(JK._w=JK._w||{})[u]=(JK._w[u]||[]).concat(cb);return}return cb&&cb()}
- JK[u]=null;DB.get("meta/"+jarId(u)).then(d=>{JK[u]=d||{}}).catch(()=>{JK[u]={}}).then(()=>{const w=(JK._w||{})[u]||[];if(JK._w)delete JK._w[u];cb&&cb();w.forEach(f=>{try{f()}catch(e){}});jarRepaint()})}
+ JK[u]=null;DB.get("meta/"+jarId(u)).then(d=>{JK[u]=d||{}}).catch(()=>{const bos=JK[u]={};setTimeout(()=>{if(JK[u]===bos&&!Object.keys(bos).length){delete JK[u];jarRepaint()}},navigator.onLine===false?60e3:30e3)/* okunamadı: oturum boyunca boş kalmasın */}).then(()=>{const w=(JK._w||{})[u]||[];if(JK._w)delete JK._w[u];cb&&cb();w.forEach(f=>{try{f()}catch(e){}});jarRepaint()})}
 function jarOk(u){return u&&u!==S.uid&&!/^bot:/.test(u)&&!BOT[u]&&P(u)&&!P(u).missing&&!S.guest&&canSeeUser(u)&&!(typeof isBlk==="function"&&isBlk(u))}
 function jarLeft(){const ms=Math.max(0,JAR.at-jarT()),d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);return d?`${d} gün ${h} saat`:h?`${h} saat ${m} dakika`:`${Math.max(1,m)} dakika`}
 function jarSvg(L,cls){const n=Math.min(L.length,16);let s="";for(let i=0;i<n;i++){const r=Math.floor(i/4),c=i%4,x=13+c*9.5+(r%2?3:0),y=59-r*6,a=((parseInt(hash32(String(i)+(L[i].uid||""),3).slice(0,2),16)%40)-20);

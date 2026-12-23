@@ -1,0 +1,23 @@
+/* 9.9.17: hata avından kalan küçük işler. node t.js <genişlik> [dark] */
+const {open}=require('../m70/lib.js');const W=+process.argv[2]||390,dark=process.argv[3]==='dark';
+(async()=>{const {b,p,errors}=await open(W,800,{dark,ui:'klasik'});let ok=0,no=0;
+const t=(n,v,x)=>{v?ok++:no++;console.log((v?'ok  ':'HATA ')+n+(v?'':' '+JSON.stringify(x)))};
+const ev=(f,a)=>p.evaluate(f,a),w=ms=>p.waitForTimeout(ms);
+await ev(async()=>{document.querySelector('#webGate')?.remove();achCheck=()=>{};closeAll();settings.accent='cam';applyTheme();applyAccent();window.W=ms=>new Promise(r=>setTimeout(r,ms));await DB.update('profiles/u1',{username:K51_OWNER})});await w(300);
+let r=await ev(async()=>{const g=DB.get,st=setTimeout;let bekle=null;window.setTimeout=(f,ms,...a)=>ms===30e3||ms===60e3?(bekle=f,0):st(f,ms,...a);let bozuk=true;DB.get=async q=>{if(q==='meta/'+jarId('u2')){if(bozuk)throw Error('x');return{jar:1,w:{u3:{t:'iyi yıllar',at:1}}}}return g.call(DB,q)};
+ delete JK.u2;const id=jarId('u2');const m={...S.meta};delete m[id];S.meta=m;jarFetch('u2');await W(100);const a=jarList('u2').length;bozuk=false;window.setTimeout=st;const v=!!bekle;if(bekle)bekle();jarFetch('u2');await W(100);DB.get=g;return[a,v,jarList('u2').length]});
+t('okunamayan kavanoz sonra yeniden denenir',r[0]===0&&r[1]&&r[2]===1,r);
+r=await ev(async()=>{go('edit');await W(300);const pi=pickImage,ac=avCrop,o=DB.update;pickImage=async()=>({img:{}});avCrop=async()=>'data:image/gif;base64,R0lGODlhAQABAAAAACw=';const once=S.profiles[S.uid].avatar||null;DB.update=async()=>{throw Error('x')};await $('#editAvBtn').onclick();const x=[S.profiles[S.uid].avatar===once,!!S.editDraft.av];DB.update=o;await $('#editAvBtn').onclick();x.push(S.profiles[S.uid].avatar!==once);pickImage=pi;avCrop=ac;return x});
+t('kaydedilemeyen profil fotoğrafı geri döner, sonra çalışır',r.every(Boolean),r);
+r=await ev(async()=>{closeAll();let n=0;const o=botReply;botReply=async()=>{const k=++n;await W(k===1?300:900);return'yanıt '+k};S.botchats={...S.botchats,rota:{msgs:[]}};openChat('u:bot:rota');await W(300);sendToBot('bot:rota',{text:'bir'});await W(50);sendToBot('bot:rota',{text:'iki'});await W(500);const a=S.botTyping;await W(800);const c=S.botTyping,m=S.botchats.rota.msgs.map(x=>x.text);botReply=o;return[a,c,m]});
+t('art arda iki soruda "yazıyor" ikinci yanıta kadar kalır',r[0]==='bot:rota'&&!r[1]&&r[2].length===4,r);
+r=await ev(async()=>{closeAll();LS.del('kadraj_chh_'+S.uid);go('chess');await W(200);chNew('local');go('chessgame');await W(300);const mv=u=>chUser(CC.fromUci(CH.g,u));for(const u of['f2f3','e7e5','g2g4','d8h4']){mv(u);await W(150)}await W(400);const a=chhList().map(x=>x.n+x.r);await chessAct('undo');await W(200);await chessAct('undo');await W(200);for(const u of['b1c3','d8h4']){mv(u);await W(150)}await W(400);const c=chhList().map(x=>x.n+x.r);return[a,c,!!CH.over]});
+t('bitmiş oyunda Geri al ikinci kayıt oluşturmaz',r[0].length===1,r);
+r.push(await ev(async()=>{for(let i=0;i<2;i++){await chessAct('undo');await W(150)}const mv=u=>chUser(CC.fromUci(CH.g,u));for(const u of['g2g4','d8h4']){mv(u);await W(150)}await W(400);return chhList().map(x=>x.n+x.r)}));
+t('yeniden bitince eskisinin yerine geçer',r[3].length===1,r);
+await ev(()=>{closeAll();ACT.pusula()});await p.waitForSelector('.pu12 #puIn');
+r=await ev(async()=>{const c=KP.can,s=KP.send;KP.can=()=>true;const A=PUSULA._t.ACTS.bildirim,o=[];for(const n of[undefined,0,2]){KP.send=async()=>n;try{o.push(await A.run({metin:'a',baslik:''}))}catch(e){o.push('!'+e.message)}}KP.can=c;KP.send=s;return o});
+t('gitmeyen bildirime "gönderildi" denmez',r[0][0]==='!'&&r[1][0]==='!'&&r[2]==='Bildirim gönderildi.',r);
+r=await ev(()=>{const m='a b '.repeat(140).trim();return[m.length,PUSULA._t.pPrep({a:'mesaj',u:'can',metin:m}).x?.metin.length]});
+t('Pusula uzun mesajı kesmez',r[0]===r[1],r);
+t('sayfa hatası yok',!errors.length,errors);console.log(ok+' geçti, '+no+' kaldı');await b.close();process.exit(no?1:0)})();
