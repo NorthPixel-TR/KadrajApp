@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90803,APP_VER_RAW="9.8.3";
+const APP_V=90804,APP_VER_RAW="9.8.4";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -2399,6 +2399,7 @@ const APP_GUIDE=`- 5.8: sohbette yanıtlanan mesajın üstünde kimin yazdığı
 - 5.6: hikâyeye yazılan yanıt ve tepki sohbette hikâyenin küçük resmiyle görünür, dokununca o hikâye açılır; 24 saat dolunca "Hikâye artık görünmüyor" yazar. Kendi hikâyeni silmeden önce sorar.
 - 5.6: silinen yorum 6 saniye içinde Geri al ile döner; yarım yazdığın yorum pencere kapansa da kalır; çok yanıt varsa "N yanıtı gör" ile açılır; Bildirimler'de yoruma dokununca o yorum açılıp vurgulanır.
 - 5.6: yorumda ve paylaşım açıklamasında @ yazınca kişi önerileri çıkar. Yorumuna yanıt gelince, birisi yorumda ya da açıklamada senden bahsedince ve yorumun beğenilince Bildirimler'de görünür; yanıt ve bahsetmede telefona da bildirim gelir (Ayarlar › Bildirimler › Yorumlar).
+- 5.8: sesli mesajlar yazıyla: Ayarlar › Bildirimler ve sohbet › Sesli mesajları yazıya çevir açılırsa gelen sesli mesajın altında ne dediği kendiliğinden yazar (duymayan ya da sesi açamayan için); kapalıysa sesin altındaki Yazıya çevir düğmesine basılır.
 - 5.6: sesli mesaj kaydederken ses dalgası canlı görünür; duraklatıp devam edebilir, duraklatınca göndermeden önce dinleyebilirsin; çöp kutusu siler. En fazla 2 dakika; süre dolunca duraklar, kendiliğinden gitmez.
 - 5.6: sohbette fotoğraf ya da video seçince (ya da yapıştırınca, sürükleyince) göndermeden önce önizleme açılır: Yazı ekle kutusu (her fotoğrafa ayrı), Kırp (köşelerden çek, Tamam; Sıfırla ilk haline döndürür), Döndür, Çiz (renkli kalem, Geri al), "1" düğmesi (bir kez görülsün: karşı taraf bir kez açar, sonra kaybolur; tek fotoğrafta), birden çoksa küçük resimlerden geçiş ve çıkarma; sağ alttaki düğme gönderir, sol üstteki çarpı hiçbir şey göndermeden kapatır.
 - Sohbet ayrıntılarında Medya, Paylaşımlar ve Bağlantılar'ın altındaki Daha eskileri getir düğmesi eski fotoğrafları ve bağlantıları da gösterir.
@@ -3142,6 +3143,7 @@ function vSettings(){const p=me();const pal=accentPal();const dark=isDark();cons
  const defTh=chatThemeOf("*");
  h+=sec("sohbet","Sohbet",
   tog({f:"enterSend",on:on("enterSend"),ic:"enterk",c:"#0A84FF",t:"Enter ile gönder",s:"Kapalıysa Enter yeni satıra geçer",k:"klavye gönder satır"})+
+  tog({f:"autoStt",on:settings.autoStt===true,ic:"type",c:"#34C759",t:"Sesli mesajları yazıya çevir",s:"Gelen sesli mesajın altında ne dediği kendiliğinden yazar",k:"işitme duyma ses yazı altyazı okuma erişilebilirlik"})+
   btn({a:'data-act="wpdefault"',ic:"palette",c:"#AF52DE",t:"Varsayılan sohbet teması",s:"Ortak teması olmayan sohbetlerde",v:esc(defTh.label||"Yok"),k:"duvar kağıdı arka plan tema balon"}));
  h+=sec("medya","Medya ve dokunuş",
   tog({id:"setAutoplay",on:!!settings.autoplay,ic:"play",c:"#FF2D55",t:"Klaketleri otomatik oynat",s:"Kapatırsan dokununca başlar",k:"video reels oynatma"})+
@@ -3189,6 +3191,7 @@ function kbOnFlag(f,v){settings[f]=v;saveSettings();
  if(f==="reduceMotion")document.documentElement.classList.toggle("reduce-motion",v);
  else if(f==="showActive"){try{const r=S.caps.room;if(r&&r.presence)Promise.resolve(r.presence({})).catch(()=>{})}catch{}setTimeout(scheduleRefresh,300);toast(v?"Aktiflik durumun yeniden görünür":"Aktiflik durumun gizlendi")}
  else if(f==="themeSync"){if(v){settings.prefsAt=now();saveSettings();pushPrefs();toast("Tema artık bütün cihazlarında aynı")}}
+ else if(f==="autoStt"){STTP=0;if(v)toast(kAI.ready&&kAI.ready()?"Gelen sesli mesajlar artık yazıyla da görünecek":"Yapay zekâ bağlantısı yok, şimdilik çevrilemez")}
  else if(f==="haptics"&&v)vib(25)}
 HOOKS.after.push(r=>{if(r!=="settings"){S.setQ="";return}
  for(const el of $$("#main input[data-set]"))el.onchange=()=>kbOnFlag(el.dataset.set,el.checked);
@@ -12021,22 +12024,29 @@ kAI.stt=async function(audio,{timeout=60000}={}){if(!this.ready())throw this.err
  catch(e){throw this.err(e&&e.name==="AbortError"?"timeout":"network",e&&e.name==="AbortError"?"Çevirme çok uzun sürdü.":"Yapay zekâ köprüsüne ulaşılamadı.")}finally{clearTimeout(t)}
  let d=null;try{d=await r.json()}catch{}if(r.status===404)throw this.err("old","Köprünün güncellenmesi gerekiyor.");if(!r.ok)throw this.err((d&&d.error)||"http_"+r.status,(d&&d.message)||"Ses yazıya çevrilemedi.");return String(d&&d.text||"")};
 function sttOf(m){if(!m)return null;if(typeof m.stt==="string")return m.stt;return Object.prototype.hasOwnProperty.call(STTC,m.id)?STTC[m.id]:null}
-function sttPaint(){if(S.route.name!=="chat")return;const box=$("#msgs");if(!box)return;const can=kAI.ready&&kAI.ready();
+function sttPaint(){if(S.route.name!=="chat")return;const box=$("#msgs");if(!box)return;const can=kAI.ready&&kAI.ready();let alt=null;
  for(const el of box.querySelectorAll(".msg[data-mid]")){const mid=el.dataset.mid;const m=(S.msgs||[]).find(x=>x.id===mid);let s=el.querySelector(":scope .stt7921");
   if(!m||!m.audio||m.del){if(s)s.remove();continue}const tx=sttOf(m);const st=tx!=null?"t:"+tx:STTB[mid]?"b":can?"n":"";
-  if(s&&s.dataset.s===st)continue;if(s)s.remove();if(!st)continue;
+  if(s&&s.dataset.s===st)continue;if(alt===null)alt=box.scrollHeight-box.scrollTop-box.clientHeight<90;if(s)s.remove();if(!st)continue;
   const h=tx!=null?`<div class="stt7921 t" data-s="">${tx?esc(tx):`<i>Konuşma anlaşılamadı.</i>`}</div>`:`<button type="button" class="stt7921 b" data-stt="${esc(mid)}" data-s=""${STTB[mid]?" disabled":""}>${I("type")}${STTB[mid]?"Çevriliyor…":"Yazıya çevir"}</button>`;
-  const a=el.querySelector(".audm");(a||el).insertAdjacentHTML(a?"afterend":"beforeend",h);const n=el.querySelector(":scope .stt7921");if(n)n.dataset.s=st}}
-async function sttRun(mid){if(STTB[mid])return;const m=(S.msgs||[]).find(x=>x.id===mid);if(!m||!m.audio)return;STTB[mid]=1;sttPaint();
+  const a=el.querySelector(".audm");(a||el).insertAdjacentHTML(a?"afterend":"beforeend",h);const n=el.querySelector(":scope .stt7921");if(n)n.dataset.s=st}
+ if(alt)box.scrollTop=box.scrollHeight}
+/* 9.8.4 kendiliğinden yazıya çevir (Ayarlar › Bildirimler ve sohbet, autoStt; kapalı gelir): açık sohbette başkasından gelen son STT_N sesli mesaj sırayla
+   çevrilir. Çevrilemeyen ses o oturumda bir kez denenir (STTX); hak bitince ya da köprüye ulaşılamayınca 10 dk durur (STTP), düğme kalır. */
+const STT_N=6,STTX={};let STTP=0,STTW=false;
+async function sttAuto(){if(STTW||settings.autoStt!==true||S.route.name!=="chat"||document.hidden||navigator.onLine===false||now()<STTP||!(kAI.ready&&kAI.ready()))return;
+ const h=(S.hidden&&S.hidden.msgs)||{},m=(S.msgs||[]).filter(x=>x&&x.audio&&!x.del&&!x.sys&&x.from!==S.uid&&!h[x.id]&&!(x.sch&&x.at>now())).slice(-STT_N).reverse().find(x=>sttOf(x)==null&&!STTB[x.id]&&!STTX[x.id]);if(!m)return;
+ STTW=true;STTX[m.id]=1;try{await sttRun(m.id,true)}finally{STTW=false}sttAuto()}
+async function sttRun(mid,auto){if(STTB[mid])return;const m=(S.msgs||[]).find(x=>x.id===mid);if(!m||!m.audio)return;const key=S.route.params&&S.route.params.key;STTB[mid]=1;sttPaint();
  try{let au=String(m.audio);if(!au.startsWith("data:")){const b=await (await fetch(au)).blob();au=await readFile(b)}
   const tx=(await kAI.stt(au)).slice(0,4000);STTC[mid]=tx;const keys=Object.keys(STTC);if(keys.length>300)for(const k of keys.slice(0,keys.length-300))delete STTC[k];LS.set("kadraj_stt",STTC);
-  if(!tx)toast("Bu seste konuşma anlaşılamadı.");
-  const key=S.route.params&&S.route.params.key;let cid=null;try{cid=keyInfo(key).cid}catch{}
+  if(!tx&&!auto)toast("Bu seste konuşma anlaşılamadı.");
+  let cid=null;try{cid=keyInfo(key).cid}catch{}
   if(cid&&m.id&&!String(m.id).startsWith("tmp")&&S.canWrite!==false)write(()=>DB.update("chats/"+cid+"/msgs/"+m.id,{stt:tx}),{quiet:true}).catch(()=>{})}
- catch(e){toast(e&&e.message||"Ses yazıya çevrilemedi.")}
+ catch(e){if(!auto)toast(e&&e.message||"Ses yazıya çevrilemedi.");else if(!e||!/^(stt_failed|bad_audio|too_big)$/.test(e.code||"")){STTP=now()+6e5;delete STTX[mid]}}
  finally{delete STTB[mid];sttPaint()}}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button.stt7921[data-stt]");if(!b)return;e.preventDefault();e.stopPropagation();sttRun(b.dataset.stt)},true);
-kAfter("mnAfterRender",function(r){try{sttPaint()}catch(e){console.warn("stt",e)}return r});
+kAfter("mnAfterRender",function(r){try{sttPaint();if(settings.autoStt===true)sttAuto()}catch(e){console.warn("stt",e)}return r});
 /*}@js:7921*/
 /*@js:7922{*/
 /* 7.9.2 Gelince haber ver (DM › Ayrıntılar). İsteyen kendi profiline wo={uid:istekZamanı} yazar (kural değişikliği yok).
