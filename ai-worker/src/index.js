@@ -765,6 +765,24 @@ export function sttClean(t) {
   s = parts.join(" ").trim();
   return STT_JUNK.some((re) => re.test(s)) ? "" : s.slice(0, 4000);
 }
+// 23 Aralık 2026 (9.9.0) altyazı: Whisper bölümlerini kısa satırlara böler → [[başlangıç, bitiş, yazı]]. Kelime zamanı yoksa harf sayısına göre paylaştırılır.
+export function sttCues(r) {
+  const out = [];
+  for (const g of (r && r.segments) || []) {
+    const tx = sttClean(g && g.text);
+    if (!tx || +g.no_speech_prob > 0.8) continue;
+    let W = (g.words || []).filter((w) => w && String(w.word || "").trim());
+    if (!W.length) { const a = tx.split(" "), n = a.join("").length || 1, d = g.end - g.start; let t = g.start; W = a.map((x) => ({ word: x, start: t, end: (t += (d * x.length) / n) })); }
+    let c = null;
+    for (const w of W) {
+      const x = String(w.word).trim();
+      if (c && (c[2].length + x.length > (/[.!?…]$/.test(x) ? 54 : 40) || w.start - c[1] > 0.9 || w.end - c[0] > 4.5 || (/[.!?…]$/.test(c[2]) && c[2].length > 12))) { out.push(c); c = null; }
+      if (c) { c[1] = w.end; c[2] += " " + x; } else c = [w.start, w.end, x];
+    }
+    if (c) out.push(c);
+  }
+  return out.slice(0, 300).map((c, i) => [Math.round(c[0] * 10) / 10, Math.round(Math.min(Math.max(c[1] + 0.3, c[0] + 0.9), out[i + 1] ? Math.max(out[i + 1][0], c[0] + 0.2) : 1e9) * 10) / 10, c[2]]);
+}
 async function transcribe(env, body, uid) {
   const b64 = typeof body.audio === "string" ? body.audio.replace(/^data:[^,]*,/, "") : "";
   if (!b64 || b64.length < 200) return { status: 400, data: { error: "bad_audio", message: "Ses okunamadı." } };
@@ -772,9 +790,9 @@ async function transcribe(env, body, uid) {
   if (!/^[A-Za-z0-9+/=]+$/.test(b64.slice(0, 4000))) return { status: 400, data: { error: "bad_audio", message: "Ses okunamadı." } };
   if (!takeSttQuota(uid, env)) return { status: 429, data: { error: "rate_limited", message: "Bugünlük yazıya çevirme hakkın doldu, yarın yine dene." } };
   try {
-    const r = await env.AI.run(String(env.STT_MODEL || "@cf/openai/whisper-large-v3-turbo"), { audio: b64, language: "tr" });
+    const r = await env.AI.run(String(env.STT_MODEL || "@cf/openai/whisper-large-v3-turbo"), { audio: b64, language: "tr", ...(body.cues ? { vad_filter: true, condition_on_previous_text: false } : {}) });
     const text = sttClean(r && r.text);
-    return { status: 200, data: { text, empty: !text } };
+    return { status: 200, data: { text, empty: !text, ...(body.cues ? { cues: text ? sttCues(r) : [] } : {}) } };
   } catch (e) {
     sttBack(uid);
     return { status: 502, data: { error: "stt_failed", message: "Ses yazıya çevrilemedi, birazdan tekrar dene." } };
