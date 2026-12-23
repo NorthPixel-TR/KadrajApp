@@ -1079,7 +1079,7 @@ async function publishComposer(){const c=S.cmp;const off=navigator.onLine===fals
    else{if(!c.slides.length)return toast("En az bir kare ekle.");doc={...base,kind:"reel",slides:c.slides.slice(),fx:c.fx,music:c.music,text:kidClean((c.text||"").trim())}}}
   go.disabled=true;go.textContent="Paylaşılıyor…";
   const ok=await write(()=>DB.set(path,doc));
-  if(!ok){if(doc&&doc.video)delChunks(doc.video);go.disabled=false;go.textContent="Paylaş";return}
+  if(!ok){if(doc&&doc.video)delChunks(doc.video);go.disabled=false;go.textContent="Paylaş";return}c._ok=1;
   if(c.kind==="story"){S.stories={...S.stories,[id]:{id,...doc}};stMentionSend(c,id);closeLayer("composer");toast(off?"Hikâyen sırada. İnternet gelince paylaşılacak.":"Hikâyen paylaşıldı");return tab("feed")}
   S.posts={...S.posts,[id]:{id,...doc}};closeLayer("composer");try{const p=S.posts[id];if(!capLocked(p))for(const u of mnUids(p.caption||p.text))if(u!==S.uid&&canSeeBy(p,u)&&!(p.tags||[]).includes(u))KP.send([u],{title:"Senden bahsetti",body:`@${me().username} paylaşımında senden bahsetti`,key:"post:"+id,tag:"mn-"+id,kind:"comment"},"nComment")}catch(e){console.warn(e)}
 toast(off?"Paylaşımın sırada. İnternet gelince kendiliğinden gidecek.":{photo:"Fotoğraf paylaşıldı",note:"Not paylaşıldı",poll:"Anket yayında",reel:"Klaket paylaşıldı"}[c.kind]);
@@ -8178,9 +8178,8 @@ async function dftSheet(){const a=await K62.list("taslak");const urls=[];const l
  $$("[data-dfo]",l).forEach(b=>b.onclick=()=>{const r=a.find(x=>x.id===b.dataset.dfo);if(r){closeLayer("dft");dftOpen(r)}});
  $$("[data-dfx]",l).forEach(b=>b.onclick=async()=>{await K62.del("taslak",b.dataset.dfx);const it=b.closest(".dft-i");if(it)it.remove();toast("Taslak silindi")})}
 {const f=closeLayer;closeLayer=function(name,...r){try{const c=S.cmp;if(name==="composer"&&c&&$('#overlay [data-layer="composer"]')){if(c._pub)c._pubX=1;else if(!c._dfs){c._dfs=1;dftSave(c)}}}catch{}return f.call(this,name,...r)}}
-{const f=publishComposer;publishComposer=async function(...a){const c=S.cmp;if(!c)return f.apply(this,a);const l=$('#overlay [data-layer="composer"]');const cv=c.kind==="story"&&l?$("#cCv",l):null;c._pub=1;c._pubX=0;
- const n=()=>Object.keys(S.posts||{}).length+Object.keys(S.stories||{}).length;const n0=n();
- try{return await f.apply(this,a)}finally{c._pub=0;if(c._pubX){if(n()>n0){if(c._dft)K62.del("taslak",c._dft);if(cv)arsSave(cv)}else if(!c._dfs){c._dfs=1;dftSave(c)}}}}}
+{const f=publishComposer;publishComposer=async function(...a){const c=S.cmp;if(!c)return f.apply(this,a);const l=$('#overlay [data-layer="composer"]');const cv=c.kind==="story"&&l?$("#cCv",l):null;c._pub=1;c._pubX=0;c._ok=0;/* _ok: gerçekten paylaşıldı (paylaşım sayısına bakılmaz: Akış dilimi doluyken sayı artmıyor) */
+ try{return await f.apply(this,a)}finally{c._pub=0;if(c._pubX){if(c._ok){if(c._dft)K62.del("taslak",c._dft);if(cv)arsSave(cv)}else if(!c._dfs){c._dfs=1;dftSave(c)}}}}}
 {const f=openCreate;openCreate=function(...a){const r=f.apply(this,a);K62.list("taslak").then(d=>{const l=$('#overlay [data-layer="create"]');if(!d.length||!l||l.querySelector(".dft-b"))return;const b=document.createElement("button");b.className="opt dft-b";b.type="button";b.innerHTML=`${I("edit")}<span>Taslaklar<small class="muted">${d.length} taslak</small></span>`;b.onclick=()=>{closeLayer("create");dftSheet()};const t=l.querySelector(".ctiles");if(t)t.after(b)}).catch(()=>{});return r}}
 /* hikâye arşivi */
 async function arsSave(cv){if(!cv||S.guest||!S.uid)return;const b=await k62Blob(cv,1280,.85);if(b&&await K62.put("arsiv",{id:S.uid+"|"+rid(),uid:S.uid,at:now(),blob:b}))K62.trim("arsiv",ARS_MAX)}
