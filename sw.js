@@ -25,7 +25,9 @@ self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;c
  const appNav=r.mode==="navigate"&&(u.href.split(/[?#]/)[0]===scope()||/\/index\.html$/.test(u.pathname));
  if(appNav){const fresh=new URL("./index.html",self.registration.scope);fresh.searchParams.set("_k",Date.now().toString(36));
   e.respondWith(fetch(fresh.href,{cache:"no-store",credentials:"same-origin"}).then(res=>{if(res&&res.ok){const cp=res.clone();caches.open(C).then(c=>c.put("./index.html",cp)).catch(()=>{});return res}throw new Error("http "+(res&&res.status))}).catch(()=>caches.match("./index.html").then(m=>m||fetch(r))));return}
- e.respondWith(fetch(r,{cache:"no-cache"}).then(res=>{if(res&&res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(r,cp)).catch(()=>{})}return res}).catch(()=>caches.match(r,{ignoreSearch:true}).then(m=>m||caches.match("./index.html"))))});
+ /* 9.8.1: ?v=<sürüm> taşıyan dosyanın yeni sürümü inince eskileri silinir; internetsizken önce tam o sürüm, yoksa en son inen verilir (önceden en eskisi geliyordu). index.html yalnızca sayfa açılışında yedektir: kod ya da resim yerine verilmez. */
+ e.respondWith(fetch(r,{cache:"no-cache"}).then(res=>{if(res&&res.ok){const cp=res.clone();e.waitUntil(caches.open(C).then(async c=>{await c.put(r,cp);if(u.searchParams.get("v"))for(const k of await c.keys(r,{ignoreSearch:true}))if(k.url!==r.url)await c.delete(k)}).catch(()=>{}))}return res})
+  .catch(async err=>{const c=await caches.open(C),m=await c.match(r)||(await c.matchAll(r,{ignoreSearch:true})).pop()||(r.mode==="navigate"?await c.match("./index.html"):null);if(m)return m;throw err}))});
 const scope=()=>self.registration.scope;
 const mine=c=>c.url.startsWith(scope());
 const MSG_ACTIONS=[{action:"reply",title:"Yanıtla"},{action:"heart",title:"Kalp at"},{action:"seen",title:"Görüldü"}];

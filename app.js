@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90800,APP_VER_RAW="9.8.0";
+const APP_V=90801,APP_VER_RAW="9.8.1";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -2758,7 +2758,7 @@ async function fetchRemoteVersion(){let rd=null,to=0;
  catch(e){return null}
  finally{clearTimeout(to);if(rd)try{rd.cancel().catch(()=>{})}catch{}setTimeout(verTidyCache,4000)}}
 /* Sürüm sorguları ve ?v= ile açılan sayfalar önbellekte ayrı kayıt bırakmasın */
-async function verTidyCache(){try{if(!window.caches||!caches.keys)return;for(const k of await caches.keys()){const c=await caches.open(k);for(const req of await c.keys()){const u=new URL(req.url);const q=u.searchParams;if(!q.has("v")&&!q.has("surum"))continue;if(/\/app\.(js|css)$/.test(u.pathname)&&!q.has("surum"))continue;
+async function verTidyCache(){try{if(!window.caches||!caches.keys)return;for(const k of await caches.keys()){const c=await caches.open(k);for(const req of await c.keys()){const u=new URL(req.url);const q=u.searchParams;if(!q.has("v")&&!q.has("surum"))continue;if(!q.has("surum")&&!/(\/|\.html)$/.test(u.pathname))continue;/* 9.8.1: kod, motor ve resim dosyalarının eski sürümlerini sw.js siler */
   if(q.has("v")&&!q.has("surum")){const res=await c.match(req);q.delete("v");const s=q.toString();if(res&&res.ok)await c.put(new Request(u.origin+u.pathname+(s?"?"+s:"")),res).catch(()=>{})}await c.delete(req)}}}catch{}}
 async function hardReload(btn){if(VER.reloading)return;VER.reloading=true;
  if(btn&&btn.tagName){btn.disabled=true;btn.innerHTML=`${I("rotate")}Güncelleniyor…`}
