@@ -22,7 +22,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=90913,APP_VER_RAW="9.9.13";
+const APP_V=90914,APP_VER_RAW="9.9.14";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -13504,7 +13504,7 @@ function sfInit(){if(SFW)return SFW;try{SFW=new Worker("stockfish/sf.js");SFW.on
 function sfHist(fen){try{if(!CH||!CH.moves||!CH.moves.length)return"";const f0=CH.startFen||CC.START,g=CC.fromFen(f0),L=[];for(const x of CH.moves){const m=CC.fromUci(g,x.u);if(!m)return"";CC.make(g,m);L.push(x.u)}return CC.toFen(g)===fen?"position fen "+f0+" moves "+L.join(" "):""}catch(e){return""}}
 function sfMove(fen,lv,pos){const P=SF_LV[lv]||SF_LV[1],run=async()=>{const w=sfInit();if(!w)throw 0;
  return await new Promise((res,rej)=>{const pv={};let to;const f=t=>{if(t.startsWith("info")&&/ pv /.test(t)){const m=/multipv (\d+)/.exec(t),k=m?+m[1]:1,c=/score cp (-?\d+)/.exec(t),mt=/score mate (-?\d+)/.exec(t),u=/ pv (\S+)/.exec(t);if(u)pv[k]={u:u[1],s:mt?(+mt[1]>0?CC.MATE-(2*mt[1]-1):-CC.MATE-2*mt[1]):c?+c[1]:0}}
-  else if(t.startsWith("bestmove")){clearTimeout(to);SFL=SFL.filter(x=>x!==f);const b=t.split(" ")[1];const L=Object.values(pv);let r=pv[1]||{u:b,s:0};if(P.rnd&&L.length)r=L[(Math.random()*L.length)|0];if(!r.u||r.u==="(none)")return rej(0);res({u:r.u,score:r.s})}};
+  else if(t.startsWith("bestmove")){clearTimeout(to);SFL=SFL.filter(x=>x!==f);const b=t.split(" ")[1];const L=Object.values(pv);/* 9.9.14: oynanan hamle Stockfish'in seçtiği bestmove; Skill Level zayıflatması yalnızca ona yansır, pv[1] hep en güçlü hamledir */let r=b&&b!=="(none)"?L.find(x=>x.u===b)||{u:b,s:pv[1]?pv[1].s:0}:pv[1]||{};if(P.rnd&&L.length)r=L[(Math.random()*L.length)|0];if(!r.u||r.u==="(none)")return rej(0);res({u:r.u,score:r.s})}};
   SFL.push(f);to=setTimeout(()=>{SFL=SFL.filter(x=>x!==f);try{w.postMessage("stop")}catch(e){}rej(0)},15000);
   w.postMessage("setoption name MultiPV value "+(P.mpv||1));w.postMessage("setoption name Skill Level value "+P.sk);w.postMessage(pos||"position fen "+fen);w.postMessage(P.mt?"go movetime "+P.mt:"go depth "+P.d)})};
  const p=(SFQ||Promise.resolve()).catch(()=>{}).then(run);SFQ=p;return p}
