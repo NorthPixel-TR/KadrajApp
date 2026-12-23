@@ -1,7 +1,7 @@
 // 9.8.5 hata avı: iş sürerken sohbet değiştirme, zamanlanmış mesaj ve okundu bilgisi, taslaklar, önizlemede geri tuşu, gruptan çıkarılma
 const W = +process.argv[2] || 390, { open } = require('../m70/lib.js');
 (async () => {
-  const { b, p, errors } = await open(W, 740, { dark: process.argv[3] === 'dark' }); let ok = 0, n = 0; const t = (c, m) => { n++; if (c) ok++; console.log((c ? 'OK  ' : 'FAIL ') + m) }, w = ms => p.waitForTimeout(ms), ev = (f, a) => p.evaluate(f, a).catch(e => ({ hata: e.message.split('\n')[0] }));
+  const { b, ctx, p, errors } = await open(W, 740, { dark: process.argv[3] === 'dark' }); let ok = 0, n = 0; const t = (c, m) => { n++; if (c) ok++; console.log((c ? 'OK  ' : 'FAIL ') + m) }, w = ms => p.waitForTimeout(ms), ev = (f, a) => p.evaluate(f, a).catch(e => ({ hata: e.message.split('\n')[0] }));
   await p.evaluate(async () => {
     document.querySelector('#webGate')?.remove(); closeAll(); window.C = cidFor('u1', 'u2'); window.C3 = cidFor('u1', 'u3');
     window.slow = (y, re, ms) => { const f = DB[y]; DB[y] = async function (a, ...r) { if (re.test(a)) await sleep(ms); return f.call(this, a, ...r) }; return () => { DB[y] = f } };
@@ -68,5 +68,13 @@ const W = +process.argv[2] || 390, { open } = require('../m70/lib.js');
     await DB.set('chats/gr-2', { group: true, name: 'İkinci', members: ['u1', 'u2'], createdBy: 'u2', last: { text: 'x', from: 'u2', at: now() }, updatedAt: now(), reads: {} }); await sleep(300); await gec('g:gr-2'); leaveGroup('gr-2'); await sleep(150); document.querySelector('[data-dlg="0"]').click(); await sleep(900); o.r2 = S.route.name; o.u2 = son(); return o
   });
   t(r.r === 'chats' && r.u, 'gruptan çıkarılınca Sohbetler açılır ve söylenir'); t(r.r2 === 'chats' && /Gruptan ayrıldın/.test(r.u2) && !/çıkarıldın/.test(r.u2), 'kendim ayrılınca yalnızca "Gruptan ayrıldın"');
+  // 9 internetsizken yazılıp silinen mesaj (Firestore gibi: yazma yerelde hemen görünür, sözü bağlantı gelince çözülür)
+  await ev(async () => { window.PW = []; window.PUSH = []; for (const f of ['set', 'update', 'del']) { const o = DB[f].bind(DB); DB[f] = async (...a) => { await o(...a); if (!navigator.onLine) await new Promise(r => PW.push(r)) } } addEventListener('online', () => setTimeout(() => PW.splice(0).forEach(r => r()), 300)); KP.can = () => true; KP.send = (u, d) => { PUSH.push(d.body) }; await gec('u:u2') });
+  await ctx.setOffline(true); for (const x of ['pişman bir', 'pişman iki', 'kalan mesaj']) { await p.fill('#msgIn', x); await p.press('#msgIn', 'Enter'); await w(450) }
+  r = await ev(async () => {
+    const bul = x => S.msgs.find(m => m.text === x).id, sil = async () => { await sleep(150); [...document.querySelectorAll('[data-dlg]')].find(b => /Herkesten sil/.test(b.textContent)).click(); await sleep(600) };
+    msgMenu(bul('pişman bir')); await sleep(150); document.querySelector('#mmD').click(); await sil(); msStart(bul('pişman iki')); msDel(); await sil(); return { n: OB.count(), ls: Object.keys(LS.get(OB.k(), {})).length }
+  });
+  await ctx.setOffline(false); await w(1200); const ps = await ev(() => PUSH.join()); t(r.n === 1 && r.ls === 1 && ps.includes('kalan mesaj') && !ps.includes('pişman'), 'internetsizken silinen mesajın bildirimi gitmez: ' + JSON.stringify(r) + ' ' + ps);
   t(!errors.length, 'hata yok ' + errors.join('|')); console.log(ok + '/' + n); await b.close();
 })().catch(e => { console.log('PATLADI', e.message || e); process.exit(1) });
