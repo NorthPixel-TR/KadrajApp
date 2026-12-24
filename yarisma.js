@@ -239,7 +239,7 @@ async function make(){if(!S.uid||S.guest)return toast("Arkadaşlarla yarışmak 
  if(!await write(()=>DB.set(rp(c),d)))return;watch(c)}
 async function join(c0){if(!S.uid||S.guest)return toast("Arkadaşlarla yarışmak için giriş yap.");const el=L&&L.querySelector("#qzCode"),c=String(c0||el&&el.value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");if(c.length!==5)return toast("Kod 5 harf olmalı.");
  for(let t=0;t<3;t++){let d=null;try{d=await DB.get(rp(c))}catch(e){}if(!d||!d.qz)return toast("Bu kodla yarışma odası yok.");
-  if((d.seats||[]).includes(S.uid)&&!(d.gone||{})[S.uid])return watch(c);if(d.st==="over"&&!d.s)return toast("Bu oda kapanmış.");if(d.st!=="lobby")return toast("Bu odada yarışma başlamış, bitince yeniden dene.");if((d.seats||[]).length>=MAXP)return toast("Oda dolu.");
+  if((d.seats||[]).includes(S.uid)&&!(d.gone||{})[S.uid])return watch(c);if(d.st==="over"&&!d.s)return toast("Bu oda kapanmış.");if(d.st==="play")return toast("Bu odada yarışma başlamış, bitince yeniden dene.");if((d.seats||[]).length>=MAXP)return toast("Oda dolu.");
   if(!await write(()=>DB.update(rp(c),{seats:[...(d.seats||[]).filter(u=>u!==S.uid),S.uid],names:{[S.uid]:myNm()},gone:{[S.uid]:0}})))return;
   try{const e=await DB.get(rp(c));if(e&&(e.seats||[]).includes(S.uid))return watch(c)}catch(e){}}
  toast("Odaya girilemedi, yeniden dene.")}
@@ -259,7 +259,7 @@ function stOf(d){try{return JSON.parse(d.s||"null")}catch(e){return null}}
 function onDoc(d){if(!R)return;const me=S.uid||"me";R.d=d;
  if(!d||(d.st==="over"&&!d.s)){toast(R.solo?"Yarışma bitti.":"Oda kapandı.");return menu()}
  if(!(d.seats||[]).includes(me)||(d.gone||{})[me]){toast("Bu odada yerin yok.");return menu()}
- if(d.st==="lobby")return lobby(d);const s=stOf(d);if(!s||!s.qs)return;
+ if(d.st==="lobby")return lobby(d);const s=stOf(d);if(!s||!s.qs)return;if(d.st==="over"&&!(me in(s.sc||{})))return lobby(d);/* yarışma bittikten sonra gelen, yenisini bekler */
  const key=s.g+":"+s.qi+":"+s.ph+":"+d.st;
  if(key!==R.shown){R.shown=key;clearT();if(d.st==="over")over(d,s);else if(s.ph==="q"){R.t0=performance.now();R.late=0;const a=(d.an||{})[me];R.mine=a&&a.g===s.g&&a.q===s.qi?a.a:null;question(d,s)}else reveal(d,s)}
  else if(s.ph==="q"&&d.st==="play")whoPaint(d,s);
@@ -288,9 +288,9 @@ function reveal(d,s){const me=S.uid||"me",q=qOf(s.qs[s.qi]),l=(s.last||{})[me]||
  shell(R.solo?"Rota'ya karşı":"Bilgi Yarışması",`${head(s,q)}<div class="qz-q">${esc(q.txt)}</div>${opts(q,i=>(i===q.ok?"ok ":"dim ")+(i===mine?"me":""))}
  <div class="qz-res ${ok?"ok":"no"} qz-anim">${ok?"Doğru! +"+(l.p||0):mine<0?"Cevap vermedin":"Yanlış"}<small>${ok?"":"Doğru cevap: "+esc(q.opts[q.ok])}</small></div>${board(d,s,1)}`)}
 function over(d,s){const me=S.uid||"me",ps=players(d).slice().sort((a,b)=>((s.sc||{})[b]||0)-((s.sc||{})[a]||0)),host=d.host===me;
- const k=R.saved===s.g;if(!k){R.saved=s.g;const o=st(),my=(s.sc||{})[me]||0;o.games=(o.games||0)+1;if(ps[0]===me&&my>0)o.wins=(o.wins||0)+1;if(my>(o.best||0))o.best=my;LS.set(stK(),o)}
+ const k=R.saved===s.g;if(!k){R.saved=s.g;const o=st(),my=(s.sc||{})[me]||0;o.games=(o.games||0)+1;if(my>0&&my===((s.sc||{})[ps[0]]||0))o.wins=(o.wins||0)+1;if(my>(o.best||0))o.best=my;LS.set(stK(),o)}
  const pod=[ps[1],ps[0],ps[2]].map((u,j)=>u?`<div><b>${esc((d.names||{})[u]||"Oyuncu")}</b><small>${(s.sc||{})[u]||0}</small><i style="--c:${["#94A3B8","#FF8A4C","#B45309"][j]};height:${[70,100,52][j]}px;animation-delay:${[200,0,350][j]}ms">${j===1?ICO.crown:[2,1,3][j]}</i></div>`:"").join("");
- const w=ps[0]===me,SC=s.sc||{},top=SC[ps[0]]||0,tie=ps.length>1&&(SC[ps[1]]||0)===top;shell("Sonuçlar",`<div class="qz-hero qz-anim"><h2>${tie?(top?"Berabere bitti!":"Kimse puan alamadı"):w?"Birinci oldun!":esc((d.names||{})[ps[0]]||"Oyuncu")+" kazandı"}</h2><p>Puanın ${(s.sc||{})[me]||0}${st().best?" · en iyi "+st().best:""}</p></div><div class="qz-pod">${pod}</div>${board(d,s,0)}
+ const SC=s.sc||{},top=SC[ps[0]]||0,w=top>0&&(SC[me]||0)===top,tie=ps.length>1&&(SC[ps[1]]||0)===top;shell("Sonuçlar",`<div class="qz-hero qz-anim"><h2>${tie?(top?"Berabere bitti!":"Kimse puan alamadı"):w?"Birinci oldun!":esc((d.names||{})[ps[0]]||"Oyuncu")+" kazandı"}</h2><p>Puanın ${(s.sc||{})[me]||0}${st().best?" · en iyi "+st().best:""}</p></div><div class="qz-pod">${pod}</div>${board(d,s,0)}
  <div class="qz-row">${R.solo||host?`<button class="qz-btn" type="button" data-qz="again">Yeniden oyna</button>`:""}<button class="qz-btn sec" type="button" data-qz="leave">Çık</button></div>${!R.solo&&!host?`<p class="qz-st">Yeni yarışmayı odayı kuran başlatır.</p>`:""}`);
  if(w&&typeof gunConfetti==="function"&&!(typeof kbReduce==="function"&&kbReduce()))try{gunConfetti()}catch(e){}}
 /* ---------- kurucu ---------- */

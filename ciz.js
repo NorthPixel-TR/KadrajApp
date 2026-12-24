@@ -113,7 +113,7 @@ async function make(key){if(!S.uid||S.guest){toast("Arkadaşlarla oynamak için 
  if(!await write(()=>DB.set(rp(c),d)))return null;watch(c);return c}
 async function join(c0){if(!S.uid||S.guest)return toast("Arkadaşlarla oynamak için giriş yap.");const el=L&&L.querySelector("#czCode"),c=String(c0||el&&el.value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");if(c.length!==5)return toast("Kod 5 harf olmalı.");
  for(let t=0;t<3;t++){let d=null;try{d=await DB.get(rp(c))}catch(e){}if(!d||!d.cz)return toast("Bu kodla Çiz Bil odası yok.");
-  if((d.seats||[]).includes(S.uid)&&!(d.gone||{})[S.uid])return watch(c);if(d.st==="over"&&!d.s)return toast("Bu oda kapanmış.");if(d.st!=="lobby")return toast("Bu odada oyun başlamış, bitince yeniden dene.");if((d.seats||[]).length>=MAXP)return toast("Oda dolu.");
+  if((d.seats||[]).includes(S.uid)&&!(d.gone||{})[S.uid])return watch(c);if(d.st==="over"&&!d.s)return toast("Bu oda kapanmış.");if(d.st==="play")return toast("Bu odada oyun başlamış, bitince yeniden dene.");if((d.seats||[]).length>=MAXP)return toast("Oda dolu.");
   if(!await write(()=>DB.update(rp(c),{seats:[...(d.seats||[]).filter(u=>u!==S.uid),S.uid],names:{[S.uid]:myNm()},gone:{[S.uid]:0}})))return;
   try{const e=await DB.get(rp(c));if(e&&(e.seats||[]).includes(S.uid))return watch(c)}catch(e){}}
  toast("Odaya girilemedi, yeniden dene.")}
@@ -134,7 +134,7 @@ function chatInvite(){if(!R||!R.c)return;const c=R.c;const ch=Object.entries(S.c
 function onDoc(d){if(!R)return;const u=me();R.d=d;
  if(!d||(d.st==="over"&&!d.s)){toast("Oda kapandı.");return menu()}
  if(!(d.seats||[]).includes(u)||(d.gone||{})[u]){toast("Bu odada yerin yok.");return menu()}
- if(d.st==="lobby")return lobby(d);const s=stOf(d);if(!s||!s.order)return;
+ if(d.st==="lobby")return lobby(d);const s=stOf(d);if(!s||!s.order)return;if(d.st==="over"&&!(u in(s.sc||{})))return lobby(d);/* oyun bittikten sonra gelen, yenisini bekler */
  const key=s.g+":"+s.r+":"+s.ph+":"+d.st;
  if(key!==R.shown){R.shown=key;clearT();if(d.st==="over")over(d,s);else if(s.ph==="ch")choose(d,s);else if(s.ph==="dr")draw(d,s);else reveal(d,s)}
  else if(s.ph==="dr"&&d.st==="play")live(d,s);
@@ -198,9 +198,9 @@ function board(d,s,gain){const u=me(),ps=players(d).slice().sort((a,b)=>((s.sc||
 function reveal(d,s){const w=word(s),u=me(),n=Object.keys(s.last||{}).filter(x=>x!==s.dr&&s.last[x]>0).length;
  shell("Çiz Bil",`<div class="cz-rv"><small>Kelime</small><h2>${esc(w.toLocaleUpperCase("tr"))}</h2><p class="cz-st">${n?`${n} kişi bildi.`:"Kimse bilemedi."}</p></div><div class="cz-cv" style="max-width:220px"><canvas id="czC"></canvas></div>${board(d,s,1)}`,0,rn(s));
  const sk=d.sk;R.strokes=sk&&sk.g===s.g&&sk.r===s.r?parse(String(sk.d||"")):(s.dr===u?R.strokes:[]);cvSetup(false)}
-function over(d,s){const u=me(),ps=players(d).slice().sort((a,b)=>((s.sc||{})[b]||0)-((s.sc||{})[a]||0)),host=d.host===u,mine=(s.sc||{})[u]||0;
- if(R.fin!==s.g){R.fin=s.g;const o=stat();o.games=(o.games||0)+1;if(ps[0]===u&&mine>0)o.wins=(o.wins||0)+1;o.best=Math.max(o.best||0,mine);LS.set(stK(),o)}
- shell("Çiz Bil",`<div class="cz-rv"><small>Oyun bitti</small><h2>${ps[0]===u?"Birinci sensin!":esc(nm(d,ps[0]))+" kazandı"}</h2></div>${board(d,s)}
+function over(d,s){const u=me(),ps=players(d).slice().sort((a,b)=>((s.sc||{})[b]||0)-((s.sc||{})[a]||0)),host=d.host===u,mine=(s.sc||{})[u]||0,top=(s.sc||{})[ps[0]]||0,tie=ps.length>1&&((s.sc||{})[ps[1]]||0)===top;
+ if(R.fin!==s.g){R.fin=s.g;const o=stat();o.games=(o.games||0)+1;if(mine>0&&mine===top)o.wins=(o.wins||0)+1;o.best=Math.max(o.best||0,mine);LS.set(stK(),o)}
+ shell("Çiz Bil",`<div class="cz-rv"><small>Oyun bitti</small><h2>${tie?(top?"Berabere bitti!":"Kimse puan alamadı"):ps[0]===u?"Birinci sensin!":esc(nm(d,ps[0]))+" kazandı"}</h2></div>${board(d,s)}
  <div class="cz-row">${host?`<button class="cz-btn" type="button" data-cz="again">Yeniden oyna</button>`:""}<button class="cz-btn sec" type="button" data-cz="leave">Çık</button></div>${host?"":`<p class="cz-st">Kurucu yeniden başlatabilir.</p>`}`)}
 /* ---------- kurucu ---------- */
 function hostTick(d,s){if(d.st!=="play"||!R)return;const hk=s.g+":"+s.r+":"+s.ph,my=run,ps=players(d);

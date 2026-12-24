@@ -11,7 +11,7 @@ const rd=()=>{const d=LS.get(key());return d&&d.v===1&&d.g&&Array.isArray(d.p)?d
 function wr(d){const g=Object.keys(d.g).map(Number).sort((a,b)=>b-a);for(const x of g.slice(40))delete d.g[x];
  while(d.p.length>PMAX){let k=-1;d.p.forEach((x,i)=>{if(x.ok>=2&&(k<0||x.at<d.p[k].at))k=i});if(k<0)k=d.p.reduce((m,x,i)=>x.at<d.p[m].at?i:m,0);d.p.splice(k,1)}
  LS.set(key(),d)}
-const maclar=()=>chhList().filter(x=>x.k!=="local"&&x.why!=="iptal"&&Array.isArray(x.mv)&&x.mv.length>=8&&(x.my===0||x.my===8));
+const maclar=()=>chhList().filter(x=>x.k!=="local"&&x.why!=="iptal"&&Array.isArray(x.mv)&&x.mv.length>=4&&(x.my===0||x.my===8));
 const bekleyen=d=>d.p.filter(x=>x.ok<2&&(x.due||0)<=Date.now()).sort((a,b)=>(b.at===K.at)-(a.at===K.at)||a.ok-b.ok||b.at-a.at||b.l-a.l);
 const sq=s=>CC.sqIdx(s.slice(0,2)),no=j=>Math.floor(j/2)+1;
 const bak=async(fen,t)=>{const r=await engineRun(fen,{time:t,book:false});return r&&r.u?{u:r.u,s:r.score}:null};

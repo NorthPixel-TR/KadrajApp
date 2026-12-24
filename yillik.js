@@ -42,7 +42,8 @@ const cover=`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="6" widt
 const open_=()=>zrNow()>=ZIRVE.at;
 const daysLeft=()=>Math.max(0,Math.ceil((ZIRVE.at-zrNow())/864e5));
 function doc(){return (S.meta&&S.meta[DOC])||null}
-async function load(){try{const d=await DB.get("meta/"+DOC);if(d)S.meta={...S.meta,[DOC]:d}}catch(e){console.warn("yb",e)}return doc()}
+let LD=0;/* 1: okundu, 2: okunamadı */
+async function load(){LD=0;try{const d=await DB.get("meta/"+DOC);LD=1;if(d)S.meta={...S.meta,[DOC]:d}}catch(e){LD=2;console.warn("yb",e)}return doc()}
 const V=d=>(d&&d.v&&typeof d.v==="object")?d.v:{};const N=d=>(d&&d.n&&typeof d.n==="object")?d.n:{};
 const okU=u=>typeof u==="string"&&/^[\w:-]{1,80}$/.test(u)&&!!(S.profiles&&S.profiles[u]);
 function friends(){let l=[];try{l=humans()}catch(e){l=Object.keys(S.profiles||{}).filter(u=>u!==S.uid)}return l.filter(u=>!String(u).startsWith("bot:")).sort((a,b)=>String(P(a).name||"").localeCompare(String(P(b).name||""),"tr"))}
@@ -62,6 +63,7 @@ function head(d){const st=stats(d),op=open_();
  return`<div class="yb-cv yb-in">${cover}<span><b>Kadraj Yıllığı 2027</b><small>${op?"Yıllık açıldı! Arkadaşlarının sana verdiği ünvanlara ve notlara bak.":`Mühürlü. 31 Mart'ta Zirve'de açılacak · ${daysLeft()} gün kaldı. O güne kadar kimse sonuçları göremez.`}</small></span></div>
  <div class="yb-st"><span><b>${st.voters}</b>kişi oy verdi</span><span><b>${st.notes}</b>not yazıldı</span><span><b>${CATS.length}</b>ünvan</span></div>`}
 function draw(){if(!L||!L.isConnected)return;const d=doc(),b=L.querySelector(".yb-body");if(!b)return;const op=open_();
+ if(!d&&LD!==1&&(op||LD===0)){b.innerHTML=`<div class="yb-e">${LD?"Yıllık okunamadı. İnternetini kontrol edip yeniden aç.":"Yükleniyor…"}</div>`;return}
  let h=head(d);
  if(op){h+=`<div class="yb-tb"><button type="button" data-ybt="u" class="${TAB!=="n"&&TAB!=="all"?"on":""}">Sayfam</button><button type="button" data-ybt="all" class="${TAB==="all"||TAB.startsWith("pg:")?"on":""}">Herkes</button><button type="button" data-ybt="n" class="${TAB==="n"?"on":""}">Ünvanlar</button></div>`;
   if(TAB.startsWith("pg:")){const u=TAB.slice(3);h+=page(d,okU(u)?u:S.uid)}

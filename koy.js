@@ -116,7 +116,7 @@ async function make(silent){if(!S.uid||S.guest){toast("Arkadaşlarla oynamak iç
  if(!await write(()=>DB.set(rp(c),d)))return null;watch(c);return c}
 async function join(c0){if(!S.uid||S.guest)return toast("Arkadaşlarla oynamak için giriş yap.");const el=L&&L.querySelector("#vkCode"),c=String(c0||el&&el.value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");if(c.length!==5)return toast("Kod 5 harf olmalı.");
  for(let t=0;t<3;t++){let d=null;try{d=await DB.get(rp(c))}catch(e){}if(!d||!d.vk)return toast("Bu kodla köy yok.");
-  if((d.seats||[]).includes(S.uid)&&!(d.gone||{})[S.uid])return watch(c);if(d.st==="over"&&!d.s)return toast("Bu köy dağılmış.");if(d.st!=="lobby")return toast("Bu köyde oyun başlamış, bitince yeniden dene.");if((d.seats||[]).length>=MAXP)return toast("Köy dolu.");
+  if((d.seats||[]).includes(S.uid)&&!(d.gone||{})[S.uid])return watch(c);if(d.st==="over"&&!d.s)return toast("Bu köy dağılmış.");if(d.st==="play")return toast("Bu köyde oyun başlamış, bitince yeniden dene.");if((d.seats||[]).length>=MAXP)return toast("Köy dolu.");
   if(!await write(()=>DB.update(rp(c),{seats:[...(d.seats||[]).filter(u=>u!==S.uid),S.uid],names:{[S.uid]:myNm()},gone:{[S.uid]:0}})))return;
   try{const e=await DB.get(rp(c));if(e&&(e.seats||[]).includes(S.uid))return watch(c)}catch(e){}}
  toast("Köye girilemedi, yeniden dene.")}
@@ -146,7 +146,7 @@ function avs(d,u){return`<span class="vk-av" style="--c:${colOf(d,u)}">${esc(nmO
 function onDoc(d){if(!R)return;const me=S.uid||"me";R.d=d;
  if(!d||(d.st==="over"&&!d.s)){toast(R.solo?"Oyun bitti.":"Köy dağıldı.");return menu()}
  if(!(d.seats||[]).includes(me)||((d.gone||{})[me]&&d.st==="lobby")){toast("Bu köyde yerin yok.");return menu()}
- if(d.st==="lobby")return lobby(d);const s=stOf(d);if(!s||!s.sd)return;
+ if(d.st==="lobby")return lobby(d);const s=stOf(d);if(!s||!s.sd)return;if(d.st==="over"&&!alive(s,me)&&!(s.dd||{})[me])return lobby(d);/* oyun bittikten sonra gelen, yenisini bekler */
  if(R.g!==s.g){R.g=s.g;R.log=[];R.sySeen={};R.bk={};R.my={}}
  syncLog(d,s);
  const key=s.g+":"+s.ph+":"+s.n+":"+d.st;
@@ -204,7 +204,7 @@ function over(d,s){const me=S.uid||"me",r=roleOf(d,s,me),vt=s.win==="v",won=vt?r
  if(R.saved!==s.g){R.saved=s.g;const o=st();o.games=(o.games||0)+1;if(won){o.wins=(o.wins||0)+1;if(r==="v")o.vw=(o.vw||0)+1}LS.set(stK(),o);try{typeof achCheck==="function"&&setTimeout(()=>achCheck(1),800)}catch(e){}}
  const host=d.host===me;
  shell("Sonuç",`${scene(vt?1:0)}<div class="vk-hero vk-flip">${icon(vt?"v":"k",72)}<h2 style="color:${vt?"#DC2626":"#B45309"}">${vt?"Vampirler kazandı":"Köy kazandı"}</h2><p>${won?"Tebrikler, kazanan taraftasın!":"Bu sefer olmadı. Bir dahakine!"} Sen bir ${DIN[r]}.</p></div>
- <div class="vk-pl">${(d.seats||[]).map(u=>{const rr=roleOf(d,s,u),dead=!alive(s,u);return`<div class="vk-p${dead?" dead":""}">${avs(d,u)}<b>${esc(nmOf(d,u))}${u===me?" (sen)":""}</b><span class="vk-r" style="--c:${RO[rr][1]}">${RO[rr][0]}</span></div>`}).join("")}</div>
+ <div class="vk-pl">${(d.seats||[]).filter(u=>alive(s,u)||(s.dd||{})[u]).map(u=>{const rr=roleOf(d,s,u),dead=!alive(s,u);return`<div class="vk-p${dead?" dead":""}">${avs(d,u)}<b>${esc(nmOf(d,u))}${u===me?" (sen)":""}</b><span class="vk-r" style="--c:${RO[rr][1]}">${RO[rr][0]}</span></div>`}).join("")}</div>
  <div class="vk-row">${R.solo||host?`<button class="vk-btn" type="button" data-vk="again">Yeniden oyna</button>`:""}<button class="vk-btn sec" type="button" data-vk="leave">Çık</button></div>${!R.solo&&!host?`<p class="vk-st">Yeni oyunu köyü kuran başlatır.</p>`:""}`,{day:!vt});
  if(won&&typeof gunConfetti==="function"&&!(typeof kbReduce==="function"&&kbReduce()))try{gunConfetti()}catch(e){}}
 /* ---------- kurucu ---------- */
@@ -219,7 +219,7 @@ function hostTick(d,s){if(d.st!=="play"||!R)return;const hk=s.g+":"+s.ph+":"+s.n
   else if(s.ph==="sabah")after(TM+pad,()=>toPhase(s,"gun"));
   else if(s.ph==="gun"){after(TD+pad,()=>endDay(s.g,s.n));botsDay(d,s)}
   else if(s.ph==="surgun")after(TX+pad,()=>{const c=cur();if(c&&c.g===s.g&&c.ph==="surgun"&&c.n===s.n)put({s:JSON.stringify(Object.assign({},c,{ph:"gece",n:c.n+1,kill:null,saved:0})),at:Date.now()})})}
- if(s.ph==="gece"){const ac=d.ac||{};if((s.al||[]).every(u=>{const a=ac[u];return a&&a.g===s.g&&a.n===s.n})&&!R.ne){R.ne=hk;after(R.solo?900:600,()=>endNight(s.g,s.n))}}
+ if(s.ph==="gece"){const ac=d.ac||{};if((s.al||[]).every(u=>{const a=ac[u];return a&&a.g===s.g&&a.n===s.n})&&R.ne!==hk){R.ne=hk;after(R.solo?900:600,()=>endNight(s.g,s.n))}}
  if(s.ph==="gun"){const oy=d.oy||{};if((s.al||[]).every(u=>{const o=oy[u];return o&&o.g===s.g&&o.d===s.n})&&R.de!==hk){R.de=hk;after(R.solo?2500:3000,()=>endDay(s.g,s.n))}}
  if(s.ph==="gun")botsHear(d,s)}
 const cur=()=>R&&R.d&&stOf(R.d);

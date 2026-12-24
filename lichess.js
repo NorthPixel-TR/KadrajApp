@@ -45,8 +45,8 @@ async function finish(){const u=new URLSearchParams(location.search),code=u.get(
  try{history.replaceState(null,"",RU()+location.hash)}catch(e){}LS.del("kadraj_li_pk");
  if(u.get("error"))return toast("Lichess bağlantısı iptal edildi");if(!code||!pk||pk.st!==st||Date.now()-pk.at>15*60e3)return;
  try{const r=await fetch(API+"/api/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"authorization_code",code,code_verifier:pk.v,redirect_uri:RU(),client_id:CID})});
-  const j=await r.json();if(!j.access_token)throw 0;LS.set("kadraj_li",{t:j.access_token});await me();toast("Lichess'e bağlandın");open()}catch(e){toast("Lichess'e bağlanılamadı, yeniden dene")}}
-async function me(){const r=await api("/api/account");if(!r.ok)throw new Error(String(r.status));const j=await r.json();const fl=String(((j.profile||{}).flag||(j.profile||{}).country||"")).split("-")[0].toUpperCase();const o={...(LS.get("kadraj_li",{})||{}),u:j.username,r:((j.perfs||{}).rapid||{}).rating||1500,cc:/^[A-Z]{2}$/.test(fl)?fl:""};LS.set("kadraj_li",o);try{typeof liSync==="function"&&liSync(o.r)}catch(e){}return o}
+  const j=await r.json();if(!j.access_token)throw 0;LS.set("kadraj_li",{t:j.access_token,k:S.uid});await me();toast("Lichess'e bağlandın");open()}catch(e){toast("Lichess'e bağlanılamadı, yeniden dene")}}
+async function me(){const r=await api("/api/account");if(!r.ok)throw new Error(String(r.status));const j=await r.json();const fl=String(((j.profile||{}).flag||(j.profile||{}).country||"")).split("-")[0].toUpperCase();const o={...(LS.get("kadraj_li",{})||{}),u:j.username,r:((j.perfs||{}).rapid||{}).rating||1500,cc:/^[A-Z]{2}$/.test(fl)?fl:"",k:S.uid};LS.set("kadraj_li",o);try{typeof liSync==="function"&&liSync(o.r)}catch(e){}return o}
 function bw(){return Math.max(220,Math.min(Math.floor(Math.min(innerWidth,560)-28),Math.floor(innerHeight-300),520))}
 function shell(title,body){return`<div class="li" style="--bw:${bw()}px" role="dialog" aria-label="Lichess"><div class="li-h"><button type="button" data-li="x" aria-label="Kapat">${I("back")}</button><h1>${esc(title)}</h1></div><div class="li-b">${body}</div></div>`}
 function setBody(title,body){if(!L)return;L.querySelector(".li-h h1").textContent=title;L.querySelector(".li-b").innerHTML=body}
@@ -132,7 +132,7 @@ async function click(e){const b=e.target.closest("button,a");if(!b||!L)return;co
  if(d.lis!=null)return tap(+d.lis);if(d.lipr){const m=GS.pr.find(x=>(x.pr&7)===+d.lipr)||GS.pr[0];return send(m)}
  if(d.litc){LS.set("kadraj_li_tc",d.litc);return home()}
  const a=d.li;if(!a)return;if(a==="x")return closeLayer("lichess");if(a==="login")return login();
- if(a==="tok"){const t=(q("#liTok").value||"").trim();if(!/^[A-Za-z0-9_]{10,600}$/.test(t))return toast("Anahtar geçersiz görünüyor");LS.set("kadraj_li",{t});try{await me();toast("Lichess'e bağlandın");events();home()}catch(e){LS.del("kadraj_li");toast("Bu anahtar çalışmadı. board:play izniyle oluşturduğundan emin ol.")}return}
+ if(a==="tok"){const t=(q("#liTok").value||"").trim();if(!/^[A-Za-z0-9_]{10,600}$/.test(t))return toast("Anahtar geçersiz görünüyor");LS.set("kadraj_li",{t,k:S.uid});try{await me();toast("Lichess'e bağlandın");events();home()}catch(e){LS.del("kadraj_li");toast("Bu anahtar çalışmadı. board:play izniyle oluşturduğundan emin ol.")}return}
  if(a==="seek")return seek();if(a==="cancel"){stopSeek();return home()}
  if(a==="out"){try{await api("/api/token",{method:"DELETE"})}catch(e){}LS.del("kadraj_li");stopEv();toast("Lichess bağlantısı kesildi");return home()}
  if(a==="res"&&GS){const p=GS.mv.length<2?"abort":"resign";if(p==="resign"&&!confirm("Teslim olmak istediğine emin misin?"))return;try{await api(`/api/board/game/${GS.id}/${p}`,{method:"POST"})}catch(e){toast("Gönderilemedi")}return}
