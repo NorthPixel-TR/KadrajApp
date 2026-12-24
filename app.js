@@ -12,7 +12,8 @@ const APP_URL=location.origin+location.pathname;
 const fmt=n=>new Intl.NumberFormat("tr-TR").format(n);
 const short=n=>n>=1e6?(n/1e6).toFixed(1).replace(".",",")+" Mn":n>=1e4?Math.round(n/1e3)+" B":fmt(n);
 function ago(t){const s=(now()-t)/1e3;if(s<60)return"şimdi";if(s<3600)return Math.floor(s/60)+" dk";if(s<86400)return Math.floor(s/3600)+" sa";if(s<604800)return Math.floor(s/86400)+" g";return s<31536e3?Math.floor(s/604800)+" hf":Math.floor(s/31536e3)+" yıl"}
-const LS={get(k,d=null){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}},del(k){try{localStorage.removeItem(k)}catch{}}};
+const LS={get(k,d=null){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){v=JSON.stringify(v);try{localStorage.setItem(k,v);return true}catch{}/* depolama dolu: yeniden indirilebilen önbellekler (ortak sohbet teması fotoğrafları, ses dalgaları) silinip bir kez daha denenir; yoksa ayar, taslak ve "görüldü" kayıtları sessizce kayboluyordu */try{const L=[];for(let i=0;i<localStorage.length;i++){const x=localStorage.key(i);if(x!==k&&/^kadraj_(wpc_|wf$)/.test(x))L.push(x)}if(!L.length)return false;L.forEach(x=>localStorage.removeItem(x));localStorage.setItem(k,v);return true}catch{return false}},del(k){try{localStorage.removeItem(k)}catch{}}};
+const cacheOff=()=>{if(navigator.onLine!==false)return false;toast("İnternet yok. Önbellek şimdi silinirse Kadraj bağlanana kadar açılmaz; bağlanınca tekrar dene.");return true};
 const SS={get(k){try{return sessionStorage.getItem(k)}catch{return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch{}},del(k){try{sessionStorage.removeItem(k)}catch{}}};
 function hash32(str,seed){let h=seed>>>0;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16).padStart(8,"0")}
 async function sha(s){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch{return hash32(s,2166136261)+hash32(s,99991)+hash32(s,7)}}
@@ -22,7 +23,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100006,APP_VER_RAW="10.0.6";
+const APP_V=100007,APP_VER_RAW="10.0.7";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -297,36 +298,40 @@ async function setMeta(id,patch){const path="meta/"+id;const cur=S.meta[id];cons
 function metaUndo(m,old,patch){for(const[k,v]of Object.entries(patch)){const o=old&&typeof old==="object"?old[k]:undefined;if(v&&typeof v==="object"&&!Array.isArray(v)&&o&&typeof o==="object"&&m[k]&&typeof m[k]==="object")metaUndo(m[k],o,v);else if(JSON.stringify(m[k])===JSON.stringify(v)||!o&&v&&typeof v==="object"){if(k==="likes"||k==="comments"||k==="votes")m[k]=o?clone(o):{};else m[k]=o===undefined?null:clone(o)}}}
 async function toggleLike(id,onlyLike){if(!guard())return;const liked=iLike(id);if(onlyLike&&liked)return;vib(15);await setMeta(id,{likes:{[S.uid]:liked?0:now()}})}
 async function addComment(id,text,re){if(!guard())return;text=text.trim().slice(0,600);if(!text)return;if(isChild(S.uid))text=cleanText(text);return setMeta(id,{comments:{[rid()]:{uid:S.uid,text,at:now(),...(re?{re:String(re).slice(0,40)}:{})}}})}
-async function delComment(pid,cid){await setMeta(pid,{comments:{[cid]:null}})}
+async function delComment(pid,cid){return setMeta(pid,{comments:{[cid]:null}})}
 async function vote(id,i){if(!guard())return;vib(15);await setMeta(id,{votes:{[S.uid]:i}})}
 async function toggleFollow(uid){if(!guard()||uid===S.uid)return;const v=isFollowing(S.uid,uid)?0:now();const mine=S.profiles[S.uid];if(mine)S.profiles={...S.profiles,[S.uid]:{...mine,following:{...(mine.following||{}),[uid]:v}}};scheduleRefresh();
  if(!await write(()=>DB.update("profiles/"+S.uid,{following:{[uid]:v}}))){const p=S.profiles[S.uid];if(p&&mine)S.profiles={...S.profiles,[S.uid]:{...p,following:{...(p.following||{}),[uid]:(mine.following||{})[uid]||0}}};return scheduleRefresh()}if(v)toast(`@${P(uid).username} takip ediliyor`,uid)}
 function guard(){if(S.guest){toast("Bunu yapmak için hesap gerekiyor.");return false}if(!S.admin&&typeof muteOf==="function"&&muteOf(S.uid)){const m=muteOf(S.uid);toast(m.until>now()+3650*24*H?"Yönetici seni susturdu. Şimdilik paylaşım ve mesaj gönderemezsin.":`Yönetici seni ${new Date(m.until).toLocaleString("tr-TR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})} tarihine kadar susturdu.`);return false}if(!S.canWrite){noWrite();return false}return true}
 const isSaved=id=>!!S.saved[id];
-async function toggleSave(id){if(!guard())return;const v=!isSaved(id);S.saved={...S.saved,[id]:v};scheduleRefresh();if(!(await write(()=>DB.set(`data/users/${S.uid}/saved`,{ids:S.saved})))){S.saved={...S.saved,[id]:!v};return scheduleRefresh()}toast(v?"Kaydedilenlere eklendi":"Kaydedilenlerden çıkarıldı")}
+async function toggleSave(id){if(!guard())return;const v=!isSaved(id);S.saved={...S.saved,[id]:v};scheduleRefresh();if(!(await write(()=>DB.merge(`data/users/${S.uid}/saved`,{ids:{[id]:v}})))){S.saved={...S.saved,[id]:!v};return scheduleRefresh()}toast(v?"Kaydedilenlere eklendi":"Kaydedilenlerden çıkarıldı")}
 
 /* ============ Sohbet anahtarları ============ */
 /* key: "u:<uid>" birebir/bot · "g:<gid>" grup · "meydan" */
 const cidFor=(a,b)=>{const k=a<b?a+"|"+b:b+"|"+a;return"dm-"+hash32(k,2166136261)+hash32(k,40503)};
 function keyInfo(key){if(key==="meydan")return{type:"meydan",cid:"meydan"};if(key.startsWith("g:"))return{type:"group",cid:key.slice(2)};const uid=key.slice(2);if(BOT[uid])return{type:"bot",uid,bot:BOT[uid]};return{type:"dm",uid,cid:cidFor(S.uid,uid)}}
+const lastSil=(id,c)=>c.last&&((S.hidden&&S.hidden.msgs)||{})[id+"@"+c.last.at]?{...c.last,text:"Mesaj silindi"}:c.last;/* benden silinen son mesajın yazısı listede kalmasın */
 function chatListOld(){const out=[];const hid=(S.hidden&&S.hidden.chats)||{};const loaded=Object.keys(S.profiles).length>0;
  for(const[id,c]of Object.entries(S.chats)){if(hid[id]&&hid[id]>=(c.updatedAt||0))continue;
-  if(c.group){out.push({key:"g:"+id,group:true,name:c.name||"Grup",photo:c.photo||null,members:c.members||[],last:c.last,at:c.updatedAt||0,unread:!!(c.last&&c.last.from!==S.uid&&c.last.at>((c.reads||{})[S.uid]||0))});continue}
+  if(c.group){out.push({key:"g:"+id,group:true,name:c.name||"Grup",photo:c.photo||null,members:c.members||[],last:lastSil(id,c),at:c.updatedAt||0,unread:!!(c.last&&c.last.from!==S.uid&&c.last.at>((c.reads||{})[S.uid]||0))});continue}
   const other=(c.members||[]).find(m=>m!==S.uid);if(!other)continue;if(loaded&&!BOT[other]&&!S.profiles[other])continue;
-  out.push({key:"u:"+other,other,last:c.last,at:c.updatedAt||0,unread:!!(c.last&&c.last.from!==S.uid&&c.last.at>((c.reads||{})[S.uid]||0))})}
+  out.push({key:"u:"+other,other,last:lastSil(id,c),at:c.updatedAt||0,unread:!!(c.last&&c.last.from!==S.uid&&c.last.at>((c.reads||{})[S.uid]||0))})}
  for(const[k,c]of Object.entries(S.botchats)){const b=BOTS.find(x=>x.key===k);if(!b||!c.msgs?.length)continue;const l=c.msgs[c.msgs.length-1];out.push({key:"u:"+b.uid,other:b.uid,last:{text:l.from===S.uid?l.text:msgCopyText(l).slice(0,160).replace(/\s+/g," ")||(l.img?"Fotoğraf":""),from:l.from,at:l.at},at:l.at,unread:l.from!==S.uid&&l.at>(c.readAt||0)})}
  return out.sort((a,b)=>b.at-a.at)}
 /* 9.7.0 okunmamış sayısı: son okumamdan sonraki mesajlar Firestore'un sayma sorgusuyla (sohbet başına 1 okuma) sayılır; yalnızca Sohbetler açıkken ve o sohbette
    yeni mesaj varsa. UNC[cid]={k,n}: k okuma anı + son mesaj. Sayılamazsa (çevrimdışı) eski nokta kalır. Botlarda cihazdaki mesajlardan sayılır. */
 const UNC={};let UNT=0,UNB=0;
-const uncCid=c=>c.group?c.key.slice(2):cidFor(S.uid,c.other),uncAt=c=>((S.chats[uncCid(c)]||{}).reads||{})[S.uid]||0,uncKey=c=>uncAt(c)+":"+((c.last||{}).at||0);
+const uncCid=c=>c.group?c.key.slice(2):cidFor(S.uid,c.other),uncAt=c=>{const i=uncCid(c);return Math.max(((S.chats[i]||{}).reads||{})[S.uid]||0,((S.hidden&&S.hidden.chats)||{})[i]||0)}/* benden silinen sohbetin eskileri sayılmaz */,uncKey=c=>uncAt(c)+":"+((c.last||{}).at||0);
+/* sohbeti açmadan gönderdiklerim (ilet, paylaş, bildirimden yanıt): okundu yazılmadığı için sayıdan düşülür. LS kadraj_own_<uid> {cid:[an]} */
+const ownK=()=>"kadraj_own_"+S.uid,ownN=(cid,t)=>((LS.get(ownK(),{})||{})[cid]||[]).filter(a=>a>t).length;
+function ownAdd(cid,at){const o=LS.get(ownK(),{})||{},t=((S.chats[cid]||{}).reads||{})[S.uid]||0;o[cid]=[...(o[cid]||[]).filter(a=>a>t),at].slice(-60);LS.set(ownK(),o)}
 function uncOf(c){if(!c.unread)return 0;if(BOT[c.other]){const b=S.botchats[BOT[c.other].key];return b?(b.msgs||[]).filter(m=>m.from!==S.uid&&m.at>(b.readAt||0)).length:0}const u=UNC[uncCid(c)];return u&&u.k.split(":")[0]===String(uncAt(c))?u.n:0}
 function unDot(c){const n=uncOf(c);return`<i class="udot${n?" n":""}" data-uc="${esc(c.key)}" aria-label="${n?n+" okunmamış mesaj":"Okunmamış"}">${n?n>99?"99+":n:""}</i>`}
 async function uncRun(){UNT=0;if(UNB||S.route.name!=="chats"||navigator.onLine===false)return;UNB=1;try{const L=chatList().filter(c=>c.unread&&!BOT[c.other]&&c.last&&c.last.at>uncAt(c)&&(UNC[uncCid(c)]||{}).k!==uncKey(c)).slice(0,12);
   for(const c of L){if(S.route.name!=="chats")break;const cid=uncCid(c),k=uncKey(c),t=uncAt(c);let n=-1;
    if(S.mode==="cloud"&&FB&&FB.F){const{F,db}=FB;if(!F.getCountFromServer)break;const q=await withTimeout(F.getCountFromServer(F.query(F.collection(db,`chats/${cid}/msgs`),F.where("at",">",t),F.where("at","<=",Math.max(now(),(c.last||{}).at||0)))),8000)/* zamanlanmış mesaj sayılmaz */;if(q){n=q.data().count;KU.r++}}
    else n=(await admOnceW(`chats/${cid}/msgs`,{where:["at",">",t],orderBy:["at","desc"],limit:200})||[]).filter(m=>!(m.sch&&m.at>now())).length;
-   if(n<0)break;UNC[cid]={k,n};const x=chatList().find(y=>y.key===c.key);for(const e of $$(`#main .udot[data-uc="${CSS.escape(c.key)}"]`)){if(x&&x.unread)e.outerHTML=unDot(x)}}}catch(e){console.warn("sayı",e)}UNB=0}
+   if(n<0)break;n=Math.max(0,n-ownN(cid,t));UNC[cid]={k,n};const x=chatList().find(y=>y.key===c.key);for(const e of $$(`#main .udot[data-uc="${CSS.escape(c.key)}"]`)){if(x&&x.unread)e.outerHTML=unDot(x)}}}catch(e){console.warn("sayı",e)}UNB=0}
 HOOKS.after.push(r=>{if(r==="chats"&&!UNT&&!UNB)UNT=setTimeout(uncRun,350)});
 const lastWho=(l,g)=>!l||(l.sys&&l.sys===l.at)?"":l.from===S.uid?"Sen: ":g?P(l.from).username+": ":"";
 const groupAv=(c,id)=>(c&&c.photo)||initialsAv((c&&c.name)||"Grup",id);
@@ -457,14 +462,15 @@ let ACTX=null;function actExtra(){if(ACTX&&ACTX.m===S.meta&&ACTX.p===S.posts&&AC
  const un=unOf(me);for(const p of Object.values(S.posts||{}))if(p&&p.uid!==me&&!bad(p.uid)&&!(p.tags||[]).includes(me)&&canSee(p)&&!capLocked(p)&&(mnSet(p.caption).has(un)||mnSet(p.text).has(un)))o.push({t:"men",uid:p.uid,at:p.at,pid:p.id,text:p.caption||p.text,cap:1});
  ACTX={m:S.meta,p:S.posts,f:S.profiles,u:me,o};return o}
 function activity(){const out=[...actExtra()];const mine=new Set(Object.values(S.posts).filter(p=>p.uid===S.uid).map(p=>p.id));
- for(const id of mine){const m=metaOf(id);for(const[u,at]of Object.entries(m.likes||{}))if(at&&u!==S.uid)out.push({t:"like",uid:u,at,pid:id});for(const[cid,c]of Object.entries(m.comments||{}))if(c&&c.uid!==S.uid)out.push({t:cmFor(c,m.comments,S.uid)==="reply"?"reply":"comment",uid:c.uid,at:c.at,pid:id,cid,text:c.text})}
+ for(const id of mine){const m=metaOf(id);for(const[u,at]of Object.entries(m.likes||{}))if(at&&u!==S.uid)out.push({t:"like",uid:u,at,pid:id});for(const[cid,c]of Object.entries(m.comments||{}))if(c&&c.uid&&c.text&&c.uid!==S.uid)out.push({t:cmFor(c,m.comments,S.uid)==="reply"?"reply":"comment",uid:c.uid,at:c.at,pid:id,cid,text:c.text})}
  for(const p of Object.values(S.profiles)){const at=p.following?.[S.uid];if(at&&p.uid!==S.uid)out.push({t:"follow",uid:p.uid,at})}
  for(const[u,at]of Object.entries(S.profiles[S.uid]?.botFollowers||{}))if(at&&BOT[u])out.push({t:"follow",uid:u,at});
  /* 6.7: yeniden paylaşım, etiketleme, açılan zaman kapsülü */
  for(const p of Object.values(S.profiles)){if(!p||p.uid===S.uid||!p.rp||typeof p.rp!=="object")continue;for(const[id,at]of Object.entries(p.rp))if(at&&mine.has(id))out.push({t:"repost",uid:p.uid,at,pid:id})}
  for(const p of Object.values(S.posts))if(p&&p.uid!==S.uid&&S.profiles[p.uid]&&Array.isArray(p.tags)&&p.tags.includes(S.uid)&&!capLocked(p))out.push({t:"tag",uid:p.uid,at:p.at,pid:p.id});
  for(const id of mine){const p=S.posts[id];if(p&&p.cap&&p.cap<=now())out.push({t:"cap",uid:S.uid,at:p.cap,pid:id})}
- return out.sort((a,b)=>b.at-a.at)}
+ /* engellenen, gizlenen ya da silinmiş hesaplar ve silinmiş yorumun kalıntısı bildirim sayılmaz */
+ return out.filter(a=>a.at>0&&(a.uid===S.uid||BOT[a.uid]||S.profiles[a.uid]&&!isBlk(a.uid)&&!gzNo(a.uid))).sort((a,b)=>b.at-a.at)}
 const newActivity=()=>{const seen=LS.get("kadraj_act_"+S.uid,0);return activity().filter(a=>a.at>seen).length};
 
 function toast(text,uid,key){if(!text)return;const t=document.createElement("div");t.className="toast"+(key?" tap":"");t.innerHTML=(uid?avatar(uid,28,{ring:false,click:false,online:false}):"")+`<span>${esc(text)}</span>`+(key?I("next"):"");if(key)t.onclick=()=>{t.remove();openTarget(key)};$("#toasts").appendChild(t);setTimeout(()=>{t.style.transition="opacity .3s";t.style.opacity="0";setTimeout(()=>t.remove(),320)},3600)}
@@ -479,13 +485,14 @@ function navInit(){try{history.replaceState({kd:0},"");history.pushState({kd:1},
 addEventListener("popstate",e=>{
  if(MS&&!$$("#overlay .layer").length){msEnd();navPush();return}
  if($$("#overlay .layer").length){closeTop();navPush();return}
+ if(!S.authed&&!S.guest){navPush();return}/* giriş ekranı */
  if(S.route.name==="chessgame"&&CH&&CH.view!=null){CH.view=null;chDraw();navPush();return}
  if(S.stack.length){back();navPush();return}
  if(S.route.name!=="feed"){tab("feed");return}
  /* kök (Akış): çıkmayı engelle, yerinde kal */
  navPush()});
 /* Android uygulamasının geri tuşu (MainActivity): 1 = Kadraj içinde geri gitti, 0 = uygulamadan çık. */
-window.kBack=()=>{try{if($$("#overlay .layer").length){closeTop();return 1}if(MS){msEnd();return 1}if(S.route.name==="chessgame"&&CH&&CH.view!=null){CH.view=null;chDraw();return 1}
+window.kBack=()=>{try{if($$("#overlay .layer").length){closeTop();return 1}if(MS){msEnd();return 1}if(!S.authed&&!S.guest)return 0;if(S.route.name==="chessgame"&&CH&&CH.view!=null){CH.view=null;chDraw();return 1}
  if(S.stack.length){back();return 1}if(S.authed&&S.route.name!=="feed"){tab("feed");return 1}}catch{}return 0};
 let refreshQ=false;
 function scheduleRefresh(){if(refreshQ)return;refreshQ=true;requestAnimationFrame(()=>{refreshQ=false;refresh()})}
@@ -656,7 +663,7 @@ function actView(all,seen){const f=ACT_F.find(x=>x[0]===S._actF)||ACT_F[0];const
  const row=g=>{const post=g.pid&&postById(g.pid);const[ic,t1,tn]=ACT_K[g.t]||ACT_K.like;const th=post&&postThumb(post);const n=g.u.length;const gi=n>1?S._actG.push(g.u)-1:-1;
   const av=n>1?`<button type="button" class="act-av act-st" data-actg="${gi}" aria-label="${n} kişiyi göster">${avatar(g.u[0],34,{click:false,ring:false,online:false})}${avatar(g.u[1],34,{click:false,ring:false,online:false})}<i class="act-ic" aria-hidden="true">${I(ic)}</i></button>`:`<span class="act-av">${avatar(g.uid,44)}<i class="act-ic" aria-hidden="true">${I(ic)}</i></span>`;
   const who=n===1?nm(g.uid):n===2?`${nm(g.u[0])} ve ${nm(g.u[1])}`:n===3?`${nm(g.u[0])}, ${nm(g.u[1])} ve ${nm(g.u[2])}`:`${nm(g.u[0])}, ${nm(g.u[1])} ve <button type="button" class="act-more" data-actg="${gi}">${n-2} kişi daha</button>`;
-  const right=post?`<button class="act-th" data-open="${esc(post.id)}" aria-label="Paylaşımı aç">${th?`<img src="${esc(th)}" alt="" loading="lazy">`:I(post.kind==="poll"?"poll":"type")}</button>`:g.t==="follow"&&n===1&&g.uid!==S.uid&&!BOT[g.uid]&&!isFollowing(S.uid,g.uid)?`<button class="btn sm" data-follow="${esc(g.uid)}">Geri takip et</button>`:g.t==="follow"&&n===1&&isFollowing(S.uid,g.uid)?`<button class="btn sm sec" data-msg="u:${esc(g.uid)}">Mesaj</button>`:"";
+  const right=post?`<button class="act-th" data-open="${esc(post.id)}" aria-label="Paylaşımı aç">${th?`<img src="${esc(th)}" alt="" loading="lazy">`:I(post.kind==="poll"?"poll":"type")}</button>`:g.t==="follow"&&n===1&&g.uid!==S.uid&&!BOT[g.uid]&&!isFollowing(S.uid,g.uid)?`<button class="btn sm" data-follow="${esc(g.uid)}">Geri takip et</button>`:g.t==="follow"&&n===1&&isFollowing(S.uid,g.uid)?`<button class="btn sm sec" data-msg="${esc(g.uid)}">Mesaj</button>`:"";
   return`<div class="row act-row${n>1?" act-grp":""}" data-t="${esc(g.t)}">${av}<div class="t" style="white-space:normal">${who} ${esc(n>1?tn||t1:t1)} <span class="muted act-tm">${ago(g.at)}</span>${["comment","reply","men","clike"].includes(g.t)&&g.text?g.cap?`<span class="act-q">${esc(g.text)}</span>`:`<button type="button" class="act-q" data-comments="${esc(g.pid)}" data-ccid="${esc(g.cid||"")}" aria-label="Yorumları aç">${esc(g.text)}</button>`:""}</div>${right}</div>`};
  const body=secs.length?secs.map(S2=>`<h3 class="sec-h">${esc(S2.n)}</h3><div class="box">${S2.g.map(row).join("")}</div>`).join(""):`<div class="empty act-none"><span class="ic">${I(f[0]==="follow"?"users":f[0]==="comment"?"comment":"heart")}</span><b>Bu türde bildirim yok</b></div>`;
  return chips+body}
@@ -731,11 +738,11 @@ function deactivateReel(el){const v=el.querySelector("video");if(v)v.pause();if(
 
 /* ============ Tıklamalar ============ */
 document.addEventListener("click",async e=>{const t=e.target.closest("button,[data-follow]");if(!t)return;const d=t.dataset;
- if(d.follow){e.stopPropagation();e.preventDefault();if(t.closest(".sheet"))closeTop();return toggleFollow(d.follow)}
+ if(d.follow){e.stopPropagation();e.preventDefault();/* kişi listesinde sıradakiler de takip edilebilsin: pencere açık kalır, düğme yerinde değişir */const pl=t.closest(".act-pl,.k70-lkl");if(!pl&&t.closest(".sheet"))closeTop();const r=toggleFollow(d.follow);if(!pl)return r;const dr=()=>{const on=isFollowing(S.uid,d.follow);t.textContent=on?"Takiptesin":"Takip et";t.classList.toggle("sec",on)};dr();await r;return dr()}
  if(d.tab){if(d.tab==="profile"&&S.guest)return go("invite");return tab(d.tab)}
  if(d.go){closeAll();return go(d.go,{})}
  if(d.prof){closeAll();if(S.route.name==="profile"&&S.route.params.uid===d.prof)return;S.profTab="posts";return go("profile",{uid:d.prof})}
- if(d.mention){const u=[...BOTS,...Object.values(S.profiles)].find(p=>p.username===d.mention);if(u){closeAll();return go("profile",{uid:u.uid})}return toast("Bu kullanıcı bulunamadı")}
+ if(d.mention){const L=[...BOTS,...Object.values(S.profiles)],m=d.mention.toLowerCase(),f=n=>L.find(p=>String(p.username||"").toLowerCase()===n),u=f(m)||f(m.replace(/\.+$/,""));if(u){closeAll();return go("profile",{uid:u.uid})}return toast("Bu kullanıcı bulunamadı")}
  if(d.msg){closeAll();if(S.guest&&d.msg!=="bot:rota")return guard();return openChat("u:"+d.msg)}
  if(d.chat){closeAll();if(d.chat==="meydan"&&childBlockMeydan())return;return openChat(d.chat)}
  if(d.nudge)return nudge(d.nudge);
@@ -855,7 +862,7 @@ function renderComments(){const box=$("#cmtList");if(!box)return;const p=postByI
  const cx=box.querySelector(".cm-ct");if(cx)cx.onclick=e=>{if(!e.target.closest("button,a"))cx.closest(".cm-cap").classList.toggle("open")};
  const lay=box.closest("[data-layer]");$$("[data-crep]",box).forEach(b=>b.onclick=()=>{const c=cs.find(x=>x.id===b.dataset.crep);if(c&&lay&&lay._cmRe)lay._cmRe(c)});
  $$("[data-cpin]",box).forEach(b=>b.onclick=async()=>{if(!guard())return;const id=b.dataset.cpin;await setMeta(p.id,{pin:id===pin?"":id});toast(id===pin?"Sabitleme kaldırıldı":"Yorum sabitlendi");renderComments()});
- $$("[data-delc]",box).forEach(b=>b.onclick=async()=>{const cid=b.dataset.delc,c=(metaOf(p.id).comments||{})[cid];await delComment(p.id,cid);renderComments();cmUndo(p.id,cid,c)});$$("[data-cmx]",box).forEach(b=>b.onclick=()=>{CMX.add(b.dataset.cmx);renderComments()});
+ $$("[data-delc]",box).forEach(b=>b.onclick=async()=>{const cid=b.dataset.delc,c=(metaOf(p.id).comments||{})[cid];const ok=await delComment(p.id,cid);renderComments();if(ok!==false)cmUndo(p.id,cid,c)});$$("[data-cmx]",box).forEach(b=>b.onclick=()=>{CMX.add(b.dataset.cmx);renderComments()});
  $$("[data-clike]",box).forEach(b=>b.onclick=async()=>{if(!guard())return;const cid=b.dataset.clike;const cur=((metaOf(p.id).comments||{})[cid]||{}).likes||{};const v=cur[S.uid]?0:now();vib(12);b.classList.add("pop");await setMeta(p.id,{comments:{[cid]:{likes:{[S.uid]:v}}}});renderComments()})}
 /* paylaş */
 /* 9.6.8 paylaşma penceresi tek parça: yüz ızgarası (Meydan, sohbetler, takip edilenler, herkes), arama, en çok SHR_N seçim, isteğe bağlı mesaj, Hikâyende paylaş */
@@ -901,7 +908,7 @@ function reactChip(m){const r=msgReacts(m);const n=Object.keys(r).length;if(!n)r
 async function setReact(mid,type){const k=keyInfo(S.route.params.key);if(k.type==="bot"||!guard())return;const m=S.msgs.find(x=>x.id===mid);if(!m||m.del)return;
  const cur=msgReacts(m)[S.uid]||"";const t=cur===type?"":type;const lv=t==="heart"?now():0;vib(15);
  S.msgs=S.msgs.map(x=>x.id===mid?{...x,likes:{...(x.likes||{}),[S.uid]:lv},reacts:{...(x.reacts||{}),[S.uid]:t}}:x);renderMsgs();
- await write(()=>DB.update(`chats/${k.cid}/msgs/${mid}`,{likes:{[S.uid]:lv},reacts:{[S.uid]:t}}),{quiet:true})}
+ await write(()=>DB.update(`chats/${k.cid}/msgs/${mid}`,{likes:{[S.uid]:lv},reacts:{[S.uid]:t}}),{quiet:true})||(S.msgs.some(x=>x.id===mid)&&(S.msgs=S.msgs.map(x=>x.id===mid?{...x,likes:m.likes,reacts:m.reacts}:x),renderMsgs(),toast("Tepkin kaydedilemedi. Tekrar dene.")))}
 function reactList(mid){const m=S.msgs.find(x=>x.id===mid);if(!m)return;const r=Object.entries(msgReacts(m));if(!r.length)return;
  const l=sheet("rxl","Tepkiler",`<div class="box" style="margin:4px 12px 10px">${r.map(([u,t])=>`<div class="row rxrow">${avatar(u,40,{click:false,ring:false})}<div class="t"><div><b>${esc(u===S.uid?"Sen":P(u).name)}</b></div><div class="s">@${esc(P(u).username)}${u===S.uid?" · kaldırmak için dokun":""}</div></div>${u===S.uid?`<button data-rxme="${esc(t)}" aria-label="Tepkini kaldır">${rxSvg(t)}</button>`:rxSvg(t)}</div>`).join("")}</div><button class="opt" data-act="close">${I("close")}Kapat</button>`);
  const me_=$("[data-rxme]",l);if(me_)me_.onclick=()=>{closeLayer("rxl");setReact(mid,me_.dataset.rxme)}}
@@ -1282,7 +1289,7 @@ function subscribeUser(){teardownUser();const u=S.uid;if(S.mode==="cloud"&&FB)us
  userUnsub.push(DB.watchDoc(`data/users/${u}/saved`,d=>{S.saved=(d&&d.ids)||{};scheduleRefresh()}));
  watchBotChats()}
 let botWatch={};function watchBotChats(){if(!S.uid)return;for(const b of BOTS){if(botWatch[b.key])continue;const k=b.key;botWatch[k]=DB.watchDoc(`data/users/${S.uid}/bot-${k}`,d=>{S.botchats={...S.botchats,[k]:d||{msgs:[]}};scheduleRefresh()});userUnsub.push(botWatch[k])}}
-function teardownUser(){S._chatsIn=0;userUnsub.forEach(f=>{try{f()}catch{}});userUnsub=[];botWatch={};stopChat();S.chats={};S.botchats={};S.saved={};S.games={};S.hidden={};CH=null}
+function teardownUser(){S._chatsIn=0;S.stack=[];S.route={name:"feed",params:{}};OB.m={};for(const k in CMD)delete CMD[k];/* oturum bitince geri tuşu eski sayfaları açmasın; sıradaki mesajlar ve yarım yorum öteki hesaba geçmesin */userUnsub.forEach(f=>{try{f()}catch{}});userUnsub=[];botWatch={};stopChat();S.chats={};S.botchats={};S.saved={};S.games={};S.hidden={};CH=null}
 let chatUnsub=null,chatKey=null;
 /* 9.5.3 eski mesajlar: canlı dinleyici yalnızca son ESK_LIVE mesajı izler; daha eskiler en üste çıkınca (ya da aramada istenince) ESK_N'er getDocs ile
    bir kez okunur ve S.msgs'in başına eklenir. Bunlar canlı değildir: kendi tepkin/silmen S.msgs'te iyimser güncellenir, başkasının değişikliği
@@ -1488,9 +1495,13 @@ async function sendMessage(key,payload){const k=keyInfo(key);if(k.type==="dm"&&!
  if(S.route.name==="chat"&&chatKey===k.cid){S.msgs=[...S.msgs,{id:mid,...msg}];renderMsgs()}
  const preview=payPrev(payload);
  const unsent=()=>{if(S.msgs.some(x=>x.id===mid)){S.msgs=S.msgs.filter(x=>x.id!==mid);renderMsgs()}return false};
- const rd=S._noRead?{}:{reads:{[S.uid]:at}};OB.add(mid,k.cid,key,at,payload);
+ /* sohbet açık değilken (ilet, paylaş, biten video) okunmamış mesaj varsa okundu yazılmaz: karşıya yanlış "görüldü" gitmesin, işaret kaybolmasın */
+ const c1=S.chats[k.cid],r1=((c1||{}).reads||{})[S.uid]||0,l1=((k.type==="meydan"?S.meydan:c1)||{}).last||{},unr=chatKey!==k.cid&&!!c1&&(urOf()[key]||(l1.from!==S.uid&&l1.at>r1));
+ if(unr&&!S._noRead)urSet(key,true);const rd=S._noRead||unr?{}:{reads:{[S.uid]:at}};if(!rd.reads&&c1)ownAdd(k.cid,at);OB.add(mid,k.cid,key,at,payload);
  if(k.type==="dm"&&!S.chats[k.cid]&&!await dmEnsure(k,{members:[S.uid,k.uid].sort(),last:{text:preview,from:S.uid,at,...(payload.sys?{sys:at}:{})},updatedAt:at,...rd})){OB.drop(mid);return unsent()}
- const meta=()=>{if(k.type==="meydan")return write(()=>DB.set("chats/meydan",{last:{text:preview,from:S.uid,at,...(payload.sys?{sys:at}:{})},updatedAt:at}),{quiet:true});
+ const meta=()=>{const c2=(k.type==="meydan"?S.meydan:S.chats[k.cid])||{},l2=c2.last||{};if(((c2.reads||{})[S.uid]||0)>=at)delete rd.reads;
+  if(l2.at>at&&l2.at>(l1.at||0))return rd.reads?write(()=>DB.update("chats/"+k.cid,rd),{quiet:true}):true;/* gönderim sürerken daha yeni mesaj geldi: özet ve okundu anı geri gitmez */
+  if(k.type==="meydan")return write(()=>DB.set("chats/meydan",{last:{text:preview,from:S.uid,at,...(payload.sys?{sys:at}:{})},updatedAt:at}),{quiet:true});
   if(k.type==="group")return write(()=>DB.update("chats/"+k.cid,{last:{text:preview,from:S.uid,at,...(payload.sys?{sys:at}:{})},updatedAt:at,...rd}),{quiet:true});
   const d={members:[S.uid,k.uid].sort(),last:{text:preview,from:S.uid,at,...(payload.sys?{sys:at}:{})},updatedAt:at,...rd};return write(()=>S.chats[k.cid]?DB.update("chats/"+k.cid,d):DB.set("chats/"+k.cid,d),{quiet:true})};
  const w=write(()=>DB.set(`chats/${k.cid}/msgs/${mid}`,msg),{wait:true});OB.queued(mid);
@@ -1519,14 +1530,13 @@ async function nudge(uid){if(!guard())return;const room=S.caps.room;if(!room)ret
 function msgMenu(mid){const key=S.route.params.key;const k=keyInfo(key);const m=S.msgs.find(x=>x.id===mid);if(!m||m.del)return;vib(20);const mine=m.from===S.uid;const canAll=mine||(S.admin&&k.type!=="dm");const canEdit=mine&&m.text&&!m.audio&&!m.game&&!m.call;
  const l=sheet("menu","",`${k.type!=="bot"?`<div class="rxpick" role="group" aria-label="Tepki seç">${REACTS.map(([t,lb])=>`<button type="button" data-rxp="${t}" class="${msgReacts(m)[S.uid]===t?"on":""}" aria-label="${lb}">${rxSvg(t)}</button>`).join("")}</div>`:""}<button class="opt" id="mmR">${I("reply")}Yanıtla</button>${fwdPay(m)?`<button class="opt" id="mmF">${I("send")}İlet</button>`:""}${msgCopyText(m)?`<button class="opt" id="mmC">${I("copy")}Metni kopyala</button>`:""}${canEdit?`<button class="opt" id="mmE">${I("edit")}Düzenle</button>`:""}<button class="opt" id="mmM">${I("trash")}Benden sil</button>${canAll?`<button class="opt red" id="mmD">${I("trash")}Herkesten sil</button>`:""}<button class="opt" data-act="close">${I("close")}Vazgeç</button>`);
  $("#mmR",l).onclick=()=>{closeLayer("menu");S.replyTo=qtRp(m,mid);drawReply();const i=$("#msgIn");if(i)i.focus()};const fw=$("#mmF",l);if(fw)fw.onclick=()=>{closeLayer("menu");fwdSheet(m)};$$("[data-rxp]",l).forEach(b=>b.onclick=()=>{closeLayer("menu");setReact(mid,b.dataset.rxp)});const c=$("#mmC",l);if(c)c.onclick=()=>{closeLayer("menu");copyText(msgCopyText(m),"Mesaj kopyalandı")};
- const ed=$("#mmE",l);if(ed)ed.onclick=()=>{closeLayer("menu");const l2=sheet("medit","Mesajı düzenle",`<form class="form" id="meF"><textarea class="in" id="meT" maxlength="2000">${esc(m.text)}</textarea><button class="btn block">Kaydet</button></form>`);const ta=$("#meT",l2);ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
+ const ed=$("#mmE",l);const edAc=v0=>{const l2=sheet("medit","Mesajı düzenle",`<form class="form" id="meF"><textarea class="in" id="meT" maxlength="2000">${esc(v0)}</textarea><button class="btn block">Kaydet</button></form>`);const ta=$("#meT",l2);ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
   $("#meF",l2).onsubmit=async ev=>{ev.preventDefault();if(!guard())return;const v=kidClean(ta.value.trim());if(!v||v===m.text){closeLayer("medit");return}const t=now();S.msgs=S.msgs.map(x=>x.id===mid?{...x,text:v,edited:t}:x);renderMsgs();closeLayer("medit");OB.edit(mid,v);
-   if(await write(()=>DB.update(`chats/${k.cid}/msgs/${mid}`,{text:v,edited:t}))){S.msgs=S.msgs.map(x=>x.id===mid?{...x,text:v,edited:t}:x);renderMsgs();const last=S.msgs[S.msgs.length-1];const c0=k.type==="meydan"?S.meydan:S.chats[k.cid];if(m.sch&&m.at>now()){}/* hunt: zamanı gelmemiş mesaj düzenlenince son mesaj özetine sızmasın */else if(last&&last.id===mid)await updateLast(k,last);else if(c0&&c0.last&&c0.last.at===m.at&&c0.last.from===m.from)await updateLast(k,{...m,text:v})}}};
- $("#mmM",l).onclick=()=>{closeLayer("menu");S.hidden=S.hidden||{msgs:{},chats:{}};S.hidden.msgs={...(S.hidden.msgs||{}),[mid]:now()};renderMsgs();saveHidden();toast("Mesaj senden silindi")};
- const dl=$("#mmD",l);if(dl)dl.onclick=()=>{closeLayer("menu");dialog("Herkesten silinsin mi?","Mesaj sohbetteki herkes için kalıcı olarak silinir.",[{label:"Herkesten sil",cls:"danger",fn:async()=>{const c0=k.type==="meydan"?S.meydan:S.chats[k.cid];const wasLast=!(m.sch&&m.at>now())&&(S.msgs[S.msgs.length-1]?.id===mid||!!(c0&&c0.last&&c0.last.at===m.at&&c0.last.from===m.from));const kalan=S.msgs=S.msgs.filter(x=>x.id!==mid);hdDel(m);renderMsgs();
-  if(await write(()=>DB.del(`chats/${k.cid}/msgs/${mid}`))){OB.drop(mid);/* sırada bekliyorsa bildirimi de gitmesin */if(wasLast){const rest=(chatKey===k.cid?S.msgs:kalan).filter(x=>!x.sys&&!(x.sch&&x.at>now()));await updateLast(k,rest[rest.length-1]||null)}
-   const pn=k.type!=="meydan"&&(S.chats[k.cid]||{}).pins;if(Array.isArray(pn)&&pn.includes(mid)){const np=pn.filter(x=>x!==mid);S.chats={...S.chats,[k.cid]:{...S.chats[k.cid],pins:np}};await write(()=>DB.update("chats/"+k.cid,{pins:np}),{quiet:true})}toast("Mesaj silindi")}}},{label:"Vazgeç"}])}}
-async function updateLast(k,m){const last=m?{text:msgPreview(m).slice(0,80),from:m.from,at:m.at,...(m.sys?{sys:m.at}:{})}:{text:"Mesaj silindi",from:S.uid,at:now()};
+   if(await write(()=>DB.update(`chats/${k.cid}/msgs/${mid}`,{text:v,edited:t}))){S.msgs=S.msgs.map(x=>x.id===mid?{...x,text:v,edited:t}:x);renderMsgs();const last=S.msgs[S.msgs.length-1];const c0=k.type==="meydan"?S.meydan:S.chats[k.cid];if(m.sch&&m.at>now()){}/* hunt: zamanı gelmemiş mesaj düzenlenince son mesaj özetine sızmasın */else if(last&&last.id===mid)await updateLast(k,last);else if(c0&&c0.last&&c0.last.at===m.at&&c0.last.from===m.from)await updateLast(k,{...m,text:v})}
+   else{OB.edit(mid,m.text);if(chatKey===k.cid){S.msgs=S.msgs.map(x=>x.id===mid?{...x,text:m.text,edited:m.edited||0}:x);renderMsgs();edAc(v)}}}};if(ed)ed.onclick=()=>{closeLayer("menu");edAc(m.text)};
+ $("#mmM",l).onclick=()=>{closeLayer("menu");S.hidden=S.hidden||{msgs:{},chats:{}};S.hidden.msgs={...(S.hidden.msgs||{}),[mid]:now(),[k.cid+"@"+m.at]:now()};renderMsgs();saveHidden();toast("Mesaj senden silindi")};
+ const dl=$("#mmD",l);if(dl)dl.onclick=()=>{closeLayer("menu");dialog("Herkesten silinsin mi?","Mesaj sohbetteki herkes için kalıcı olarak silinir.",[{label:"Herkesten sil",cls:"danger",fn:()=>msDelAll(k,[m])},{label:"Vazgeç"}])}}
+async function updateLast(k,m){const l0=((k.type==="meydan"?S.meydan:S.chats[k.cid])||{}).last;const last=m?{text:msgPreview(m).slice(0,80),from:m.from,at:m.at,...(m.sys?{sys:m.at}:{})}:{text:"Mesaj silindi",from:S.uid,at:(l0&&l0.at)||now()};/* an ilerlemez: karşıda yeni mesaj gibi bildirim çıkmasın */
  if(k.type==="meydan")return write(()=>DB.set("chats/meydan",{last,updatedAt:last.at}),{quiet:true});return write(()=>DB.update("chats/"+k.cid,{last}),{quiet:true})}
 /* sohbet listesinde basılı tutunca */
 function chatRowMenu(key){const k=keyInfo(key);vib(20);const c=k.cid&&S.chats[k.cid];const name=k.type==="group"?((c&&c.name)||"Grup"):P(k.uid).name;const isBot=k.type==="bot";
@@ -1760,7 +1770,7 @@ function pieceSvgs(){
 const CC=ChessCore();const PIMG=pieceSvgs();
 const CLEVELS=[{n:"Acemi",r:250,all:true,depth:2,sigma:170,bl:.22},{n:"Kolay",r:800,all:true,depth:2,sigma:60,bl:.07},{n:"Orta",r:1550,all:true,depth:3,sigma:18,bl:.02},{n:"Zor",r:2350,depth:5,time:1400},{n:"Usta",r:2950,depth:8,time:2800}];
 /* Anka seviyeleri (9.3.20): puanlar arenada Stockfish seviyelerine karşı ölçülerek verildi */
-const ANKA_AD="Shark 4.6";/* ekranda görünen ad + motor sürümü (büyük yenilik 4 → 5, küçük 4.1); geçmiş kayıtları "Anka" kalır */
+const ANKA_AD="Shark 4.7";/* ekranda görünen ad + motor sürümü (büyük yenilik 4 → 5, küçük 4.1); geçmiş kayıtları "Anka" kalır */
 const AK_LV=[{n:"Wyvern",r:250,all:true,depth:1,sigma:410,bl:.37},{n:"Basilisk",r:1000,all:true,depth:3,sigma:30,bl:.02},{n:"Hydra",r:1250,all:true,depth:5,sigma:8,bl:0},{n:"Kraken",r:1650,depth:8},{n:"Leviathan",r:2450,depth:40,time:2000}];
 const chLvO=()=>{const L=CH.ak?AK_LV:CLEVELS;return L[CH.level]||L[1]};
 const akOn=()=>settings.chessEng==="anka";
@@ -1874,7 +1884,7 @@ function chUI(){if(!CH||!$("#cBoard"))return;const top=CH.flip?0:8;const bot=top
  const ev=$("#cEval");if(ev){const show=CH.mode==="bot"&&settings.evalBar!==false;ev.hidden=!show;if(show){const cp=CH.eval;const mate=Math.abs(cp)>CC.MATE-1000;const w=mate?(cp>0?100:0):50+50*(2/(1+Math.exp(-cp/350))-1);
   ev.classList.toggle("fl",CH.flip);ev.classList.toggle("bl",w<50);ev.querySelector("i").style.height=w+"%";ev.querySelector("span").textContent=mate?"M"+Math.ceil((CC.MATE-Math.abs(cp))/2):(Math.abs(cp)/100).toFixed(1)}}
  const mv=$("#cMoves");let h="";CH.moves.forEach((x,i)=>{if(i%2===0)h+=`<span class="cn">${i/2+1}.</span>`;const cur=CH.view==null?i===CH.moves.length-1:i===CH.view-1;h+=`<button class="cmv ${cur?"cur":""}" data-cply="${i+1}">${esc(x.san)}${x.q?`<em class="q${x.q.length>1?"2":x.q==="!"?"g":"1"}">${x.q}</em>`:""}</button>`});
- mv.innerHTML=h||`<span class="muted" style="font-size:.85rem;padding:0 4px">${CH.mode==="bot"?"İlk hamle "+(CH.my===0?"senden":"Rota'dan"):"Beyaz başlar"}</span>`;const cur=mv.querySelector(".cur");if(cur)mvCenter(mv,cur);
+ mv.innerHTML=h||`<span class="muted" style="font-size:.85rem;padding:0 4px">${CH.mode==="bot"?"İlk hamle "+(CH.my===0?"senden":"rakibinden"):"Beyaz başlar"}</span>`;const cur=mv.querySelector(".cur");if(cur)mvCenter(mv,cur);
  const B=(a,ic,l,dis)=>`<button data-chs="${a}" ${dis?"disabled":""}>${I(ic)}<span>${l}</span></button>`;const n=CH.moves.length;const v=CH.view==null?n:CH.view;
  let c="";const HB=()=>B("hint","bulb","İpucu",CH.thinking||!!CH.over||CH.g.turn!==CH.my||chHintLeft()<=0).replace("<span>İpucu</span>",`<span>İpucu</span>${chHintLeft()>0&&isFinite(chHintLeft())?`<i class="hb93">${chHintLeft()}</i>`:""}`);
  if(CH.mode==="bot")c=B("undo","undo","Geri al",CH.thinking||!n)+HB();
@@ -1893,7 +1903,7 @@ function chWire(){const bd=$("#cBoard");if(!bd)return;
  bd.onpointerdown=e=>{if(!CH)return;if(e.target.closest&&e.target.closest("#cOv.on"))return;if(CH.view!=null){if(CH.over)return;CH.view=null;chDraw();return}const s=chSqAt(e);if(s<0)return;const p=CH.g.b[s];
   if(CH.sel>=0&&CH.targets.some(m=>m.t===s)){chTry(CH.sel,s);return}
   if(p&&(p&8)===CH.g.turn&&chCanMove()){const was=CH.sel===s;chSelect(s);CDRAG={s,el:CHEL[s],x:e.clientX,y:e.clientY,moved:false,was};try{bd.setPointerCapture(e.pointerId)}catch{}e.preventDefault()}
-  else{if(p&&chCanMove()===false&&CH.mode==="bot"&&CH.thinking)toast("Rota düşünüyor…");chSelect(-1)}};
+  else{if(p&&chCanMove()===false&&CH.mode==="bot"&&CH.thinking)toast("Rakibin düşünüyor…");chSelect(-1)}};
  bd.onpointermove=e=>{const D=CDRAG;if(!D||!D.el)return;if(!D.moved&&Math.hypot(e.clientX-D.x,e.clientY-D.y)>5){D.moved=true;D.el.classList.add("drag")}
   if(D.moved){const r=bd.getBoundingClientRect();const z=r.width/8;D.el.style.transform=`translate(${e.clientX-r.left-z/2}px,${e.clientY-r.top-z/2}px) scale(1.12)`}};
  const up=e=>{const D=CDRAG;CDRAG=null;if(!D||!CH)return;if(D.moved){const s=chSqAt(e);if(s>=0&&s!==D.s&&CH.targets.some(m=>m.t===s)){D.el.classList.add("nt");chTry(D.s,s);requestAnimationFrame(()=>D.el.classList.remove("nt"))}else{D.el.classList.remove("drag");D.el.style.transform=tf(D.s);if(s>=0&&s!==D.s)CSND.play("bad")}}else if(D.was){chSelect(-1)}};
@@ -1901,17 +1911,17 @@ function chWire(){const bd=$("#cBoard");if(!bd)return;
 function chTry(f,t){const c=CH.targets.filter(m=>m.f===f&&m.t===t);if(!c.length)return;if(c.length>1)return chPromo(c);chUser(c[0])}
 function chPromo(cands){const ov=$("#cOv");const col=cands[0].p&8;const[x]=sqXY(cands[0].t);
  ov.innerHTML=`<div class="cpromo" style="left:${x*12.5}%">${[5,4,3,2].map(t=>`<button data-pr="${t}"><img src="${PIMG[col|t]}" alt="${PNAME[t]}"></button>`).join("")}<button data-pr="0" class="x">${I("close")}</button></div>`;ov.classList.add("on");
- $$("[data-pr]",ov).forEach(b=>b.onclick=ev=>{ev.stopPropagation();ov.classList.remove("on");ov.innerHTML="";const t=+b.dataset.pr;if(!t){chDraw();return}const m=cands.find(x=>(x.pr&7)===t);if(m)chUser(m)})}
+ $$("[data-pr]",ov).forEach(b=>b.onclick=ev=>{ev.stopPropagation();ov.classList.remove("on");ov.innerHTML="";const t=+b.dataset.pr;if(!t){chDraw();return}const m=cands.find(x=>(x.pr&7)===t);if(m){if(CH.view!=null){CH.view=null;chDraw()}chUser(m)}})}
 function chUser(m){if(!chCanMove())return;const st=chApply(m);chAnim(m);chSoundFor(m,st);chMarks();chArrow();chUI();vib(10);
  if(CH.mode==="online")chPush();else chSave();
  if(CH.over)return setTimeout(chOver,350);
  if(CH.mode==="bot"){if(st.check&&Math.random()<.6){chMood("surp");chBubble(pick(["Şah mı? Bakalım…","Ah, şah! Düşünmem lazım.","Şah çektin, cesursun."]))}setTimeout(chBot,280)}}
 /* Rota'nın hamlesi */
-async function chBot(){if(!CH||CH.over||CH.mode!=="bot"||CH.g.turn===CH.my||CH.thinking)return;const tok=CH;CH.thinking=true;chUI();const L=chLvO();const t0=Date.now();
+async function chBot(){if(!CH||CH.over||CH.mode!=="bot"||CH.g.turn===CH.my||CH.thinking)return;const tok=CH;CH.thinking=true;chUI();const L=chLvO();const t0=Date.now(),lf=clkOn()?clkLeft(CH.g.turn):0,hz=lf?Math.min(1,lf/30000):1;/* saatli oyunda süre azalınca hızlan */
  const before=CH.my===0?CH.eval:-CH.eval;
  const sr=tok.ak?null:await sfMove(CC.toFen(CH.g),CH.level,sfHist(CC.toFen(CH.g))).catch(()=>null);if(sr&&tok.anka){tok.anka=0;try{if(CH===tok)renderTop()}catch{}}/* Stockfish geri geldi: adı yine Stockfish */
- const r=sr||(tok.anka||(tok.anka=1,setTimeout(()=>{try{if(CH===tok)renderTop()}catch{}},0)),await engineRun(CC.toFen(CH.g),{...(L.all?{all:true,depth:L.depth}:{depth:L.depth,time:L.time}),keys:CH.keys}));
- await sleep(Math.max(0,(L.all?650:300)+Math.random()*650-(Date.now()-t0)));
+ const r=sr||(tok.anka||(tok.anka=1,setTimeout(()=>{try{if(CH===tok)renderTop()}catch{}},0)),await engineRun(CC.toFen(CH.g),{...(L.all?{all:true,depth:L.depth}:{depth:L.depth,time:L.time&&lf?Math.round(Math.max(50,Math.min(L.time,lf/25+CH.tc.inc*.7-300))):L.time}),keys:CH.keys}));
+ await sleep(Math.max(0,((L.all?650:300)+Math.random()*650)*hz-(Date.now()-t0)));
  if(CH!==tok||CH.over||CH.g.turn===CH.my){if(CH===tok){CH.thinking=false;chUI()}return}
  CH.thinking=false;let u=r.u,score=r.score;
  if(r.all&&r.all.length){let best=r.all[0],bv=-1e9;for(const x of r.all){const v=x.s+gauss()*L.sigma;if(v>bv){bv=v;best=x}}if(Math.random()<L.bl&&r.all[0].s<CC.MATE-1000)best=r.all[Math.floor(Math.random()*r.all.length)];u=best.u;score=best.s}
@@ -1939,13 +1949,13 @@ async function chOver(){if(!CH||!CH.over)return;const o=CH.over;const res=o.resu
   chSave();if(CH.mode==="bot"){LS.del("kadraj_chess_bot_"+S.uid)}if(CH.mode==="local")LS.del("kadraj_chess_local_"+S.uid)}
  if(CH.mode==="bot"){if(draw){chMood("");chBubble("Berabere! Güzel mücadeleydi.",6000)}else if(myWin){chMood("sad");chBubble(pick(["Tebrikler, beni yendin!","İyi oyundu, bu sefer sen kazandın."]),6000)}else{chMood("happy");chBubble(pick(["İyi oyundu! Rövanş?","Bu sefer ben kazandım. Bir daha?"]),6000)}}
  if((CH.over||{}).reason!=="iptal")CSND.play(draw?"draw":myWin||CH.mode==="local"?"end":"lose");if(myWin)confetti();
- const ov=$("#cOv");if(!ov)return;
+ const ov=$("#cOv");if(!ov){if(CH.mode==="bot"&&S.route.name!=="chessgame"&&CH.over&&CH.over===o)toast(`${CH.anka?ANKA_AD:"Stockfish"} ile oyunun bitti: ${draw?"berabere":myWin?"kazandın":"kaybettin"}. Son maçlar'dan bakabilirsin.`);return}
  ov.innerHTML=`<div class="cend"><div class="ct">${myWin?I("trophy"):I("knight")}</div><b>${title}</b><span>${esc(REASON[o.reason]||o.reason||"")}${delta!=null&&delta!==0?` · puan ${delta>0?"+":""}${delta}`:""}</span><div class="cbtns"><button class="btn" data-chs="${CH.mode==="online"?"rematch":"again"}">${I("rotate")}${CH.mode==="online"?"Rövanş iste":"Yeni oyun"}</button><button class="btn sec" data-chs="share">${I("send")}Akışta paylaş</button><button class="btn ghost" data-chs="review">Tahtaya bak</button></div></div>`;ov.classList.add("on");chUI()}
 function confetti(){const host=$("#cBoard");if(!host)return;const cols=["#ffcf4d","#3fd3ab","#e23e57","#1d4ed8","#f97316"];for(let i=0;i<40;i++){const c=document.createElement("i");c.className="conf";c.style.cssText=`left:${Math.random()*100}%;background:${cols[i%5]};animation-delay:${Math.random()*.4}s;animation-duration:${1.4+Math.random()}s;transform:rotate(${Math.random()*360}deg)`;host.appendChild(c);setTimeout(()=>c.remove(),2600)}}
 /* açma */
 function chOpen(){S.stack=S.route.name==="chessgame"?S.stack:[...S.stack,S.route];S.route={name:"chessgame",params:{}};render(true)}
 /* same: Rövanş ve Yeni oyun, lobide ne seçili olursa olsun aynı rakip ve seviyeyle başlar */
-function chStartBot(same){const c=same===true&&CH&&CH.mode==="bot"?CH:null,ak=c?!!c.ak:akOn(),lv=(c?c.level:ak?settings.chessLvA:settings.chessLevel)??1;let col=settings.chessColor||"w";if(col==="r")col=Math.random()<.5?"w":"b";chNew("bot",{my:col==="b"?8:0,level:lv});if(ak)CH.ak=CH.anka=1;chSave();chOpen();setTimeout(()=>{chBubble(pick([`${chLvO().n} seviyedeyim. Hazırsan başlayalım!`,"İyi şanslar! Merak etme, nazik oynarım. Belki.","Hadi bakalım, ilk hamle "+(CH.my===0?"senden.":"benden.")]));if(CH.my===8)setTimeout(chBot,500)},350)}
+function chStartBot(same){const c=same===true&&CH&&CH.mode==="bot"?CH:null,ak=c?!!c.ak:akOn(),lv=(c?c.level:ak?settings.chessLvA:settings.chessLevel)??1;let col=settings.chessColor||"w";if(col==="r")col=Math.random()<.5?"w":"b";chNew("bot",{my:col==="b"?8:0,level:lv,tc:c?(c.tc?c.tc.k:"0"):null});if(ak)CH.ak=CH.anka=1;chSave();chOpen();setTimeout(()=>{chBubble(pick([`${chLvO().n} seviyedeyim. Hazırsan başlayalım!`,"İyi şanslar! Merak etme, nazik oynarım. Belki.","Hadi bakalım, ilk hamle "+(CH.my===0?"senden.":"benden.")]));if(CH.my===8)setTimeout(chBot,500)},350)}
 async function chessAct(a,t){if(!CH&&!["botnew","botresume","invite","pass","passresume"].includes(a))return;
  if(a==="botnew")return chStartBot();
  if(a==="botresume"){if(!(CH&&CH.mode==="bot"&&!CH.over))chLoad("bot");if(!CH)return;chOpen();if(CH.g.turn!==CH.my)setTimeout(chBot,400);return}
@@ -1958,18 +1968,18 @@ async function chessAct(a,t){if(!CH&&!["botnew","botresume","invite","pass","pas
  if(a==="undo"){if(CH.thinking)return;const ov=$("#cOv");if(ov){ov.classList.remove("on");ov.innerHTML=""}const k=CH.mode==="bot"?(CH.g.turn===CH.my?2:1):1;const list=CH.moves.slice(0,Math.max(0,CH.moves.length-k)).map(x=>x.u);
   const keep={mode:CH.mode,my:CH.my,level:CH.level,flip:CH.flip,eval:CH.eval,rated:CH.rated};const eng={ak:CH.ak,anka:CH.anka,hu:CH.hu,_hAt:CH._hAt},tc0=CH.tc;chNew(keep.mode,{my:keep.my,level:keep.level});Object.assign(CH,eng);CH.flip=keep.flip;CH.eval=keep.eval;CH.rated=keep.rated;if(!tc0){delete CH.tc;delete CH.clk}chReplay(list);CH.over=null;chSave();chDraw();if(CH.mode==="bot"){chBubble(pick(["Tamam, geri alalım.","Bir şans daha!","Peki, tekrar düşün."]));if(CH.g.turn!==CH.my)setTimeout(chBot,400)}return}
  if(a==="hint"){if(!chCanMove()||chHintLeft()<=0||CH.li)return;if(CH.mode==="online")LS.set("kadraj_hu_"+CH.gid,chHintUsed()+1);else{CH.hu=(CH.hu||0)+1;chSave()}$$('[data-chs="hint"]').forEach(b=>b.disabled=true);chBubble("Bir bakayım…",2000);const tok=CH,n0=CH.moves.length,r=await engineRun(CC.toFen(CH.g),{depth:4,time:1200,keys:CH.keys});if(CH!==tok||CH.over||CH.moves.length!==n0)return chUI();const m=r.u&&CC.fromUci(CH.g,r.u);if(!m||!CH)return chUI();CH.hint={f:m.f,t:m.t};chMarks();chArrow();chUI();const hs=`Shark: Ben olsam ${CC.san(CH.g,m)} oynardım.`;chBubble(hs,4500);toast(hs);{const tl=$("#toasts")&&$("#toasts").lastElementChild;if(tl)tl.insertAdjacentHTML("afterbegin",'<img class="anka-ic shk" src="img/shark.png?v=1" alt="" width="28" height="28">')}return}
- if(a==="again"){const ov=$("#cOv");ov.classList.remove("on");ov.innerHTML="";if(CH.mode==="local"){chNew("local");chSave();return chDraw()}return chStartBot(true)}
+ if(a==="again"){const ov=$("#cOv");ov.classList.remove("on");ov.innerHTML="";if(CH.mode==="local"){chNew("local",{tc:CH.tc?CH.tc.k:"0"});chSave();return chDraw()}return chStartBot(true)}
  if(a==="review"){const ov=$("#cOv");ov.classList.remove("on");ov.innerHTML="";return}
  if(a==="share")return chShare();
  if(a==="menu")return chMenu();
  if(a==="resign")return dialog("Teslim olunsun mu?","Oyun kaybedilmiş sayılır.",[{label:"Teslim ol",cls:"danger",fn:()=>chFinishOnline(CH.my===0?"0-1":"1-0","teslim")},{label:"Vazgeç"}]);
- if(a==="draw"){await write(()=>DB.update("games/"+CH.gid,{drawOffer:S.uid,updatedAt:now()}));toast("Beraberlik teklif edildi");return}
+ if(a==="draw"){if(await write(()=>DB.update("games/"+CH.gid,{drawOffer:S.uid,updatedAt:now()})))toast("Beraberlik teklif edildi");return}
  if(a==="drawyes")return chFinishOnline("1/2","anlasma");
- if(a==="rematch"){const o=oppOf(CH.doc||{});if(o)return chCreateOnline(o)}}
+ if(a==="rematch"){const o=oppOf(CH.doc||{});if(o)return chCreateOnline(o,(CH.doc||{}).tc||"0")}}
 function chMenu(){const l=sheet("cmenu","Satranç",`${CH.mode!=="online"?`<button class="opt" id="cmNew">${I("rotate")}Yeni oyun</button>`:""}${CH.mode==="bot"&&!CH.over?`<button class="opt red" id="cmRes">${I("flag")}Teslim ol</button>`:""}
  <div class="set" style="margin:0 0 6px"><h3>Tahta</h3><div class="cthemes" style="padding:0 12px">${Object.entries(CTHEMES).map(([k,[a,b,n]])=>`<button data-cth="${k}" aria-pressed="${(settings.board||"kadraj")===k}"><i style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></i>${n}</button>`).join("")}</div></div>
  <label class="srow"><span class="t">Ses</span><span class="sw"><input type="checkbox" id="cmSnd" ${settings.chessSound!==false?"checked":""}><span></span></span></label>${CH.mode==="bot"?`<label class="srow"><span class="t">Değerlendirme çubuğu<small>Kimin önde olduğunu gösterir</small></span><span class="sw"><input type="checkbox" id="cmEv" ${settings.evalBar!==false?"checked":""}><span></span></span></label>`:""}<button class="opt" data-act="close">${I("close")}Kapat</button>`);
- const nw=$("#cmNew",l);if(nw)nw.onclick=()=>{closeLayer("cmenu");if(CH.mode==="local"){chNew("local");chSave();return chDraw()}dialog("Yeni oyun?","Bu oyun yarıda kalır.",[{label:"Yeni oyun",fn:()=>chStartBot(true)},{label:"Vazgeç"}])};
+ const nw=$("#cmNew",l);if(nw)nw.onclick=()=>{closeLayer("cmenu");const yeni=()=>chessAct("again");if(CH.over||!CH.moves.length)return yeni();dialog("Yeni oyun?","Bu oyun yarıda kalır.",[{label:"Yeni oyun",fn:yeni},{label:"Vazgeç"}])};
  const rs=$("#cmRes",l);if(rs)rs.onclick=()=>{closeLayer("cmenu");if(!CH||CH.over)return;CH.over={over:true,result:CH.my===0?"0-1":"1-0",reason:"teslim"};chOver()};
  $("#cmSnd",l).onchange=e=>{settings.chessSound=e.target.checked;saveSettings()};const ev=$("#cmEv",l);if(ev)ev.onchange=e=>{settings.evalBar=e.target.checked;saveSettings();chUI()}}
 function chSetTheme(k){settings.board=k;saveSettings();$$("[data-cth]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.cth===k));const c=$(".chess");if(c){c.style.setProperty("--cl",CTHEMES[k][0]);c.style.setProperty("--cd",CTHEMES[k][1])}}
@@ -1988,7 +1998,7 @@ async function chShare(){if(!guard())return;const W=1080;const cv=document.creat
 function chInvitePick(){if(!guard())return;if(S.mode!=="cloud"&&S.mode!=="local")return toast("Arkadaşla oynamak için Firebase bağlantısı gerekiyor.");const ppl=humans().filter(u=>S.admin||childCanDM(u));
  const l=sheet("cinv","Kimi davet edelim?",ppl.length?`<div class="box">${ppl.map(u=>{const p=P(u);return`<div class="row">${avatar(u,44,{click:false,ring:false})}<div class="t"><div><b>${esc(p.name)}</b></div><div class="s">@${esc(p.username)} · ${chessStats(u).r}${S.online.has(u)?" · çevrimiçi":""}</div></div><button class="btn sm" data-cinv="${esc(u)}">Davet et</button></div>`}).join("")}</div><p class="muted" style="margin:0 20px 12px;font-size:.85rem">Davet, sohbetinize kart olarak düşer. Arkadaşın kabul edince oyun başlar; uygulamayı kapatsanız da oyun kaldığı yerden devam eder.</p>`:`<div class="empty"><b>Henüz başka kullanıcı yok</b>Arkadaşların Kadraj'a katılınca burada görünür.<button class="btn sm" data-act="invite">Arkadaşlarını davet et</button></div>`,{tall:true});
  $$("[data-cinv]",l).forEach(b=>b.onclick=()=>{b.disabled=true;closeLayer("cinv");chCreateOnline(b.dataset.cinv)})}
-async function chCreateOnline(uid){if(!guard())return;if(!S.admin){if(!childGate(uid))return;if(isChild(uid)&&!isChild(S.uid)&&!(isFollowing(S.uid,uid)&&isFollowing(uid,S.uid)))return toast("Bu kişi Çocuk Modu'nda; yalnızca karşılıklı arkadaşları davet edebilir.")}const gid="cg-"+rid();const w=Math.random()<.5;const at=now();const doc={players:[S.uid,uid],w:w?S.uid:uid,b:w?uid:S.uid,from:S.uid,to:uid,status:"invite",moves:[],at,updatedAt:at,drawOffer:null,tc:tcParse(chTcKey())?chTcKey():null};
+async function chCreateOnline(uid,tk){if(!guard())return;const tcK=tk??chTcKey();/* tk: Rövanş biten oyunun süresiyle kurulur */if(!S.admin){if(!childGate(uid))return;if(isChild(uid)&&!isChild(S.uid)&&!(isFollowing(S.uid,uid)&&isFollowing(uid,S.uid)))return toast("Bu kişi Çocuk Modu'nda; yalnızca karşılıklı arkadaşları davet edebilir.")}const gid="cg-"+rid();const w=Math.random()<.5;const at=now();const doc={players:[S.uid,uid],w:w?S.uid:uid,b:w?uid:S.uid,from:S.uid,to:uid,status:"invite",moves:[],at,updatedAt:at,drawOffer:null,tc:tcParse(tcK)?tcK:null};
  if(!await write(()=>DB.set("games/"+gid,doc)))return;S.games={...S.games,[gid]:{id:gid,...doc}};sendMessage("u:"+uid,{text:"Seni satranca davet ediyorum!"+(doc.tc?" ("+doc.tc+")":""),game:gid});chOpenOnline(gid)}
 function chOpenOnline(gid){const d=S.games&&S.games[gid];if(!d)return toast("Bu oyun bulunamadı ya da silinmiş.");if(!(d.players||[]).includes(S.uid))return toast("Bu oyun sana ait değil.");
  if(!(CH&&CH.mode==="online"&&CH.gid===gid)){chNew("online",{my:d.w===S.uid?0:8,gid});CH.doc=d;chReplay(d.moves||[]);if(d.status==="over"){CH.over={over:true,result:d.result,reason:d.reason};CH.rated=!!(LS.get("kadraj_cg_rated",{})||{})[gid]||!!((d.rated||{})[S.uid])}}
@@ -2000,8 +2010,8 @@ function chOnlineOverlay(){const ov=$("#cOv");if(!ov||!CH||CH.mode!=="online")re
  if(d.status==="over"&&CH.over)return chOver();ov.classList.remove("on");if(!ov.querySelector(".cpromo"))ov.innerHTML=""}
 function chPush(){const patch={moves:CH.moves.map(x=>x.u),updatedAt:now(),lastBy:S.uid,drawOffer:null};if(CH.tc&&CH.clk)patch.ck={0:Math.round(clkLeft(0)),8:Math.round(clkLeft(8)),at:now()};if(CH.over){patch.status="over";patch.result=CH.over.result;patch.reason=CH.over.reason}CH.doc={...CH.doc,...patch};S.games={...S.games,[CH.gid]:{...S.games[CH.gid],...patch}};write(()=>DB.update("games/"+CH.gid,patch))}
 async function chFinishOnline(result,reason){if(!CH||CH.mode!=="online"||CH.over)return;const patch={status:"over",result,reason,updatedAt:now(),lastBy:S.uid,drawOffer:null};
- /* CH.over yazmadan önce kurulur: yazım sırasında gelen chSync ikinci bir chOver planlamasın (ses ve kart iki kez çıkıyordu) */const was=CH.over;CH.over={over:true,result,reason};
- if(await write(()=>DB.update("games/"+CH.gid,patch))){CH.doc={...CH.doc,...patch};chOver()}else if(CH)CH.over=was}
+ /* CH.over yazmadan önce kurulur: yazım sırasında gelen chSync ikinci bir chOver planlamasın (ses ve kart iki kez çıkıyordu) */const was=CH.over,tok=CH;CH.over={over:true,result,reason};
+ if(await write(()=>DB.update("games/"+tok.gid,patch))){tok.doc={...tok.doc,...patch};if(CH===tok)chOver()}else tok.over=was}/* tok: yazılırken başka oyuna geçilmiş olabilir */
 function chSync(d){if(!CH||CH.mode!=="online"||CH.gid!==d.id)return;const prev=CH.doc||{};const wasOver=!!CH.over;CH.doc=d;const list=d.moves||[];const n=CH.moves.length;
  const same=CH.moves.every((x,i)=>x.u===list[i]);
  if(same&&list.length===n+1){const m=CC.fromUci(CH.g,list[n]);if(m){if(CH.view!=null){CH.view=null;chDraw()}const st=chApply(m);chAnim(m);chSoundFor(m,st);chMarks();vib(15)}}
@@ -3254,7 +3264,7 @@ ACT.wpdefault=()=>wallpaperMenu("*");
 ACT.notifperm=async()=>{await askNotif(false);if(S.route.name==="settings")render(false)};
 ACT.whatsnew=()=>{try{showWhatsNew(true)}catch(e){console.warn(e)}};
 ACT.checkver=()=>{try{checkVersion(true)}catch(e){console.warn(e)}};
-ACT.clearcache=()=>dialog("Önbellek temizlensin mi?","Uygulama dosyaları ve sohbet teması fotoğrafları bu cihazdan silinir. Hesabın, mesajların ve ayarların yerinde kalır.",[{label:"Temizle",fn:async()=>{
+ACT.clearcache=()=>cacheOff()||dialog("Önbellek temizlensin mi?","Uygulama dosyaları ve sohbet teması fotoğrafları bu cihazdan silinir. Hesabın, mesajların ve ayarların yerinde kalır.",[{label:"Temizle",fn:async()=>{
  try{if(window.caches)for(const k of await caches.keys())await caches.delete(k)}catch{}
  try{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("kadraj_wpc_"))ks.push(k)}ks.forEach(k=>LS.del(k))}catch{}
  for(const k of Object.keys(KB_WPC))delete KB_WPC[k];for(const k of Object.keys(KB_WPC_ING))delete KB_WPC_ING[k];S._stUse=null;toast("Önbellek temizlendi");if(S.route.name==="settings")kbFillStorage()}},{label:"Vazgeç"}]);
@@ -4587,7 +4597,7 @@ function clkFlag(side){if(!CH||CH.over)return;const c=CH.clk;c[side]=0;c.run=-1;
  chSave();chMarks();chArrow();chUI();CSND.play("bad");vib([40,60,40]);setTimeout(chOver,260)}
 const chNewBase50=chNew;
 chNew=function(mode,o={}){const r=chNewBase50(mode,o);clearTimeout(CHX.tick);CHX.tick=null;
- if(mode==="bot"||mode==="local"){const tc=tcParse(chTcKey());if(tc){r.tc=tc;r.clk={0:tc.base,8:tc.base,run:-1,at:0}}}return r};
+ if(mode==="bot"||mode==="local"){const tc=tcParse(o.tc??chTcKey());if(tc){r.tc=tc;r.clk={0:tc.base,8:tc.base,run:-1,at:0}}}return r};
 const chApplyBase50=chApply;
 chApply=function(m,q){const mover=CH.g.turn;const st=chApplyBase50(m,q);if(!CHX.replay&&clkOn()){clkPress(mover);clkTick()}return st};
 const chReplayBase50=chReplay;
@@ -5112,12 +5122,12 @@ function chwStart(){const lc=chLvClamp(settings.avA??4),lr=chLvClamp(settings.av
 /* bekleme kapısı: duraklatıldıysa, geçmişe bakılıyorsa, sayfa/sekme açık değilse bekle */
 async function chwGate(tok){while(CH===tok&&(CH.wv.paused||CH.view!=null||S.route.name!=="chessgame"||document.hidden))await sleep(200);return CH===tok}
 /* Stockfish ilk seferde ~7 MB iner: üç kez dene; olmazsa yerine başka motor koymadan maçı duraklat */
-async function chwSf(tok,fen,lv){for(let i=0;i<3&&CH===tok;i++){try{return await sfMove(fen,lv,sfHist(fen))}catch{await sleep(1200)}}return null}
+async function chwSf(tok,fen,lv,cap){for(let i=0;i<3&&CH===tok;i++){try{return await sfMove(fen,lv,sfHist(fen),cap)}catch{await sleep(1200)}}return null}
 async function chwRun(tok){if(CH!==tok||!chwOn())return;const W=CH.wv;if(W.running||W.done)return;W.running=true;
  try{while(CH===tok&&!CH.over){if(!(await chwGate(tok)))return;if(CH.over)break;
    if(W.ply>=300){CH.over={over:true,result:"1/2",reason:"uzun"};break}
    const side=CH.g.turn,who=side===W.cw?"c":"r";CH.thinking=true;W.think=who;chUI();const t0=Date.now(),spd=chwSpd(),fen=CC.toFen(CH.g);let r;
-   try{r=who==="c"?await chPickMove(chwL("c",W.lc),fen,CH.keys,0,spd==="hizli"?600:0):await chwSf(tok,fen,W.lr)}catch(e){console.warn("avs",e)}
+   try{r=who==="c"?await chPickMove(chwL("c",W.lc),fen,CH.keys,0,spd==="hizli"?600:0):await chwSf(tok,fen,W.lr,spd==="hizli"?600:0)}catch(e){console.warn("avs",e)}
    await sleep(Math.max(0,CHW_SPD[chwSpd()][0]-(Date.now()-t0)));
    if(!(await chwGate(tok)))return;
    CH.thinking=false;W.think="";const m=r&&r.u&&CC.fromUci(CH.g,r.u);
@@ -6289,8 +6299,10 @@ async function kvSendImg(key,img,extra={}){const iw=img.naturalWidth||img.width,
  let h=null;if(keyInfo(key).type!=="bot"&&!extra.once)try{h=await hdMake(img,iw,ih)}catch(e){console.warn("hd",e)}
  S.forceBottom=true;const r=await sendMessage(key,{img:encode(c,150000),text:"",...(h?{hd:h.ref}:{}),...extra});if(h){if(r===true)hdPut(h);else URL.revokeObjectURL(h.url)}return r}
 function kvSendVideo(key,file,extra={}){if(!kvCanSend(key))return false;KVU.push({id:"u"+rid(),key,file,extra,st:"wait",pct:0,poster:"",ar:"9/16",ctl:{aborted:false,xhr:null}});S.forceBottom=true;kvuPaint();kvuPump();return true}
+/* gitmeyen fotoğraf/videonun yazısı mesaj kutusuna (sohbet açık değilse taslağa) döner */
+function capBack(key,v){if(!v)return;const i=$("#msgIn");if(S.route.name==="chat"&&S.route.params.key===key&&i){if(!i.value.trim()){i.value=v;i.dispatchEvent(new Event("input"))}}else if(!draftOf(key))draftSet(key,v)}
 async function kvChatSend(key,items){items=await kpvOpen(key,items);if(!items||!items.length)return;S.forceBottom=true;const extra=S.replyTo?{reply:S.replyTo}:{};S.replyTo=null;drawReply();let first=true;
- for(const x of items){const ex=first?{...extra}:{};first=false;if(x.cap)ex.text=x.cap;if(x.once)ex.once=1;if(x.video){kvSendVideo(key,x.video,ex);continue}if(x.img)await kvSendImg(key,x.img,ex)}}
+ for(const x of items){const ex=first?{...extra}:{};first=false;if(x.cap)ex.text=x.cap;if(x.once)ex.once=1;if(x.video){kvSendVideo(key,x.video,ex);continue}if(x.img&&!await kvSendImg(key,x.img,ex))capBack(key,ex.text)}}
 async function kvuPump(){if(kvuBusy)return;kvuBusy=true;try{let u;while((u=KVU.find(x=>x.st==="wait")))await kvuDo(u)}finally{kvuBusy=false}}
 async function kvuDo(u){const alive=()=>!u.ctl.aborted;let ref=null;
  try{u.st="prep";kvuUpd(u);let f=await kmMem(u.file);u.file=null;if(!alive())return;
@@ -6300,8 +6312,8 @@ async function kvuDo(u){const alive=()=>!u.ctl.aborted;let ref=null;
   u.st="up";u.pct=0;kvuUpd(u);ref=await kvStore(f,(i,n)=>{u.pct=i/Math.max(1,n);kvuUpd(u)},u.ctl);if(!alive()){delChunks(ref);return}
   vcache[ref]=URL.createObjectURL(f);u.st="send";kvuUpd(u);const i=KVU.indexOf(u);if(i>=0)KVU.splice(i,1);
   const ok=await sendMessage(u.key,{video:ref,text:"",...(u.poster?{poster:u.poster}:{}),...(dur>0?{dur:Math.round(dur*10)/10}:{}),ar:u.ar,...u.extra});
-  if(!ok){delChunks(ref);if(ok===false)toast("Video gönderilemedi.")}}
- catch(e){if(ref)delChunks(ref);if(!(e&&e.kvAbort)&&alive()){console.warn(e);toast("Video gönderilemedi: "+kvErrText(e))}}
+  if(!ok){delChunks(ref);capBack(u.key,u.extra.text);if(ok===false)toast("Video gönderilemedi.")}}
+ catch(e){if(ref)delChunks(ref);if(!(e&&e.kvAbort)&&alive()){console.warn(e);capBack(u.key,u.extra.text);toast("Video gönderilemedi: "+kvErrText(e))}}
  finally{const i=KVU.indexOf(u);if(i>=0)KVU.splice(i,1);kvuPaint()}}
 function kvuRow(u){return`<div class="mrow me kvu-row" id="kvu-${u.id}"><div class="mcol"><div class="msg kvu"><div class="kvu-m" style="--kvp-ar:${kvpArN(u.ar)||9/16}">${u.poster?`<img src="${esc(u.poster)}" alt="">`:""}<span class="kvu-ring"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="kvu-pr" cx="22" cy="22" r="19" pathLength="100"/></svg><button type="button" class="kvu-x" data-kvux="${u.id}" aria-label="Gönderimi iptal et">${I("close")}</button></span><span class="kvu-st" role="status"></span></div></div></div></div>`}
 function kvuUpd(u){const r=document.getElementById("kvu-"+u.id);if(!r)return;const p=Math.round(Math.max(0,Math.min(1,u.pct||0))*100);const ring=r.querySelector(".kvu-ring");if(ring)ring.style.setProperty("--p",u.st==="send"?100:u.st==="wait"?0:p);
@@ -7299,7 +7311,7 @@ function ch60BotBox(){const opp="rota";const cw=opp==="clawd";const col=settings
  <span class="lbl">Seviye</span>${lv}
  <span class="lbl">Taşların</span><div class="seg">${[["w","Beyaz"],["r","Rastgele"],["b","Siyah"]].map(([v,l])=>`<button data-ccol="${v}" aria-pressed="${col===v}">${l}</button>`).join("")}</div>
  <span class="lbl">Süre<em>botlara, arkadaşlara ve aynı telefonda</em></span><div class="seg ctcs" role="group" aria-label="Süre">${TCS.map(([v,l])=>`<button data-act="chtc" data-v="${v}" aria-pressed="${tc===v}">${v==="0"?"":I("chclock")}${esc(l)}</button>`).join("")}</div>
- <button class="btn block" data-chs="${cw?"cwnew":"botnew"}">${I(cw?"clawd":"knight")}${cw?"Clawd'a karşı oyna":ak?ANKA_AD+"'e karşı oyna":"Stockfish'e karşı oyna"}</button>${resume}${cwRow}</div>`}
+ <button class="btn block" data-chs="${cw?"cwnew":"botnew"}">${I(cw?"clawd":"knight")}${cw?"Clawd'a karşı oyna":ak?ANKA_AD+"'ye karşı oyna":"Stockfish'e karşı oyna"}</button>${resume}${cwRow}</div>`}
 function ch60Board(){const lb=Object.values(S.profiles).filter(p=>p&&p.chess&&p.chess.g).sort((a,b)=>b.chess.r-a.chess.r).slice(0,10);
  return`<h3 class="sec-h"><span>Kadraj sıralaması</span>${I("trophy")}</h3>`+(lb.length?`<div class="box">${lb.map((p,i)=>`<button class="row ${p.uid===S.uid?"meh":""}" data-prof="${esc(p.uid)}"><span class="rank">${i+1}</span>${avatar(p.uid,40,{click:false,ring:false})}<div class="t"><div><b>${esc(P(p.uid).name)}</b></div><div class="s">${p.chess.w} galibiyet · ${p.chess.d} beraberlik · ${p.chess.l} yenilgi</div></div><b class="crate">${p.chess.r}</b></button>`).join("")}</div>`:`<div class="empty" style="padding:16px 24px">Henüz kimse oynamadı. İlk sıraya sen yerleş.</div>`)}
 function ch60Lobby(){const st=chessStats(S.uid),pr=P(S.uid);const pass=LS.get("kadraj_chess_local_"+S.uid);const passOn=!!(pass&&pass.moves&&pass.moves.length);
@@ -7933,8 +7945,9 @@ const PIN_MAX=3;let pinIx=0;
 const pinKey=()=>{if(S.route.name!=="chat")return null;const k=keyInfo(S.route.params.key);return k.type==="dm"||k.type==="group"?k:null};
 const mpinsOf=k=>((S.chats[k.cid]||{}).pins||[]).filter(mid=>S.msgs.some(m=>m.id===mid&&!m.del));
 async function pinSet(k,mid,on){if(!guard())return;const c=S.chats[k.cid]||{};let p=(c.pins||[]).filter(x=>x!==mid);if(on)p=[mid,...p].slice(0,PIN_MAX);
+ const koy=p=>{if(S.chats[k.cid])S.chats={...S.chats,[k.cid]:{...S.chats[k.cid],pins:p}};pinIx=0;pinPaint()};
  S.chats={...S.chats,[k.cid]:{...c,pins:p}};pinIx=0;pinPaint();
- if(await write(()=>DB.update("chats/"+k.cid,{pins:p}))&&on){const at=now();await write(()=>DB.set(`chats/${k.cid}/msgs/${rid()}`,{from:S.uid,at,sys:"pin",text:`${me().name||me().username} bir mesajı sabitledi`}),{quiet:true})}
+ if(!await write(()=>DB.update("chats/"+k.cid,{pins:p})))return koy(c.pins||[]);if(on){const at=now();await write(()=>DB.set(`chats/${k.cid}/msgs/${rid()}`,{from:S.uid,at,sys:"pin",text:`${me().name||me().username} bir mesajı sabitledi`}),{quiet:true})}
  toast(on?"Mesaj sabitlendi":"Sabitleme kaldırıldı")}
 function pinPaint(){const main=$("#main");let bar=main&&main.querySelector(":scope>.pinbar");const k=pinKey();const p=k?mpinsOf(k):[];
  if(!p.length){if(bar)bar.remove();return}if(pinIx>=p.length)pinIx=0;const m=S.msgs.find(x=>x.id===p[pinIx]);
@@ -7950,8 +7963,9 @@ const msgMenuBase61=msgMenu;
 msgMenu=function(mid,...a){const r=msgMenuBase61.call(this,mid,...a);try{const k=pinKey();const l=$('#overlay [data-layer="menu"]');const m=S.msgs.find(x=>x.id===mid);
   if(l&&m&&m.once){const f=l.querySelector("#mmF");if(f)f.remove()}
   if(k&&l&&m&&m.sch&&m.at>now()&&m.from===S.uid){const cancel=l.querySelector('.opt[data-act="close"]');const b=document.createElement("button");b.className="opt";b.innerHTML=`${I("send")}Hemen gönder`;
-   b.onclick=async()=>{closeLayer("menu");const at=now();S.msgs=S.msgs.map(x=>x.id===mid?{...x,at,sch:null}:x).sort((x,y)=>x.at-y.at);renderMsgs();
-    if(await write(()=>DB.update(`chats/${k.cid}/msgs/${mid}`,{at,sch:null})))await updateLast(k,{...m,at,sch:null})};if(cancel)cancel.before(b)}
+   b.onclick=async()=>{closeLayer("menu");const at=now(),key=S.route.params.key,m2={...m,at,sch:null},koy=y=>{if(chatKey!==k.cid)return;S.msgs=S.msgs.map(x=>x.id===mid?y:x).sort((x,y)=>x.at-y.at);renderMsgs()};koy(m2);
+    if(!await write(()=>DB.update(`chats/${k.cid}/msgs/${mid}`,{at,sch:null})))return koy(m);
+    await write(()=>DB.update("chats/"+k.cid,{last:{text:msgPreview(m2).slice(0,80),from:m.from,at},updatedAt:at}),{quiet:true});try{KP.afterSend(key,m2,at,mid)}catch(e){console.warn("push",e)}};if(cancel)cancel.before(b)}
   if(k&&l&&m&&!m.sys){const on=((S.chats[k.cid]||{}).pins||[]).includes(mid);const cancel=l.querySelector('.opt[data-act="close"]');
    const b=document.createElement("button");b.className="opt";b.innerHTML=`${I("pin")}${on?"Sabitlemeyi kaldır":"Sabitle"}`;b.onclick=()=>{closeLayer("menu");pinSet(k,mid,!on)};if(cancel)cancel.before(b)}}catch(e){console.warn(e)}return r};
 const renderMsgsBase61=renderMsgs;
@@ -7996,13 +8010,13 @@ function schOpen(){const k=pinKey();if(!k)return;/* 7.0.3: yeni DM'de sohbet bel
  const l=sheet("sch","Mesajı zamanla",`<form class="schf" id="schF"><textarea class="in" id="schT" maxlength="2000" placeholder="Mesaj yaz…"></textarea>
   <div class="schq">${schOpts().map(([t,v],i)=>`<button type="button" data-schv="${v}" aria-pressed="${i===0}">${esc(t)}</button>`).join("")}<button type="button" data-schv="c" aria-pressed="false">Başka zaman</button></div>
   <input class="in" type="datetime-local" id="schD" value="${loc}" hidden><button class="btn block">Zamanla</button></form>`);
- const ta=$("#schT",l),dt=$("#schD",l);let pick=schOpts()[0][1];const mi=$("#msgIn");const rp=S.replyTo;/* 7.0 hata avı A: yanıtlanan mesaj zamanlanan mesaja da geçer */if(mi&&mi.value.trim())ta.value=mi.value.trim();ta.focus();
+ const ta=$("#schT",l),dt=$("#schD",l);let pick=schOpts()[0][1];const mi=$("#msgIn");const rp=S.replyTo;/* 7.0 hata avı A: yanıtlanan mesaj zamanlanan mesaja da geçer */const v0=mi?mi.value.trim():"",key0=S.route.params.key;if(v0)ta.value=v0;ta.focus();
  $$("[data-schv]",l).forEach(b=>b.onclick=()=>{$$("[data-schv]",l).forEach(x=>x.setAttribute("aria-pressed",x===b));if(b.dataset.schv==="c"){dt.hidden=false;pick=null}else{dt.hidden=true;pick=+b.dataset.schv}});
  $("#schF",l).onsubmit=async e=>{e.preventDefault();if(!guard())return;const v=kidClean(ta.value.trim());if(!v)return toast("Mesaj boş.");
   const at=pick||(dt.value?new Date(dt.value).getTime():0);if(!at||at<now()+60e3)return toast("En az bir dakika sonrasını seç.");
-  closeLayer("sch");if(mi&&mi.value.trim()===v){mi.value="";try{cfGrow(mi,true)}catch{}try{draftSet(S.route.params.key,"")}catch{}}
+  closeLayer("sch");if(mi&&v0&&mi.value.trim()===v0){mi.value="";try{cfGrow(mi,true)}catch{}try{draftSet(S.route.params.key,"")}catch{}}
   const mid=rid();const msg={from:S.uid,at,text:v,sch:1};if(rp&&S.replyTo===rp){msg.reply=rp;S.replyTo=null;try{drawReply()}catch{}}S.msgs=[...S.msgs,{id:mid,...msg}].sort((a,b)=>a.at-b.at);renderMsgs();
-  if(await dmEnsure(k)&&await write(()=>DB.set(`chats/${k.cid}/msgs/${mid}`,msg)))toast("Zamanlandı: "+schLabel(at));else{S.msgs=S.msgs.filter(x=>x.id!==mid);renderMsgs();if(msg.reply&&!S.replyTo){S.replyTo=msg.reply;try{drawReply()}catch{}}}}}
+  if(await dmEnsure(k)&&await write(()=>DB.set(`chats/${k.cid}/msgs/${mid}`,msg)))toast("Zamanlandı: "+schLabel(at));else{S.msgs=S.msgs.filter(x=>x.id!==mid);renderMsgs();capBack(key0,v);if(msg.reply&&!S.replyTo){S.replyTo=msg.reply;try{drawReply()}catch{}}}}}
 /* zamanı gelmemiş başkasının mesajı görünmez; zamanı gelince yeniden çizilir ve son mesaj özeti güncellenir */
 let schT=0;
 function schDue(k){const t=now();let next=Infinity;for(const m of S.msgs)if(m.sch&&m.at>t)next=Math.min(next,m.at);clearTimeout(schT);
@@ -8135,6 +8149,9 @@ function stComposer(c,b,l){c.st=c.st||[];if(c.ty==null){c.tx=360;c.ty=640}
  cv.onpointerup=cv.onpointercancel=async e=>{if(!dr)return;const d=dr;dr=null;if(d.mv||e.type==="pointercancel")return;if(!d.k)return tsz();
   if(d.k.t==="poll"||d.k.t==="ask"){const r=await stPollEdit(d.k);if(r){Object.assign(d.k,r);redraw()}return}if(d.k.t==="sld"||d.k.t==="ay"){if(d.k.r)return toast("Sıra sende zincirinin sorusu değiştirilemez.");const r=await st82Edit(d.k);if(r){Object.assign(d.k,r);redraw()}return}const ss=[1,1.35,1.7,.75];d.k.s=ss[(ss.indexOf(d.k.s||1)+1)%ss.length];vib(8);redraw()}}
 /* izleyici: etkileşimli çıkartmalar ve bahsetme alanları */
+/* hikâyedeki oy (f: pv anket, qv test, sv kaydırıcı): sunucuya gitmezse geri alınır, yeniden denenebilir */
+function stVote(id,f,v,paint){const put=x=>{const c=S.stories[id];if(!c)return false;const o={...(c[f]||{})};if(x==null)delete o[S.uid];else o[S.uid]=x;S.stories[id]={...c,[f]:o};return true};
+ if(put(v))write(()=>DB.update("stories/"+id,{[f]:{[S.uid]:v}})).then(ok=>{if(!ok){put(null);paint()}})}
 function stPaint(l,s,owner,pause){let ov=$(".svst",l);if(!ov){ov=document.createElement("div");ov.className="svst";$(".img",l).after(ov)}ov.innerHTML="";ov._place=null;
  const nf=v=>{v=+v;return isFinite(v)?Math.max(0,Math.min(1,v)):.5};
  const st=(Array.isArray(s.st)?s.st:[]).filter(k=>k&&ST_IA.has(k.t)).slice(0,4).map(k=>({t:k.t,q:String(k.q||"").slice(0,80),o:Array.isArray(k.o)?k.o.slice(0,k.t==="quiz"?3:2).map(o=>String(o).slice(0,24)):["Evet","Hayır"],a:Math.max(0,Math.min(2,+k.a||0)),ic:ST82_IC.includes(k.ic)?k.ic:"heart",r:typeof k.r==="string"&&/^[\w-]{1,60}$/.test(k.r)?k.r:"",x:nf(k.x),y:nf(k.y)}));
@@ -8147,14 +8164,14 @@ function stPaint(l,s,owner,pause){let ov=$(".svst",l);if(!ov){ov=document.create
   if(k.t==="sld"||k.t==="ay")return st82Html(k,i,cur(),s,mine);if(k.t==="ask")return`<div class="stk stk-ask" data-sk="${i}"><div class="st-q">${esc(k.q)}</div><button type="button" class="ans" data-sta="1">${mine?"Yanıtlar sana mesaj olarak gelir":"Yanıtını yaz…"}</button></div>`;return""}).join("")+mn.map(m=>`<button type="button" class="stk men" data-stm="${esc(m.u)}" data-mx="${m.x}" data-my="${m.y}" style="width:calc(${m.w*720}px * var(--u));height:calc(${m.h*1280}px * var(--u))" aria-label="@${esc(P(m.u).username||"")} profiline git"></button>`).join("")};
  const place=()=>{const img=$("#svImg",l),box=$(".img",l);if(!img||!box)return;const W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;const fit=getComputedStyle(img).objectFit;const sc=fit==="contain"?Math.min(W/720,H/1280):Math.max(W/720,H/1280);const ox=(W-720*sc)/2,oy=(H-1280*sc)/2;ov.style.setProperty("--u",sc);
   for(const el of ov.children){const k=el.dataset.sk!=null?st[+el.dataset.sk]:{x:+el.dataset.mx,y:+el.dataset.my};let cx=ox+k.x*720*sc,cy=oy+k.y*1280*sc;const hw=el.offsetWidth/2,hh=el.offsetHeight/2;cx=Math.max(hw+6,Math.min(W-hw-6,cx));cy=Math.max(hh+70,Math.min(H-hh-80,cy));el.style.left=cx+"px";el.style.top=cy+"px"}};
- const paint=()=>{ov.innerHTML=html();place();st82Wire(ov,st,s,cur,mine,pause,paint)};ov._place=place;paint();if(!l._stR){l._stR=1;addEventListener("resize",function f(){if(!l.isConnected)return removeEventListener("resize",f);const o=$(".svst",l);o&&o._place&&o._place()})}
+ const paint=()=>{if(ov._place!==place||!ov.isConnected)return;ov.innerHTML=html();place();st82Wire(ov,st,s,cur,mine,pause,paint)};ov._place=place;paint();if(!l._stR){l._stR=1;addEventListener("resize",function f(){if(!l.isConnected)return removeEventListener("resize",f);const o=$(".svst",l);o&&o._place&&o._place()})}
  const img=$("#svImg",l);if(img&&!img.complete)img.addEventListener("load",()=>{if(ov._place===place)place()},{once:true});
  ov.onclick=async e=>{const m=e.target.closest("[data-stm]");if(m){closeLayer("story");return go("profile",{uid:m.dataset.stm})}
   const v=e.target.closest("[data-stv]");const sk=e.target.closest("[data-sk]");if(!sk)return;const k=st[+sk.dataset.sk];if(k.t==="sld"||k.t==="ay")return st82Click(e,k,s,cur(),mine,pause);
   if(k.t==="poll"){if(mine){pause(true);const pv=cur().pv||{};const by=j=>Object.entries(pv).filter(([,x])=>x===j).map(([u])=>u);sheet("stres",k.q,`<div class="st-res">${(k.o||[]).slice(0,2).map((o,j)=>`<div class="h">${esc(o)} · ${by(j).length}</div>${by(j).map(u=>`<div class="row">${avatar(u,36,{click:false,ring:false,online:false})}<div class="t"><b>${esc(P(u).name)}</b><div class="s">@${esc(P(u).username)}</div></div></div>`).join("")||'<div class="s muted">Henüz oy yok</div>'}`).join("")}</div>`,{onClose:()=>pause(false)});return}
-   if(!v||(cur().pv||{})[S.uid]!=null||!guard())return;const j=+v.dataset.stv;vib(12);const c0=cur();if(S.stories[s.id]){S.stories[s.id]={...c0,pv:{...(c0.pv||{}),[S.uid]:j}};DB.update("stories/"+s.id,{pv:{[S.uid]:j}}).catch(()=>{})}paint();return}
+   if(!v||(cur().pv||{})[S.uid]!=null||!guard())return;const j=+v.dataset.stv;vib(12);stVote(s.id,"pv",j,paint);paint();return}
   if(k.t==="quiz"){const qv=cur().qv||{};if(mine){pause(true);const by=j=>Object.entries(qv).filter(([,x])=>x===j).map(([u])=>u);sheet("stres",k.q,`<div class="st-res">${k.o.map((o,j)=>`<div class="h">${j===k.a?"Doğru · ":""}${esc(o)} · ${by(j).length}</div>${by(j).map(u=>`<div class="row">${avatar(u,36,{click:false,ring:false,online:false})}<div class="t"><b>${esc(P(u).name)}</b><div class="s">@${esc(P(u).username)}</div></div></div>`).join("")||'<div class="s muted">Henüz yanıt yok</div>'}`).join("")}</div>`,{onClose:()=>pause(false)});return}
-   const q=e.target.closest("[data-stq]");if(!q||qv[S.uid]!=null||!guard())return;const j=+q.dataset.stq;vib(j===k.a?[12,40,12]:30);const c0=cur();if(S.stories[s.id]){S.stories[s.id]={...c0,qv:{...(c0.qv||{}),[S.uid]:j}};DB.update("stories/"+s.id,{qv:{[S.uid]:j}}).catch(()=>{})}paint();toast(j===k.a?"Doğru bildin!":"Yanlış. Doğru yanıt: "+k.o[k.a]);return}
+   const q=e.target.closest("[data-stq]");if(!q||qv[S.uid]!=null||!guard())return;const j=+q.dataset.stq;vib(j===k.a?[12,40,12]:30);stVote(s.id,"qv",j,paint);paint();toast(j===k.a?"Doğru bildin!":"Yanlış. Doğru yanıt: "+k.o[k.a]);return}
   if(k.t==="ask"&&!mine){if(!guard())return;pause(true);const a=await stAsk(k.q,"Yanıtını yaz",160);pause(false);if(a&&await sendMessage("u:"+owner,S.stories[s.id]?{text:kidClean(a),...stySt(s,"ask",{q:String(k.q).slice(0,120)})}:{text:`Hikâyendeki “${k.q}” sorusuna yanıt: ${kidClean(a)}`}))toast("Yanıtın gönderildi")}}}
 /*}@js:61STORY*/
 /*@js:61APP{*/
@@ -9193,25 +9210,27 @@ function capWire(c,l){const box=$("#cCapBox",l);if(!box)return;const redo=()=>{b
 /* ---------- koleksiyonlar ---------- */
 let KOL={list:{}};
 HOOKS.enter.push(()=>{if(!S.uid||S.guest)return;const u=S.uid;KOL={list:{}};S.kolSel="";try{userUnsub.push(DB.watchDoc(`data/users/${u}/kol`,d=>{if(S.uid!==u)return;KOL={list:(d&&d.list&&typeof d.list==="object")?d.list:{}};scheduleRefresh()}))}catch(e){console.warn(e)}});
+const kolN=k=>k.ids.filter(id=>{const p=postById(id);return p&&canSee(p)}).length;
 const kolList=()=>Object.entries(KOL.list||{}).filter(([,c])=>c&&c.n).map(([id,c])=>({id,n:String(c.n).slice(0,30),ids:Array.isArray(c.ids)?c.ids.filter(x=>typeof x==="string"):[],at:+c.at||0})).sort((a,b)=>a.at-b.at);
-async function kolPut(list){const old=KOL.list;KOL={list};scheduleRefresh();if(await write(()=>DB.set(`data/users/${S.uid}/kol`,{list})))return true;KOL={list:old};scheduleRefresh();return false}
+/* yalnızca değişen koleksiyon yazılır (v=null siler): liste henüz inmemişken ya da başka cihazda eklenen koleksiyon ezilmesin */
+async function kolPut(id,v){const old=KOL.list[id]||null;KOL={list:{...KOL.list,[id]:v}};scheduleRefresh();if(await write(()=>DB.merge(`data/users/${S.uid}/kol`,{list:{[id]:v}})))return true;KOL={list:{...KOL.list,[id]:old}};scheduleRefresh();return false}
 async function kolNew(pid){const n=await stAsk("Yeni koleksiyon","Örn. Tarifler, Gezilecek yerler",30);if(!n)return null;const name=kidClean(n.trim()).slice(0,30);if(kolList().some(k=>k.n.toLocaleLowerCase("tr")===name.toLocaleLowerCase("tr"))){toast("Bu adda bir koleksiyon zaten var.");return null}
- if(kolList().length>=30){toast("En fazla 30 koleksiyon oluşturabilirsin.");return null}const id="k"+rid().slice(0,8);const list={...KOL.list,[id]:{n:name,ids:pid?[pid]:[],at:now()}};return(await kolPut(list))?id:null}
-function kolPick(pid){if(!guard())return;const draw=l=>{const ks=kolList();$("#kolL",l).innerHTML=(ks.length?ks.map(k=>`<button class="cf-row" type="button" data-kolt="${esc(k.id)}" aria-pressed="${k.ids.includes(pid)}"><span class="kol-th">${kolThumb(k)}</span><span class="t"><b>${esc(k.n)}</b><small>${k.ids.length} paylaşım</small></span><span class="cf-ck">${I("check")}</span></button>`).join(""):`<div class="empty" style="padding:20px"><b>Henüz koleksiyonun yok</b>Kaydettiklerini konulara göre ayır: tarifler, gezilecek yerler, ilham…</div>`)};
+ if(kolList().length>=30){toast("En fazla 30 koleksiyon oluşturabilirsin.");return null}const id="k"+rid().slice(0,8);return(await kolPut(id,{n:name,ids:pid?[pid]:[],at:now()}))?id:null}
+function kolPick(pid){if(!guard())return;const draw=l=>{const ks=kolList();$("#kolL",l).innerHTML=(ks.length?ks.map(k=>`<button class="cf-row" type="button" data-kolt="${esc(k.id)}" aria-pressed="${k.ids.includes(pid)}"><span class="kol-th">${kolThumb(k)}</span><span class="t"><b>${esc(k.n)}</b><small>${kolN(k)} paylaşım</small></span><span class="cf-ck">${I("check")}</span></button>`).join(""):`<div class="empty" style="padding:20px"><b>Henüz koleksiyonun yok</b>Kaydettiklerini konulara göre ayır: tarifler, gezilecek yerler, ilham…</div>`)};
  const l=sheet("kolp","Koleksiyona kaydet",`<div class="cf-list" id="kolL"></div><button class="btn sec block" id="kolN" type="button" style="margin-top:10px">${I("add")}Yeni koleksiyon</button>`,{tall:true});draw(l);
  $("#kolN",l).onclick=async()=>{const id=await kolNew(pid);if(id){if(!isSaved(pid))await toggleSave(pid);toast("Koleksiyona kaydedildi");draw(l)}};
  $("#kolL",l).onclick=async e=>{const b=e.target.closest("[data-kolt]");if(!b)return;const k=KOL.list[b.dataset.kolt];if(!k)return;const ids=Array.isArray(k.ids)?k.ids.slice():[];const on=!ids.includes(pid);if(on)ids.unshift(pid);else ids.splice(ids.indexOf(pid),1);
-  vib(8);if(await kolPut({...KOL.list,[b.dataset.kolt]:{...k,ids:ids.slice(0,500)}})){if(on&&!isSaved(pid))await toggleSave(pid);draw(l)}}}
+  vib(8);if(await kolPut(b.dataset.kolt,{...k,ids:ids.slice(0,500)})){if(on&&!isSaved(pid))await toggleSave(pid);draw(l)}}}
 function kolThumb(k){const p=k.ids.map(id=>postById(id)).find(p=>p&&canSee(p)&&!capLocked(p));const th=p&&postThumb(p);return th?`<img src="${esc(th)}" alt="">`:I("bookmark")}
 function kolChips(){const ks=kolList();if(S.kolSel&&!ks.some(k=>k.id===S.kolSel))S.kolSel="";const sel=ks.find(k=>k.id===S.kolSel);
- return`<div class="kolr" role="group" aria-label="Koleksiyonlar"><button class="chip" data-kol="" aria-pressed="${!S.kolSel}">Tümü</button>${ks.map(k=>`<button class="chip" data-kol="${esc(k.id)}" aria-pressed="${S.kolSel===k.id}">${esc(k.n)} <small>${k.ids.length}</small></button>`).join("")}<button class="chip" data-kolnew="1">${I("add")}Yeni</button></div>${sel?`<div class="kol-act"><b>${esc(sel.n)}</b><button class="btn ghost sm" data-kolren="${esc(sel.id)}">Yeniden adlandır</button><button class="btn ghost sm" data-koldel="${esc(sel.id)}" style="color:var(--heart)">Sil</button></div>`:""}`}
+ return`<div class="kolr" role="group" aria-label="Koleksiyonlar"><button class="chip" data-kol="" aria-pressed="${!S.kolSel}">Tümü</button>${ks.map(k=>`<button class="chip" data-kol="${esc(k.id)}" aria-pressed="${S.kolSel===k.id}">${esc(k.n)} <small>${kolN(k)}</small></button>`).join("")}<button class="chip" data-kolnew="1">${I("add")}Yeni</button></div>${sel?`<div class="kol-act"><b>${esc(sel.n)}</b><button class="btn ghost sm" data-kolren="${esc(sel.id)}">Yeniden adlandır</button><button class="btn ghost sm" data-koldel="${esc(sel.id)}" style="color:var(--heart)">Sil</button></div>`:""}`}
 function kolPosts(){const k=kolList().find(x=>x.id===S.kolSel);if(!k)return null;return k.ids.map(id=>postById(id)).filter(Boolean).filter(canSee)}
 document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.closest("[data-kol],[data-kolnew],[data-kolren],[data-koldel]");if(!t)return;e.preventDefault();e.stopPropagation();
  if(t.dataset.kol!=null){S.kolSel=t.dataset.kol;return render(false)}
  if(t.dataset.kolnew){const id=await kolNew(null);if(id){S.kolSel=id;render(false);toast("Koleksiyon oluşturuldu. Paylaşımların ⋯ menüsünden ekleyebilirsin.")}return}
  const id=t.dataset.kolren||t.dataset.koldel;const k=KOL.list[id];if(!k)return;
- if(t.dataset.kolren){const n=await stAsk("Yeniden adlandır","Koleksiyon adı",30,k.n);if(n&&await kolPut({...KOL.list,[id]:{...k,n:kidClean(n.trim()).slice(0,30)}}))toast("Koleksiyon adı değişti");return}
- dialog("Koleksiyon silinsin mi?","Koleksiyon silinir; içindeki paylaşımlar Kaydedilenler'de kalır.",[{label:"Sil",cls:"danger",fn:async()=>{const l={...KOL.list};delete l[id];if(await kolPut(l)){S.kolSel="";render(false);toast("Koleksiyon silindi")}}},{label:"Vazgeç"}])},true);
+ if(t.dataset.kolren){const n=await stAsk("Yeniden adlandır","Koleksiyon adı",30,k.n);if(n&&await kolPut(id,{...k,n:kidClean(n.trim()).slice(0,30)}))toast("Koleksiyon adı değişti");return}
+ dialog("Koleksiyon silinsin mi?","Koleksiyon silinir; içindeki paylaşımlar Kaydedilenler'de kalır.",[{label:"Sil",cls:"danger",fn:async()=>{if(await kolPut(id,null)){S.kolSel="";render(false);toast("Koleksiyon silindi")}}},{label:"Vazgeç"}])},true);
 
 /* ---------- favoriler ---------- */
 const favsOf=uid=>{const f=(S.profiles[uid]||{}).favs;return f&&typeof f==="object"?f:{}};
@@ -10245,7 +10264,7 @@ function k70List(){const root=$("#main .k70l");if(!root)return;
   const c=document.createElement("span");c.className="k70-cam";c.setAttribute("role","button");c.tabIndex=0;c.dataset.k70cam=key;c.setAttribute("aria-label","Kamerayla fotoğraf gönder");c.innerHTML=I("camera");r.appendChild(c)}
  const q=$("#k70Q");if(q&&!q._k70){q._k70=1;q.addEventListener("input",()=>{K70.q=q.value.replace(/\s+/g," ");clearTimeout(MSR.d);if(MSR.L)MSR.d=setTimeout(k70Filter,90);else k70Filter()})}
  k70Filter()}
-HOOKS.after.push(r=>{if(r==="chats")try{k70List()}catch(e){console.warn("k70list",e)}});
+HOOKS.after.push(r=>{if(r==="chat"&&MSR.k)MSR.k=S.uid+":";/* sohbette silinen/düzenlenen mesaj aramada eski haliyle kalmasın */if(r==="chats")try{k70List()}catch(e){console.warn("k70list",e)}});
 async function k70CamTo(key){if(!guard())return;const i=document.createElement("input");i.type="file";i.accept="image/*";i.setAttribute("capture","environment");i.style.display="none";document.body.appendChild(i);
  i.onchange=async()=>{const f=i.files&&i.files[0];i.remove();if(!f)return;const u=URL.createObjectURL(f);const im=new Image();im.src=u;try{await im.decode()}catch{URL.revokeObjectURL(u);return toast("Fotoğraf açılamadı")}
   openChat(key);await new Promise(r=>setTimeout(r,60));if(S.route.name==="chat"&&S.route.params.key===key)await kvChatSend(key,[{img:im}]);URL.revokeObjectURL(u)};
@@ -10966,7 +10985,7 @@ HOOKS.enter.push(()=>sbKeepAlive());
    - kasma: meme Klaketlerinde sonraki/önceki YouTube oynatıcısı önceden kurulmaz (kyOn, yerinde); en çok 1 oynatıcı.
    - Ayarlar'ın en altında "Önbelleği temizle ve yenile" (#k718C): önbellekler + service worker silinir, sayfa ?v= ile yeniden açılır.
    - Yönetici › Site ve uygulama (ADM_EXTRA "site"): adres, APK bağlantısı, sürüm, kopyala/paylaş. */
-function k718Clear(){dialog("Önbelleği temizle","Kadraj'ın telefonda sakladığı eski dosyalar silinip sayfa yeniden açılır. Hesabın ve mesajların silinmez.",[{label:"Vazgeç",cls:"sec"},{label:"Temizle",fn:async()=>{const j=[];try{if(window.caches)j.push(caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x)))))}catch(e){}
+function k718Clear(){if(cacheOff())return;dialog("Önbelleği temizle","Kadraj'ın telefonda sakladığı eski dosyalar silinip sayfa yeniden açılır. Hesabın ve mesajların silinmez.",[{label:"Vazgeç",cls:"sec"},{label:"Temizle",fn:async()=>{const j=[];try{if(window.caches)j.push(caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x)))))}catch(e){}
  try{if(navigator.serviceWorker)j.push(navigator.serviceWorker.getRegistrations().then(r=>Promise.all(r.map(x=>x.unregister()))))}catch(e){}
  await Promise.race([Promise.all(j).catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);location.replace(location.pathname+"?v="+Date.now())}}])}
 HOOKS.after.push(r=>{if(r!=="settings")return;try{const m=$("#main");if(!m||m.querySelector("#k718C"))return;const d=document.createElement("div");d.className="box";d.id="k718C";d.style.margin="12px 0";
@@ -11162,8 +11181,9 @@ const ALB={},ALB_ADD=10;
 function albName(s){let t=String(s||"").replace(/\s+/g," ").trim().slice(0,30);if(t&&typeof cleanText==="function")t=cleanText(t);return t}
 function albKeyCid(key){try{const k=keyInfo(key);return k&&k.type==="group"?k.cid:null}catch{return null}}
 function albAll(cid){const hid=(S.hidden&&S.hidden.msgs)||{};const o=new Map();const a=ALB[cid]&&ALB[cid].list||[];
- const cur=S.route.name==="chat"&&albKeyCid(S.route.params.key)===cid?(S.msgs||[]):[];
- for(const m of[...a,...cur])if(m&&m.id&&m.alb&&m.img&&!m.del&&!hid[m.id]&&typeof m.alb==="string")o.set(m.id,m);
+ const cur=msgsOf(cid);/* albüm bir kez okunur: sohbette yüklü aralıkta artık olmayan fotoğraf silinmiştir (yeni eklenenin yerini tutan tmp-: 15 sn) */const ilk=cur.length?Math.min(...cur.map(m=>m.at||0)):Infinity,kalan=new Set(cur.map(m=>m.id));
+ const sil=m=>(m.at||0)>=ilk&&!kalan.has(m.id)&&!(String(m.id).startsWith("tmp-")&&now()-m.at<15e3);
+ for(const m of[...a.filter(m=>m&&!sil(m)),...cur])if(m&&m.id&&m.alb&&m.img&&!m.del&&!hid[m.id]&&typeof m.alb==="string")o.set(m.id,m);
  return[...o.values()].sort((x,y)=>(y.at||0)-(x.at||0))}
 function albGroups(cid){const g=new Map();for(const m of albAll(cid)){const n=albName(m.alb);if(!n)continue;if(!g.has(n))g.set(n,{n,list:[],by:new Set(),at:m.at||0});const x=g.get(n);x.list.push(m);x.by.add(m.from)}
  return[...g.values()].sort((a,b)=>b.at-a.at)}
@@ -11254,7 +11274,8 @@ function achCtx(){const u=S.uid,me=P(u)||{},o=achSt();const own=Object.values(S.
   days:Math.floor((Date.now()-(+me.createdAt||Date.now()))/864e5),zirve:me.zirve===1,f:o.f}}
 let ACH_T=0;
 function achCheck(force){if(!S.authed||S.guest||!S.uid||!S.profiles||!S.profiles[S.uid])return;const n=Date.now();if(!force&&n-ACH_T<15000)return;ACH_T=n;
- const h=new Date().getHours(),o=achSt();let fl=false;if(h<4&&!o.f.night){o.f.night=1;fl=true}if(h>=5&&h<7&&!o.f.early){o.f.early=1;fl=true}
+ const h=new Date().getHours(),o=achSt();let fl=false;/* yeni telefonda kayıt boş: profildeki eski rozetler korunur (gün bilinmediği için sıra numarası yazılır) */{const pa=(P(S.uid)||{}).ach;if(Array.isArray(pa))pa.forEach((k,i)=>{if(ACHM[k]&&!o.e[k]){o.e[k]=i+1;fl=true}})}
+ if(h<4&&!o.f.night){o.f.night=1;fl=true}if(h>=5&&h<7&&!o.f.early){o.f.early=1;fl=true}
  try{if(storiesOf(S.uid).length&&!o.f.story){o.f.story=1;fl=true}}catch(e){}try{if(noteOf(S.uid)&&!o.f.note){o.f.note=1;fl=true}}catch(e){}
  const x=achCtx();x.f=o.f;const neu=[];for(const a of ACH){if(o.e[a[0]])continue;let v;try{v=a[5](x)}catch(e){continue}if(v&&v[0]>=v[1]){o.e[a[0]]=n;neu.push(a)}}
  if(neu.length||fl)LS.set(achKey(),o);
@@ -11273,7 +11294,7 @@ function achVitrin(uid){const L=achOf(uid);if(!L.length&&uid!==S.uid)return"";co
  return`<button type="button" class="ach-v" data-achv="${esc(uid)}" aria-label="Başarımlar">${sh.map(k=>achIcon(ACHM[k][4],ACHM[k][3])).join("")}${L.length>6?`<span class="ach-more">+${L.length-6}</span>`:""}<span class="ach-l">${L.length?L.length+" başarım":"Başarımlarını gör"}</span></button>`}
 function achSheet(uid){const mine=uid===S.uid,got=new Set(achOf(uid));const x=mine?(()=>{const c=achCtx();c.f=achSt().f;return c})():null;const st=mine?achSt().e:{};
  const rows=ACH.filter(a=>mine||got.has(a[0])).map(a=>{const g=got.has(a[0]);let pr="";if(mine&&!g){try{const[v,t]=a[5](x);pr=`<span class="ach-bar"><i style="width:${Math.min(100,Math.round(100*v/t))}%"></i></span><small>${Math.min(v,t).toLocaleString("tr-TR")} / ${t.toLocaleString("tr-TR")}</small>`}catch(e){}}
-  return`<div class="ach-r ${g?"on":""}">${achIcon(a[4],a[3],!g)}<span class="t"><b>${esc(a[1])}</b><span>${esc(a[2])}</span>${g&&st[a[0]]?`<small>${new Date(st[a[0]]).toLocaleDateString("tr-TR",{day:"numeric",month:"long"})}</small>`:""}${pr}</span></div>`}).join("");
+  return`<div class="ach-r ${g?"on":""}">${achIcon(a[4],a[3],!g)}<span class="t"><b>${esc(a[1])}</b><span>${esc(a[2])}</span>${g&&st[a[0]]>1e12?`<small>${new Date(st[a[0]]).toLocaleDateString("tr-TR",{day:"numeric",month:"long"})}</small>`:""}${pr}</span></div>`}).join("");
  const p=P(uid)||{};sheet("ach",mine?"Başarımların":(p.name||p.username||"")+" · başarımlar",`<p class="ach-sum">${got.size} / ${ACH.length} başarım${mine?" · gri olanları açmak için ilerlemeye bak":""}</p><div class="ach-list">${rows||`<p class="muted" style="padding:12px 16px">Henüz başarım yok.</p>`}</div>`,{tall:true})}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-achv]");if(b){e.preventDefault();e.stopPropagation();achSheet(b.dataset.achv)}},true);
 HOOKS.after.push(()=>{try{if(S.route.name==="profile"){const uid=(S.route.params&&S.route.params.uid)||S.uid;const pr=document.querySelector("#main .prof");if(pr&&!pr.querySelector(".ach-v")){const h=achVitrin(uid);if(h){const pt=pr.querySelector(".prof-top"),anchor=pr.querySelector(".bio")||pr.querySelector(".pnote")||(pt&&pt.nextElementSibling)||pt;if(anchor)anchor.insertAdjacentHTML("afterend",h)}}}achCheck()}catch(e){console.warn("ach",e)}});
@@ -11474,7 +11495,7 @@ ACT.yolOpen=()=>yolOpen();
 function yolPeriod(){const t=new Date(YOL.now()+3*H),m=t.getUTCMonth(),d=t.getUTCDate(),y=t.getUTCFullYear();
  if(m===11&&d>=28)return"yb"+(y+1);if(m===0&&d<=7)return"yb"+y;if((m===2&&d===31)||(m===3&&d<=6))return"zr"+y;return""}
 HOOKS.after.push(r=>{if(r!=="feed"||!S.uid||S.guest)return;try{const pd=yolPeriod();const m=$("#main");if(!pd||!m||m.querySelector(".yolc"))return;const k="kadraj_yol_"+S.uid;if(LS.get(k,"")===pd)return;
- const yr=pd.startsWith("yb")?pd.slice(2):"";const h=`<div class="yolc"><div class="yl-mini">${pthSvg(pd.startsWith("zr")?"erciyes":"kar")}</div><div class="t"><b>${yr?yr+" yolculuğun hazır":"Zirve'ye kadar yolculuğun"}</b><span>Kadraj'daki günlerine hikâye gibi bak.</span></div><button class="btn sm" type="button" data-act="yolOpen">Aç</button><button class="ib" type="button" data-yolx aria-label="Kapat">${I("close")}</button></div>`;
+ const yr=pd.startsWith("yb")?pd.slice(2)-1+"":"";/* biten yıl: 28 Aralık 2026-7 Ocak 2027 arasında 2026 */const h=`<div class="yolc"><div class="yl-mini">${pthSvg(pd.startsWith("zr")?"erciyes":"kar")}</div><div class="t"><b>${yr?yr+" yolculuğun hazır":"Zirve'ye kadar yolculuğun"}</b><span>Kadraj'daki günlerine hikâye gibi bak.</span></div><button class="btn sm" type="button" data-act="yolOpen">Aç</button><button class="ib" type="button" data-yolx aria-label="Kapat">${I("close")}</button></div>`;
  const a=m.querySelector(".stories");if(a)a.insertAdjacentHTML("afterend",h);else m.insertAdjacentHTML("afterbegin",h)}catch(e){console.warn("yol",e)}});
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-yolx]");if(!b)return;LS.set("kadraj_yol_"+S.uid,yolPeriod());const c=b.closest(".yolc");if(c)c.remove()});
 kAfter("achSheet",function(r,uid){try{if(uid&&uid!==S.uid)return;const l=document.querySelector('#overlay [data-layer="ach"] .sheet');if(l&&!l.querySelector(".yl-ent"))l.insertAdjacentHTML("beforeend",`<button class="btn sec yl-ent" type="button" data-act="yolOpen">${I("spark")}Kadraj yolculuğunu gör</button>`)}catch(e){}});
@@ -11520,7 +11541,7 @@ const gbId=u=>"gb-"+u;
 function gbDoc(u){return(S.meta||{})[gbId(u)]||GBK[u]||null}
 function gbList(u){const d=gbDoc(u);if(!d||!d.comments)return[];const L=Object.entries(d.comments).filter(([,x])=>x&&x.uid&&typeof x.text==="string"&&!(typeof isBlk==="function"&&isBlk(x.uid))).map(([id,x])=>({id,...x,c:GB_C.includes(x.c)?x.c:GB_C[0],g:GB_G.includes(x.g)?x.g:"heart",at:+x.at||0}));
  L.sort((a,b)=>b.at-a.at);const pin=d.pin&&L.find(x=>x.id===d.pin);return pin?[pin,...L.filter(x=>x!==pin)]:L}
-function gbFetch(u){if(gbDoc(u)||GBK[u]!==undefined||!S.uid)return;GBK[u]=null;DB.get("meta/"+gbId(u)).then(d=>{if(d){GBK[u]=d;if(S.route.name==="profile")gbPaint()}}).catch(()=>{})}
+function gbFetch(u){if(gbDoc(u)||GBK[u]!==undefined||!S.uid)return;GBK[u]=null;DB.get("meta/"+gbId(u)).then(d=>{if(d){GBK[u]=d;if(S.route.name==="profile")gbPaint()}}).catch(()=>{setTimeout(()=>{if(GBK[u]===null)delete GBK[u]},30e3)/* okunamadı: profil yeniden açılınca bir daha denensin */})}
 function gbOk(u){return u&&!/^bot:/.test(u)&&P(u)&&!P(u).missing&&!S.guest&&canSeeUser(u)&&!(typeof isBlk==="function"&&isBlk(u))}
 function gbNote(x,own,u,big){const p=P(x.uid)||{},pin=(gbDoc(u)||{}).pin===x.id;const rot=((parseInt(hash32(x.id,5).slice(0,2),16)%7)-3)*.8;
  return`<div class="gbn${big?" big":""}${pin?" pin":""}" style="--c:${x.c};--r:${rot}deg" data-gbid="${esc(x.id)}">${achIcon(x.g,"#1F1A14")}<p>${esc(cleanText(x.text))}</p><span class="gbw">${avatar(x.uid,20,{click:false,ring:false})}<b>${esc(p.name||p.username||"Biri")}</b>${big?`<small>${esc(ago(x.at))}</small>`:""}</span>${pin?`<i class="gbpin" aria-label="Başa tutturuldu">${I("pin")}</i>`:""}${big&&(own||x.uid===S.uid)?`<span class="gbx">${own?`<button type="button" data-gbpin="${esc(x.id)}">${pin?"Bırak":"Başa tuttur"}</button>`:""}<button type="button" data-gbdel="${esc(x.id)}">Sil</button></span>`:""}</div>`}
@@ -11547,8 +11568,8 @@ function gbWrite(u){if(!guard())return;if(u===S.uid||!gbOk(u))return;const wk="k
  const ta=l.querySelector("#gbT"),pv=l.querySelector("#gbPv");const paint=()=>{pv.innerHTML=gbNote({id:"pv",uid:S.uid,text:st.t||"Anın burada görünecek",c:st.c,g:st.g,at:now()},false,u);l.querySelector("#gbN").textContent=st.t.length;
   for(const b of l.querySelectorAll(".gbcc"))b.classList.toggle("on",b.dataset.c===st.c);for(const b of l.querySelectorAll(".gbgg"))b.classList.toggle("on",b.dataset.g===st.g)};paint();
  ta.addEventListener("input",()=>{st.t=ta.value.slice(0,GB_MAX);paint()});l.addEventListener("click",async e=>{const c=e.target.closest("[data-c]"),g=e.target.closest("[data-g]");if(c){st.c=c.dataset.c;paint()}if(g){st.g=g.dataset.g;paint()}
-  if(e.target.closest("#gbGo")){const t=cleanText(String(ta.value||"").replace(/\s+/g," ").trim()).slice(0,GB_MAX);if(!t)return toast("Önce bir şey yaz.");const id=rid();
-   if(!S.meta[gbId(u)]&&GBK[u])S.meta={...S.meta,[gbId(u)]:clone(GBK[u])};const ok=await setMeta(gbId(u),{gb:1,comments:{[id]:{uid:S.uid,text:t,c:st.c,g:st.g,at:now()}}});if(!ok)return;
+  const go=e.target.closest("#gbGo");if(go&&!go.disabled){const t=cleanText(String(ta.value||"").replace(/\s+/g," ").trim()).slice(0,GB_MAX);if(!t)return toast("Önce bir şey yaz.");const id=rid();go.disabled=true;/* iki kez basınca iki anı gitmesin */
+   if(!S.meta[gbId(u)]&&GBK[u])S.meta={...S.meta,[gbId(u)]:clone(GBK[u])};const ok=await setMeta(gbId(u),{gb:1,comments:{[id]:{uid:S.uid,text:t,c:st.c,g:st.g,at:now()}}});if(!ok){go.disabled=false;return}
    w[u]=now();LS.set(wk,w);LS.set("kadraj_gbn_"+S.uid,(+LS.get("kadraj_gbn_"+S.uid,0)||0)+1);closeLayer("gbwrite");toast("Anın bırakıldı");vib(12);gbRefresh(u);const wl=document.querySelector('#overlay [data-layer="gbwall"]');if(wl&&wl._gbDraw)wl._gbDraw();try{achCheck(true)}catch(e){}}});
  setTimeout(()=>ta.focus(),250)}
 document.addEventListener("click",e=>{const t=e.target;if(!t.closest)return;const k=t.closest(".gbk")||t.closest('[data-layer="gbwall"]');if(!k)return;
@@ -11608,7 +11629,7 @@ function gkPress(k){if(!GK||gkDone())return;const n=Array.from(GK.cur).length;
   const o=GK.o;o.g=[...(o.g||[]),GK.cur];GK.anim=o.g.length-1;GK.cur="";const fin=o.g.includes(GK.a)||o.g.length>=6;
   if(fin){const win=o.g.includes(GK.a),st=o.st;if(st.last!==GK.d){st.played++;if(win){st.wins++;st.dist[o.g.length-1]++;st.streak=st.last===GK.d-1?st.streak+1:1;st.best=Math.max(st.best,st.streak)}else st.streak=0;st.last=GK.d}
    const n2=win?o.g.length:0;o.fin={d:GK.d,n:n2};if(S.uid&&!S.guest)write(()=>DB.update("profiles/"+S.uid,{gk:{d:GK.d,n:n2}}),{quiet:true});
-   setTimeout(()=>gkMsg(win?["Dâhi!","Harika!","Çok iyi!","Güzel!","İyi!","Son anda!"][o.g.length-1]:"Kelime: "+GK.E.up(GK.a)),1300);if(win&&typeof gunConfetti==="function"&&!kbReduce())setTimeout(()=>gunConfetti(false),1300);try{setTimeout(()=>achCheck(true),1500)}catch(e){}}
+   const son=win?["Dâhi!","Harika!","Çok iyi!","Güzel!","İyi!","Son anda!"][o.g.length-1]:"Kelime: "+GK.E.up(GK.a);setTimeout(()=>gkMsg(son),1300);if(win&&typeof gunConfetti==="function"&&!kbReduce())setTimeout(()=>gunConfetti(false),1300);try{setTimeout(()=>achCheck(true),1500)}catch(e){}}
   LS.set(gkK(),o);return gkPaint()}
  if(n>=5)return;GK.cur+=k;gkPaint()}
 function gkFriends(){const me=S.uid,L=(typeof humans==="function"?humans():[]).filter(u=>u!==me).map(u=>[u,(P(u)||{}).gk]).filter(([,x])=>x&&x.d===GK.d);
@@ -12328,7 +12349,7 @@ function st82Html(k,i,c,s,mine){if(k.t==="sld"){const sv=st82Vals(c),vals=Object
  return`<div class="stk stk-ay" data-sk="${i}"><div class="ay-h">Sıra sende</div><div class="st-q">${esc(k.q)}</div><div class="ay-ft">${n?`<button type="button" class="ay-ppl" data-ayp="1"><span class="ay-avs">${ppl.slice(0,3).map(u=>avatar(u,22,{click:false,ring:false,online:false})).join("")}</span>${n} kişi katıldı</button>`:""}${mine?"":`<button type="button" class="ay-go" data-ayj="1">${I("add")}Katıl</button>`}</div></div>`}
 function st82Wire(ov,st,s,cur,mine,pause,paint){if(mine)return;ov.querySelectorAll(".stk-sld:not(.res) .sld-t").forEach(t=>{const sk=t.closest("[data-sk]"),k=st[+sk.dataset.sk];let on=null,v=0;
   const set=x=>{const r=t.getBoundingClientRect();v=Math.round(Math.max(0,Math.min(1,(x-r.left)/(r.width||1)))*100);t.querySelector(".sld-th").style.left=v+"%";t.querySelector(".sld-f").style.width=v+"%";t.setAttribute("aria-valuenow",v)};
-  const commit=()=>{if(!guard()){paint();return}const c0=cur();if((st82Vals(c0))[S.uid]!=null)return paint();vib(12);if(S.stories[s.id]){S.stories[s.id]={...c0,sv:{...(c0.sv||{}),[S.uid]:v}};DB.update("stories/"+s.id,{sv:{[S.uid]:v}}).catch(()=>{})}paint()};
+  const commit=()=>{if(!guard()){paint();return}const c0=cur();if((st82Vals(c0))[S.uid]!=null)return paint();vib(12);stVote(s.id,"sv",v,paint);paint()};
   t.onpointerdown=e=>{e.preventDefault();e.stopPropagation();on=e.pointerId;try{t.setPointerCapture(e.pointerId)}catch{}t.classList.add("on");pause(true);set(e.clientX)};
   t.onpointermove=e=>{if(on!==e.pointerId)return;e.stopPropagation();set(e.clientX)};
   t.onpointerup=e=>{if(on!==e.pointerId)return;e.stopPropagation();on=null;t.classList.remove("on");pause(false);commit()};
@@ -12411,9 +12432,7 @@ function starSheet(key){const draw=()=>{const a=key?starOf(key):starAll();
   :`<div class="empty" style="padding:28px 16px"><span class="ic">${I("star")}</span><b>Henüz yıldızlı mesaj yok</b>Bir mesaja basılı tut ve Yıldızla'ya dokun; burada saklanır.</div>`};
  const l=sheet("k83star",key?"Yıldızlı mesajlar":"Bütün yıldızlı mesajlar",draw(),{tall:true});
  l.onclick=e=>{const x=e.target.closest("[data-k83x]");if(x){const a=starAll().filter(y=>y.m!==x.dataset.k83x);LS.set("kadraj_star_"+S.uid,a);const b=l.querySelector(".sbody,.body")||x.closest(".k83-l").parentNode;b.innerHTML=draw();starMark();return}
-  const g=e.target.closest("[data-k83g]");if(!g)return;const mid=g.dataset.k83g,k=g.dataset.k83k;closeLayer("k83star");starGo(k,mid)}}
-function starGo(key,mid){const jump=()=>{try{mwShow(mid)}catch{}const el=document.getElementById("m-"+mid);if(el){el.scrollIntoView({block:"center",behavior:"smooth"});el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash")}else toast("Bu mesaj artık görünmüyor.")};
- if(S.route.name==="chat"&&S.route.params.key===key)return setTimeout(jump,60);try{openChat(key)}catch{return}let n=0;const t=setInterval(()=>{n++;if(document.getElementById("m-"+mid)||n>25){clearInterval(t);jump()}else if(n===8)try{mwShow(mid)}catch{}},120)}
+  const g=e.target.closest("[data-k83g]");if(!g)return;const mid=g.dataset.k83g,k=g.dataset.k83k,y=starAll().find(q=>q.m===mid);closeLayer("k83star");goMsg(k,mid,(y&&y.a)||now())}}
 function starMark(){const b=$("#msgs");if(!b)return;const key=S.route.params&&S.route.params.key;const set=new Set(starOf(key).map(x=>x.m));
  b.querySelectorAll(".msg.k83-st").forEach(e=>{if(!set.has(e.dataset.mid))e.classList.remove("k83-st")});for(const id of set){const e=document.getElementById("m-"+id);if(e&&!e.classList.contains("k83-st"))e.classList.add("k83-st")}}
 kAfter("renderMsgs",function(){try{starMark()}catch{}});
@@ -12698,7 +12717,7 @@ function mrSheet(key,m){const has=mrAll().find(x=>x.m===m.id);
  sheet("mr84","Hatırlat",`<p class="sn84-p">"${esc(mrText(m))}"<br>Zamanı gelince Kadraj sana hatırlatır. Hatırlatma yalnızca bu telefonda durur.</p>${mrOpts().map((o,i)=>`<button type="button" class="opt" data-mri="${i}">${I("bell")}${esc(o[0])}</button>`).join("")}${has?`<button type="button" class="opt" id="mr84X">${I("close")}Hatırlatmayı kaldır</button>`:""}`);
  const l=$('#overlay [data-layer="mr84"]');if(!l)return;const os=mrOpts();
  l.querySelectorAll("[data-mri]").forEach(b=>b.onclick=()=>{const o=os[+b.dataset.mri];const p=S.profiles[m.from];
-  mrSave([...mrAll().filter(x=>x.m!==m.id),{id:rid(),k:key,m:m.id,t:mrText(m),f:p?(p.name||p.username||""):"",at:o[1]}]);closeLayer("mr84");vib(10);toast("Tamam, "+o[0].toLowerCase()+" hatırlatırım.");
+  mrSave([...mrAll().filter(x=>x.m!==m.id),{id:rid(),k:key,m:m.id,a:m.at,t:mrText(m),f:p?(p.name||p.username||""):"",at:o[1]}]);closeLayer("mr84");vib(10);toast("Tamam, "+o[0].toLowerCase()+" hatırlatırım.");
   try{if(typeof Notification!=="undefined"&&Notification.permission==="default")Notification.requestPermission()}catch(e){}});
  const x=l.querySelector("#mr84X");if(x)x.onclick=()=>{mrSave(mrAll().filter(y=>y.m!==m.id));closeLayer("mr84");toast("Hatırlatma kaldırıldı.")}}
 kAfter("msgMenu",function(r,mid){const key=S.route&&S.route.params&&S.route.params.key;if(!key)return;const m=(S.msgs||[]).find(x=>x.id===mid);if(!m||m.del||m.sys||(m.sch&&m.at>now()))return;
@@ -12712,7 +12731,7 @@ function mrTick(){if(!S.uid||!S.authed&&S.mode==="cloud")return;const a=mrAll(),
  for(const x of due.slice(0,3)){const ttl="Hatırlatma"+(x.f?": "+x.f:"");try{if(document.hidden)sysNote(ttl,x.t,"mr-"+x.m)}catch(e){}}
  const x=due[0];vib([20,60,20]);
  sheet("mr84d","Hatırlatma",`<p class="sn84-p">${x.f?`<b>${esc(x.f)}</b><br>`:""}"${esc(x.t)}"${due.length>1?`<br><small>ve ${due.length-1} hatırlatma daha</small>`:""}</p><button type="button" class="opt" id="mr84G">${I("chat")}Mesaja git</button>`);
- const g=$('#overlay [data-layer="mr84d"] #mr84G');if(g)g.onclick=()=>{closeLayer("mr84d");const go2=()=>starGo(x.k,x.m);if(S.route.name==="chat"&&S.route.params.key===x.k)go2();else{go("chat",{key:x.k});setTimeout(go2,700)}}}
+ const g=$('#overlay [data-layer="mr84d"] #mr84G');if(g)g.onclick=()=>{closeLayer("mr84d");goMsg(x.k,x.m,x.a||now())}}
 HOOKS.enter.push(()=>{mrArm();setTimeout(mrTick,4e3)});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(mrTick,800)});
 /*}@js:8400*/
@@ -12785,7 +12804,7 @@ function chEndFx(){if(!CH||!CH.over||CH.mode==="puzzle"||chwOn())return;const o=
  const put=(col,cls,ic)=>{const s=g.k[col];if(s==null)return;const b=document.createElement("i");b.className="k84b "+cls;b.style.transform=tf(s);b.innerHTML=`<span>${ic}</span>`;fx.appendChild(b);const el=CHEL[s];if(el){el.classList.remove("k84-fall","k84-win","k84-dr");void el.offsetWidth;el.classList.add(cls==="lo"?"k84-fall":cls==="wi"?"k84-win":"k84-dr")}};
  if(res==="1/2"){put(0,"dr","½");put(1,"dr","½");return}
  const w=res==="1-0"?0:1;put(w,"wi",K84_CROWN);put(1-w,"lo",o.reason==="mat"?"#":K84_FLAG)
- const ls=g.k[1-w];const lb=o.reason==="mat"?"Şah mat":o.reason==="teslim"?"Teslim":o.reason==="süre"||/süre/i.test(o.reason||"")?"Süre bitti":"";
+ const ls=g.k[1-w];const lb=o.reason==="mat"?"Şah mat":o.reason==="teslim"?"Teslim":/^sure/.test(o.reason||"")?"Süre bitti":"";
  if(lb&&ls!=null){const x=document.createElement("i");x.className="k84t"+(sqXY(ls)[1]<2?" dn":"");x.style.transform=tf(ls);x.innerHTML=`<span>${lb}</span>`;fx.appendChild(x)}}
 function k84Card(){const c=$("#cOv .c6end");if(!c||c._k84)return;c._k84=1;c.classList.add("k84in");
  if(c.classList.contains("win")){const ic=c.querySelector(".c6e-ic");if(ic&&!ic.querySelector(".k84r")){const r=document.createElement("i");r.className="k84r";ic.prepend(r)}}}
@@ -12955,7 +12974,7 @@ function chh86Rec(){if(!CH||!CH.over||CH._h86||!S.uid)return;if(!["bot","local",
  const res=CH.over.result;if(!res)return;const u=CH.moves.map(x=>x.u),o=opName(u.slice(0,12));
  const r=res==="1/2"?"d":CH.mode==="local"?(res==="1-0"?"w":"b"):((res==="1-0")===(CH.my===0)?"w":"l");
  const eski=CH.gid?0:CH._hAt;/* bitmiş oyunda Geri al: yeni kayıt eskisinin yerine geçer */const e={at:eski||Date.now(),k:CH.mode,my:CH.my,op:chhOpp(),r,why:CH.over.reason||"",n:u.length,mv:u.slice(0,400),o:o?o.e+"|"+o.n:""};
- const l=chhList().filter(x=>!eski||x.at!==eski);CH._hAt=e.at;if(CH.gid){if(l.some(x=>x.g===CH.gid))return;/* biten oyunu yeniden açınca ikinci kez yazma */e.g=CH.gid}l.unshift(e);LS.set(chhKey(),l.slice(0,40));setTimeout(ghSync,1500)}
+ const l=chhList().filter(x=>!eski||x.at!==eski);CH._hAt=e.at;if(CH.gid){const v=l.find(x=>x.g===CH.gid);if(v){CH._hAt=v.at;return}/* biten oyunu yeniden açınca ikinci kez yazma */e.g=CH.gid}l.unshift(e);LS.set(chhKey(),l.slice(0,40));setTimeout(ghSync,1500)}
 {const f=chOver;chOver=function(...a){try{chh86Rec()}catch{}return f.apply(this,a)}}
 {const f=chhOpp;chhOpp=function(){return String(f()||"").replace(/^(Rota|Clawd)(?= ·|$)/,CH&&CH.anka?"Shark":"Stockfish")}}
 function chhStats(l){const g=l.filter(x=>x.k!=="local");const w=g.filter(x=>x.r==="w").length,d=g.filter(x=>x.r==="d").length,ls=g.filter(x=>x.r==="l").length;
@@ -13151,7 +13170,7 @@ function jarWrite(u){if(!guard())return;if(!jarOk(u))return;if(jarIsOpen())retur
    if(pp){const v=pp.dataset.jarp;if(!ta.value.startsWith(v))ta.value=(v+ta.value).slice(0,JAR_MAX);st.t=ta.value;paint();ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}
    if(e.target.closest("#jarDel")){if(!(await setMeta(jarId(u),{w:{[S.uid]:null}})))return;const w=jarMine();delete w[u];LS.set("kadraj_jarw_"+S.uid,w);closeLayer("jarwrite");toast("Dileğin kavanozdan çıkarıldı");jarAfter(u);return}
    const go=e.target.closest("#jarGo");if(!go||go.disabled)return;const t=cleanText(String(ta.value||"").replace(/\s+/g," ").trim()).slice(0,JAR_MAX);if(!t)return toast("Önce bir dilek yaz.");if(jarIsOpen())return toast("Kavanozlar açıldı, dilek atma bitti.");
-   go.disabled=true;if(!S.meta[jarId(u)]&&JK[u])S.meta={...S.meta,[jarId(u)]:clone(JK[u])};const ok=await setMeta(jarId(u),{jar:1,w:{[S.uid]:{t,c:st.c,at:now()}}});if(!ok){go.disabled=false;return}
+   go.disabled=true;/* boş kopya konmaz: setMeta belgeyi var sanıp güncelliyordu, ilk dilek atılamıyordu */if(!S.meta[jarId(u)]&&JK[u]&&JK[u].w)S.meta={...S.meta,[jarId(u)]:clone(JK[u])};const ok=await setMeta(jarId(u),{jar:1,w:{[S.uid]:{t,c:st.c,at:now()}}});if(!ok){go.disabled=false;return}
    const w=jarMine(),first=!w[u];w[u]=1;LS.set("kadraj_jarw_"+S.uid,w);vib(14);
    const wv=l.querySelector(".jar-wv");if(wv&&!(typeof kbReduce==="function"&&kbReduce())){wv.classList.add("drop");await new Promise(r=>setTimeout(r,820))}
    closeLayer("jarwrite");toast(first?"Dileğin kavanoza düştü. 1 Ocak'ta açılacak.":"Dileğin güncellendi");
@@ -13254,7 +13273,7 @@ function pnOpenCid(cid){const c=S.chats[cid];if(!c)return;if(c.group)return open
 /* Hatırlatma */
 function pnTick(){if(!S.uid||S.guest)return;const t=PN.now(),k="kadraj_pnr_"+S.uid,done=LS.get(k,{})||{};let ch=false;
  for(const [cid,c] of Object.entries(S.chats||{})){if(!c||!c.pn||!(c.members||[]).includes(S.uid))continue;for(const x of pnList(c)){if(!(x.rs[S.uid]===1||x.by===S.uid))continue;
-  for(const [tag,when,msg] of [["a",x.at-30*6e4,`${x.t}: 30 dakika kaldı`],["b",x.at,`${x.t} şimdi başlıyor`]]){const id=x.id+tag;if(done[id]||t<when||t>when+20*6e4)continue;done[id]=t;ch=true;toast(msg);vib([20,60,20]);try{if(document.hidden&&typeof sysNote==="function")sysNote("Kadraj · Plan",msg)}catch(e){}}}}
+  for(const [tag,when,msg] of [["a",x.at-30*6e4,`${x.t}: ${pnLeft(x.at).replace(/ dk$/," dakika")} kaldı`],["b",x.at,`${x.t} şimdi başlıyor`]]){const id=x.id+tag;if(done[id]||t<when||t>when+20*6e4)continue;done[id]=t;ch=true;toast(msg);vib([20,60,20]);try{if(document.hidden&&typeof sysNote==="function")sysNote("Kadraj · Plan",msg)}catch(e){}}}}
  if(ch){for(const [i,v] of Object.entries(done))if(t-v>3*864e5)delete done[i];LS.set(k,done)}}
 document.addEventListener("click",e=>{const t=e.target;if(!t.closest)return;const b=t.closest("[data-pn89]");if(b){e.preventDefault();return pnSheet(pnKey())}
  const c=t.closest("[data-pncid]");if(c){e.preventDefault();e.stopPropagation();pnOpenCid(c.dataset.pncid)}},true);
@@ -13490,6 +13509,8 @@ HOOKS.after.push(r=>{if(r!=="settings")return;try{const m=$("#main");if(!m||m.qu
  const k=m.querySelector("#k715N");if(k)k.after(d);else m.appendChild(d)}catch(e){}});
 /*}@js:9000U*/
 
+/* sonradan eklenen vurgu renkleri (Simsiyah, Turkuaz, Zirve…) en üstteki applyTheme sırasında henüz yoktu */
+try{if(document.documentElement.getAttribute("data-accent")!==effAccent())applyTheme()}catch{}
 boot();
 /*@js:9004{*/ /* 9.0.4: bot sohbetinde /resetchat yazınca sohbet silinir, yenisi başlar */
 {const f=sendToBot;sendToBot=async function(uid,payload){const t=payload&&typeof payload.text==="string"?payload.text.trim().toLowerCase():"";if(t==="/resetchat"&&BOT[uid]){const bk=BOT[uid].key;S.botchats={...S.botchats,[bk]:{msgs:[]}};await DB.del(`data/users/${S.uid}/bot-${bk}`).catch(()=>{});try{LS.del("kadraj_heat_"+S.uid)}catch(e){}try{renderMsgs()}catch(e){}toast("Sohbet sıfırlandı, yeni sohbet başladı");return}return f.apply(this,arguments)}}
@@ -13522,11 +13543,11 @@ let SFW=null,SFQ=null,SFL=[],SFX=0;/* SFX: 15 sn'de yetişmeyen aramaların bekl
 function sfInit(){if(SFW)return SFW;try{SFW=new Worker("stockfish/sf.js");SFX=0;SFW.onmessage=e=>{const t=String(e.data||"");if(SFX){if(t.startsWith("bestmove"))SFX--;return}for(const f of SFL.slice())f(t)};SFW.onerror=()=>{try{SFW.terminate()}catch(e){}SFW=null;for(const f of SFL.slice())f("!hata")/* açılamadı: bekleyen arama 15 sn beklemeden yedeğe geçer */};SFW.postMessage("uci")}catch(e){SFW=null}return SFW}
 /* 9.9.5: Stockfish'e hamle geçmişi de verilir; yoksa tekrarı bilmediği için kazandığı maçı üç kez tekrarla berabere bitiriyordu */
 function sfHist(fen){try{if(!CH||!CH.moves||!CH.moves.length)return"";const f0=CH.startFen||CC.START,g=CC.fromFen(f0),L=[];for(const x of CH.moves){const m=CC.fromUci(g,x.u);if(!m)return"";CC.make(g,m);L.push(x.u)}return CC.toFen(g)===fen?"position fen "+f0+" moves "+L.join(" "):""}catch(e){return""}}
-function sfMove(fen,lv,pos){const P=SF_LV[lv]||SF_LV[1],run=async()=>{const w=sfInit();if(!w)throw 0;
+function sfMove(fen,lv,pos,cap){const P=SF_LV[lv]||SF_LV[1],run=async()=>{const w=sfInit();if(!w)throw 0;
  return await new Promise((res,rej)=>{const pv={};let to;const f=t=>{if(t==="!hata"){clearTimeout(to);SFL=SFL.filter(x=>x!==f);return rej(0)}if(t.startsWith("info")&&/ pv /.test(t)){const m=/multipv (\d+)/.exec(t),k=m?+m[1]:1,c=/score cp (-?\d+)/.exec(t),mt=/score mate (-?\d+)/.exec(t),u=/ pv (\S+)/.exec(t);if(u)pv[k]={u:u[1],s:mt?(+mt[1]>0?CC.MATE-(2*mt[1]-1):-CC.MATE-2*mt[1]):c?+c[1]:0}}
   else if(t.startsWith("bestmove")){clearTimeout(to);SFL=SFL.filter(x=>x!==f);const b=t.split(" ")[1];const L=Object.values(pv);/* 9.9.14: oynanan hamle Stockfish'in seçtiği bestmove; Skill Level zayıflatması yalnızca ona yansır, pv[1] hep en güçlü hamledir */let r=b&&b!=="(none)"?L.find(x=>x.u===b)||{u:b,s:pv[1]?pv[1].s:0}:pv[1]||{};if(P.rnd&&L.length)r=L[(Math.random()*L.length)|0];if(!r.u||r.u==="(none)")return rej(0);res({u:r.u,score:r.s})}};
   SFL.push(f);to=setTimeout(()=>{SFL=SFL.filter(x=>x!==f);if(SFW===w)SFX++;try{w.postMessage("stop")}catch(e){}rej(0)},15000);
-  w.postMessage("setoption name MultiPV value "+(P.mpv||1));w.postMessage("setoption name Skill Level value "+P.sk);w.postMessage(pos||"position fen "+fen);w.postMessage(P.mt?"go movetime "+P.mt:"go depth "+P.d)})};
+  w.postMessage("setoption name MultiPV value "+(P.mpv||1));w.postMessage("setoption name Skill Level value "+P.sk);w.postMessage(pos||"position fen "+fen);w.postMessage(P.mt?"go movetime "+(cap?Math.min(cap,P.mt):P.mt):"go depth "+P.d)})};
  const p=(SFQ||Promise.resolve()).catch(()=>{}).then(run);SFQ=p;return p}
 {const f=chBubble;chBubble=function(){if(CH&&CH.mode==="bot"&&!chcOn())return;return f.apply(this,arguments)}}
 {const f=botFace;botFace=function(size=56){if(CH&&CH.mode==="bot"&&!chcOn()&&S.route&&/^chess/.test(S.route.name))return CH.anka?`<img class="sfav shk" src="img/shark.png?v=1" alt="Shark" width="${size}" height="${size}">`:`<img class="sfav" src="img/stockfish.jpg" alt="Stockfish" width="${size}" height="${size}">`;return f.apply(this,arguments)}}
@@ -13580,9 +13601,10 @@ const RQ93={on:0,t0:0,un:null,iv:0,my:null,busy:0};
 function rrStop(keep){RQ93.on=0;clearInterval(RQ93.iv);RQ93.iv=0;try{RQ93.un&&RQ93.un()}catch{}RQ93.un=null;if(!keep&&S.uid&&RQ93.my)DB.del("games/cq-"+S.uid).catch(()=>{});RQ93.my=null}
 function rrQ(){return admOnceW("games",{where:["cq","==",1],limit:30}).then(d=>(d||[]).filter(x=>x.uid&&x.uid!==S.uid&&!x.g&&now()-(x.at||0)<40e3&&!isChild(x.uid)))}
 async function rrClaim(x){const gid="cg-"+rid(),w=Math.random()<.5,at=now();const doc={players:[S.uid,x.uid],w:w?S.uid:x.uid,b:w?x.uid:S.uid,from:S.uid,to:x.uid,status:"active",moves:[],at,updatedAt:at,drawOffer:null,tc:tcParse(x.tc)?x.tc:null,rnd:1};
- try{await DB.set("games/"+gid,doc);await DB.update("games/cq-"+x.uid,{g:gid,by:S.uid});await new Promise(r=>setTimeout(r,700));const c=await DB.get("games/cq-"+x.uid);if(!c||c.g!==gid){DB.del("games/"+gid).catch(()=>{});return false}}catch(e){return false}
+ try{await DB.set("games/"+gid,doc);await DB.update("games/cq-"+x.uid,{g:gid,by:S.uid});await new Promise(r=>setTimeout(r,700));const c=await DB.get("games/cq-"+x.uid);if(!c||c.g!==gid){DB.del("games/"+gid).catch(()=>{});return false}
+  if(!RQ93.on){/* bu arada Vazgeç'e basıldı: karşıdaki de boş oyunda beklemesin */DB.update("games/"+gid,{status:"over",result:"1/2",reason:"iptal",updatedAt:now()}).catch(()=>{});return false}}catch(e){return false}
  S.games={...S.games,[gid]:{id:gid,...doc}};rrDone(gid);return true}
-function rrDone(gid){rrStop();closeLayer("rr93");vib(20);toast("Rakip bulundu!");const t0=now();const open=()=>{if(S.games&&S.games[gid])return chOpenOnline(gid);if(now()-t0<8000)setTimeout(open,300);else toast("Oyun açılamadı, Sohbet sayfasındaki oyunlarından aç")};open()}
+function rrDone(gid){rrStop();closeLayer("rr93");vib(20);toast("Rakip bulundu!");const t0=now();const open=()=>{if(S.games&&S.games[gid])return chOpenOnline(gid);if(now()-t0<8000)setTimeout(open,300);else toast("Oyun açılamadı, Satranç sayfasındaki oyunlarından aç")};open()}
 async function rrTick(){if(!RQ93.on||RQ93.busy)return;RQ93.busy=1;try{const q=await rrQ();if(!RQ93.on)return;const l=$('#overlay [data-layer="rr93"] .rr93-n');if(l)l.textContent=q.length?q.length+" kişi arıyor":"";
   for(const x of q.sort((a,b)=>a.at-b.at)){if(RQ93.my&&!(S.uid<x.uid))continue;if(await rrClaim(x))return}}finally{RQ93.busy=0}}
 ACT.rr93=async()=>{if(!guard())return;if(isChild(S.uid))return toast("Çocuk Modu'nda rastgele rakip kapalı. Arkadaşını davet et.");if(RQ93.on)return;
@@ -13664,7 +13686,7 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
    o sırada gelen mesaj sayısı rozetle. Firebase okuması yok. */
 const UNR={cid:"",at:0,open:0,user:false};
 {const f=startChat;startChat=function(key){try{const k=keyInfo(key);if(k.cid&&k.cid!==UNR.cid){const c=S.chats&&S.chats[k.cid];UNR.cid=k.cid;UNR.at=+(c&&c.reads&&c.reads[S.uid])||0;UNR.open=performance.now();UNR.user=false}}catch(e){}return f.apply(this,arguments)}}
-{const f=sendMessage;sendMessage=async function(){UNR.at=0;const d=$("#msgs .unr93");if(d)d.remove();return f.apply(this,arguments)}}
+{const f=sendMessage;sendMessage=async function(key){if(S.route.name!=="chat"||S.route.params.key===key){UNR.at=0;const d=$("#msgs .unr93");if(d)d.remove()}/* başka sohbete iletince çizgi kalır */return f.apply(this,arguments)}}
 function j93Paint(box){let b=$("#jmp93");const show=box.scrollHeight-box.scrollTop-box.clientHeight>320&&!(typeof CFN!=="undefined"&&CFN.el&&CFN.el.isConnected);
  if(!show){if(b)b.remove();if(QB.mid&&box.scrollHeight-box.scrollTop-box.clientHeight<60&&!(QB.t>performance.now()))QB.mid="";return}
  if(!b){b=document.createElement("button");b.id="jmp93";b.type="button";b.className="jmp93";b.setAttribute("aria-label","En alta in");document.body.appendChild(b);
@@ -13718,18 +13740,18 @@ function msDraw(){if(!MS)return;if(S.route.name!=="chat"||S.route.params.key!==M
  if(b._h!==h){b._h=h;b.innerHTML=h}if(low)box.scrollTop=box.scrollHeight}
 function msTap(mid){if(MS.ids.has(mid))MS.ids.delete(mid);else{if(!msOk((S.msgs||[]).find(x=>x.id===mid)))return;if(MS.ids.size>=MS_MAX)return toast(`En çok ${MS_MAX} mesaj seçebilirsin.`);MS.ids.add(mid)}vib(8);msDraw()}
 function msDel(){const L=msList();if(!L.length)return;const key=MS.key,k=keyInfo(key),n=L.length,all=L.every(m=>m.from===S.uid||(S.admin&&k.type!=="dm"));
- const mine=()=>{msEnd();S.hidden=S.hidden||{msgs:{},chats:{}};const t=now();S.hidden.msgs={...(S.hidden.msgs||{}),...Object.fromEntries(L.map(m=>[m.id,t]))};renderMsgs();saveHidden();toast(n>1?n+" mesaj senden silindi":"Mesaj senden silindi")};
+ const mine=()=>{msEnd();S.hidden=S.hidden||{msgs:{},chats:{}};const t=now();S.hidden.msgs={...(S.hidden.msgs||{}),...Object.fromEntries(L.flatMap(m=>[[m.id,t],[k.cid+"@"+m.at,t]]))};renderMsgs();saveHidden();toast(n>1?n+" mesaj senden silindi":"Mesaj senden silindi")};
  dialog(n>1?n+" mesaj silinsin mi?":"Mesaj silinsin mi?",all?"Herkesten silersen sohbetteki kimse bir daha göremez.":"Seçtiklerin arasında başkasının mesajı var, bu yüzden yalnızca senden silinir.",
-  [...(all?[{label:"Herkesten sil",cls:"danger",fn:()=>msDelAll(k,L)}]:[]),{label:"Benden sil",cls:all?"":"danger",fn:mine},{label:"Vazgeç"}])}
-async function msDelAll(k,L){if(!guard())return;msEnd();const ids=new Set(L.map(m=>m.id)),c0=k.type==="meydan"?S.meydan:S.chats[k.cid],here=()=>chatKey===k.cid;
- const old=S.msgs,lm=old[old.length-1];const last=(lm&&ids.has(lm.id))||!!(c0&&c0.last&&L.some(m=>m.at===c0.last.at&&m.from===c0.last.from));
+  [...(all?[{label:"Herkesten sil",cls:"danger",fn:()=>guard()&&msDelAll(k,L)}]:[]),{label:"Benden sil",cls:all?"":"danger",fn:mine},{label:"Vazgeç"}])}
+async function msDelAll(k,L){msEnd();const ids=new Set(L.map(m=>m.id)),c0=k.type==="meydan"?S.meydan:S.chats[k.cid],here=()=>chatKey===k.cid;
+ const old=S.msgs,lm=old[old.length-1];const last=(lm&&ids.has(lm.id)&&!(lm.sch&&lm.at>now()))||!!(c0&&c0.last&&L.some(m=>m.at===c0.last.at&&m.from===c0.last.from));
  const rest=old.filter(m=>!ids.has(m.id));S.msgs=rest;renderMsgs();const bad=[];
  for(let i=0;i<L.length;i+=10)await Promise.all(L.slice(i,i+10).map(async m=>{if(!await write(()=>DB.del(`chats/${k.cid}/msgs/${m.id}`),{quiet:true}))bad.push(m);else{hdDel(m);OB.drop(m.id)}}));
  if(bad.length&&here()){const v=new Set(S.msgs.map(m=>m.id));S.msgs=[...S.msgs,...bad.filter(m=>!v.has(m.id))].sort((a,b)=>a.at-b.at);renderMsgs()}
  if(last&&bad.length<L.length){const v=[...(here()?S.msgs:[...rest,...bad].sort((a,b)=>a.at-b.at))].filter(x=>!x.sys&&!(x.sch&&x.at>now()));await updateLast(k,v[v.length-1]||null)}
  const pn=k.type!=="meydan"&&(S.chats[k.cid]||{}).pins,gone=new Set(L.filter(m=>!bad.includes(m)).map(m=>m.id));
  if(Array.isArray(pn)&&pn.some(x=>gone.has(x))){const np=pn.filter(x=>!gone.has(x));S.chats={...S.chats,[k.cid]:{...S.chats[k.cid],pins:np}};await write(()=>DB.update("chats/"+k.cid,{pins:np}),{quiet:true});if(here())renderMsgs()}
- toast(bad.length?`${bad.length} mesaj silinemedi. Tekrar dene.`:L.length>1?L.length+" mesaj silindi":"Mesaj silindi")}
+ toast(bad.length?(L.length>1?bad.length+" mesaj":"Mesaj")+" silinemedi. Tekrar dene.":L.length>1?L.length+" mesaj silindi":"Mesaj silindi")}
 function msAct(a){const L=msList();if(a==="x"||!L.length)return msEnd();
  if(a==="f")return fwdSheet(L,msEnd);if(a==="d")return msDel();
  if(a==="c"){const t=L.filter(msgCopyText),one=new Set(t.map(m=>m.from)).size<2;const x=t.map(m=>(one?"":(P(m.from).name||P(m.from).username)+": ")+msgCopyText(m)).join("\n");msEnd();return copyText(x,t.length>1?t.length+" mesaj kopyalandı":"Mesaj kopyalandı")}

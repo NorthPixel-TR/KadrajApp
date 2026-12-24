@@ -46,7 +46,7 @@ function info(){if(!L)return;const s=stats(D),me=S.uid,mine=s.by[me]||0;const st
 function goBtn(){const b=L&&L.querySelector("#pdGo");if(!b)return;const left=CDT-(Date.now()-(+LS.get(lastK(),0)||0));b.querySelector("i").style.background=PAL[col];
  const f=b.querySelector(".pd-cd");if(left>0){b.disabled=true;b.querySelector("span:last-child").textContent=Math.ceil(left/1000)+" sn";f.style.transform=`scaleX(${left/CDT})`}else{b.disabled=false;b.querySelector("span:last-child").textContent="Koy";f.style.transform="scaleX(0)"}}
 function draw(){const cv=L&&L.querySelector("#pdC");if(cv)paint(cv,D);info()}
-function open(){css();if(L&&L.isConnected)return;const w=wk();cur={x:20,y:20};
+function open(){css();if(L&&L.isConnected)return;const w=wk();cur={x:20,y:20};zoom=1;
  L=openLayer("duvar",`<div class="pd" role="dialog" aria-label="Piksel Duvarı"><div class="pd-h"><button type="button" data-pd="x" aria-label="Geri">${I("back")}</button><h1>Piksel Duvarı</h1><small>Hafta ${w}</small></div>
  <div class="pd-b"><div class="pd-wrap" id="pdW"><div class="pd-in"><canvas id="pdC" width="${N}" height="${N}"></canvas><div class="pd-cur"></div></div></div>
  <div class="pd-who" id="pdWho">Bir kareye dokun, rengini seç, Koy'a bas.</div>
@@ -67,9 +67,9 @@ function onClick(e){const t=e.target;if(t.closest('[data-pd="x"]'))return closeL
 async function place(){if(!L||!D||!guard())return;const last=+LS.get(lastK(),0)||0;if(Date.now()-last<CDT)return;const k=cur.x+"_"+cur.y,v=col+"|"+S.uid,w=wk();if(D.w!=null&&D.w!==w){/* duvar açıkken pazartesi oldu: eski haftanın pikselleri yeni duvara yazılmasın */toast("Yeni hafta başladı, yeni duvar için yeniden aç.");return closeLayer("duvar")}
  const prev=D.p&&D.p[k];if(prev===v)return toast("Bu kare zaten bu renk.");
  LS.set(lastK(),Date.now());D.p=Object.assign({},D.p,{[k]:v});draw();goBtn();vib(8);
- let ok=await write(()=>DB.update(path(w),{p:{[k]:v}}),{quiet:true});if(!ok)ok=await write(()=>DB.set(path(w),{pd:1,w,p:Object.assign({},D.p)}));
- if(ok){LS.set(cntK(),(+LS.get(cntK(),0)||0)+1);try{achCheck()}catch(e){}}else{LS.set(lastK(),0);goBtn()}}
-async function old(){const w=wk()-1;let d=null;try{d=await DB.get(path(w))}catch(e){}
+ let ok=await write(()=>DB.update(path(w),{p:{[k]:v}}),{quiet:true});/* belge yoksa: birleştirerek kur, bu sırada konan başka pikselleri ezme */if(!ok)ok=await write(()=>DB.merge(path(w),{pd:1,w,p:{[k]:v}}));
+ if(ok){LS.set(cntK(),(+LS.get(cntK(),0)||0)+1);try{achCheck()}catch(e){}}else{LS.set(lastK(),0);if(D&&D.p&&D.p[k]===v){D.p=Object.assign({},D.p);if(prev)D.p[k]=prev;else delete D.p[k];draw()}goBtn()}}
+async function old(){const w=wk()-1;let d=null;try{d=await DB.get(path(w))}catch(e){return toast("Geçen haftanın duvarı yüklenemedi. İnternetini kontrol et.")}
  const l=sheet("duvareski","Geçen haftanın duvarı",`<div class="pd-old">${d&&d.p&&Object.keys(d.p).length?`<canvas id="pdO" width="${N*8}" height="${N*8}"></canvas><p class="muted">${stats(d).n} piksel, ${Object.keys(stats(d).by).length} ressam</p><button type="button" class="btn" id="pdSave">${I("dl708")||I("image")}Resmi kaydet</button>`:`<p class="muted" style="padding:24px 0">Geçen hafta duvar boş kaldı.</p>`}</div>`);
  const cv=l.querySelector("#pdO");if(!cv)return;const x=cv.getContext("2d");x.imageSmoothingEnabled=false;paint(cv,d,8);
  l.querySelector("#pdSave").onclick=()=>{cv.toBlob(b=>{if(!b)return;const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="kadraj-piksel-duvari-"+w+".png";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)},"image/png")}}

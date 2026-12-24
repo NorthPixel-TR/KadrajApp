@@ -3007,7 +3007,7 @@ textarea.in.k1l{box-sizing:border-box;height:3rem;min-height:3rem!important;padd
 .svst .stk-poll .st-os{display:flex;gap:calc(22px * var(--u));padding:0 calc(22px * var(--u)) calc(22px * var(--u))}
 .svst .stk-poll .st-os button{flex:1;min-width:0;position:relative;overflow:hidden;min-height:calc(88px * var(--u));border-radius:calc(24px * var(--u));background:#F1F3F2;display:grid;place-items:center;font:800 calc(36px * var(--u))/1.1 Figtree,'Avenir Next',sans-serif;color:#0C7A63}
 .svst .stk-poll .st-os button+button{color:#E23E57}
-.svst .stk-poll .st-os button b{position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:92%}
+.svst .stk-poll .st-os button b{position:relative;max-width:92%;overflow-wrap:anywhere;font-size:.88em}
 .svst .stk-poll.res .st-os button::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--p,0%);background:color-mix(in srgb,currentColor 18%,transparent)}
 .svst .stk-poll .st-os button i{position:relative;font-style:normal;font-size:.72em;color:#333}
 .svst .stk-poll .st-os button.me{box-shadow:inset 0 0 0 calc(4px * var(--u)) currentColor}
@@ -3769,7 +3769,7 @@ html.reduce-motion .gnc .gfw .gflag,html.reduce-motion .gnc.dini .gic svg{animat
 .svst .stk-quiz .st-q{background:linear-gradient(90deg,#F97316,#E11D48);color:#fff;padding-bottom:calc(22px * var(--u))}
 .stk-quiz .st-qo{display:grid;gap:calc(14px * var(--u));padding:calc(18px * var(--u)) calc(22px * var(--u)) calc(22px * var(--u))}
 .stk-quiz .st-qo button{position:relative;overflow:hidden;min-height:calc(72px * var(--u));border-radius:calc(22px * var(--u));background:#F1F3F2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 calc(26px * var(--u));font:700 calc(32px * var(--u))/1.1 Figtree,'Avenir Next',sans-serif;color:#111;text-align:left}
-.stk-quiz .st-qo button b{position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stk-quiz .st-qo button i{position:relative;font-style:normal;font-size:.8em;color:#444}
+.stk-quiz .st-qo button b{position:relative;min-width:0;overflow-wrap:anywhere}.stk-quiz .st-qo button i{position:relative;font-style:normal;font-size:.8em;color:#444}
 .stk-quiz.res .st-qo button::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--p,0%);background:rgba(0,0,0,.07)}
 .stk-quiz .st-qo button.ok{background:#DCFCE7;color:#166534}.stk-quiz .st-qo button.no{background:#FEE2E2;color:#991B1B}
 .stk-quiz small{display:block;padding:0 0 calc(16px * var(--u));font-size:calc(26px * var(--u));color:#666}
@@ -5254,16 +5254,16 @@ html,body{overscroll-behavior:none}
 @keyframes op86Ch{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 .c6h86 .ic{position:relative;background:color-mix(in srgb,var(--sun) 16%,transparent);color:var(--sun)}
 .c6h86 .ic i{position:absolute;right:6px;top:6px;width:6px;height:6px;border-radius:1.5px;background:var(--accent)}
-.chh-st{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.chh-st{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 14px}
 .chh-n{display:grid;justify-items:center;gap:2px;padding:10px 4px;border-radius:14px;background:var(--surface-2)}
 .chh-n b{font-size:1.25rem;line-height:1}
 .chh-n small{font-size:.68rem;color:var(--muted)}
 .chh-n.w b{color:var(--ok)}.chh-n.l b{color:var(--heart)}.chh-n.d b{color:var(--muted)}
-.chh-bar{display:flex;height:8px;margin:12px 0 10px;border-radius:6px;overflow:hidden;background:var(--surface-2)}
+.chh-bar{display:flex;height:8px;margin:12px 14px 10px;border-radius:6px;overflow:hidden;background:var(--surface-2)}
 .chh-bar i{width:var(--p);transform-origin:left;animation:chhBar .7s cubic-bezier(.2,.9,.3,1) both}
 .chh-bar i.w{background:var(--ok)}.chh-bar i.d{background:var(--muted);animation-delay:.1s}.chh-bar i.l{background:var(--heart);animation-delay:.2s}
 @keyframes chhBar{from{transform:scaleX(0)}to{transform:none}}
-.chh-fx{display:flex;flex-wrap:wrap;gap:6px}
+.chh-fx{display:flex;flex-wrap:wrap;gap:6px;margin:0 14px}
 .chh-fx span{display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:10px;background:var(--surface-2);font-size:.78rem;color:var(--muted)}
 .chh-fx span b{color:var(--fg)}
 .chh-fx svg.i{width:1rem;height:1rem;color:var(--sun)}

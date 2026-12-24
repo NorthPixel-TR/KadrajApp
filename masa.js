@@ -39,7 +39,7 @@ function css(){if(document.getElementById("msCss"))return;const s=document.creat
 function shell(title,body,menu){const h=`<div class="ms" role="dialog" aria-label="${esc(title)}"><div class="ms-h"><button type="button" data-ms="${menu?"x":"menu"}" aria-label="Geri">${I("back")}</button><h1>${esc(title)}</h1>${menu?"":`<button type="button" data-ms="new" aria-label="Yeni oyun">${I("rotate")}</button>`}</div><div class="ms-b" id="msB">${body}</div></div>`;
  if(!L||!L.isConnected){L=openLayer("masa",h,{noScrim:true,onClose:()=>{onLeave();run++;G=null;L=null}});L._guard=()=>{if(G&&!G.over&&(G.moved||G.on)){dialog("Oyundan çıkılsın mı?",G.on?(G.host?"Kurucu sensin, çıkarsan oda herkes için kapanır.":"Yerine bot oynar."):"Bu el yarıda kalır.",[{label:"Vazgeç",cls:"sec"},{label:"Çık",cls:"danger",fn:()=>{G=null;menu_()}}]);return true}if(G){G=null;menu_();return true}return false};
   L.addEventListener("click",e=>{const b=e.target.closest("[data-ms]");if(!b)return;const a=b.dataset.ms;if(a==="x")return closeLayer("masa");if(a==="menu"){if(L._guard())return;return menu_()}if(a==="new"){if(G&&G.on)return onNew();return G&&start(G.k)}if(a==="on:renk")return onMenu("renk");if(a==="on:okey")return onMenu("okey");if(a==="on:make")return onMake();if(a==="on:join")return onJoin();if(a==="on:go")return onStart();if(a==="on:copy")return onCopy();if(a.startsWith("g:"))return start(a.slice(2))})}
- else L.querySelector(".ms").outerHTML=h.replace('<div class="ms"','<div class="ms ms-re"');return L.querySelector("#msB")}
+ else{const e=L.querySelector("#msB"),y=e&&L._t===title?e.scrollTop:0;L.querySelector(".ms").outerHTML=h.replace('<div class="ms"','<div class="ms ms-re"');if(y)L.querySelector("#msB").scrollTop=y/* rakip oynayınca sayfa başa sarmasın */}L._t=title;return L.querySelector("#msB")}
 function menu_(){onLeave();run++;G=null;const o=st(),w=k=>o[k]?` · ${o[k]} galibiyet`:"";
  shell("Masa Oyunları",`<div class="ms-menu"><button class="ms-m" type="button" data-ms="g:okey" style="--c:#B45309"><i>13</i><b>Okey</b><small>4 kişilik, üç bota karşı${w("okey")}</small></button>
  <button class="ms-m" type="button" data-ms="g:renk" style="--c:#2563EB"><i>4R</i><b>Dörtrenk</b><small>Rengi ya da sayıyı tuttur, elini ilk bitiren kazanır${w("renk")}</small></button>
@@ -197,8 +197,8 @@ async function onMake(){const c=onCode(),d={ms:1,k:ON.k,host:S.uid,seats:[S.uid]
  if(!await write(()=>DB.set(rp(c),d)))return;onWatch(c)}
 async function onJoin(){const el=L&&L.querySelector("#onCode"),c=String(el&&el.value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");if(c.length!==5)return toast("Kod 5 harf olmalı.");
  for(let t=0;t<3;t++){let d=null;try{d=await DB.get(rp(c))}catch(e){}if(!d||!d.ms)return toast("Bu kodla oda yok.");
-  if((d.seats||[]).includes(S.uid))return onWatch(c);if(d.st!=="lobby")return toast("Bu odada oyun başlamış.");if(d.k&&d.k!==ON.k)return toast("Bu kod bir "+(GN[d.k]||"başka oyun")+" odası, oradan katıl.");if((d.seats||[]).length>=4)return toast("Oda dolu.");
-  if(!await write(()=>DB.update(rp(c),{seats:[...d.seats,S.uid],names:{[S.uid]:myNm()}})))return;
+  if((d.seats||[]).includes(S.uid)){if((d.gone||{})[S.uid])await write(()=>DB.update(rp(c),{gone:{[S.uid]:0}}),{quiet:true});return onWatch(c)}if(d.st!=="lobby")return toast("Bu odada oyun başlamış.");if(d.k&&d.k!==ON.k)return toast("Bu kod bir "+(GN[d.k]||"başka oyun")+" odası, oradan katıl.");if((d.seats||[]).length>=4)return toast("Oda dolu.");
+  if(!await write(()=>DB.update(rp(c),{seats:[...d.seats,S.uid],names:{[S.uid]:myNm()},gone:{[S.uid]:0}})))return;
   try{const e=await DB.get(rp(c));if(e&&(e.seats||[]).includes(S.uid))return onWatch(c)}catch(e){}}
  toast("Odaya girilemedi, yeniden dene.")}
 function onWatch(c){if(ON.un)try{ON.un()}catch(e){}ON.c=c;ON.doc=null;ON.un=DB.watchDoc(rp(c),d=>onDoc(c,d))}
@@ -215,7 +215,7 @@ function onDoc(c,d){if(c!==ON.c)return;ON.doc=d;if(!d||d.st==="over"&&!d.s){toas
   if(K==="okey"){G.rack=okRackSync(old&&old.rack,G.hands[mi]||[]);G.sel=-1;G.drew=!!st.drew&&G.turn===mi;G.msg=G.turn===mi?(G.drew?"Bir taş seç ve at.":"Sıra sende: ortadan çek ya da sana atılanı al."):""}
   else G.msg=G.turn===mi?"Sıra sende.":"";
   if(st.over!=null){const w=st.over;G.win=w;draw();if(w<0)return end("Berabere","Ortadaki taşlar bitti.",K,false);return end(w===mi?(K==="okey"?"Okey! Kazandın":"Kazandın"):G.names[w]+(K==="okey"?" bitirdi":" kazandı"),w===mi?"Elini ilk sen bitirdin.":"Bu eli "+G.names[w]+" kazandı.",K,w===mi)}draw()}
- if(G.host){const gone=d.gone||{};let ch=0;seats.forEach((u,i)=>{if(gone[u]&&G.human[i]){G.human[i]=0;G.names[i]+=" (çıktı)";ch=1}});if(ch){onPush();draw()}if(!G.over&&!G.human[G.turn])bots()}}
+ if(G.host){const gone=d.gone||{};let ch=0;seats.forEach((u,i)=>{if(gone[u]&&G.human[i]){G.human[i]=0;G.names[i]+=" (çıktı)";ch=1}else if(!gone[u]&&!G.human[i]){/* geri döndü */G.human[i]=1;G.names[i]=G.names[i].replace(/ \(çıktı\)$/,"");ch=1}});if(ch){onPush();draw()}if(!G.over&&!G.human[G.turn])bots()}}
 function onPush(){if(!G||!G.on)return;G.seq=(G.seq||0)+1;const over=G.over?(G.win==null?-1:G.win):null;let st;if(G.k==="okey"){if(G.rack)G.hands[G.me]=okMine();st={hands:G.hands,stock:G.stock,dis:G.dis,ind:G.ind,ok:G.ok,turn:G.turn,drew:G.turn===G.me?!!G.drew:G.turn===0&&G.seq<=1,names:G.names,human:G.human,seq:G.seq,over}}else st={deck:G.deck,hands:G.hands,pile:G.pile,turn:G.turn,dir:G.dir,col:G.col,names:G.names,human:G.human,seq:G.seq,over};
  write(()=>DB.update(rp(G.on),{s:JSON.stringify(st),seq:G.seq,st:G.over?"over":"play",at:Date.now()}),{quiet:true})}
 function onStart(){const d=ON.doc;if(!d||d.host!==S.uid)return;const seats=d.seats||[];if(seats.length<2)return toast("En az iki kişi gerekli.");

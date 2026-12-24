@@ -11,7 +11,7 @@ const APP=/KadrajApp|Capacitor/i.test(navigator.userAgent||"")||!!window.Capacit
 let L=null,ST=null,EV=null,SK=null,GS=null,tick=0;
 const tok=()=>(LS.get("kadraj_li",null)||{}).t||"";const HD=()=>({Authorization:"Bearer "+tok()});
 const TH=()=>{try{return CTHEMES[chThKey()]||["#eeeed2","#769656"]}catch(e){return["#eeeed2","#769656"]}};
-const CSS=`.li{position:absolute;inset:0;margin:0 auto;max-width:560px;background:var(--bg);color:var(--fg);pointer-events:auto;display:flex;flex-direction:column;padding-block:env(safe-area-inset-top,0px) env(safe-area-inset-bottom,0px);user-select:none;-webkit-user-select:none}
+const CSS=`.li{position:absolute;inset:0;background:var(--bg);color:var(--fg);pointer-events:auto;display:flex;flex-direction:column;padding-inline:max(0px,calc((100% - 560px)/2));padding-block:env(safe-area-inset-top,0px) env(safe-area-inset-bottom,0px);user-select:none;-webkit-user-select:none}
 .li-h{display:flex;align-items:center;gap:8px;padding:10px 12px}.li-h h1{margin:0;font:800 1.05rem var(--f-display);flex:1;min-width:0}.li-h button{width:40px;height:40px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;color:var(--fg);flex:none}.li-h button svg{width:20px;height:20px}
 .li-b{flex:1;min-height:0;overflow-y:auto;padding:0 14px 16px;display:flex;flex-direction:column;gap:12px;align-items:center}
 .li-c{width:100%;max-width:var(--bw);display:flex;flex-direction:column;gap:10px}.li-c p{margin:0;font-size:.88rem;color:var(--muted);line-height:1.4}.li-c p b{color:var(--fg)}

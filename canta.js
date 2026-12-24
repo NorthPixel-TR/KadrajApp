@@ -93,13 +93,16 @@ function vOdak(o){const r=o.run&&o.run.end>now()?o.run:null,len=r?r.len:(o.lastL
  <p class="muted" style="margin:0;font-size:.84rem">Clawd seninle çalışır. Başlatınca arkadaşların "şu an ders çalışıyor" diye görür.</p></div>
  <div class="ct-card"><h3>${I("trophy")}Bu hafta ${Math.floor(tot/60)?Math.floor(tot/60)+" sa ":""}${tot%60} dk<span class="sp"></span><small class="muted">${o.foc.n} oturum</small></h3><div class="ct-wk">${wk.map(([g,m])=>`<div><i style="height:${Math.max(2,m/mx*52)}px"></i>${esc(g)}</div>`).join("")}</div></div>${friendsCard()}`}
 const tfmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
-function paint(){if(!L)return;const o=st();const b=L.querySelector("#ctB2");if(!b)return;b.innerHTML=tab==="prog"?vProg(o):tab==="hw"?vHw(o):tab==="ex"?vEx(o):tab==="odak"?vOdak(o):vBugun(o);
+/* aynı sekme yeniden çizilince (odak bitti, ödev işaretlendi…) yarım yazılanlar ve seçili ders kalsın */
+function paint(yeni){if(!L)return;const o=st();const b=L.querySelector("#ctB2");if(!b)return;const es=L._pt===tab&&!yeni?[...b.querySelectorAll("input[id],textarea[id]")].map(x=>[x.id,x.value,x===document.activeElement]):[];L._pt=tab;b.innerHTML=tab==="prog"?vProg(o):tab==="hw"?vHw(o):tab==="ex"?vEx(o):tab==="odak"?vOdak(o):vBugun(o);
+ for(const [id,v,f] of es){const x=document.getElementById(id);if(x&&b.contains(x)){x.value=v;if(f)x.focus({preventScroll:true})}}if(tab==="hw"&&L._hwd)hwdSec();
  for(const x of L.querySelectorAll("[data-ct-tab]"))if(x.closest(".ct-tabs"))x.classList.toggle("on",x.dataset.ctTab===tab)}
+const hwdSec=()=>{for(const b of L.querySelectorAll("[data-ct-hwd]"))b.classList.toggle("x",b.dataset.ctHwd!==L._hwd)};
 function tick(){const o=st();const r=o.run;if(r&&r.end<=now()&&!r.fin){finish(o,true);return}if(!L)return;if(tab==="odak"&&r&&r.end>now()){const t=L.querySelector("#ctTm"),g=L.querySelector("#ctRing");if(t)t.textContent=tfmt(r.end-now());if(g)g.style.strokeDashoffset=2*Math.PI*96*(1-(r.end-now())/(r.len*6e4))}
  if(tab==="bugun"&&Date.now()%60000<1000)paint()}
 function calSet(v){if(!S.uid||S.guest)return;write(()=>DB.update("profiles/"+S.uid,{cal:v}),{quiet:true})}
 function start(){const o=st();const len=o.lastLen||25,d=o.lastD||"";o.run={end:now()+len*6e4,len,d,t0:now()};save(o);calSet({u:o.run.end,d});vib(10);paint()}
-function finish(o,done){const r=o.run;if(!r)return;const mins=done?r.len:Math.floor((now()-r.t0)/6e4);if(mins>0){const k=ymd(now());o.foc.log[k]=(o.foc.log[k]||0)+mins;const keys=Object.keys(o.foc.log).sort();while(keys.length>40)delete o.foc.log[keys.shift()]}
+function finish(o,done){const r=o.run;if(!r)return;const mins=done?r.len:Math.floor((now()-r.t0)/6e4);if(mins>0){const k=ymd(Math.min(now(),r.end));/* uygulama kapalıyken biten oturum bittiği güne yazılır */o.foc.log[k]=(o.foc.log[k]||0)+mins;const keys=Object.keys(o.foc.log).sort();while(keys.length>40)delete o.foc.log[keys.shift()]}
  if(done)o.foc.n++;o.run=null;save(o);calSet({u:0,d:""});
  if(done){try{const ac=new (window.AudioContext||window.webkitAudioContext)();[660,880,990].forEach((f,i)=>{const os=ac.createOscillator(),g=ac.createGain();os.frequency.value=f;g.gain.setValueAtTime(.06,ac.currentTime+i*.18);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+i*.18+.3);os.connect(g).connect(ac.destination);os.start(ac.currentTime+i*.18);os.stop(ac.currentTime+i*.18+.32)})}catch(e){}
   vib&&vib([80,60,80]);if(document.hidden&&typeof sysNote==="function")try{sysNote("Odak bitti","Harika! "+r.len+" dakika çalıştın. Biraz mola ver.","ct-odak")}catch(e){}
@@ -117,14 +120,14 @@ function onClick(e){const t=e.target;if(t.closest('[data-ct="x"]'))return closeL
  const c=t.closest("[data-ct-cell]");if(c){const [d,i]=c.dataset.ctCell.split("_").map(Number);return cellSheet(d,i)}
  const a=t.closest("[data-ct]");const o=st();
  if(a&&a.dataset.ct==="bell"){const v=id=>L.querySelector(id).value;const n=(x,lo,hi,df)=>{x=parseInt(x,10);return isFinite(x)?Math.max(lo,Math.min(hi,x)):df};
-  o.bell={s:/^\d\d:\d\d$/.test(v("#ctS"))?v("#ctS"):"08:30",l:n(v("#ctL"),20,90,40),b:n(v("#ctB"),0,40,10),n:n(v("#ctN"),1,10,8),lu:n(v("#ctLU"),1,10,4),lul:n(v("#ctLL"),0,90,40)};save(o);toast("Ders saatleri kaydedildi");return paint()}
- const hd=t.closest("[data-ct-hwd]");if(hd){for(const b of L.querySelectorAll("[data-ct-hwd]"))b.classList.toggle("x",b!==hd);L._hwd=hd.dataset.ctHwd;return}
+  o.bell={s:/^\d\d:\d\d$/.test(v("#ctS"))?v("#ctS"):"08:30",l:n(v("#ctL"),20,90,40),b:n(v("#ctB"),0,40,10),n:n(v("#ctN"),1,10,8),lu:n(v("#ctLU"),1,10,4),lul:n(v("#ctLL"),0,90,40)};save(o);toast("Ders saatleri kaydedildi");return paint(1)}
+ const hd=t.closest("[data-ct-hwd]");if(hd){L._hwd=hd.dataset.ctHwd;return hwdSec()}
  if(a&&a.dataset.ct==="hwadd"){const tx=String(L.querySelector("#ctHwT").value||"").trim().slice(0,140),due=L.querySelector("#ctHwDue").value;if(!tx)return toast("Ödevi yaz.");if(!/^\d{4}-\d\d-\d\d$/.test(due))return toast("Teslim tarihini seç.");
-  o.hw.push({id:Math.random().toString(36).slice(2,9),d:L._hwd||"Ödev",t:typeof cleanText==="function"?cleanText(tx):tx,due,done:0});if(o.hw.length>80)o.hw=o.hw.filter(x=>!x.done).slice(-80);save(o);L._hwd="";toast("Ödev eklendi");return paint()}
+  o.hw.push({id:Math.random().toString(36).slice(2,9),d:L._hwd||"Ödev",t:typeof cleanText==="function"?cleanText(tx):tx,due,done:0});if(o.hw.length>80)o.hw=o.hw.filter(x=>!x.done).slice(-80);save(o);L._hwd="";toast("Ödev eklendi");return paint(1)}
  const dn=t.closest("[data-ct-done]");if(dn){const x=o.hw.find(y=>y.id===dn.dataset.ctDone);if(x){x.done=x.done?0:1;save(o);if(x.done){vib(15);if(o.hw.every(y=>y.done)&&!kbReduce()&&typeof gunConfetti==="function")gunConfetti(false)}}return paint()}
  const dl=t.closest("[data-ct-del]");if(dl){const [k,id]=dl.dataset.ctDel.split(":");o[k]=o[k].filter(y=>y.id!==id);save(o);return paint()}
  if(a&&a.dataset.ct==="exadd"){const tx=String(L.querySelector("#ctExT").value||"").trim().slice(0,40),at=L.querySelector("#ctExAt").value;if(!tx)return toast("Sınavın adını yaz.");if(!/^\d{4}-\d\d-\d\d$/.test(at)||daysTo(at)<0)return toast("İleri bir tarih seç.");
-  o.ex.push({id:Math.random().toString(36).slice(2,9),t:typeof cleanText==="function"?cleanText(tx):tx,at});o.ex=o.ex.filter(x=>daysTo(x.at)>=-1).slice(-40);save(o);toast("Sınav eklendi");return paint()}
+  o.ex.push({id:Math.random().toString(36).slice(2,9),t:typeof cleanText==="function"?cleanText(tx):tx,at});o.ex=o.ex.filter(x=>daysTo(x.at)>=-1).slice(-40);save(o);toast("Sınav eklendi");return paint(1)}
  const ln=t.closest("[data-ct-len]");if(ln){o.lastLen=+ln.dataset.ctLen;save(o);return paint()}
  const od=t.closest("[data-ct-od]");if(od){o.lastD=o.lastD===od.dataset.ctOd?"":od.dataset.ctOd;save(o);return paint()}
  if(a&&a.dataset.ct==="go")return start();
