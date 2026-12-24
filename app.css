@@ -4651,7 +4651,7 @@ html[data-accent] .call{background:radial-gradient(120% 80% at 50% 0%,color-mix(
 .np-cr{color:var(--muted);font-size:.78rem}
 .np-tl{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--line);display:grid;gap:6px}
 .np-tl li{position:relative;font-size:.9rem}.np-tl li::before{content:"";position:absolute;left:-19px;top:.45em;width:8px;height:8px;border-radius:2px;background:var(--accent)}
-.np-tl li b{display:inline-block;min-width:3.4em}.np-tl li.zr::before{background:#FF8A4C}.np-tl li.zr{color:#FF8A4C;font-weight:700}
+.np-tl li b{display:inline-block;min-width:3.4em}.np-tl li.zr::before{background:#FF8A4C}.np-tl li.zr{color:#B4480F;font-weight:700}:root[data-mode="dark"] .np-tl li.zr{color:#FF8A4C}
 .np-ft{margin-top:20px;text-align:center;color:var(--muted);font-size:.78rem}
 #k715N .np-logo{width:1.1rem;height:1.1rem}
 @media (prefers-reduced-motion:reduce){.np-big rect{animation:none}}

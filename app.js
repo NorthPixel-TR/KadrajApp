@@ -23,7 +23,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100008,APP_VER_RAW="10.0.8";
+const APP_V=100009,APP_VER_RAW="10.0.9";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -8262,10 +8262,11 @@ async function dftSheet(){const a=await K62.list("taslak");const urls=[];const l
  $$("[data-dfx]",l).forEach(b=>b.onclick=async()=>{await K62.del("taslak",b.dataset.dfx);const it=b.closest(".dft-i");if(it)it.remove();toast("Taslak silindi")})}
 {const f=closeLayer;closeLayer=function(name,...r){try{const c=S.cmp;if(name==="composer"&&c&&$('#overlay [data-layer="composer"]')){if(c._pub)c._pubX=1;else if(!c._dfs){c._dfs=1;dftSave(c)}}}catch{}return f.call(this,name,...r)}}
 {const f=publishComposer;publishComposer=async function(...a){const c=S.cmp;if(!c)return f.apply(this,a);const l=$('#overlay [data-layer="composer"]');const cv=c.kind==="story"&&l?$("#cCv",l):null;c._pub=1;c._pubX=0;c._ok=0;/* _ok: gerçekten paylaşıldı (paylaşım sayısına bakılmaz: Akış dilimi doluyken sayı artmıyor) */
- try{return await f.apply(this,a)}finally{c._pub=0;if(c._pubX){if(c._ok){if(c._dft)K62.del("taslak",c._dft);if(cv)arsSave(cv)}else if(!c._dfs){c._dfs=1;dftSave(c)}}}}}
+ try{return await f.apply(this,a)}finally{c._pub=0;if(c._pubX){if(c._ok){if(c._dft)K62.del("taslak",c._dft);if(cv)arsSave(cv,c.cf)}else if(!c._dfs){c._dfs=1;dftSave(c)}}}}}
 {const f=openCreate;openCreate=function(...a){const r=f.apply(this,a);K62.list("taslak").then(d=>{const l=$('#overlay [data-layer="create"]');if(!d.length||!l||l.querySelector(".dft-b"))return;const b=document.createElement("button");b.className="opt dft-b";b.type="button";b.innerHTML=`${I("edit")}<span>Taslaklar<small class="muted">${d.length} taslak</small></span>`;b.onclick=()=>{closeLayer("create");dftSheet()};const t=l.querySelector(".ctiles");if(t)t.after(b)}).catch(()=>{});return r}}
 /* hikâye arşivi */
-async function arsSave(cv){if(!cv||S.guest||!S.uid)return;const b=await k62Blob(cv,1280,.85);if(b&&await K62.put("arsiv",{id:S.uid+"|"+rid(),uid:S.uid,at:now(),blob:b}))K62.trim("arsiv",ARS_MAX)}
+/* cf: yalnızca yakın arkadaşlara gitmiş hikâye; yeniden paylaşırken aynı kalır, öne çıkarırken sorulur */
+async function arsSave(cv,cf){if(!cv||S.guest||!S.uid)return;const b=await k62Blob(cv,1280,.85);if(b&&await K62.put("arsiv",{id:S.uid+"|"+rid(),uid:S.uid,at:now(),blob:b,...(cf?{cf:1}:{})}))K62.trim("arsiv",ARS_MAX)}
 async function arsSheet(){const a=await K62.list("arsiv");const urls=[];const u=r=>{const x=k62Url(r.blob);urls.push(x);return x};let h;
  if(!a.length)h=`<p class="muted k62-note">Arşivin boş. Bu cihazdan paylaştığın hikâyeler 24 saat geçince de burada kalır.</p>`;
  else{const g=new Map();for(const r of a){const k=new Date(r.at).toLocaleDateString("tr-TR",{month:"long",year:"numeric"});if(!g.has(k))g.set(k,[]);g.get(k).push(r)}
@@ -8273,11 +8274,12 @@ async function arsSheet(){const a=await K62.list("arsiv");const urls=[];const u=
  const l=sheet("ars","Hikâye arşivi",h,{tall:true,onClose:k62Free(urls)});
  $$("[data-arso]",l).forEach(b=>b.onclick=()=>{const r=a.find(x=>x.id===b.dataset.arso);if(r)arsView(r,b.querySelector("img").src)})}
 function arsView(r,url){const d=new Date(r.at).toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric"});
- const l=openLayer("arsv",`<div class="arsv" role="dialog" aria-label="Arşivdeki hikâye"><img src="${esc(url)}" alt=""><div class="arsv-top"><button class="ib" data-act="close" aria-label="Kapat">${I("close")}</button><span>${esc(d)}</span></div><div class="arsv-ft"><button class="btn sm" id="arsR" type="button">${I("send")}Yeniden paylaş</button><button class="btn sm ghost" id="arsH" type="button">${I("star")}Öne çıkar</button><button class="ib" id="arsD" type="button" aria-label="Arşivden sil">${I("trash")}</button></div></div>`);
+ const l=openLayer("arsv",`<div class="arsv" role="dialog" aria-label="Arşivdeki hikâye"><img src="${esc(url)}" alt=""><div class="arsv-top"><button class="ib" data-act="close" aria-label="Kapat">${I("close")}</button><span>${esc(d)}${r.cf?" · Yakın arkadaşlar":""}</span></div><div class="arsv-ft"><button class="btn sm" id="arsR" type="button">${I("send")}Yeniden paylaş</button><button class="btn sm ghost" id="arsH" type="button">${I("star")}Öne çıkar</button><button class="ib" id="arsD" type="button" aria-label="Arşivden sil">${I("trash")}</button></div></div>`);
  const img=()=>loadImg(url);
  $("#arsR",l).onclick=async()=>{if(!guard())return;if(!S.admin&&typeof k51Flag==="function"&&k51Flag("storyOff"))return toast("Yönetici hikâye paylaşımını bir süreliğine kapattı.");let im;try{im=await img()}catch{return toast("Hikâye açılamadı.")}closeLayer("arsv");closeLayer("ars");
-  S.cmp={kind:"story",filter:0,ar:"1/1",slides:[],fx:"zoom",music:"lofi",text:"",bg:0,options:["",""],mode:"slides",img:im,src:null};drawComposer()};
- $("#arsH",l).onclick=async()=>{let im;try{im=await img()}catch{return toast("Hikâye açılamadı.")}hlAddSheet([{img:im,at:r.at}])};
+  S.cmp={kind:"story",filter:0,ar:"1/1",slides:[],fx:"zoom",music:"lofi",text:"",bg:0,options:["",""],mode:"slides",img:im,src:null,...(r.cf?{cf:true}:{})};drawComposer()};
+ const hl=async()=>{let im;try{im=await img()}catch{return toast("Hikâye açılamadı.")}hlAddSheet([{img:im,at:r.at}])};
+ $("#arsH",l).onclick=()=>r.cf?dialog("Herkes görebilsin mi?","Bu hikâyeyi yalnızca yakın arkadaşların görmüştü. Öne çıkarırsan profilini görebilen herkes görür.",[{label:"Öne çıkar",fn:hl},{label:"Vazgeç"}]):hl();
  $("#arsD",l).onclick=()=>dialog("Arşivden silinsin mi?","Bu hikâye bu cihazdaki arşivden silinir.",[{label:"Sil",cls:"danger",fn:async()=>{await K62.del("arsiv",r.id);closeLayer("arsv");closeLayer("ars");toast("Arşivden silindi");arsSheet()}},{label:"Vazgeç"}])}
 HOOKS.after.push(r=>{if(r!=="settings"||S.guest)return;const m=$("#main");if(!m||m.querySelector("#k62Entry"))return;const d=document.createElement("div");d.id="k62Entry";d.className="box";d.style.margin="12px 16px";
  d.innerHTML=`<button class="row" type="button" id="k62D" style="width:100%">${I("edit")}<div class="t"><b>Paylaşım taslakları</b><div class="s">Paylaşmadan kapattıkların</div></div>${I("next")}</button><button class="row" type="button" id="k62A" style="width:100%">${I("clock")}<div class="t"><b>Hikâye arşivi</b><div class="s">Süresi biten hikâyelerin</div></div>${I("next")}</button>`;
