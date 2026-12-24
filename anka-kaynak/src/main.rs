@@ -45,9 +45,9 @@ fn main() {
         "bench" => { let mut e = Engine::new(20, clock); e.x = num(3, 0) as u32; if a.len() > 2 { net(&mut e, arg(2)) } let t = Instant::now(); let mut n = 0; for f in FENS { e.clear(); e.setup(f, &[]); let r = e.run(Opt { depth: num(1, 11) as i32, ..Opt::default() }); n += r.nodes; println!("{:6} {:6} d{} {}", uci(r.mv), r.score, r.depth, r.nodes) } let s = t.elapsed().as_secs_f64(); println!("{n} düğüm {:.2} sn {:.0} bin/sn", s, n as f64 / s / 1000.0) }
         // netrand <dosya> <H> <tohum>: rastgele deneme ağı
         "netrand" => {
-            let h = num(2, 128) as usize; let mut r = Rng(num(3, 1)); let mut b = b"ANKN".to_vec(); b.extend(1u32.to_le_bytes()); b.extend((h as u32).to_le_bytes());
+            let h = num(2, 128) as usize; let mut r = Rng(num(3, 1)); let mut b = b"ANKN".to_vec(); b.extend((num(5, 1) as u32).to_le_bytes()); b.extend((h as u32).to_le_bytes());
             let mut w = |n: usize, m: i64| for _ in 0..n { b.extend(((r.next() % (2 * m as u64 + 1)) as i64 - m).to_le_bytes()[..2].iter()) };
-            w(768 * h, 60); w(h, 100); w(2 * h, if arg(4) == "buyuk" { 900 } else { 120 }); b.extend(1234i32.to_le_bytes()); std::fs::write(arg(1), b).unwrap()
+            w(768 * h * if num(5, 1) == 4 { 4 } else { 1 }, 60); w(h, 100); w(2 * h, if arg(4) == "buyuk" { 900 } else { 120 }); b.extend(1234i32.to_le_bytes()); std::fs::write(arg(1), b).unwrap()
         }
         // nntest <ağ> <oyun>: artımlı = sıfırdan mı (null hamle ve geri alma dahil)
         "nntest" => {
@@ -64,6 +64,7 @@ fn main() {
             }
             println!("{n} karşılaştırma, {bad} fark");
         }
+        "spsa" => spsa(arg(1), num(2, 0) as u32, num(3, 1000), num(4, 25) as f64, num(5, 1), num(6, 4)),
         "mac" => mac(arg(1), num(2, 0) as u32, num(3, 0) as u32, num(4, 100), num(5, 50) as f64, num(6, 1), num(7, 3)),
         "datagen" => datagen(arg(1), num(2, 100), num(3, 5000), num(4, 1), arg(5), num(6, 0) as u32),
         _ => println!("perft | genfens n tohum | eval [ağ] | see | bench [d] [ağ] | netrand dosya H tohum | nntest ağ oyun | datagen çıktı oyun düğüm tohum [ağ]"),
@@ -125,7 +126,7 @@ fn mac(nf: &str, xa: u32, xb: u32, pairs: u64, ms: f64, seed: u64, th: u64) {
     std::thread::scope(|sc| { for _ in 0..th { std::thread::Builder::new().stack_size(16 << 20).spawn_scoped(sc, || {
         let mut es = [Engine::new(19, clock), Engine::new(19, clock)];
         let nb = std::env::var("NB").unwrap_or(nf.to_string());
-        for ((e, x), f) in es.iter_mut().zip([xa, xb]).zip([nf, &nb]) { net(e, f); e.x = x }
+        for ((e, x), f) in es.iter_mut().zip([xa, xb]).zip([nf, &nb]) { net(e, f); e.x = x; if let Ok(v) = std::env::var("AYAR") { let mut p = PD; for (a, b) in p.iter_mut().zip(v.split(',')) { *a = b.parse().unwrap() } e.ayar(p) } }
         loop {
             let g = nx.fetch_add(1, Ordering::Relaxed); if g >= pairs { break }
             let mut r = Rng((seed * 1000003 + g).wrapping_mul(0xD1342543DE82EF95) ^ 0x1234567);
@@ -160,4 +161,66 @@ fn mac(nf: &str, xa: u32, xb: u32, pairs: u64, ms: f64, seed: u64, th: u64) {
             }
         }
     }).unwrap(); } });
+}
+
+/// açılışı iki renkle oynar; A'nın (puanı - 1), -1..1 arası
+fn cift(es: &mut [Engine; 2], r: &mut Rng, ms: f64) -> f64 {
+    let (fen0, h0) = loop {
+        let mut p = Pos::new(); p.set_fen(START); let mut h = vec![p.hash]; let mut ok = true;
+        for _ in 0..8 { let l = p.legal_list(); if l.is_empty() { ok = false; break } p.make(l[r.below(l.len())]); h.push(p.hash) }
+        if !ok || p.legal_list().is_empty() { continue }
+        let fen = p.fen(); es[1].clear(); es[1].setup(&fen, &h);
+        if es[1].run(Opt { nodes: 10000, ..Opt::default() }).score.abs() < 90 { break (fen, h) }
+    };
+    let mut t = 0.0;
+    for c in 0..2usize {
+        es[0].clear(); es[1].clear();
+        let (mut fen, mut hist) = (fen0.clone(), h0.clone()); let (mut win, mut dr) = (0i32, 0);
+        let z = loop {
+            let mut p = Pos::new(); p.set_fen(&fen);
+            if p.legal_list().is_empty() { break if p.chk == 0 { 1 } else if p.stm == 0 { 0 } else { 2 } }
+            if p.half >= 100 || p.insuff() || hist.iter().filter(|h| **h == p.hash).count() >= 3 || hist.len() > 400 { break 1 }
+            let e = &mut es[(p.stm != c) as usize]; e.setup(&fen, &hist);
+            let q = e.run(Opt { time: ms, ..Opt::default() });
+            let ws = if p.stm == 0 { q.score } else { -q.score };
+            win = if ws > 600 { win.max(0) + 1 } else if ws < -600 { win.min(0) - 1 } else { 0 };
+            dr = if ws.abs() <= 8 && hist.len() > 70 { dr + 1 } else { 0 };
+            if win >= 5 { break 2 } if win <= -5 { break 0 } if dr >= 10 { break 1 }
+            p.make(q.mv); hist.push(p.hash); fen = p.fen();
+        };
+        t += if z == 1 { 0.5 } else if (z == 2) == (c == 0) { 1.0 } else { 0.0 };
+    }
+    t - 1.0
+}
+/// spsa ağ x çift ms tohum iş; başlangıç AYAR ortam değişkeninden
+fn spsa(nf: &str, x: u32, n: u64, ms: f64, seed: u64, th: u64) {
+    use std::sync::{atomic::*, Mutex};
+    let mut p0 = PD; if let Ok(v) = std::env::var("AYAR") { for (a, b) in p0.iter_mut().zip(v.split(',')) { *a = b.parse().unwrap() } }
+    let t = Mutex::new(p0.map(|v| v as f64)); let nx = AtomicU64::new(0);
+    let (al, ga, big) = (0.602, 0.101, 0.1 * n as f64);
+    std::thread::scope(|sc| { for _ in 0..th { std::thread::Builder::new().stack_size(16 << 20).spawn_scoped(sc, || {
+        let mut es = [Engine::new(17, clock), Engine::new(17, clock)];
+        for e in es.iter_mut() { net(e, nf); e.x = x | 1 << 10 }
+        loop {
+            let k = nx.fetch_add(1, Ordering::Relaxed); if k >= n { break }
+            let mut r = Rng((seed * 7000003 + k).wrapping_mul(0xD1342543DE82EF95) ^ 0x7654321);
+            let v = *t.lock().unwrap();
+            let kk = k as f64 + 1.0;
+            let mut d = [0f64; PN]; let (mut a, mut b) = (PD, PD);
+            for i in 0..PN {
+                let c = PC[i] * (n as f64 / kk).powf(ga); d[i] = if r.below(2) == 0 { c } else { -c };
+                a[i] = (v[i] + d[i]).round().max(1.0) as i32; b[i] = (v[i] - d[i]).round().max(1.0) as i32;
+            }
+            es[0].ayar(a); es[1].ayar(b);
+            let s = cift(&mut es, &mut r, ms);
+            // fishtest kalıbı: son oranı R_END
+            let mut g = t.lock().unwrap();
+            for i in 0..PN {
+                let c = d[i].abs(); let re = 0.004 * PC[i] * PC[i]; let ak = re * ((n as f64 + big) / (kk + big)).powf(al);
+                g[i] = (g[i] + ak * s * 2.0 / c * d[i].signum()).max(1.0);
+            }
+            if (k + 1) % 250 == 0 { println!("{} {}", k + 1, g.iter().map(|v| format!("{:.0}", v)).collect::<Vec<_>>().join(",")) }
+        }
+    }).unwrap(); } });
+    println!("SON {}", t.lock().unwrap().iter().map(|v| format!("{:.0}", v)).collect::<Vec<_>>().join(","));
 }

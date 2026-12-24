@@ -12,6 +12,8 @@ pub struct Net {
     pub kv: usize,
     /// biçim v2: ağ, elle yazılmış değerlendirmenin üstüne düzeltme verir
     pub ek: bool,
+    /// şah bölgesi sayısı (v4: 4 bölge + yatay ayna; önceki biçimlerde 1, aynasız)
+    pub kb: usize,
     /// |çıkış ağırlığı| <= 128: x*w 16 bite sığar, hızlı yol
     pub fast: bool,
 }
@@ -21,15 +23,24 @@ impl Net {
         let u = |o: usize| u32::from_le_bytes([b[o], b[o + 1], b[o + 2], b[o + 3]]);
         let h = u(8) as usize;
         let kv = if u(4) == 3 { 8 } else { 1 };
-        if !(1..=3).contains(&u(4)) || h == 0 || h > 1024 || h % 16 != 0 || b.len() < 12 + 2 * (768 * h + h + 2 * h * kv) + 4 * kv { return None }
+        let kb = if u(4) == 4 { 4 } else { 1 };
+        if !(1..=4).contains(&u(4)) || h == 0 || h > 1024 || h % 16 != 0 || b.len() < 12 + 2 * (768 * kb * h + h + 2 * h * kv) + 4 * kv { return None }
         let mut o = 12;
         let mut rd = |n: usize| { let v: Vec<i16> = (0..n).map(|i| i16::from_le_bytes([b[o + 2 * i], b[o + 2 * i + 1]])).collect(); o += 2 * n; v };
-        let ft = rd(768 * h);
+        let ft = rd(768 * kb * h);
         let fb = rd(h);
         let ow = rd(2 * h * kv);
-        let ob = (0..kv).map(|i| u(12 + 2 * (769 * h + 2 * h * kv) + 4 * i) as i32).collect();
+        let ob = (0..kv).map(|i| u(12 + 2 * ((768 * kb + 1) * h + 2 * h * kv) + 4 * i) as i32).collect();
         let fast = h <= 512 && ow.iter().all(|w| (*w as i32).abs() <= 128);
-        Some(Net { h, ft, fb, ow, ob, kv, ek: u(4) >= 2, fast })
+        Some(Net { h, ft, fb, ow, ob, kv, ek: u(4) >= 2, kb, fast })
+    }
+    /// şahın kendi bakışındaki karesi -> (ağırlık bölgesi başlangıcı, kare aynası)
+    #[inline(always)]
+    pub fn yon(&self, ks: usize) -> (usize, usize) {
+        if self.kb == 1 { return (0, 0) }
+        let m = if ks & 7 > 3 { 7 } else { 0 };
+        let (r, f) = (ks >> 3, (ks ^ m) & 7);
+        (768 * if r == 0 { (f > 1) as usize } else if r == 1 { 2 } else { 3 }, m)
     }
     #[inline(always)]
     pub fn row(&self, i: usize) -> &[i16] { &self.ft[i * self.h..(i + 1) * self.h] }

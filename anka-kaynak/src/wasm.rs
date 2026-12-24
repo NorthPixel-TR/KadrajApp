@@ -33,7 +33,7 @@ fn enc(m: Mv) -> i32 { m as i32 }
 #[no_mangle] pub extern "C" fn load_net(n: usize) -> i32 {
     let s = g();
     s.e.p.net = if n > 0 { Net::parse(&s.buf[..n]) } else { None };
-    s.e.x = if s.e.p.net.is_some() { 7 | 1 << 19 | 1 << 20 | 1 << 26 | 1 << 28 | 1 << 31 } else { 0 }; // ağsız zayıf seviyelerin (Kül-Lav) gücü değişmesin
+    s.e.x = if s.e.p.net.is_some() { 7 | 1 << 10 | 1 << 19 | 1 << 20 | 1 << 26 | 1 << 28 | 1 << 31 } else { 0 }; // ağsız zayıf seviyelerin (Kül-Lav) gücü değişmesin
     s.buf = vec![]; s.e.p.acc_reset(); s.e.clear();
     s.e.p.net.as_ref().map_or(0, |x| x.h as i32)
 }

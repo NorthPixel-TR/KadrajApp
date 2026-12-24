@@ -59,7 +59,10 @@ pub struct Pos {
     pub game_n: usize,
     pub net: Option<Net>,
     acc: Vec<i16>,
-    ok: [bool; AMAX],
+    /// bölge başına son toplam ve o anki taşlar: şah bölge değiştirince yalnızca fark eklenir
+    fin: Vec<i16>,
+    finb: [[[u64; 8]; 8]; 2],
+    ok: [[bool; 2]; AMAX],
     dirty: [Dirty; AMAX],
     ai: usize,
 }
@@ -67,7 +70,7 @@ impl Pos {
     pub fn new() -> Pos {
         init();
         Pos { bb: [0; 8], col: [0; 2], board: [6; 64], stm: 0, hash: 0, ph: 0, chk: 0, psq: 0, phase: 0, half: 0, full: 1, castle: 0, ep: 64,
-            un: [Undo::default(); HMAX], keys: [0; HMAX], hp: 0, game_n: 0, net: None, acc: vec![], ok: [false; AMAX], dirty: [Dirty::default(); AMAX], ai: 0 }
+            un: [Undo::default(); HMAX], keys: [0; HMAX], hp: 0, game_n: 0, net: None, acc: vec![], fin: vec![], finb: [[[0; 8]; 8]; 2], ok: [[false; 2]; AMAX], dirty: [Dirty::default(); AMAX], ai: 0 }
     }
     #[inline(always)] pub fn occ(&self) -> u64 { self.col[0] | self.col[1] }
     #[inline(always)] pub fn pc(&self, c: usize, t: usize) -> u64 { self.bb[t & 7] & self.col[c & 1] }
@@ -308,7 +311,7 @@ impl Pos {
         if k == 3 { self.set_ep((f + t) / 2) }
         self.chk = self.checkers();
         self.ai += 1;
-        if self.net.is_some() { let i = self.ai & (AMAX - 1); self.ok[i] = false; self.dirty[i] = d }
+        if self.net.is_some() { let i = self.ai & (AMAX - 1); self.ok[i] = [false; 2]; self.dirty[i] = d }
     }
     pub fn unmake(&mut self) {
         self.hp -= 1;
@@ -336,7 +339,7 @@ impl Pos {
         if self.ep < 64 { self.hash ^= ZE[self.ep as usize & 7]; self.ep = 64 }
         self.stm ^= 1; self.hash ^= ZS; self.half += 1; self.chk = 0;
         self.ai += 1;
-        if self.net.is_some() { let i = self.ai & (AMAX - 1); self.ok[i] = false; self.dirty[i] = Dirty::default() }
+        if self.net.is_some() { let i = self.ai & (AMAX - 1); self.ok[i] = [false; 2]; self.dirty[i] = Dirty::default() }
     }
     pub fn unmake_null(&mut self) {
         self.hp -= 1; self.ai -= 1; self.stm ^= 1;
@@ -379,45 +382,58 @@ impl Pos {
     }
     // --- NNUE akümülatörü ---
     pub fn acc_reset(&mut self) {
-        self.ai = 0; self.ok[0] = false;
-        if let Some(n) = &self.net { self.acc.resize(AMAX * 2 * n.h, 0) }
-    }
-    fn refresh(&mut self, i: usize) {
-        let Some(n) = &self.net else { return };
-        let h = n.h;
-        for c in 0..2 {
-            let a = &mut self.acc[(i * 2 + c) * h..(i * 2 + c + 1) * h];
-            a.copy_from_slice(&n.fb);
-            let mut b = self.col[0] | self.col[1];
-            while b != 0 {
-                let s = pop(&mut b);
-                for (x, w) in a.iter_mut().zip(n.row(feat(c, self.board[s], s as u8))) { *x = x.wrapping_add(*w) }
-            }
+        self.ai = 0; self.ok[0] = [false; 2];
+        if let Some(n) = &self.net {
+            self.acc.resize(AMAX * 2 * n.h, 0);
+            self.finb = [[[0; 8]; 8]; 2]; self.fin.clear();
+            for _ in 0..16 { self.fin.extend_from_slice(&n.fb) }
         }
-        self.ok[i] = true;
     }
-    fn acc_ready(&mut self) {
-        let i = self.ai & (AMAX - 1);
-        if self.ok[i] { return }
-        let mut j = i;
-        while j > 0 && !self.ok[j] { j -= 1 }
-        if !self.ok[j] || i - j > 8 { return self.refresh(i) }
+    fn refresh(&mut self, i: usize, c: usize) {
+        let ks = self.king(c) ^ (56 * c);
         let Some(n) = &self.net else { return };
+        let (h, y) = (n.h, n.yon(ks));
+        let k = y.0 / 768 + 4 * (y.1 & 1);
+        let a = &mut self.fin[(c * 8 + k) * h..(c * 8 + k + 1) * h];
+        let e = &mut self.finb[c][k];
+        for o in 0..2 { for t in 0..6 {
+            let (yeni, eski) = (self.bb[t] & self.col[o], e[t] & e[6 + o]);
+            let (mut g, mut z) = (yeni & !eski, eski & !yeni);
+            let p = (o << 3 | t) as u8;
+            while g != 0 { let s = pop(&mut g); for (x, w) in a.iter_mut().zip(n.row(y.0 + feat(c, p, (s ^ y.1) as u8))) { *x = x.wrapping_add(*w) } }
+            while z != 0 { let s = pop(&mut z); for (x, w) in a.iter_mut().zip(n.row(y.0 + feat(c, p, (s ^ y.1) as u8))) { *x = x.wrapping_sub(*w) } }
+        } }
+        *e = [self.bb[0], self.bb[1], self.bb[2], self.bb[3], self.bb[4], self.bb[5], self.col[0], self.col[1]];
+        self.acc[(i * 2 + c) * h..(i * 2 + c + 1) * h].copy_from_slice(a);
+        self.ok[i][c] = true;
+    }
+    fn acc_ready(&mut self, c: usize) {
+        let i = self.ai & (AMAX - 1);
+        if self.ok[i][c] { return }
+        let ks = self.king(c) ^ (56 * c);
+        let Some(n) = &self.net else { return };
+        let y = n.yon(ks);
+        let mut j = i;
+        while j > 0 && !self.ok[j][c] {
+            let d = &self.dirty[j];
+            // şah bölge değiştirdiyse bu bakış baştan toplanır
+            if d.ns > 0 && d.sub[0].0 as usize == c << 3 | 5 && n.yon(d.sub[0].1 as usize ^ (56 * c)) != y { return self.refresh(i, c) }
+            j -= 1
+        }
+        if !self.ok[j][c] || i - j > 8 { return self.refresh(i, c) }
         let h = n.h;
         for x in j + 1..=i {
             let d = self.dirty[x];
             let (lo, hi) = self.acc.split_at_mut(x * 2 * h);
-            for c in 0..2 {
-                let src = &lo[((x - 1) * 2 + c) * h..((x - 1) * 2 + c + 1) * h];
-                let r = |q: (u8, u8)| if q.0 & 7 < 6 { n.row(feat(c, q.0, q.1)) } else { &n.fb[..] };
-                let (a, s) = ([r(d.add[0]), r(d.add[1])], [r(d.sub[0]), r(d.sub[1])]);
-                upd(&mut hi[c * h..(c + 1) * h], src, &a[..d.na as usize], &s[..d.ns as usize]);
-            }
-            self.ok[x] = true;
+            let src = &lo[((x - 1) * 2 + c) * h..((x - 1) * 2 + c + 1) * h];
+            let r = |q: (u8, u8)| if q.0 & 7 < 6 { n.row(y.0 + feat(c, q.0, q.1 ^ y.1 as u8)) } else { &n.fb[..] };
+            let (a, s) = ([r(d.add[0]), r(d.add[1])], [r(d.sub[0]), r(d.sub[1])]);
+            upd(&mut hi[c * h..(c + 1) * h], src, &a[..d.na as usize], &s[..d.ns as usize]);
+            self.ok[x][c] = true;
         }
     }
     pub fn nn_eval(&mut self) -> i32 {
-        self.acc_ready();
+        self.acc_ready(0); self.acc_ready(1);
         let Some(n) = &self.net else { return 0 };
         let i = self.ai & (AMAX - 1);
         let h = n.h;
@@ -425,7 +441,7 @@ impl Pos {
         let c = (self.col[0] | self.col[1]).count_ones();
         if self.stm == 0 { n.out(a, b, c) } else { n.out(b, a, c) }
     }
-    pub fn nn_scratch(&mut self) -> i32 { let i = self.ai & (AMAX - 1); self.refresh(i); self.nn_eval() }
+    pub fn nn_scratch(&mut self) -> i32 { let i = self.ai & (AMAX - 1); self.refresh(i, 0); self.refresh(i, 1); self.nn_eval() }
     pub fn legal_list(&self) -> Vec<Mv> {
         let mut b = [0; 256];
         let n = self.gen(&mut b, false);
