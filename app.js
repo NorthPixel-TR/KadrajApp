@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100414,APP_VER_RAW="10.4.14";
+const APP_V=100415,APP_VER_RAW="10.4.15";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -1489,10 +1489,11 @@ addEventListener("online",netBar);addEventListener("offline",netBar);setTimeout(
 
 /* 6.8.19 kurallar: DM ve grup mesajlarını yalnızca o sohbetin üyeleri okur/yazar (chats belgesindeki members). Bu yüzden yeni bir DM'de
    önce sohbet belgesi (members ile) oluşur, sonra mesaj yazılır. Belge zaten varsa ama S.chats'te yoksa okunup üzerine yazılmaz. */
-async function dmEnsure(k,meta){if(k.type!=="dm"||S.chats[k.cid])return true;let c=null;try{c=await DB.get("chats/"+k.cid)}catch{}
+async function dmEnsure(k,meta){if(k.type!=="dm"||S.chats[k.cid])return true;/* yanıt gelmiyorsa (zayıf ağ) beklenmez: belge birleştirilerek cihaz kuyruğuna girer, var olan sohbetin üstüne yazılmaz; mesaj da ardından sıraya girer */
+ let c;try{c=await Promise.race([DB.get("chats/"+k.cid),sleep(3000)])}catch{}
  if(c){S.chats={...S.chats,[k.cid]:c};return true}
  const t=now(),d=meta||{members:[S.uid,k.uid].sort(),updatedAt:t,reads:{[S.uid]:t}};
- if(!await write(()=>DB.set("chats/"+k.cid,d)))return false;S.chats={...S.chats,[k.cid]:{...d}};return true}
+ if(!await Promise.race([write(()=>c===null?DB.set("chats/"+k.cid,d):DB.merge("chats/"+k.cid,d)),sleep(4000).then(()=>true)]))return false;if(!S.chats[k.cid])S.chats={...S.chats,[k.cid]:{...d}};return true}
 /* 9.4.2 Giden kutusu: sunucudan onayı gelmemiş kendi mesajların. m = {mid:{cid,key,at,p (bildirim için küçük özet),q (Firestore kuyruğunda),l (onay beklemeden dönüldü; bildirimi onay gelince gider)}}.
    LS kadraj_ob_<uid>: uygulama kapanırsa sonraki açılışta onay beklenir (obBoot), bildirim o zaman gider. Mesajın kendisi burada değil, Firestore'un cihaz kuyruğunda. */
 const OB={m:{},ok:new Set(),n:0,k(){return"kadraj_ob_"+S.uid},
@@ -3478,11 +3479,11 @@ async function kasaSeal(uid,pw,{create=true,note,rotate=false}={}){if(S.mode!=="
  if(!fresh&&ks>(po.kAck||0)){rotate=true;po.kAck=ks;postaAdd(po,"Yönetici anahtarını görüntüledi","Uygulamanın yöneticisi, e-postanı yazarak (senin onayınla) Kadraj Anahtarını görüntüledi. Güvenliğin için anahtarın yenilendi; eski anahtar artık çalışmaz.","key")}
  if(rotate){po.code=kaNew();postaAdd(po,"Yeni Kadraj Anahtarın",`Yeni anahtarın:\n${po.code}\n\nEski anahtarın artık çalışmaz. Yenisini bir yere yaz.`,"key")}
  const rk=await kaLock(po.code,pw);const cur=await DB.get("unames/"+un).catch(()=>null);
- const email=(FB&&FB.auth&&FB.auth.currentUser&&FB.auth.currentUser.email)||(cur&&cur.email)||"";
+ const email=(FB&&FB.auth&&FB.auth.currentUser&&FB.auth.currentUser.email)||(cur&&cur.email)||"";/* beklerken başka hesaba geçildiyse dur (o hesap dönünce kurulur) */const baska=()=>!!(FB&&FB.auth&&FB.auth.currentUser&&FB.auth.currentUser.uid!==uid);if(baska())return null;
  await DB.set("unames/"+un,{...(cur&&cur.uid===uid?cur:{}),uid,email,rk,at:now()});
  if(fresh)postaAdd(po,"Kadraj Anahtarın hazır",`Kadraj Anahtarın:\n${po.code}\n\nŞifreni unutursan giriş ekranında Şifremi unuttum > Kadraj Anahtarı ile yenile'ye dokun; kullanıcı adını, bu anahtarı ve yeni şifreni yaz. E-posta gerekmez.\n\nAnahtarı bir yere yaz ya da ekran görüntüsünü al: şifreni unuttuğunda bu kutuyu açamazsın. Kimseyle paylaşma.`,"key");
- if(note)postaAdd(po,note.t,note.b,note.ic);if(kr!==undefined&&(po.krFor!==po.code||!kr||rotate)){if(await kurtarPut(uid,po.code,email,rotate?null:kr&&kr.seen))po.krFor=po.code}
- po.at=now();await DB.set(path,po);if(uid===S.uid)S.posta=po;return po}
+ if(note)postaAdd(po,note.t,note.b,note.ic);if(baska())return null;if(kr!==undefined&&(po.krFor!==po.code||!kr||rotate)){if(await kurtarPut(uid,po.code,email,rotate?null:kr&&kr.seen))po.krFor=po.code}
+ if(baska())return null;po.at=now();await DB.set(path,po);if(uid===S.uid)S.posta=po;return po}
 /* 4.3.1 Yönetici kurtarması: anahtar, kişinin kayıt e-postasından türetilen anahtarla (PBKDF2+AES-GCM) şifrelenip
    kurtar/{uid} içinde durur; yalnızca kişinin kendisi ve yönetici okuyabilir. Yönetici anahtarı ancak kişinin e-postasını
    yazarak açar (kişinin onayı). Açınca kurtar/{uid}.seen yazılır; kişi şifresini bir sonraki girişinde anahtarı yenilenir. */
@@ -6894,8 +6895,6 @@ const chatHeadBase51S=chatHead;
 chatHead=function(key){const h=chatHeadBase51S(key);try{return h+stkChip(key)}catch(e){console.warn("seri",e);return h}};
 const sendMessageBase51S=sendMessage;
 sendMessage=async function(key,payload){
- /* düzeltme: sohbet listesi henüz gelmeden yazılan ilk mesaj sohbet belgesini DB.set ile baştan yazıp teması, okundu bilgisini ve seriyi siliyordu */
- try{const k=stkKey(key);if(k&&!S.chats[k.cid]&&S.uid&&!S.guest){const d=await DB.get("chats/"+k.cid);if(d&&!S.chats[k.cid])S.chats={...S.chats,[k.cid]:d}}}catch{}
  const r=await sendMessageBase51S(key,payload);if(r===true&&!(payload&&payload.sys))try{stkMark(key)}catch{}return r};
 /* sohbet listesi: birebir satırlara seri rozeti */
 HOOKS.after.push(r=>{if(r!=="chat")stkDetach();if(r!=="chats")return;try{$$('#main [data-chat^="u:"]').forEach(b=>{const k=stkKey(b.dataset.chat);if(!k||b.querySelector(".stk-row"))return;const c=stkCalc(k.cid,stkMembers(k),null);if(c.mode!=="fire")return;const cl=stkCls(c);
@@ -10168,7 +10167,7 @@ async function accBoot(){try{ACC.def={app:FB.app,auth:FB.auth,db:FB.db,a:"[DEFAU
  for(const a of order){if(a!=="[DEFAULT]"&&!d.list.some(x=>x.a===a))continue;const t=a==="[DEFAULT]"?ACC.def:accInst(a);let ok=false;
   try{await withTimeout(t.auth.authStateReady(),5000);ok=!!t.auth.currentUser}catch{}
   if(ok){if(a!=="[DEFAULT]"){ACC.bootA=a;FB.app=t.app;FB.auth=t.auth;FB.db=t.db;accOnAuth("[DEFAULT]",ACC.def.auth)}return}}}catch(e){console.warn("accBoot",e)}}
-async function accAdopt(u){S.uid=u.uid;S.email=u.email;let prof=null;try{prof=await DB.get("profiles/"+u.uid)}catch(e){console.warn(e);toast("Hesap açılamadı: "+((e&&(e.code||e.message))||e));return}
+async function accAdopt(u){S.uid=u.uid;S.email=u.email;let prof=null;try{prof=await bootProf(u.uid)}catch(e){console.warn(e);toast("Hesap açılamadı: "+((e&&(e.code||e.message))||e));return}
  if(!prof)return completeProfile({});S.profiles={...S.profiles,[u.uid]:prof};ACC.adding="";await startSession(false)}
 function accRecord(){if(S.mode!=="cloud"||!S.uid||!FB||!FB.app)return;const p=me();const a=accCur();const d=accData();const i=d.list.findIndex(x=>x.a===a||x.uid===S.uid);
  const row={a,uid:S.uid,un:p.username||"",name:p.name||"",av:typeof p.avatar==="string"&&p.avatar.length<200000?p.avatar:"",at:now()};
@@ -10182,14 +10181,14 @@ async function accSwitch(a,silent){if(S.mode!=="cloud"||ACC.busy)return;if(a===a
  const t=accInst(a);ACC.busy=true;closeAll();
  try{await withTimeout(t.auth.authStateReady(),6000);const u=t.auth.currentUser;
   if(!u){ACC.busy=false;toast("Bu hesabın oturumu kapanmış, yeniden giriş yap");d.list=d.list.filter(x=>x.a!==a);accSave(d);return accAdd(a)}
-  await k69Veil(row,async()=>{try{await S.caps.room?.leave()}catch{}ACC.prev=S.authed?accCur():ACC.prev;endSession();accUse(t);S.uid=null;await accAdopt(u)});
+  await k69Veil(row,async()=>{try{await withTimeout(S.caps.room?.leave(),800)}catch{}ACC.prev=S.authed?accCur():ACC.prev;endSession();accUse(t);S.uid=null;await accAdopt(u)});
   if(!silent)toast(`@${me().username} hesabına geçildi`)}catch(e){console.warn("acc",e);toast("Hesap değiştirilemedi")}finally{ACC.busy=false}}
 async function accAdd(slot){if(S.mode!=="cloud")return toast("Birden çok hesap yalnızca Kadraj sunucusuyla çalışır");const d=accData();
  if(!slot&&d.list.length>=ACC.max)return toast(`En çok ${ACC.max} hesap eklenebilir`);
  const used=new Set([...d.list.map(x=>x.a),accCur(),"[DEFAULT]"]);const a=slot||["k2","k3","k4","k5","k6"].find(x=>!used.has(x));if(!a)return toast(`En çok ${ACC.max} hesap eklenebilir`);
  const t=accInst(a);await withTimeout(t.auth.authStateReady(),6000);
  if(t.auth.currentUser&&t.auth.currentUser.uid!==S.uid)return accSwitch(a);
- await k69Veil({name:"Hesap ekle",un:""},async()=>{try{await S.caps.room?.leave()}catch{}ACC.prev=S.authed?accCur():ACC.prev;endSession();S.uid=null;ACC.adding=a;accUse(t);fbWelcome()})}
+ await k69Veil({name:"Hesap ekle",un:""},async()=>{try{await withTimeout(S.caps.room?.leave(),800)}catch{}ACC.prev=S.authed?accCur():ACC.prev;endSession();S.uid=null;ACC.adding=a;accUse(t);fbWelcome()})}
 {const f=authShell;authShell=function(...a){const r=f.apply(this,a);try{if(ACC.adding&&ACC.prev){const box=$("#main .auth");if(box&&!box.querySelector(".k69-cancel"))box.insertAdjacentHTML("afterbegin",`<button type="button" class="k69-cancel" data-act="k69cancel">${I("back")}Vazgeç, önceki hesaba dön</button>`)}}catch{}return r}}
 ACT.k69cancel=()=>{const p=ACC.prev;ACC.adding="";if(p)accSwitch(p,true)};
 async function accRemove(a){const d=accData();const row=d.list.find(x=>x.a===a);if(!row)return;
