@@ -9,7 +9,8 @@ const clone=o=>JSON.parse(JSON.stringify(o??null));
 const now=()=>Date.now();
 const H=3600e3;
 const APP_URL=location.origin+location.pathname;
-const fmt=n=>new Intl.NumberFormat("tr-TR").format(n);
+const NF_TR=new Intl.NumberFormat("tr-TR"),fmt=n=>NF_TR.format(n);
+/* biçimlendirici kurmak pahalı: aynı seçenekler için bir kez kurulur */const DTF_C={},trDate=(d,o)=>{const k=JSON.stringify(o);return(DTF_C[k]||(DTF_C[k]=new Intl.DateTimeFormat("tr-TR",o))).format(d)};
 const short=n=>n>=1e6?(n/1e6).toFixed(1).replace(".",",")+" Mn":n>=1e4?Math.round(n/1e3)+" B":fmt(n);
 function ago(t){const s=(now()-t)/1e3;if(s<60)return"şimdi";if(s<3600)return Math.floor(s/60)+" dk";if(s<86400)return Math.floor(s/3600)+" sa";if(s<604800)return Math.floor(s/86400)+" g";return s<31536e3?Math.floor(s/604800)+" hf":Math.floor(s/31536e3)+" yıl"}
 const LS={get(k,d=null){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){v=JSON.stringify(v);try{localStorage.setItem(k,v);return true}catch{}/* depolama dolu: yeniden indirilebilen önbellekler (ortak sohbet teması fotoğrafları, ses dalgaları) silinip bir kez daha denenir; yoksa ayar, taslak ve "görüldü" kayıtları sessizce kayboluyordu */try{const L=[];for(let i=0;i<localStorage.length;i++){const x=localStorage.key(i);if(x!==k&&/^kadraj_(wpc_|wf$)/.test(x))L.push(x)}if(!L.length)return false;L.forEach(x=>localStorage.removeItem(x));localStorage.setItem(k,v);return true}catch{return false}},del(k){try{localStorage.removeItem(k)}catch{}}};
@@ -23,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100403,APP_VER_RAW="10.4.3";
+const APP_V=100404,APP_VER_RAW="10.4.4";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -439,7 +440,7 @@ function renderMsgs(){const box=$("#msgs");if(!box||S.route.name!=="chat")return
  if((k.type==="bot"&&(S.botTyping===k.uid||S.tbTyping===k.uid))||typer||(multi&&S.botTyping==="bot:rota@"+key))h+=multi&&typer?`<div class="mrow">${avatar(typer,32,{click:false,ring:false,online:false})}<div class="typing" aria-label="${esc(P(typer).username)} yazıyor"><i></i><i></i><i></i></div></div>`:`<div class="typing" aria-label="yazıyor"><i></i><i></i><i></i></div>`;
  if(S.stream&&S.stream.key===key&&S.stream.text)h+=`<div class="mrow"><div class="mcol"><div class="msg ai">${md(S.stream.text)}</div></div></div>`;/* 5.1.1: boş "…" balonu yazıyor noktalarıyla çift görünüyordu */
  if(!msgs.length&&k.type!=="bot")h+=`<div class="empty" style="padding:10px"><span>İlk mesajı sen yaz.</span></div>`;
- if(fresh||S.mwPlain)box.innerHTML=h,box._kh=null;else kHTML(box,h,true);/* 7.5.0: değişmeyen balonlar yerinde kalır */if(atBottom||S.forceBottom){box.scrollTop=box.scrollHeight;box._pin=true;S.forceBottom=false}
+ if(fresh||S.mwPlain)box.innerHTML=h,box._kh=box._kf=null;else kHTML(box,h,true);/* 7.5.0: değişmeyen balonlar yerinde kalır */if(atBottom||S.forceBottom){box.scrollTop=box.scrollHeight;box._pin=true;S.forceBottom=false}
  /* 4.4.1: klavye açılınca, yanıt çubuğu çıkınca ya da fotoğraf geç yüklenince en alttaysan altta kal */
  if(!box._wired){box._wired=1;box._pin=true;box.addEventListener("scroll",()=>{box._pin=box.scrollHeight-box.scrollTop-box.clientHeight<90},{passive:true});
   if(window.ResizeObserver)new ResizeObserver(()=>{if(box._pin)msgsPin(box)}).observe(box);box.addEventListener("load",()=>{if(box._pin)msgsPin(box)},true)}}
@@ -605,7 +606,7 @@ function slidesHtml(p){return(p.slides||[]).map((s,i)=>`<img class="slide ${i===
 function vReels(){const list=reelList();const top=`<div class="reel-top"><div><button class="ib" data-act="back" aria-label="Geri">${I("back")}</button><b>Klaketler</b>${ccBtn()}<button class="ib" data-act="mute" aria-label="Sesi aç/kapat">${I(S.muted?"mute":"vol")}</button><button class="rnew" data-act="newreel" aria-label="Video ekle">${I("film")}<span>Video ekle</span></button></div></div>`;
  if(!list.length)return top+`<div class="empty" style="color:#fff;height:100%;align-content:center"><b style="color:#fff">Henüz Klaket yok</b>İlk Klaketi sen oluştur.</div>`;
  return top+list.map((p,i)=>{const u=P(p.uid);const liked=iLike(p.id);const fol=p.uid===S.uid||isFollowing(S.uid,p.uid);
- const sg=rsOk(p),mus=sg||(p.music&&p.music!=="none");const media=p.video?`<div class="rblur"${p.poster?` data-p="${esc(R(p.poster))}"`:""}></div><video src="${esc(vsrc(p))}"${vref(p)}${p.dur?` data-dur="${+p.dur||0}"`:""} poster="${esc(R(p.poster||""))}" loop playsinline ${S.muted||mus?"muted":""} preload="${settings.dataSaver?(i<1?"metadata":"none"):i<1?"auto":i<3?"metadata":"none"}" disablepictureinpicture data-rv ${mus?'data-mus="1"':""}></video><div class="rprog"><i></i></div><span class="rpause">${I("play")}</span><button class="rhint" hidden>${I("vol")}Sesi açmak için dokun</button>`:`<div class="fx-${esc(p.fx||"zoom")}" style="position:absolute;inset:0">${slidesHtml(p)}</div>`;
+ const sg=rsOk(p),mus=sg||(p.music&&p.music!=="none");const media=p.video?`<video src="${esc(vsrc(p))}"${vref(p)}${p.dur?` data-dur="${+p.dur||0}"`:""} poster="${esc(R(p.poster||""))}" loop playsinline ${S.muted||mus?"muted":""} preload="${settings.dataSaver?(i<1?"metadata":"none"):i<1?"auto":i<3?"metadata":"none"}" disablepictureinpicture data-rv ${mus?'data-mus="1"':""}></video><div class="rprog"><i></i></div><span class="rpause">${I("play")}</span><button class="rhint" hidden>${I("vol")}Sesi açmak için dokun</button>`:`<div class="fx-${esc(p.fx||"zoom")}" style="position:absolute;inset:0">${slidesHtml(p)}</div>`;
  return`<section class="reel" data-pid="${esc(p.id)}">${media}<div class="shade"></div>
  <div class="side"><button class="${liked?"liked":""}" data-like="${esc(p.id)}" aria-label="Beğen"><span>${I("heart")}</span><span data-likecount-r="${esc(p.id)}">${settings.hideLikes&&p.uid!==S.uid?"Beğen":short(likeCount(p))}</span></button><button data-comments="${esc(p.id)}" aria-label="Yorumlar"><span>${I("comment")}</span><span>${commentsOf(p).length}</span></button><button data-share="${esc(p.id)}" aria-label="Gönder"><span>${I("send")}</span><span>Gönder</span></button><button data-save="${esc(p.id)}" class="${isSaved(p.id)?"saved":""}" aria-label="Kaydet"><span>${I("bookmark")}</span><span>Kaydet</span></button><button data-act="postmenu" data-id="${esc(p.id)}" aria-label="Seçenekler"><span>${I("more")}</span></button></div>
  <div class="info"><div class="u"><button data-prof="${esc(p.uid)}" style="display:flex;align-items:center;gap:10px">${avatar(p.uid,34,{click:false,ring:false,online:false})}<span>${esc(u.username)}</span></button>${fol?"":`<button class="fbtn" data-follow="${esc(p.uid)}">Takip et</button>`}</div><div class="c">${richText(p.caption||"")}</div>${sg?`<div class="rsg">${I("music")}<span>${esc(p.song.t)}</span></div>`:""}<div class="aud">${I("music")}<span>${mus?esc(MUSIC_NAMES[p.music]||"Müzik")+" · Kadraj Ses":esc(u.username)+" · Orijinal ses"}</span></div></div></section>`}).join("")}
@@ -2304,9 +2305,6 @@ document.addEventListener("pointerdown",e=>{const pr=e.target.closest&&e.target.
  try{pr.setPointerCapture(e.pointerId)}catch{}const mv=ev=>at(ev.clientX);
  const up=()=>{pr.removeEventListener("pointermove",mv);pr.removeEventListener("pointerup",up);pr.removeEventListener("pointercancel",up);try{v.currentTime=f*dur()}catch{}el._scrub=false;el.classList.remove("scrub");tl.hidden=true;vib(8)};
  pr.addEventListener("pointermove",mv);pr.addEventListener("pointerup",up);pr.addEventListener("pointercancel",up)},true);
-/* bulanık arka plan: kapak 12x20'ye küçültülüp büyütülür (canlı filtre yok) */
-function rblurFill(){for(const d of $$(".rblur[data-p]")){const src=d.dataset.p;d.removeAttribute("data-p");const im=new Image();im.onload=()=>{try{const c=document.createElement("canvas");c.width=12;c.height=20;c.getContext("2d").drawImage(im,0,0,12,20);d.style.backgroundImage=`url(${c.toDataURL("image/jpeg",.7)})`}catch{}};im.src=src}}
-HOOKS.after.push(r=>{if(r==="reels")setTimeout(rblurFill,60)});
 /* ===== 4.6: Klakette basılı tutunca kenarlarda 2x hız; 9.7.4: ortada durur ve yazılar gizlenir (.rhold), bırakınca sürer ===== */
 document.addEventListener("pointerdown",e=>{const r=e.target.closest&&e.target.closest(".reel");if(!r||e.target.closest("button,.rprog,a"))return;const v=r.querySelector("video");if(!v)return;
  if(e.button>0)return;const rc=r.getBoundingClientRect(),rx=rc.width?(e.clientX-rc.left)/rc.width:.5,mid=rx>.3&&rx<.7;let was=false,on=false;
@@ -3526,7 +3524,9 @@ vzApply();
 
 /* --- yüzen üst çubuk ve dok için boşluk ölçümü --- */
 (function(){try{const sh=$("#shell"),top=$("#top"),dock=$("#dock");if(!sh||!top||!dock||!window.ResizeObserver)return;
- const ro=new ResizeObserver(()=>{sh.style.setProperty("--vz-th",(top.hidden?0:top.offsetHeight)+"px");sh.style.setProperty("--vz-dh",(dock.hidden?0:dock.offsetHeight)+"px");vzFocusPlace(false)});
+ /* değişken yazmak bütün sayfanın stilini yeniden hesaplatır: önce ölç, yalnızca değişeni yaz; Klasikte gizli çubuk için yazma (orada içerik boşluğu buna bağlı değil) */
+ const H={},yaz=(k,e,h)=>{if(e.hidden&&!vzOn()||H[k]===h)return;H[k]=h;sh.style.setProperty(k,h+"px")};
+ const ro=new ResizeObserver(()=>{const a=top.hidden?0:top.offsetHeight,b=dock.hidden?0:dock.offsetHeight;yaz("--vz-th",top,a);yaz("--vz-dh",dock,b);vzFocusPlace(false)});
  ro.observe(top);ro.observe(dock)}catch(e){console.warn("vz",e)}})();
 
 /* --- dok: odak köşeleri ve deklanşör --- */
@@ -10387,7 +10387,7 @@ function k70Stamp(t){const d=new Date(t),n=new Date();const hm=d.toLocaleTimeStr
 const K70U={sq:[],adv:null,cube:null,drag:null,eat:0};
 const k70D=()=>(typeof k69Dur==="function"?k69Dur():(kbReduce()?0:.35));
 function k70Ago(t){const s=(now()-t)/1e3;if(s<60)return"Şimdi";if(s<3600)return Math.floor(s/60)+" dakika önce";if(s<86400)return Math.floor(s/3600)+" saat önce";if(s<604800)return Math.floor(s/86400)+" gün önce";
- try{const d=new Date(t);const y=d.getFullYear()!==new Date().getFullYear();return d.toLocaleDateString("tr-TR",y?{day:"numeric",month:"long",year:"numeric"}:{day:"numeric",month:"long"})}catch{return ago(t)}}
+ try{const d=new Date(t);const y=d.getFullYear()!==new Date().getFullYear();return trDate(d,y?{day:"numeric",month:"long",year:"numeric"}:{day:"numeric",month:"long"})}catch{return ago(t)}}
 /* --- paylaşım kartı --- */
 function k70Card(h,p,o){if(h.indexOf('class="pills"')<0)return h;const tp=document.createElement("template");tp.innerHTML=h;const art=tp.content.querySelector("article.card");if(!art)return h;
  art.classList.add("k70c");const u=P(p.uid);
@@ -11024,16 +11024,18 @@ function kDUfix(root,h){const sel=h==null?null:kDUsel(h);if(sel==="")return;cons
  for(const n of all){if(!n.attributes||!n.attributes.length)continue;for(const at of [...n.attributes]){if(at.value.indexOf(KDU_TAG)>=0)n.setAttribute(at.name,kDURe(at.value))}}}
 function kHTML(el,html,morph){let h;try{h=kDU(html)}catch(e){el.innerHTML=html;return}
  try{
-  if(!morph||!el.childNodes.length){el.innerHTML=h;kDUfix(el,h);el._kh=h;el._kn=el.childNodes.length;for(const n of el.childNodes)n._ks=n.nodeType===1?n.outerHTML:"#"+n.textContent;return}
+  if(!morph||!el.childNodes.length){el.innerHTML=h;el._kf=[...el.childNodes];for(const n of el._kf)n._ks="";kDUfix(el,h);el._kh=h;el._kn=el._kf.length;return}
   if(h===el._kh){let n=0;for(const o of el.childNodes)if(o._ks!=null)n++;if(n===el._kn){for(const o of [...el.childNodes])if(o._ks==null)o.remove();return}}
-  const tp=document.createElement("template");tp.innerHTML=h;const pool=new Map();
+  const tp=document.createElement("template"),anh=n=>n.nodeType===1?n.outerHTML:"#"+n.textContent;/* ilk çizimin anahtarları (_ks) ancak burada, o çizimin kaynağından çıkarılır: çoğu sayfada hiç gerekmez */
+  if(el._kf){tp.innerHTML=el._kh;const c=tp.content.childNodes;el._kf.forEach((n,i)=>{n._ks=c[i]?anh(c[i]):null});el._kf=null}
+  tp.innerHTML=h;const pool=new Map();
   for(const o of el.childNodes){if(o._ks==null)continue;const q=pool.get(o._ks);q?q.push(o):pool.set(o._ks,[o])}
-  const res=[];for(const n of [...tp.content.childNodes]){const k=n.nodeType===1?n.outerHTML:"#"+n.textContent;const q=pool.get(k);
+  const res=[];for(const n of [...tp.content.childNodes]){const k=anh(n);const q=pool.get(k);
    if(q&&q.length){res.push(q.shift())}else{if(n.nodeType===1)kDUfix(n);n._ks=k;res.push(n)}}
   const keep=new Set(res);for(const o of [...el.childNodes])if(!keep.has(o))o.remove();
   for(let i=0;i<res.length;i++){const c=el.childNodes[i];if(c!==res[i])el.insertBefore(res[i],c||null)}
   el._kh=h;el._kn=res.length;
- }catch(e){console.warn("kHTML",e);el.innerHTML=html;el._kh=null;for(const n of el.childNodes)n._ks=null}}
+ }catch(e){console.warn("kHTML",e);el.innerHTML=html;el._kh=el._kf=null;for(const n of el.childNodes)n._ks=null}}
 {const f=k70Card;k70Card=function(h,...a){if(typeof h!=="string")return f.call(this,h,...a);if(KDUK>0)return f.call(this,h.length<3000?h:kDU(h),...a);if(h.length<3000)return f.call(this,h,...a);return kDURe(f.call(this,kDU(h),...a))}}
 {const ZPC=new Map();zrPlace=function(root){for(const c of root.querySelectorAll(".zr-me[data-p]")){const v=c.getAttribute("data-p");if(v==="")continue;const t=c.ownerSVGElement&&c.ownerSVGElement.querySelector(".zr-tr");if(!t)continue;
  try{const vv=Math.round(Math.max(0,Math.min(1,+v))*1000)/1000;const k=t.getAttribute("d")+"|"+vv;let p=ZPC.get(k);if(!p){const L=t.getTotalLength();const q=t.getPointAtLength(L*vv);p={x:q.x.toFixed(1),y:q.y.toFixed(1)};if(ZPC.size>50)ZPC.clear();ZPC.set(k,p)}c.setAttribute("cx",p.x);c.setAttribute("cy",p.y)}catch{}}}}

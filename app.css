@@ -290,7 +290,7 @@ textarea.in{min-height:5.5rem;padding:12px 14px;resize:vertical}
 .reel{position:relative;height:100%;width:100%;scroll-snap-align:start;contain:strict;scroll-snap-stop:always;overflow:hidden;background:#000;color:#fff}
 .reel video,.reel .slide{position:absolute;top:0;left:0;right:0;bottom:0;width:100%;height:100%;object-fit:cover;background:#000;transform:translateZ(0)}
 .reel video{background:transparent}
-.reel .rblur{position:absolute;inset:0;background:#000 center/cover no-repeat}.reel .rblur::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.45)}
+
 #main .reel .rprog i{width:100%;transform:scaleX(0);transform-origin:left center;will-change:transform;transition:transform .2s linear}#main .reel.scrub .rprog i{transition:none!important}
 #main .reel .rprog{pointer-events:auto;touch-action:none;transition:height .15s}#main .reel .rprog::before{content:"";position:absolute;left:0;right:0;bottom:-4px;height:30px}
 #main .reel.scrub .rprog{height:7px}.reel .rtime{position:absolute;left:50%;bottom:calc(64px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:4;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font:700 .95rem/1 var(--f-mono);pointer-events:none}
@@ -3231,7 +3231,6 @@ html.reduce-motion #main .sg-h>.i:last-child{transition:none}
 /*@css:570{*/
 /* 5.7.0 Klaket ekranı yenilendi: boşluklar düz siyah, hafif gölge, cam düğmeler, dönen ses plağı; geniş ekranda düğmeler videonun yanında */
 .reel{container-type:size}
-.reel .rblur{display:none!important}
 .reel video{object-fit:contain!important}
 .reel .shade{background:linear-gradient(to bottom,rgba(0,0,0,.28),transparent 13%,transparent 70%,rgba(0,0,0,.42) 100%)}
 .reel-top>div{padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px}
@@ -5944,7 +5943,7 @@ button.act-q{border:0;text-align:left;font-family:inherit;font-weight:inherit;li
 .sv .bars,.sv .shd,.sv .ft{transition:opacity .15s}.sv.sv-hold :is(.bars,.shd,.ft,.sv-mus){opacity:0;pointer-events:none}.sv .tap{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 /*}*/
 /*@css:9704{*/
-.reel>:not(video,.rblur){transition:opacity .15s}.reel.rhold>:not(video,.rblur){opacity:0!important;pointer-events:none}.reel.rhold .rpause{display:none!important}
+.reel>:not(video){transition:opacity .15s}.reel.rhold>:not(video){opacity:0!important;pointer-events:none}.reel.rhold .rpause{display:none!important}
 /*}*/
 /*@css:9705{*/
 .sr-in>#q{display:block}#srBody>:is(.hmc,.pdk){margin-left:12px!important;margin-right:12px!important;width:calc(100% - 24px)}
