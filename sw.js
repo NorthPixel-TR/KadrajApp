@@ -4,7 +4,7 @@ const C="kadraj-v52";
 const ICON="icon-192.png",BADGE="badge-96.png";
 /* 6.5: ilk kurulumda index.html'in andığı app.js?v= ve app.css?v= de önbelleğe alınır (ilk açılıştan sonra internetsiz de açılsın) */
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(async c=>{await c.addAll(["./","./index.html","./manifest.webmanifest","./icon-192.png","./icon-512.png","./badge-96.png"]);
- const h=await (await c.match("./index.html")).text();const fs=[...h.matchAll(/(app\.(?:js|css)\?v=\d+)/g)].map(m=>"./"+m[1]);if(fs.length)await c.addAll(fs)}).catch(()=>{}))});
+ const h=await (await c.match("./index.html")).text();const fs=kodlar(h);if(fs.length)await c.addAll(fs)}).catch(()=>{}))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C&&k!=="kadraj-open").map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;const u=new URL(r.url);if(u.origin!==location.origin)return;
  /* Orbit (yedek/) Kadraj'dan bağımsız: service worker ona hiç karışmaz. */
@@ -24,10 +24,22 @@ self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;c
  /* 6.6: yalnızca uygulamanın kendi sayfası (kök ya da index.html); tanitim.html gibi başka sayfalar kendisi açılır */
  const appNav=r.mode==="navigate"&&(u.href.split(/[?#]/)[0]===scope()||/\/index\.html$/.test(u.pathname));
  if(appNav){const fresh=new URL("./index.html",self.registration.scope);fresh.searchParams.set("_k",Date.now().toString(36));
-  e.respondWith(fetch(fresh.href,{cache:"no-store",credentials:"same-origin"}).then(res=>{if(res&&res.ok){const cp=res.clone();caches.open(C).then(c=>c.put("./index.html",cp)).catch(()=>{});return res}throw new Error("http "+(res&&res.status))}).catch(()=>caches.match("./index.html").then(m=>m||fetch(r))));return}
+  const net=fetch(fresh.href,{cache:"no-store",credentials:"same-origin"}).then(res=>{if(res&&res.ok)return res;throw new Error("http "+(res&&res.status))});net.catch(()=>{});
+  e.respondWith((async()=>{const c=await caches.open(C),eski=await c.match("./index.html"),sakla=x=>c.put("./index.html",x).catch(()=>{});
+   /* 10.4.13: internet bağlı görünüp yanıt vermiyorsa (zayıf Wi-Fi) ekran boş beklemesin: ACIL ms içinde yanıt gelmezse telefondaki sürüm açılır.
+      Yalnızca o sürümün kodu da telefondaysa; güncelleme yenilemesinde (?v=) beklenir. */
+   let hazir=false;if(eski&&!u.searchParams.has("v"))try{const f=kodlar(await eski.clone().text());hazir=f.length>1&&(await Promise.all(f.map(x=>c.match(x)))).every(Boolean)}catch{}
+   try{const res=await(hazir?Promise.race([net,new Promise((_,no)=>setTimeout(()=>no(new Error("yavas")),ACIL))]):net);e.waitUntil(sakla(res.clone()));return res}
+   catch(err){if(hazir&&err.message==="yavas")e.waitUntil(net.then(async res=>{/* geç gelen yeni sürüm: önce kodu iner, sonra sayfası saklanır; sonraki açılışta hazır */
+     const f=kodlar(await res.clone().text());for(const x of f)if(!await c.match(x))await c.add(x);await sakla(res);for(const k of await c.keys())if(/\/app\.(js|css)$/.test(new URL(k.url).pathname)&&!f.some(x=>k.url.endsWith(x.slice(1))))await c.delete(k)}).catch(()=>{}));
+    return eski||fetch(r)}})());return}
+ /* 10.4.13: yazı tipi hiç değişmez; ?v=<sürüm> taşıyan dosya da o sürüm boyunca aynıdır: önce önbellekten */
+ if(/\/fonts\/[^/]+\.woff2$/.test(u.pathname)||(u.searchParams.get("v")&&/\.(js|wasm|nnue|json|css)$/.test(u.pathname))){e.respondWith(caches.open(C).then(c=>c.match(r)).then(m=>m||tazele(e,r,u)));return}
  /* 9.8.1: ?v=<sürüm> taşıyan dosyanın yeni sürümü inince eskileri silinir; internetsizken önce tam o sürüm, yoksa en son inen verilir (önceden en eskisi geliyordu). index.html yalnızca sayfa açılışında yedektir: kod ya da resim yerine verilmez. */
- e.respondWith(fetch(r,{cache:"no-cache"}).then(res=>{if(res&&res.ok){const cp=res.clone();e.waitUntil(caches.open(C).then(async c=>{await c.put(r,cp);if(u.searchParams.get("v"))for(const k of await c.keys(r,{ignoreSearch:true}))if(k.url!==r.url)await c.delete(k)}).catch(()=>{}))}return res})
-  .catch(async err=>{const c=await caches.open(C),m=await c.match(r)||(await c.matchAll(r,{ignoreSearch:true})).pop()||(r.mode==="navigate"?await c.match("./index.html"):null);if(m)return m;throw err}))});
+ e.respondWith(tazele(e,r,u))});
+function tazele(e,r,u){return fetch(r,{cache:"no-cache"}).then(res=>{if(res&&res.ok){const cp=res.clone();e.waitUntil(caches.open(C).then(async c=>{await c.put(r,cp);if(u.searchParams.get("v"))for(const k of await c.keys(r,{ignoreSearch:true}))if(k.url!==r.url)await c.delete(k)}).catch(()=>{}))}return res})
+  .catch(async err=>{const c=await caches.open(C),m=await c.match(r)||(await c.matchAll(r,{ignoreSearch:true})).pop()||(r.mode==="navigate"?await c.match("./index.html"):null);if(m)return m;throw err})}
+const ACIL=3500,kodlar=h=>[...h.matchAll(/(app\.(?:js|css)\?v=\d+)/g)].map(m=>"./"+m[1]);
 const scope=()=>self.registration.scope;
 const mine=c=>c.url.startsWith(scope());
 const MSG_ACTIONS=[{action:"reply",title:"Yanıtla"},{action:"heart",title:"Kalp at"},{action:"seen",title:"Görüldü"}];

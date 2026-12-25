@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100412,APP_VER_RAW="10.4.12";
+const APP_V=100413,APP_VER_RAW="10.4.13";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -196,7 +196,15 @@ const LocalDB=(()=>{
 /* ============ Firebase ============ */
 const EMBED_CFG={"apiKey": "AIzaSyA_VeF7m3WxigutKtM2lzQmdhIn4IgBjZI", "authDomain": "kadraj-6f1e0.firebaseapp.com", "projectId": "kadraj-6f1e0", "storageBucket": "kadraj-6f1e0.firebasestorage.app", "messagingSenderId": "575068718085", "appId": "1:575068718085:web:e05e02f00b5946d801c86c"};
 const FBV="10.12.2";let FB=null;const FB_UNSUBS=new Set();
-async function loadFirebase(cfg){const base=`https://www.gstatic.com/firebasejs/${FBV}/`;const[appM,A,F]=await Promise.all([import(base+"firebase-app.js"),import(base+"firebase-auth.js"),import(base+"firebase-firestore.js")]);
+/* 10.4.13: internet bağlı görünüp yanıt vermiyorsa Firebase girişi 30 sn, profil 10 sn bekliyordu. Açılışta giriş isteği 4 sn'de "ağ yok" sayılır
+   (Firebase o zaman telefonda kayıtlı oturumu açar), profil 2,5 sn gelmezse telefondaki kopyası kullanılır; gerisi bağlantı gelince yenilenir. */
+let bootNetOff=()=>{};
+function bootNet(){const f=window.fetch;let on=true;const w=function(u,o){const s=typeof u==="string"?u:u&&u.url||"";if(!on||!/identitytoolkit|securetoken/.test(s))return f.call(window,u,o);
+  return new Promise((ok,no)=>{const t=setTimeout(()=>no(new TypeError("Failed to fetch")),4000);f.call(window,u,o).then(x=>{clearTimeout(t);ok(x)},e=>{clearTimeout(t);no(e)})})};
+ window.fetch=w;bootNetOff=()=>{on=false;if(window.fetch===w)window.fetch=f};setTimeout(bootNetOff,30000)}
+async function bootProf(uid){const p=DB.get("profiles/"+uid);p.catch(()=>{});const v=await Promise.race([p.then(x=>[x]),new Promise(r=>setTimeout(r,2500))]);if(v)return v[0];
+ try{const s=await FB.F.getDocFromCache(FB.F.doc(FB.db,"profiles/"+uid));if(s.exists())return s.data()}catch{}return p}
+async function loadFirebase(cfg){bootNet();const base=`https://www.gstatic.com/firebasejs/${FBV}/`;const[appM,A,F]=await Promise.all([import(base+"firebase-app.js"),import(base+"firebase-auth.js"),import(base+"firebase-firestore.js")]);
  const app=appM.initializeApp(cfg);const auth=A.getAuth(app);try{auth.languageCode="tr"}catch{}
  let db;try{db=F.initializeFirestore(app,{ignoreUndefinedProperties:true,localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){try{db=F.initializeFirestore(app,{ignoreUndefinedProperties:true})}catch{db=F.getFirestore(app)}}
  FB={app,auth,db,A,F,M:appM,cfg};return FB}
@@ -2474,7 +2482,7 @@ Kadraj bir sosyal uygulamadır (Firebase üzerinde çalışır, herkes kendi e-p
 - Arkadaşlarla kullanmak: Sohbet > Davet et (ya da Ben > Davet et) ekranındaki davet bağlantısı WhatsApp gibi bir uygulamayla gönderilir. Arkadaş bağlantıyı açar, e-posta ve şifreyle hesap oluşturur, seni Keşfet'te bulup takip eder ve yazar. Giriş kullanıcı adıyla ya da e-postayla yapılır. Şifre unutulursa giriş ekranında Şifremi unuttum > Kadraj Anahtarı ile yenile (anahtar Ben > zarf simgesi, Kadraj Posta'da durur). Anahtar da kaybolduysa kişi yöneticiye kullanıcı adını ve kayıt e-postasını söyler; e-posta doğruysa yönetici anahtarı panelden görüp iletir, kişinin anahtarı sonra kendiliğinden yenilenir.
 - Ben (profil) > dişli: tema (Açık/Koyu/Sistem), yazı boyutu (Normal/Büyük/Çok büyük), gizli hesap, bildirimler, Klaketleri otomatik oynatma, Beni hatırla, şifre değiştir, çıkış, hesabı sil.
 - Satranç oynamak: Sohbet sayfasının üstündeki oyun kolu › Satranç. Bota karşı iki rakip var: Kadraj'ın kendi motoru Shark (Wyvern 250, Basilisk 1000, Hydra 1250, Kraken 1650, Leviathan 2450) ve Stockfish (Acemi 250, Kolay 800, Orta 1550, Zor 2350, Usta 2950). Rengi ve süreyi seçip oyna; taşı sürükle ya da dokun-dokun oyna. Geri al, tahtayı çevir, hamleler arasında gezme, değerlendirme çubuğu var. Kazanınca puanın artar, Kadraj sıralamasında görünür. Arkadaşınla oynamak için Arkadaşını davet et; davet sohbete kart olarak düşer. Aynı telefonda iki kişi de oynanabilir.
-- Satrançta ipucu: oyun ekranının altındaki İpucu düğmesi en iyi hamleyi okla gösterir. Bota karşı sınırsız; arkadaşla çevrim içi oyunda puana göre hakkın var (600 altı 5, 1000 altı 3, 1400 altı 2, 1800 altı 1, üstü 0); Lichess maçında yok.
+- Satrançta ipucu: oyun ekranının altındaki İpucu düğmesi en iyi hamleyi okla gösterir. Bota karşı sınırsız; arkadaşla çevrim içi oyunda hakkın kendi satranç puanına göre (600 altı 5, 1000 altı 3, 1400 altı 2, 1800 altı 1, üstü 0); Lichess maçında yok.
 - Dünyayla oyna: Satranç › Dünyayla oyna. Lichess hesabını bağlayınca dünyadan gerçek kişilerle oynarsın; bağlıyken Kadraj satranç puanın Lichess Rapid puanındır. Maç sürerken motor yardımı yok (Lichess kuralı).
 - Klaket kaynakları: Fotoğraflardan (müzikli), Video yükle ya da Kamerayla çek (uygulama içinde 60 saniyeye kadar kayıt; demo modunda daha kısa). Videoya da müzik eklenebilir.
 - Rota yapay zekâlı asistandır; yanında hazır yanıtlı deneme botları ve yöneticinin eklediği botlar da olabilir. "Test bildirimleri oluştur" komutu (çipe dokun ya da yaz) Rota'nın son paylaşımını beğenmesini, yorum yapmasını ve seni takip etmesini sağlar.
@@ -2790,11 +2798,11 @@ async function boot(){verCleanUrl();runHooks("boot");
  try{await withTimeout(loadFirebase(cfg),20000);if(!FB)throw new Error("zaman aşımı")}catch(e){console.warn(e);if(await acTry("fb"))return;return showOffline("Firebase'e bağlanılamadı. İnternetini kontrol et ya da kodu yeniden yapıştır. ("+((e&&e.message)||e)+")")}
  await accBoot();S.mode="cloud";DB=FirebaseDB();const room=FsRoom();S.caps.room=room;wireRoom(room);
  if(AUTH_ACT)handleAuthAction(AUTH_ACT);
- const bootAuth=FB.auth;FB.A.onAuthStateChanged(bootAuth,async u=>{if(S.registering||S.inReset||FB.auth!==bootAuth)return;
+ const bootAuth=FB.auth;FB.A.onAuthStateChanged(bootAuth,async u=>{bootNetOff();if(S.registering||S.inReset||FB.auth!==bootAuth)return;
   if(!u){if(accGone(FB.app.name))return;if(S.authed)endSession();S.uid=null;return fbWelcome()}
   if(S.authed&&S.uid===u.uid)return;
   S.uid=u.uid;S.email=u.email;let prof=null;
-  try{prof=await DB.get("profiles/"+u.uid)}catch(e){console.warn(e);if(e&&e.code==="permission-denied")return showSetup("Veritabanı kuralları izin vermiyor. 4. adımdaki kuralları Firestore > Kurallar'a yapıştırıp Yayınla'ya bas, sonra Bağlan'a dokun.");if(await acTry("db"))return;return showOffline("Kadraj sunucusuna ulaşılamadı. İnternetini kontrol edip yeniden dene. ("+((e&&(e.code||e.message))||e)+")")}
+  try{prof=await bootProf(u.uid)}catch(e){console.warn(e);if(e&&e.code==="permission-denied")return showSetup("Veritabanı kuralları izin vermiyor. 4. adımdaki kuralları Firestore > Kurallar'a yapıştırıp Yayınla'ya bas, sonra Bağlan'a dokun.");if(await acTry("db"))return;return showOffline("Kadraj sunucusuna ulaşılamadı. İnternetini kontrol edip yeniden dene. ("+((e&&(e.code||e.message))||e)+")")}
   if(!prof){let ban=null;try{ban=await DB.get("admin/ban")}catch{}if(ban&&ban.list&&ban.list[u.uid]){toast("Hesabın yönetici tarafından kapatıldı.");try{await FB.A.signOut(FB.auth)}catch{}return}return completeProfile({})}S.profiles={...S.profiles,[u.uid]:prof};startSession(false)})}
 async function bootLocal(){DB=LocalDB;S.mode="local";subscribeShared();
  const sess=LS.get("kadraj_session")||SS.get("kadraj_sess");if(sess&&await LocalDB.get("profiles/"+sess)){S.uid=sess;S.profiles={...S.profiles,[sess]:await LocalDB.get("profiles/"+sess)};return enterApp()}
@@ -10154,7 +10162,7 @@ function accUse(t){FB.app=t.app;FB.auth=t.auth;FB.db=t.db;DB=FirebaseDB()}
 async function accBoot(){try{ACC.def={app:FB.app,auth:FB.auth,db:FB.db,a:"[DEFAULT]"};const d=accData();if(!d.list.length)return;
  const order=[d.main,...d.list.map(x=>x.a)].filter((x,i,arr)=>x&&arr.indexOf(x)===i);
  for(const a of order){if(a!=="[DEFAULT]"&&!d.list.some(x=>x.a===a))continue;const t=a==="[DEFAULT]"?ACC.def:accInst(a);let ok=false;
-  try{await withTimeout(t.auth.authStateReady(),a==="[DEFAULT]"?5000:2500);ok=!!t.auth.currentUser}catch{}
+  try{await withTimeout(t.auth.authStateReady(),5000);ok=!!t.auth.currentUser}catch{}
   if(ok){if(a!=="[DEFAULT]"){ACC.bootA=a;FB.app=t.app;FB.auth=t.auth;FB.db=t.db;accOnAuth("[DEFAULT]",ACC.def.auth)}return}}}catch(e){console.warn("accBoot",e)}}
 async function accAdopt(u){S.uid=u.uid;S.email=u.email;let prof=null;try{prof=await DB.get("profiles/"+u.uid)}catch(e){console.warn(e);toast("Hesap açılamadı: "+((e&&(e.code||e.message))||e));return}
  if(!prof)return completeProfile({});S.profiles={...S.profiles,[u.uid]:prof};ACC.adding="";await startSession(false)}
