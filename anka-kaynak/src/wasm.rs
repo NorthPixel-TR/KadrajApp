@@ -18,10 +18,22 @@ fn enc(m: Mv) -> i32 { m as i32 }
     let t = text(n); let s = g();
     let h = std::mem::take(&mut s.hist);
     if !s.e.setup(&t, &h) { return -1.0 }
-    let r = s.e.run(Opt { time, depth, all: all != 0, nodes: nodes as u64 });
+    let r = s.e.run(Opt { time, depth, all: all & 1 != 0, nodes: nodes as u64, sur: all & 2 != 0, arka: false });
     s.out.clear();
     s.out.extend([enc(r.mv), r.score, r.depth, r.all.len() as i32]);
     for (m, v) in r.all { s.out.push(enc(m)); s.out.push(v) }
+    r.nodes as f64
+}
+/// arka planda düşünmenin bir dilimi (en çok `time` ms ya da `nodes` düğüm); aynı konumla yeniden çağrılınca kaldığı yerden sürer.
+/// mv: konumdan sonra oynanacağı beklenen hamle (0 = yok). Geçmiş (hist_*) her dilimde yeniden verilir. out: [hamle, puan, derinlik, 0]
+#[no_mangle] pub extern "C" fn ponder(n: usize, time: f64, nodes: f64, mv: i32) -> f64 {
+    let t = text(n); let s = g();
+    let h = std::mem::take(&mut s.hist);
+    if !s.e.setup(&t, &h) { return -1.0 }
+    s.e.x2 |= 1 << 19;
+    if mv != 0 { let m = mv as Mv; if !s.e.p.legal_list().contains(&m) { return -1.0 } s.e.p.make(m); s.e.p.game_n = s.e.p.hp }
+    let r = s.e.run(Opt { time, depth: 64, all: false, nodes: nodes as u64, sur: true, arka: true });
+    s.out.clear(); s.out.extend([enc(r.mv), r.score, r.depth, 0]);
     r.nodes as f64
 }
 /// yasal hamleler out'a; dönüş sayı (geçersiz FEN -1)
@@ -33,7 +45,7 @@ fn enc(m: Mv) -> i32 { m as i32 }
 #[no_mangle] pub extern "C" fn load_net(n: usize) -> i32 {
     let s = g();
     s.e.p.net = if n > 0 { Net::parse(&s.buf[..n]) } else { None };
-    s.e.x = if s.e.p.net.is_some() { 7 | 1 << 10 | 1 << 19 | 1 << 20 | 1 << 26 | 1 << 28 | 1 << 31 } else { 0 }; // ağsız zayıf seviyelerin (Kül-Lav) gücü değişmesin
+    s.e.x = if s.e.p.net.is_some() { CANLI } else { 0 }; s.e.x2 = if s.e.x != 0 { 1 << 6 | 1 << 10 } else { 0 }; // ağsız zayıf seviyelerin (Kül-Lav) gücü değişmesin
     s.buf = vec![]; s.e.p.acc_reset(); s.e.clear();
     s.e.p.net.as_ref().map_or(0, |x| x.h as i32)
 }

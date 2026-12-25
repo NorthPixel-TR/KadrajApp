@@ -42,7 +42,7 @@ fn main() {
         // stdin "FEN;uci" → alışverişin eşik aralığı
         "see" => { let mut p = Pos::new(); for l in std::io::stdin().lock().lines() { let l = l.unwrap(); p.set_fen(&l); let mut o = vec![]; for m in p.legal_list() { if p.at(mt(m)) != 6 || mk(m) == 1 { let mut v = -3000; while p.see_ge(m, v + 10) { v += 10 } o.push(format!("{}:{}", uci(m), v)) } } println!("{}", o.join(" ")) } }
         // bench [derinlik] [ağ]
-        "bench" => { let mut e = Engine::new(20, clock); e.x = num(3, 0) as u32; if a.len() > 2 { net(&mut e, arg(2)) } let t = Instant::now(); let mut n = 0; for f in FENS { e.clear(); e.setup(f, &[]); let r = e.run(Opt { depth: num(1, 11) as i32, ..Opt::default() }); n += r.nodes; println!("{:6} {:6} d{} {}", uci(r.mv), r.score, r.depth, r.nodes) } let s = t.elapsed().as_secs_f64(); println!("{n} düğüm {:.2} sn {:.0} bin/sn", s, n as f64 / s / 1000.0) }
+        "bench" => { let mut e = Engine::new(20, clock); e.x = num(3, 0) as u32; e.x2 = num(4, 0) as u32; if a.len() > 2 { net(&mut e, arg(2)) } let t = Instant::now(); let mut n = 0; for f in FENS { e.clear(); e.setup(f, &[]); let r = e.run(Opt { depth: num(1, 11) as i32, ..Opt::default() }); n += r.nodes; println!("{:6} {:6} d{} {}", uci(r.mv), r.score, r.depth, r.nodes) } let s = t.elapsed().as_secs_f64(); println!("{n} düğüm {:.2} sn {:.0} bin/sn", s, n as f64 / s / 1000.0) }
         // netrand <dosya> <H> <tohum>: rastgele deneme ağı
         "netrand" => {
             let h = num(2, 128) as usize; let mut r = Rng(num(3, 1)); let mut b = b"ANKN".to_vec(); b.extend((num(5, 1) as u32).to_le_bytes()); b.extend((h as u32).to_le_bytes());
@@ -59,7 +59,7 @@ fn main() {
                     if !st.is_empty() && (l.is_empty() || r.below(4) == 0) { if st.pop().unwrap() { p.unmake_null() } else { p.unmake() } }
                     else if l.is_empty() { break } else if p.chk == 0 && r.below(12) == 0 { p.make_null(); st.push(true) } else { p.make(l[r.below(l.len())]); st.push(false) }
                     if r.below(3) == 0 { continue }
-                    let v = p.nn_eval(); s.set_fen(&p.fen()); n += 1; if s.hash != p.hash || v != s.nn_scratch() || s.psq != p.psq || s.ph != p.ph || s.chk != p.chk { bad += 1 }
+                    let v = p.nn_eval(); s.set_fen(&p.fen()); n += 1; if s.hash != p.hash || v != s.nn_scratch() || s.psq != p.psq || s.ph != p.ph || s.chk != p.chk || s.ck != p.ck { bad += 1 }
                 }
             }
             println!("{n} karşılaştırma, {bad} fark");
@@ -126,7 +126,8 @@ fn mac(nf: &str, xa: u32, xb: u32, pairs: u64, ms: f64, seed: u64, th: u64) {
     std::thread::scope(|sc| { for _ in 0..th { std::thread::Builder::new().stack_size(16 << 20).spawn_scoped(sc, || {
         let mut es = [Engine::new(19, clock), Engine::new(19, clock)];
         let nb = std::env::var("NB").unwrap_or(nf.to_string());
-        for ((e, x), f) in es.iter_mut().zip([xa, xb]).zip([nf, &nb]) { net(e, f); e.x = x; if let Ok(v) = std::env::var("AYAR") { let mut p = PD; for (a, b) in p.iter_mut().zip(v.split(',')) { *a = b.parse().unwrap() } e.ayar(p) } }
+        let v2: Vec<u32> = std::env::var("X2").unwrap_or("0,0".into()).split(',').map(|v| v.parse().unwrap()).collect(); /* X2=A,B */
+        for (((e, x), f), y) in es.iter_mut().zip([xa, xb]).zip([nf, &nb]).zip(v2) { net(e, f); e.x = x; e.x2 = y; if let Ok(v) = std::env::var("AYAR") { let mut p = PD; for (a, b) in p.iter_mut().zip(v.split(',')) { *a = b.parse().unwrap() } e.ayar(p) } }
         loop {
             let g = nx.fetch_add(1, Ordering::Relaxed); if g >= pairs { break }
             let mut r = Rng((seed * 1000003 + g).wrapping_mul(0xD1342543DE82EF95) ^ 0x1234567);

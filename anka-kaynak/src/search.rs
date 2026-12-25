@@ -15,15 +15,26 @@ pub const PAD: [&str; PN] = ["rfpk", "rfpimp", "nmpb", "nmpd", "nmpev", "razb", 
 /// SPSA adım büyüklükleri
 pub const PC: [f64; PN] = [10.0, 10.0, 300.0, 40.0, 30.0, 40.0, 40.0, 20.0, 12.0, 14.0, 110.0, 45.0, 1200.0, 7.0, 6.0, 35.0, 60.0, 25.0];
 #[derive(Clone, Copy, Default)]
+#[repr(C, align(16))] // 16 bayt: girdi önbellek satırını bölmesin
+#[repr(C, align(16))]
 struct Tt { k: u32, s: i32, m: Mv, d: i8, f: u8, a: u8 }
+/// 16'ya hizalı: wasm ayırıcısı 8'e hizaladığı için satırların dörtte biri iki önbellek satırına yayılıyordu
+#[derive(Clone, Copy, Default)]
+#[repr(C, align(16))]
+struct Ec(u64, i32);
 const ECN: usize = 1 << 15;
-pub struct Engine {
+/// uygulamadaki `x`: bu değerle (ve `PT` ayarlarıyla) arama, anahtarları derlemede çözülmüş ayrı kopyayla yapılır (aynı düğümler,
+/// daha hızlı). load_net de bunu kullanır; eşleşmezse yalnızca yavaş kopya çalışır.
+pub const CANLI: u32 = 7 | 1 << 10 | 1 << 19 | 1 << 20 | 1 << 26 | 1 << 28 | 1 << 31;
+pub type Engine = Eng<0>;
+#[repr(C)]
+pub struct Eng<const X: u32> {
     pub p: Pos,
     tt: Vec<Tt>,
     ttm: usize,
     rb: Mv,
     gen: u8,
-    ec: Vec<(u64, i32)>,
+    ec: Vec<Ec>,
     pt: Vec<PawnEnt>,
     mv: Vec<Mv>,
     ms: Vec<i32>,
@@ -41,39 +52,100 @@ pub struct Engine {
     hard: f64,
     root: (Mv, i32),
     pub x: u32,
+    /// deneme anahtarları (0 = hepsi kapalı)
+    pub x2: u32,
+    /// arka planda düşünme: konum başına (kök + geri dönülebilir geçmiş imzası, biten derinlik, puan, hamle); halka
+    sr: [(u64, i32, i32, Mv); 8], srn: usize,
     pub pr: [i32; PN],
     evs: [i32; MAXPLY + 4],
     cx: [usize; MAXPLY + 4],
     exc: [Mv; MAXPLY + 4],
+    /// son boş hamleden sonraki geçmiş konumu; ondan öncekiyle tekrar aranmaz
+    nl: usize,
     rd: i32,
     ch: Vec<i16>,
     cap: Box<[[[i16; 8]; 64]; 16]>,
     cor: Box<[[i16; 16384]; 2]>,
+    /// on2(10): düzeltme tabloları (5 x taraf x 16384; birim 1/128 puan) ve ply'ye götüren hamle (taş << 6 | kare)
+    dz: Vec<i16>,
+    dm: [u16; MAXPLY + 4],
     pub now: fn() -> f64,
 }
 pub struct Res { pub mv: Mv, pub score: i32, pub depth: i32, pub nodes: u64, pub all: Vec<(Mv, i32)> }
 #[derive(Clone, Copy, Default)]
-pub struct Opt { pub time: f64, pub depth: i32, pub all: bool, pub nodes: u64 }
-impl Engine {
-    pub fn new(ttb: u32, now: fn() -> f64) -> Engine {
+pub struct Opt { pub time: f64, pub depth: i32, pub all: bool, pub nodes: u64, /// kayıt varsa kalınan derinlikten sür
+    pub sur: bool, /// arka plan dilimi (kaydı yazar)
+    pub arka: bool }
+/// Ne elle yazılmış değerlendirme ne ağ rok hakkını görür. Rakip vezir tahtadayken: hak sürüyorsa küçük artı,
+/// hak yitmiş ve şah d-f sütununda kalmışsa eksi (değerler kendi oyunlarımızın sonuçlarından, 620 bin konum).
+fn rok_hakki(p: &Pos) -> i32 {
+    let w = (p.phase - 12).clamp(0, 10);
+    if w == 0 { return 0 }
+    let mut v = 0;
+    for c in 0..2usize {
+        if p.pc(c ^ 1, 4) == 0 { continue }
+        let k = p.king(c) ^ (56 * c);
+        let s = match p.castle >> (2 * c) & 3 { 1 | 3 => 10, 2 => -6, _ => match k { 3 | 4 => -28, 5 => -8, _ => 0 } };
+        v += if c == p.stm { s } else { -s };
+    }
+    v * w / 10
+}
+/// en büyük değerin ilk yeri
+#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+#[inline(always)]
+fn enb(ms: &[i32]) -> (usize, i32) {
+    use core::arch::wasm32::*;
+    let n = ms.len();
+    if n < 4 { return enb1(ms) }
+    unsafe {
+        let p = ms.as_ptr();
+        let mut v = v128_load(p.add(n - 4) as *const v128);
+        let mut i = 0;
+        while i + 4 < n { v = i32x4_max(v, v128_load(p.add(i) as *const v128)); i += 4 }
+        v = i32x4_max(v, i32x4_shuffle::<2, 3, 0, 1>(v, v));
+        v = i32x4_max(v, i32x4_shuffle::<1, 0, 3, 2>(v, v));
+        let mut i = 0;
+        loop {
+            // son dörtlük geriye taşarak okunur; en büyük değer oraya kadar mutlaka bulunur
+            let j = i.min(n - 4);
+            let b = i32x4_bitmask(i32x4_eq(v, v128_load(p.add(j) as *const v128)));
+            if b != 0 || j < i { return (j + (b.trailing_zeros() as usize & 3), i32x4_extract_lane::<0>(v)) }
+            i += 4
+        }
+    }
+}
+#[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
+#[inline(always)]
+fn enb(ms: &[i32]) -> (usize, i32) { enb1(ms) }
+#[inline(always)]
+fn enb1(ms: &[i32]) -> (usize, i32) {
+    let (mut b, mut bs) = (0, ms[0]);
+    for (j, s) in ms.iter().enumerate().skip(1) { if *s > bs { bs = *s; b = j } }
+    (b, bs)
+}
+impl<const X: u32> Eng<X> {
+    pub fn new(ttb: u32, now: fn() -> f64) -> Self {
         let mut lmr = [[0u8; 64]; 64];
         for d in 1..64 { for i in 1..64 { lmr[d][i] = (0.75 + (d as f64).ln() * (i as f64).ln() / 2.25) as u8 } }
         let mut lmf = Box::new([[0i32; 64]; 64]);
         for d in 1..64 { for i in 1..64 { lmf[d][i] = ((0.75 + (d as f64).ln() * (i as f64).ln() / 2.25) * 1024.0) as i32 } }
-        Engine { p: Pos::new(), tt: vec![Tt::default(); 1 << ttb], ttm: (1 << ttb) - 1, rb: 0, pr: PT, gen: 0, ec: vec![(0, 0); ECN], pt: vec![PawnEnt::default(); PHN],
+        Eng { p: Pos::new(), tt: vec![Tt::default(); 1 << ttb], ttm: (1 << ttb) - 1, rb: 0, x2: 0, sr: [(0, 0, 0, 0); 8], srn: 0, pr: PT, gen: 0, ec: vec![Ec::default(); ECN], pt: vec![PawnEnt::default(); PHN],
             mv: vec![0; MAXPLY * 256 + 256], ms: vec![0; MAXPLY * 256 + 256], kil: [[0; 2]; MAXPLY + 2], his: Box::new([[0; 4096]; 2]), cmv: Box::new([[0; 64]; 16]),
-            pmv: [0; MAXPLY + 2], lmr, lmf, nodes: 0, next: 0, node_limit: 0, stop: false, t0: 0.0, hard: 0.0, root: (0, 0), x: 7, evs: [0; MAXPLY + 4], cx: [384; MAXPLY + 4], exc: [0; MAXPLY + 4], rd: 0, ch: vec![0; 1 << 20], cap: Box::new([[[0; 8]; 64]; 16]), cor: Box::new([[0; 16384]; 2]), now }
+            pmv: [0; MAXPLY + 2], lmr, lmf, nodes: 0, next: 0, node_limit: 0, stop: false, t0: 0.0, hard: 0.0, root: (0, 0), x: 7, evs: [0; MAXPLY + 4], cx: [384; MAXPLY + 4], exc: [0; MAXPLY + 4], nl: 0, rd: 0, ch: vec![0; 1 << 20], cap: Box::new([[[0; 8]; 64]; 16]), cor: Box::new([[0; 16384]; 2]), dz: vec![0; 5 << 15], dm: [384; MAXPLY + 4], now }
     }
     pub fn clear(&mut self) {
-        self.tt.fill(Tt::default()); self.clear_eval();
-        self.his.iter_mut().for_each(|h| h.fill(0)); self.cmv.iter_mut().for_each(|h| h.fill(0)); self.ch.fill(0); self.cor.iter_mut().for_each(|h| h.fill(0)); self.cap.iter_mut().for_each(|a| a.fill([0; 8]));
+        self.tt.fill(Tt::default()); self.clear_eval(); self.sr = [(0, 0, 0, 0); 8];
+        self.his.iter_mut().for_each(|h| h.fill(0)); self.cmv.iter_mut().for_each(|h| h.fill(0)); self.ch.fill(0); self.cor.iter_mut().for_each(|h| h.fill(0)); self.dz.fill(0); self.cap.iter_mut().for_each(|a| a.fill([0; 8]));
     }
-    #[inline(always)] fn on(&self, i: u32) -> bool { self.x >> i & 1 == 1 }
+    #[inline(always)] fn on(&self, i: u32) -> bool { (if X != 0 { X } else { self.x }) >> i & 1 == 1 }
+    /// bölen olarak kullanılan ayar: hızlı kopyada sabit
+    #[inline(always)] fn bol(&self, i: usize, en: i32) -> i32 { if X != 0 { PT[i].max(en) } else { self.pr[i].max(en) } }
+    #[inline(always)] fn on2(&self, i: u32) -> bool { self.x2 >> i & 1 == 1 }
     pub fn ayar(&mut self, p: [i32; PN]) {
         self.pr = p;
         for d in 1..64 { for i in 1..64 { self.lmf[d][i] = p[10] + ((d as f64).ln() * (i as f64).ln() * p[11] as f64) as i32 } }
     }
-    pub fn clear_eval(&mut self) { self.ec.fill((0, 0)); self.pt.fill(PawnEnt::default()) }
+    pub fn clear_eval(&mut self) { self.ec.fill(Ec::default()); self.pt.fill(PawnEnt::default()) }
     #[cold]
     fn time_up(&mut self) {
         self.next = self.nodes + 1024;
@@ -85,9 +157,9 @@ impl Engine {
         if self.ec[i].0 == self.p.hash { return self.ec[i].1 }
         let v = if self.p.net.as_ref().is_some_and(|n| n.ek) {
             let v = eval(&self.p, &mut self.pt);
-            if v.abs() > 2000 || self.p.pc(0, 0) == 0 || self.p.pc(1, 0) == 0 { v } else { v + self.p.nn_eval() }
+            if v.abs() > 2000 || self.p.pc(0, 0) == 0 || self.p.pc(1, 0) == 0 { v } else { v + self.p.nn_eval() + if self.on2(1) { rok_hakki(&self.p) } else { 0 } }
         } else if self.p.net.is_some() { let v = self.p.nn_eval(); nn_adjust(&self.p, v).clamp(-MB + 1, MB - 1) } else { eval(&self.p, &mut self.pt) };
-        self.ec[i] = (self.p.hash, v);
+        self.ec[i] = Ec(self.p.hash, v);
         v
     }
     #[inline(always)]
@@ -102,10 +174,26 @@ impl Engine {
         }
         let v = self.evaluate(); (v, v)
     }
+    /// tablo sıraları: piyon, hafif taş, beyazın taşları, siyahın taşları, son iki hamle
+    #[inline(always)]
+    fn dz_ix(&self, ply: usize) -> [usize; 5] {
+        let k = self.p.ckeys();
+        let h = (self.dm[ply] as u32) << 10 | if ply > 0 { self.dm[ply - 1] as u32 } else { 384 };
+        let s = self.p.stm << 14;
+        [s | k[0], 1 << 15 | s | k[1], 2 << 15 | s | k[2], 3 << 15 | s | k[3], 4 << 15 | s | (h.wrapping_mul(0x9E3779B1) >> 18) as usize]
+    }
+    #[inline(always)]
+    fn dz_al(&self, ix: &[usize; 5]) -> i32 { let mut t = 0; for i in ix { t += self.dz[*i] as i32 } t * 13 / 2048 }
+    /// fark: arama sonucu - düzeltilmiş statik puan
+    #[inline(always)]
+    fn dz_yaz(&mut self, ix: &[usize; 5], fark: i32, d: i32) {
+        let b = (fark.clamp(-512, 512) * 8 * d).clamp(-4096, 4096);
+        for i in ix { let h = &mut self.dz[*i]; *h += (b - (*h as i32 * b.abs() >> 14)) as i16 }
+    }
     fn is_rep(&self) -> bool {
         let p = &self.p;
         if p.half < 4 { return false }
-        let lim = p.hp.saturating_sub(p.half as usize);
+        let lim = p.hp.saturating_sub(p.half as usize).max(if self.on2(20) { self.nl } else { 0 });
         let mut i = p.hp as isize - 4;
         let mut one = !self.on(28);
         while i >= lim as isize { if p.keys[i as usize & 1023] == p.hash { if one || i as usize >= p.game_n { return true } one = true } i -= 2 }
@@ -116,6 +204,14 @@ impl Engine {
         let ix = self.p.hash as usize & self.ttm;
         if self.on(30) { let k = (self.p.hash >> 32) as u32; let b = ix & !3; for j in b..b + 4 { if self.tt[j].k == k && self.tt[j].f != 0 { return j } } }
         ix
+    }
+    /// hamle yapılmadan tablo satırını önbelleğe çağırır; sonucu etkilemez. wasm'da önden getirme komutu yok,
+    /// yerine boşa okuma denendi: %5 yavaşlattı
+    #[cfg(target_arch = "x86_64")]
+    #[inline(always)]
+    fn once(&self, m: Mv) {
+        let ix = self.p.key_after(m) as usize & self.ttm;
+        unsafe { use core::arch::x86_64::*; _mm_prefetch::<_MM_HINT_T0>(self.tt.as_ptr().wrapping_add(ix) as *const i8) }
     }
     #[inline(always)]
     fn tt_get(&self, ply: usize) -> Option<(Mv, i32, i32, u8)> {
@@ -150,6 +246,7 @@ impl Engine {
         let h = &self.his[p.stm];
         let (ct, cpt) = (self.on(1), self.on(11));
         let (c1, c2) = (self.cx[ply] << 10, if ply > 0 { self.cx[ply - 1] << 10 } else { 384 << 10 });
+        let (r1, r2): (&[i16; 1024], &[i16; 1024]) = (self.ch[c1..c1 + 1024].try_into().unwrap(), self.ch[c2..c2 + 1024].try_into().unwrap());
         for (m, s) in self.mv[base..n].iter().zip(&mut self.ms[base..n]) {
             let m = *m;
             let (c, k) = (p.at(mt(m)), mk(m));
@@ -157,22 +254,21 @@ impl Engine {
                 else if c != 6 || k == 1 { 100_000_000 + if k == 1 { 10 } else { ((c & 7) as i32 + 1) * 10 } - (p.at(mf(m)) & 7) as i32 + if k == 7 { 900 } else { 0 } + if cpt { ((c & 7) as i32 + 1) * 4000 + self.cap[p.at(mf(m)) & 15][mt(m)][c & 7] as i32 / 2 } else { 0 } }
                 else if k >= 4 { if k == 7 { 99_000_000 } else { -300_000_000 + k as i32 } }
                 else if m == k1 { 90_000_000 } else if m == k2 { 89_000_000 } else if m == cm { 88_000_000 }
-                else if ct { let i = p.at(mf(m)) << 6 | mt(m); h[(m & 4095) as usize] as i32 + self.ch[c1 | i] as i32 + self.ch[c2 | i] as i32 } else { h[(m & 4095) as usize] as i32 };
+                else if ct { let i = p.at(mf(m)) << 6 | mt(m); h[(m & 4095) as usize] as i32 + r1[i & 1023] as i32 + r2[i & 1023] as i32 } else { h[(m & 4095) as usize] as i32 };
         }
     }
     /// en yüksek puanlıyı öne alır; kötü alış (SEE<0) sıraya gelince sona atılır (SEE tembel hesaplanır)
     #[inline(always)]
     fn pick(&mut self, i: usize, n: usize) -> (Mv, i32) {
+        let e = if self.on(22) { 10 } else { 0 };
         let mv = &mut self.mv[i..n];
         let ms = &mut self.ms[i..n];
         loop {
-            let (mut b, mut bs) = (0, ms[0]);
-            for (j, s) in ms.iter().enumerate().skip(1) { if *s > bs { bs = *s; b = j } }
+            let (b, mut bs) = enb(ms);
             let m = mv[b];
             if bs >= 100_000_000 && bs < 200_000_000 {
                 let vt = if mk(m) == 1 { 0 } else { self.p.at(mt(m)) & 7 };
                 let a = self.p.at(mf(m)) & 7;
-                let e = if self.x >> 22 & 1 == 1 { 10 } else { 0 };
                 if VAL[a] > VAL[vt] + e && !self.p.see_ge(m, -e) { ms[b] -= 200_000_000; continue }
                 ms[b] += 200_000_000; // denetlendi
                 bs = ms[b];
@@ -191,7 +287,7 @@ impl Engine {
         if ply == 0 && self.on(31) && self.rb != 0 { ttm = self.rb }
         let oa = a;
         let (mut best, mut sp, mut bm) = (-INF, 0, 0);
-        if !chk { let (e, l) = self.eval_lazy(a, b); if l >= b { return l } sp = e; a = a.max(l); best = l }
+        if !chk { let (mut e, mut l) = self.eval_lazy(a, b); if self.on2(10) && e == l && e.abs() < 5000 { e += self.dz_al(&self.dz_ix(ply)); l = e } if l >= b { return l } sp = e; a = a.max(l); best = l }
         let base = ply * 256;
         let n = base + self.p.gen(&mut self.mv[base..base + 256], !chk);
         self.score(base, n, ply, ttm);
@@ -208,7 +304,10 @@ impl Engine {
             if !self.p.legal(m, pin) { continue }
             legal += 1;
             if chk && self.on(27) && legal > 2 && best > -MB && (s < 0 || mk(m) != 1 && mk(m) < 4 && self.p.at(mt(m)) == 6) { continue }
+            self.dm[ply + 1] = (self.p.at(mf(m)) << 6 | mt(m)) as u16;
             if self.on(21) { self.pmv[ply + 1] = m; self.cx[ply + 1] = self.p.at(mf(m)) << 6 | mt(m) }
+            #[cfg(target_arch = "x86_64")]
+            self.once(m);
             self.p.make(m);
             let s = -self.qs(-b, -a, ply + 1);
             self.p.unmake();
@@ -223,6 +322,11 @@ impl Engine {
     fn ab(&mut self, mut d: i32, mut a: i32, mut b: i32, ply: usize, cut: bool) -> i32 {
         if ply > 0 {
             if self.nodes >= self.next { self.time_up(); if self.stop { return 0 } }
+            if self.on2(20) {
+                // mat, 50 hamle kuralından önce gelir; iki at + şah yalın şaha karşı berabere (şah çekilmemişse)
+                if self.p.half >= 100 && self.p.chk != 0 && self.p.legal_list().is_empty() { return -MATE + ply as i32 }
+                if self.p.chk == 0 && self.p.nnk() { return 0 }
+            }
             if self.p.half >= 100 || self.is_rep() || self.p.insuff() { return 0 }
             a = a.max(-MATE + ply as i32); b = b.min(MATE - ply as i32 - 1);
             if a >= b { return a }
@@ -237,10 +341,12 @@ impl Engine {
         let tt = self.tt_get(ply);
         let mut ttm = 0;
         if let Some((m, s, td, f)) = tt { ttm = m; if !pv && ply > 0 && exc == 0 && td >= d && (f == 1 || f == 2 && s >= b || f == 3 && s <= a) { return s } }
+        if ply == 0 && self.on(31) && self.on2(20) && self.rb != 0 { ttm = self.rb } // süre dolarsa yarım derinlik ancak eski en iyi hamle ilk arandıysa güvenilir
         let mut ev = if chk { -INF } else { self.evaluate() };
         let us = self.p.stm;
         let ci = self.p.ph as usize & 16383;
         if self.on(5) && !chk && ev.abs() < 5000 { ev += self.cor[us][ci] as i32 / 64 }
+        let dzi = if self.on2(10) && !chk && ev.abs() < 5000 { let i = self.dz_ix(ply); ev += self.dz_al(&i); Some(i) } else { None };
         let sev = ev;
         self.evs[ply + 2] = ev;
         let imp = if self.on(0) { !chk && ply >= 2 && { let o = self.evs[ply]; if o == -INF { ply < 4 || self.evs[ply - 2] == -INF || ev > self.evs[ply - 2] } else { ev > o } } } else { true };
@@ -249,10 +355,10 @@ impl Engine {
             if d <= 7 && ev - if self.on(10) { self.pr[0] * d - self.pr[1] * imp as i32 } else if self.on(0) { 90 * d - 50 * imp as i32 } else { 80 * d } >= b && b.abs() < MB { return if self.on(14) { (ev + b) / 2 } else { ev } }
             let npm = self.p.col[us] & !(self.p.bb[0] | self.p.bb[5]) != 0;
             if d >= 2 && ev >= b && npm && self.pmv[ply] != 0 {
-                let r = if self.on(10) { (self.pr[2] + self.pr[3] * d) / 1024 + 3.min((ev - b) / self.pr[4].max(20)) } else if self.on(13) { 4 + d / 3 + 3.min((ev - b) / 200) } else { 3 + (d >> 2) + 3.min((ev - b) / 200) };
-                self.p.make_null(); self.pmv[ply + 1] = 0; self.cx[ply + 1] = 384;
+                let r = if self.on(10) { (self.pr[2] + self.pr[3] * d) / 1024 + 3.min((ev - b) / self.bol(4, 20)) } else if self.on(13) { 4 + d / 3 + 3.min((ev - b) / 200) } else { 3 + (d >> 2) + 3.min((ev - b) / 200) };
+                self.p.make_null(); let nl = std::mem::replace(&mut self.nl, self.p.hp); self.pmv[ply + 1] = 0; self.cx[ply + 1] = 384; self.dm[ply + 1] = 384;
                 let s = -self.ab(d - 1 - r, -b, -b + 1, ply + 1, !cut);
-                self.p.unmake_null();
+                self.p.unmake_null(); self.nl = nl;
                 if self.stop { return 0 }
                 if s >= b { return if s > MB { b } else { s } }
             }
@@ -274,16 +380,17 @@ impl Engine {
         let n = base + self.p.gen(&mut self.mv[base..base + 256], false);
         self.score(base, n, ply, ttm);
         let pin = self.p.pinned();
-        let disc = self.p.blockers(self.p.king(us ^ 1), us) & self.p.col[us];
         let (mut best, mut bm, mut legal, mut quiets) = (-INF, 0, 0usize, 0);
         let oa = a;
-        let mut ql = [0 as Mv; 64];
+        // sıfırlanmayan yığın dizileri: yalnızca yazılan [..nq] / [..nc] okunur
+        let mut ql = [const { std::mem::MaybeUninit::<Mv>::uninit() }; 64];
         let mut nq = 0;
-        let mut cl = [0 as Mv; 32];
+        let mut cl = [const { std::mem::MaybeUninit::<Mv>::uninit() }; 32];
         let mut nc = 0;
         let ttc = self.on(12) && ttm != 0 && (self.p.at(mt(ttm)) != 6 || mk(ttm) >= 4);
         let (c1, c2) = (self.cx[ply] << 10, if ply > 0 { self.cx[ply - 1] << 10 } else { 384 << 10 });
         let fut = !pv && !chk && d <= if self.on(8) { 9 } else { 6 } && ev + if self.on(10) { self.pr[7] + self.pr[8] * d } else { 100 + 90 * d } <= a;
+        let disc = if fut || self.on2(6) && !pv && !chk && d <= 9 { self.p.blockers(self.p.king(us ^ 1), us) & self.p.col[us] } else { 0 };
         for i in base..n {
             let (m, ms) = self.pick(i, n);
             if m == exc && exc != 0 { continue }
@@ -295,15 +402,23 @@ impl Engine {
                     if self.on(6) && !self.p.see_ge(m, -50 * d) { continue }
                 } else if ms < 0 && !self.p.see_ge(m, -if self.on(10) { self.pr[9] } else { 90 } * d) { continue }
             }
+            if self.on2(6) && ply > 0 && best > -MB && !chk && quiet && legal > 1 && d <= 9 && ms < 88_000_000 {
+                let ld = (d - 1 - (self.lmf[d as usize][(legal + 1).min(63)] - ms * 1024 / self.pr[12].max(1000) >> 10)).clamp(0, d);
+                if ld <= 4 && ms < -3000 * ld - 2000 { continue }
+                if !pv && ld <= 6 && sev + 110 + 100 * ld <= a && !self.p.quiet_checks(m, disc) { continue }
+                if !self.p.see_ge(m, -22 * ld * ld) { continue }
+            }
             if !self.p.legal(m, pin) { continue }
             legal += 1;
             let pi = self.p.at(mf(m)) << 6 | mt(m);
             if quiet && fut && ply > 0 && best > -MB && !self.p.quiet_checks(m, disc) { quiets += 1; continue }
+            #[cfg(target_arch = "x86_64")]
+            self.once(m);
             self.p.make(m);
             let gc = self.p.chk != 0;
-            if quiet { quiets += 1; if nq < 64 { ql[nq] = m; nq += 1 } }
-            else if nc < 32 { cl[nc] = m; nc += 1 }
-            self.pmv[ply + 1] = m; self.cx[ply + 1] = pi;
+            if quiet { quiets += 1; if nq < 64 { ql[nq].write(m); nq += 1 } }
+            else if nc < 32 { cl[nc].write(m); nc += 1 }
+            self.pmv[ply + 1] = m; self.cx[ply + 1] = pi; self.dm[ply + 1] = pi as u16;
             let mut s;
             let nd = d - 1 + if m == ttm { sx } else { 0 };
             if legal == 1 { s = -self.ab(nd, -b, -a, ply + 1, if self.on(18) { !pv && !cut } else { false }) }
@@ -320,7 +435,7 @@ impl Engine {
                     r = if self.on(24) || self.on(10) {
                         let (di, li) = (d.min(63) as usize, legal.min(63));
                         let hs = h0 + self.ch[c1 | pi] as i32 + self.ch[c2 | pi] as i32;
-                        (((r - self.lmr[di][li] as i32) * 1024 + self.lmf[di][li] - hs * 1024 / if self.on(10) { self.pr[12].max(1000) } else { 9000 }) >> 10).max(0).min(d - 2)
+                        (((r - self.lmr[di][li] as i32) * 1024 + self.lmf[di][li] - hs * 1024 / if self.on(10) { self.bol(12, 1000) } else { 9000 }) >> 10).max(0).min(d - 2)
                     } else { (r - h).max(0).min(d - 2) };
                 } else if self.on(4) && d >= 3 && legal > 2 && !quiet && !gc && ms < 0 { r = (self.lmr[d.min(63) as usize][legal.min(63)] as i32 / 2 + 1 - pv as i32).max(0).min(d - 2) }
                 let cc = if self.on(23) && r == 0 { !cut } else { true };
@@ -348,13 +463,14 @@ impl Engine {
                             if pm != 0 { self.cmv[self.p.at(mt(pm))][mt(pm)] = m }
                             let bon = if self.on(26) { if self.on(10) { (self.pr[17] * d - self.pr[17] / 2).clamp(40, 1600) } else { (160 * d - 80).clamp(80, 1600) } } else { (d * d * 16).min(1600) };
                             for q in &ql[..nq] {
+                                let q = unsafe { q.assume_init_ref() };
                                 let h = &mut self.his[us][(*q & 4095) as usize];
                                 let g = if *q == m { bon } else { -bon };
                                 *h += (g - (*h as i32 * bon >> 14)) as i16;
                                 if self.on(1) { let i = self.p.at(mf(*q)) << 6 | mt(*q); for c in [c1, c2] { let h = &mut self.ch[c | i]; *h += (g - (*h as i32 * bon >> 14)) as i16 } }
                             }
                         }
-                        if self.on(11) { let bon = (d * d * 16).min(1600); for q in &cl[..nc] { let h = &mut self.cap[self.p.at(mf(*q)) & 15][mt(*q)][self.p.at(mt(*q)) & 7]; *h += ((if *q == m { bon } else { -bon }) - (*h as i32 * bon >> 14)) as i16 } }
+                        if self.on(11) { let bon = (d * d * 16).min(1600); for q in &cl[..nc] { let q = unsafe { q.assume_init_ref() }; let h = &mut self.cap[self.p.at(mf(*q)) & 15][mt(*q)][self.p.at(mt(*q)) & 7]; *h += ((if *q == m { bon } else { -bon }) - (*h as i32 * bon >> 14)) as i16 } }
                         break;
                     }
                 }
@@ -367,27 +483,38 @@ impl Engine {
             let w = (d + 1).min(16); let h = &mut self.cor[us][ci];
             *h = ((*h as i32 * (256 - w) + (best - sev + *h as i32 / 64).clamp(-256, 256) * 64 * w) / 256).clamp(-6400, 6400) as i16;
         }
+        if let Some(i) = dzi {
+            if best.abs() < 5000 && (bm == 0 || best <= oa || self.p.at(mt(bm)) == 6 && mk(bm) < 4) && !(best >= b && best <= sev) && !(best <= oa && best >= sev) { self.dz_yaz(&i, best - sev, d) }
+        }
         if best <= oa && self.on(20) { bm = 0 }
         self.tt_put(d, best, if best >= b { 2 } else if best > oa { 1 } else { 3 }, bm, ply);
         best
     }
     /// Kök konum `self.p`'de hazır (geçmiş anahtarları keys[..game_n] içinde).
     pub fn run(&mut self, o: Opt) -> Res {
-        self.gen = self.gen.wrapping_add(1);
+        // aynı bellek düzeni (repr(C)); fark yalnızca derleme zamanı sabiti
+        if X == 0 && self.x == CANLI && self.pr == PT { return unsafe { (*(self as *mut Self as *mut Eng<CANLI>)).run(o) } }
+        // aynı konumun sonraki dilimi: tablo yaşlanmaz, geçmişler sönmez, kalınan derinlikten sürer
+        let sig = if o.sur { self.sig() } else { 0 };
+        let si = if o.sur && self.on2(19) { self.sr.iter().position(|e| e.0 == sig && e.1 > 0) } else { None };
+        let sur = si.is_some();
+        if !sur && !o.arka { self.gen = self.gen.wrapping_add(1) }
         self.nodes = 0; self.stop = false; self.t0 = (self.now)(); self.next = 0; self.node_limit = o.nodes; self.hard = 0.0;
         self.p.acc_reset();
-        self.kil = [[0; 2]; MAXPLY + 2]; self.pmv = [0; MAXPLY + 2];
-        for h in self.his.iter_mut() { for x in h.iter_mut() { *x >>= 2 } }
+        self.pmv = [0; MAXPLY + 2];
+        if !sur { self.kil = [[0; 2]; MAXPLY + 2]; for h in self.his.iter_mut() { for x in h.iter_mut() { *x >>= 2 } } }
         let rm = self.p.legal_list();
         if rm.is_empty() { return Res { mv: 0, score: if self.p.chk != 0 { -MATE } else { 0 }, depth: 0, nodes: 0, all: vec![] } }
         self.rd = 64;
         if o.all { return self.run_all(o, rm) }
         self.hard = o.time;
-        self.evs = [-INF; MAXPLY + 4]; self.cx = [384; MAXPLY + 4]; self.exc = [0; MAXPLY + 4]; self.rd = 64;
+        self.evs = [-INF; MAXPLY + 4]; self.cx = [384; MAXPLY + 4]; self.dm = [384; MAXPLY + 4]; self.exc = [0; MAXPLY + 4]; self.nl = 0; self.rd = 64;
         let maxd = 64.min(if o.depth > 0 && (o.time <= 0.0 || o.depth > 20) { o.depth } else { 64 });
         let (mut best, mut bs, mut done) = (rm[0], 0, 0); self.rb = 0;
         if rm.len() == 1 && o.time > 0.0 { self.hard = o.time.min(50.0) }
-        for d in 1..=maxd {
+        let mut d0 = 1;
+        if let Some(i) = si { let e = self.sr[i]; (d0, bs, best) = (e.1 + 1, e.2, e.3); done = e.1 }
+        for d in d0..=maxd {
             self.root = (0, 0); self.rd = d;
             let (mut a, mut b, mut w) = (-INF, INF, if self.on(10) { self.pr[14].max(5) } else { 30 });
             if d >= 4 { a = (bs - w).max(-INF); b = (bs + w).min(INF) }
@@ -405,6 +532,7 @@ impl Engine {
             if s.abs() > MB && d > 6 { break }
             if o.time > 0.0 && (self.now)() - self.t0 > o.time * if self.on(31) { 1.0 } else { 0.5 } { break }
         }
+        if o.arka { let i = si.unwrap_or_else(|| { self.srn = (self.srn + 1) & 7; self.srn }); self.sr[i] = (sig, done, bs, best) } else { self.sr = [(0, 0, 0, 0); 8] }
         Res { mv: best, score: bs, depth: done, nodes: self.nodes, all: vec![] }
     }
     fn run_all(&mut self, o: Opt, rm: Vec<Mv>) -> Res {
@@ -428,6 +556,12 @@ impl Engine {
         }
         all.sort_by_key(|x| -x.1);
         Res { mv: all[0].0, score: all[0].1, depth: done, nodes: self.nodes, all }
+    }
+    /// konum + 50 hamle içindeki geçmiş: aynıysa arka plandaki sonuç geçerli
+    fn sig(&self) -> u64 {
+        let n = self.p.game_n; let mut h = self.p.hash;
+        for i in n.saturating_sub(self.p.half as usize)..n { h = (h ^ self.p.keys[i & 1023]).wrapping_mul(0x9E3779B97F4A7C15).rotate_left(29) }
+        h | 1
     }
     /// oyun geçmişi + konum
     pub fn setup(&mut self, fen: &str, hist: &[u64]) -> bool {

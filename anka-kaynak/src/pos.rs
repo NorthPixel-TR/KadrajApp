@@ -1,6 +1,6 @@
 //! Tahta: bitboard + kare dizisi, artımlı Zobrist / kare tablosu / evre, hamle üretimi, SEE, NNUE akümülatörü.
 use crate::att::*;
-use crate::nnue::{upd, Net};
+use crate::nnue::{upd, upd_dot, Hiz, Net};
 use crate::params::PST;
 pub const NP: usize = 6; // boş kare: tür 6
 pub const VAL: [i32; 8] = [100, 320, 330, 500, 900, 20000, 0, 0];
@@ -20,7 +20,7 @@ const fn mix(i: u64) -> u64 {
     z = (z ^ (z >> 27)).wrapping_mul(0x94D049BB133111EB);
     z ^ (z >> 31)
 }
-static ZP: [[u64; 64]; 16] = { let mut t = [[0; 64]; 16]; let mut p = 0; while p < 16 { let mut s = 0; while s < 64 { t[p][s] = mix((p * 64 + s) as u64); s += 1 } p += 1 } t };
+static ZP: [[u64; 64]; 16] = { let mut t = [[0; 64]; 16]; let mut p = 0; while p < 16 { let mut s = 0; while s < 64 { t[p][s] = if p == 6 { 0 } else { mix((p * 64 + s) as u64) }; s += 1 } p += 1 } t };
 static ZC: [u64; 16] = { let mut t = [0; 16]; let mut i = 0; while i < 16 { t[i] = mix(2000 + i as u64); i += 1 } t };
 static ZE: [u64; 8] = { let mut t = [0; 8]; let mut i = 0; while i < 8 { t[i] = mix(3000 + i as u64); i += 1 } t };
 const ZS: u64 = mix(4000);
@@ -31,8 +31,10 @@ static PSQ: [[i32; 64]; 16] = {
     while p < 6 { let mut s = 0; while s < 64 { t[p][s] = PST[p * 64 + (s ^ 56)]; t[8 + p][s] = -PST[p * 64 + s]; s += 1 } p += 1 }
     t
 };
+/// taş -> ck sırası
+const CKI: [u8; 16] = [0, 1, 1, 2, 2, 3, 0, 0, 4, 5, 5, 6, 6, 7, 0, 0];
 #[derive(Clone, Copy, Default)]
-struct Undo { ph: u64, chk: u64, psq: i32, phase: i32, half: i32, mv: Mv, castle: u8, ep: u8, cap: u8 }
+struct Undo { ck: [u32; 8], ph: u64, chk: u64, psq: i32, phase: i32, half: i32, mv: Mv, castle: u8, ep: u8, cap: u8 }
 #[derive(Clone, Copy, Default)]
 struct Dirty { na: u8, ns: u8, add: [(u8, u8); 2], sub: [(u8, u8); 2] }
 const HMAX: usize = 1024;
@@ -45,6 +47,8 @@ pub struct Pos {
     pub hash: u64,
     /// yalnızca piyonların anahtarı
     pub ph: u64,
+    /// düzeltme tablosu anahtarları: renk << 2 | sınıf (0 piyon, 1 at+fil, 2 kale+vezir, 3 şah)
+    pub ck: [u32; 8],
     /// sıradaki tarafa şah çeken taşlar
     pub chk: u64,
     pub psq: i32,
@@ -58,9 +62,9 @@ pub struct Pos {
     pub hp: usize,
     pub game_n: usize,
     pub net: Option<Net>,
-    acc: Vec<i16>,
+    acc: Hiz,
     /// bölge başına son toplam ve o anki taşlar: şah bölge değiştirince yalnızca fark eklenir
-    fin: Vec<i16>,
+    fin: Hiz,
     finb: [[[u64; 8]; 8]; 2],
     ok: [[bool; 2]; AMAX],
     dirty: [Dirty; AMAX],
@@ -69,8 +73,8 @@ pub struct Pos {
 impl Pos {
     pub fn new() -> Pos {
         init();
-        Pos { bb: [0; 8], col: [0; 2], board: [6; 64], stm: 0, hash: 0, ph: 0, chk: 0, psq: 0, phase: 0, half: 0, full: 1, castle: 0, ep: 64,
-            un: [Undo::default(); HMAX], keys: [0; HMAX], hp: 0, game_n: 0, net: None, acc: vec![], fin: vec![], finb: [[[0; 8]; 8]; 2], ok: [[false; 2]; AMAX], dirty: [Dirty::default(); AMAX], ai: 0 }
+        Pos { bb: [0; 8], col: [0; 2], board: [6; 64], stm: 0, hash: 0, ph: 0, ck: [0; 8], chk: 0, psq: 0, phase: 0, half: 0, full: 1, castle: 0, ep: 64,
+            un: [Undo::default(); HMAX], keys: [0; HMAX], hp: 0, game_n: 0, net: None, acc: Hiz::default(), fin: Hiz::default(), finb: [[[0; 8]; 8]; 2], ok: [[false; 2]; AMAX], dirty: [Dirty::default(); AMAX], ai: 0 }
     }
     #[inline(always)] pub fn occ(&self) -> u64 { self.col[0] | self.col[1] }
     #[inline(always)] pub fn pc(&self, c: usize, t: usize) -> u64 { self.bb[t & 7] & self.col[c & 1] }
@@ -94,19 +98,21 @@ impl Pos {
         self.put(p, s);
         self.hash ^= ZP[p & 15][s & 63]; self.psq += PSQ[p & 15][s & 63]; self.phase += PH[p & 7];
         if p & 7 == 0 { self.ph ^= ZP[p & 15][s & 63] }
+        self.ck[CKI[p & 15] as usize & 7] ^= ZP[p & 15][s & 63] as u32;
     }
     #[inline(always)]
     fn rem_h(&mut self, p: usize, s: usize) {
         self.rem(p, s);
         self.hash ^= ZP[p & 15][s & 63]; self.psq -= PSQ[p & 15][s & 63]; self.phase -= PH[p & 7];
         if p & 7 == 0 { self.ph ^= ZP[p & 15][s & 63] }
+        self.ck[CKI[p & 15] as usize & 7] ^= ZP[p & 15][s & 63] as u32;
     }
     fn set_ep(&mut self, s: usize) {
         // yalnızca sıradaki tarafın bir piyonu alabilecekse
         if PAWN[self.stm ^ 1][s & 63] & self.pc(self.stm, 0) != 0 { self.ep = s as u8; self.hash ^= ZE[s & 7] }
     }
     pub fn set_fen(&mut self, fen: &str) -> bool {
-        self.bb = [0; 8]; self.col = [0; 2]; self.board = [6; 64]; self.hash = 0; self.ph = 0; self.psq = 0; self.phase = 0; self.ep = 64; self.hp = 0; self.game_n = 0;
+        self.bb = [0; 8]; self.col = [0; 2]; self.board = [6; 64]; self.hash = 0; self.ph = 0; self.ck = [0; 8]; self.psq = 0; self.phase = 0; self.ep = 64; self.hp = 0; self.game_n = 0;
         let mut it = fen.split_whitespace();
         let (mut r, mut f) = (7i32, 0i32);
         for ch in it.next().unwrap_or("").bytes() {
@@ -194,17 +200,18 @@ impl Pos {
     #[inline(always)] pub fn pinned(&self) -> u64 { self.blockers(self.king(self.stm), self.stm ^ 1) & self.col[self.stm] }
     /// sözde yasal hamleler; şah altındayken yalnızca kaçışlar (açmaz denetimi `legal`de)
     pub fn gen(&self, out: &mut [Mv], caps: bool) -> usize {
+        let out: &mut [Mv; 256] = (&mut out[..256]).try_into().unwrap();
         let us = self.stm;
         let (own, opp) = (self.col[us], self.col[us ^ 1]);
         let occ = own | opp;
         let k = self.king(us);
         let mut n = 0;
-        macro_rules! push { ($m:expr) => {{ if n < out.len() { out[n] = $m; n += 1 } }} }
+        macro_rules! push { ($m:expr) => {{ if n < 256 { out[n] = $m; n += 1 } }} }
         macro_rules! ser { ($f:expr, $b:expr) => {{ let mut b = $b; while b != 0 { let t = pop(&mut b); push!(($f | t << 6) as Mv) } }} }
         let mut tgt = if caps { opp } else { !own };
         ser!(k, KING[k] & tgt);
         if self.chk != 0 {
-            if self.chk & (self.chk - 1) != 0 { return n }
+            if self.chk & (self.chk - 1) != 0 { return n.min(256) }
             tgt &= self.chk | BTW[k][self.chk.trailing_zeros() as usize & 63];
         }
         let mut b = self.pc(us, 1); while b != 0 { let s = pop(&mut b); ser!(s, KNIGHT[s & 63] & tgt) }
@@ -242,7 +249,7 @@ impl Pos {
                 }
             }
         }
-        n
+        n.min(256)
     }
     #[inline(always)]
     pub fn legal(&self, m: Mv, pinned: u64) -> bool {
@@ -277,9 +284,17 @@ impl Pos {
     #[inline(always)]
     fn save(&mut self, m: Mv, cap: u8) {
         let i = self.hp & (HMAX - 1);
-        self.un[i] = Undo { ph: self.ph, chk: self.chk, psq: self.psq, phase: self.phase, half: self.half, mv: m, castle: self.castle, ep: self.ep, cap };
+        self.un[i] = Undo { ck: self.ck, ph: self.ph, chk: self.chk, psq: self.psq, phase: self.phase, half: self.half, mv: m, castle: self.castle, ep: self.ep, cap };
         self.keys[i] = self.hash;
         self.hp += 1;
+    }
+    #[cfg(target_arch = "x86_64")]
+    /// düz hamle ve alışta m'den sonraki anahtar (rok, geçerken alma, terfi, hak ve sütun değişimi hariç): yalnızca önden okuma için
+    #[inline(always)]
+    pub fn key_after(&self, m: Mv) -> u64 {
+        let (f, t) = (mf(m), mt(m));
+        let p = self.at(f) & 15;
+        self.hash ^ ZP[p][f] ^ ZP[p][t] ^ ZP[self.at(t) & 15][t] ^ ZS
     }
     pub fn make(&mut self, m: Mv) {
         let (f, t, k) = (mf(m), mt(m), mk(m));
@@ -291,9 +306,17 @@ impl Pos {
         if self.ep < 64 { self.hash ^= ZE[self.ep as usize & 7]; self.ep = 64 }
         let mut d = Dirty::default();
         if cap != 6 { self.rem_h(cap, cs); d.sub[1] = (cap as u8, cs as u8); d.ns = 1 }
-        self.rem_h(p, f);
         let np = if k >= 4 { us << 3 | (k as usize - 3) } else { p };
-        self.put_h(np, t);
+        if k < 4 {
+            // aynı taş f → t: bitboard, anahtar ve kare puanı tek seferde
+            let (ft, pp) = (bit(f) | bit(t), p & 15);
+            self.board[f] = 6; self.board[t] = p as u8;
+            self.bb[p & 7] ^= ft; self.col[us & 1] ^= ft;
+            let z = ZP[pp][f] ^ ZP[pp][t];
+            self.hash ^= z; if p & 7 == 0 { self.ph ^= z }
+            self.ck[CKI[pp] as usize & 7] ^= z as u32;
+            self.psq += PSQ[pp][t] - PSQ[pp][f];
+        } else { self.rem_h(p, f); self.put_h(np, t) }
         d.sub[0] = (p as u8, f as u8); d.ns += 1;
         d.add[0] = (np as u8, t as u8); d.na = 1;
         if k == 2 {
@@ -322,8 +345,11 @@ impl Pos {
         self.stm ^= 1;
         let us = self.stm;
         let p = self.at(t);
-        self.rem(p, t);
-        self.put(if k >= 4 { us << 3 } else { p }, f);
+        if k < 4 {
+            let ft = bit(f) | bit(t);
+            self.board[t] = 6; self.board[f] = p as u8;
+            self.bb[p & 7] ^= ft; self.col[us & 1] ^= ft;
+        } else { self.rem(p, t); self.put(us << 3, f) }
         if u.cap != 6 { self.put(u.cap as usize, if k == 1 { t ^ 8 } else { t }) }
         if k == 2 { let (rf, rt) = if t > f { (t + 1, t - 1) } else { (t - 2, t + 1) }; self.rem(us << 3 | 3, rt); self.put(us << 3 | 3, rf) }
         self.full -= us as i32;
@@ -331,7 +357,7 @@ impl Pos {
     }
     #[inline(always)]
     fn restore(&mut self, u: &Undo) {
-        self.ph = u.ph; self.chk = u.chk; self.psq = u.psq; self.phase = u.phase; self.half = u.half; self.castle = u.castle; self.ep = u.ep;
+        self.ck = u.ck; self.ph = u.ph; self.chk = u.chk; self.psq = u.psq; self.phase = u.phase; self.half = u.half; self.castle = u.castle; self.ep = u.ep;
         self.hash = self.keys[self.hp & (HMAX - 1)];
     }
     pub fn make_null(&mut self) {
@@ -384,9 +410,9 @@ impl Pos {
     pub fn acc_reset(&mut self) {
         self.ai = 0; self.ok[0] = [false; 2];
         if let Some(n) = &self.net {
-            self.acc.resize(AMAX * 2 * n.h, 0);
-            self.finb = [[[0; 8]; 8]; 2]; self.fin.clear();
-            for _ in 0..16 { self.fin.extend_from_slice(&n.fb) }
+            if self.acc.len() != AMAX * 2 * n.h { self.acc = Hiz::yeni(AMAX * 2 * n.h); self.fin = Hiz::yeni(16 * n.h) }
+            self.finb = [[[0; 8]; 8]; 2];
+            for a in self.fin.chunks_mut(n.h) { a.copy_from_slice(&n.fb) }
         }
     }
     fn refresh(&mut self, i: usize, c: usize) {
@@ -407,39 +433,49 @@ impl Pos {
         self.acc[(i * 2 + c) * h..(i * 2 + c + 1) * h].copy_from_slice(a);
         self.ok[i][c] = true;
     }
-    fn acc_ready(&mut self, c: usize) {
+    /// c bakışının toplamını hazırlar ve `cik` ağırlık yarısıyla (0 sıradaki, 1 öteki) çıkışını döndürür
+    #[inline(always)]
+    fn acc_dot(&mut self, c: usize, cik: usize, tas: u32) -> i64 {
         let i = self.ai & (AMAX - 1);
-        if self.ok[i][c] { return }
-        let ks = self.king(c) ^ (56 * c);
-        let Some(n) = &self.net else { return };
-        let y = n.yon(ks);
-        let mut j = i;
-        while j > 0 && !self.ok[j][c] {
-            let d = &self.dirty[j];
-            // şah bölge değiştirdiyse bu bakış baştan toplanır
-            if d.ns > 0 && d.sub[0].0 as usize == c << 3 | 5 && n.yon(d.sub[0].1 as usize ^ (56 * c)) != y { return self.refresh(i, c) }
-            j -= 1
+        if !self.ok[i][c] {
+            let ks = self.king(c) ^ (56 * c);
+            let Some(n) = &self.net else { return 0 };
+            let y = n.yon(ks);
+            let mut j = i;
+            let mut taze = false;
+            while j > 0 && !self.ok[j][c] {
+                // şah bölge değiştirdiyse bu bakış baştan toplanır
+                if n.kb > 1 { let d = &self.dirty[j]; if d.ns > 0 && d.sub[0].0 as usize == c << 3 | 5 && n.yon(d.sub[0].1 as usize ^ (56 * c)) != y { taze = true; break } }
+                j -= 1
+            }
+            if taze || !self.ok[j][c] || i - j > 8 { self.refresh(i, c) }
+            else {
+                let h = n.h;
+                for x in j + 1..=i {
+                    let d = &self.dirty[x];
+                    let (lo, hi) = self.acc.split_at_mut(x * 2 * h);
+                    let src = &lo[((x - 1) * 2 + c) * h..][..h];
+                    let dst = &mut hi[c * h..][..h];
+                    let r = |q: (u8, u8)| n.row(y.0 + feat(c, q.0, q.1 ^ y.1 as u8));
+                    let (na, ns) = (d.na as usize, d.ns as usize);
+                    self.ok[x][c] = true;
+                    if na == 0 { dst.copy_from_slice(src); continue }
+                    let (a0, s0) = (r(d.add[0]), r(d.sub[0]));
+                    let (a, s) = ([a0, if na > 1 { r(d.add[1]) } else { a0 }], [s0, if ns > 1 { r(d.sub[1]) } else { s0 }]);
+                    if x == i && n.fast { let w = n.cikis(tas); return upd_dot(dst, src, &a[..na], &s[..ns], if cik == 0 { w.0 } else { w.1 }) }
+                    upd(dst, src, &a[..na], &s[..ns]);
+                }
+            }
         }
-        if !self.ok[j][c] || i - j > 8 { return self.refresh(i, c) }
-        let h = n.h;
-        for x in j + 1..=i {
-            let d = self.dirty[x];
-            let (lo, hi) = self.acc.split_at_mut(x * 2 * h);
-            let src = &lo[((x - 1) * 2 + c) * h..((x - 1) * 2 + c + 1) * h];
-            let r = |q: (u8, u8)| if q.0 & 7 < 6 { n.row(y.0 + feat(c, q.0, q.1 ^ y.1 as u8)) } else { &n.fb[..] };
-            let (a, s) = ([r(d.add[0]), r(d.add[1])], [r(d.sub[0]), r(d.sub[1])]);
-            upd(&mut hi[c * h..(c + 1) * h], src, &a[..d.na as usize], &s[..d.ns as usize]);
-            self.ok[x][c] = true;
-        }
+        let Some(n) = &self.net else { return 0 };
+        let w = n.cikis(tas);
+        n.yari(&self.acc[(i * 2 + c) * n.h..][..n.h], if cik == 0 { w.0 } else { w.1 })
     }
     pub fn nn_eval(&mut self) -> i32 {
-        self.acc_ready(0); self.acc_ready(1);
+        let t = (self.col[0] | self.col[1]).count_ones();
+        let s = self.acc_dot(0, self.stm, t) + self.acc_dot(1, self.stm ^ 1, t);
         let Some(n) = &self.net else { return 0 };
-        let i = self.ai & (AMAX - 1);
-        let h = n.h;
-        let (a, b) = self.acc[i * 2 * h..(i + 1) * 2 * h].split_at(h);
-        let c = (self.col[0] | self.col[1]).count_ones();
-        if self.stm == 0 { n.out(a, b, c) } else { n.out(b, a, c) }
+        Net::puan(s, n.cikis(t).2)
     }
     pub fn nn_scratch(&mut self) -> i32 { let i = self.ai & (AMAX - 1); self.refresh(i, 0); self.refresh(i, 1); self.nn_eval() }
     pub fn legal_list(&self) -> Vec<Mv> {
@@ -457,6 +493,15 @@ impl Pos {
         for &m in &b[..n] { if self.legal(m, p) { if d == 1 { c += 1 } else { self.make(m); c += self.perft(d - 1); self.unmake() } } }
         c
     }
+    /// düzeltme anahtarları: piyon, hafif taş + şahlar, beyazın taşları, siyahın taşları (piyonlar hariç)
+    #[inline(always)]
+    pub fn ckeys(&self) -> [usize; 4] {
+        let k = &self.ck;
+        [k[0] ^ k[4], k[1] ^ k[5] ^ k[3] ^ k[7], k[1] ^ k[2] ^ k[3], k[5] ^ k[6] ^ k[7]].map(|v| v as usize & 16383)
+    }
+    /// K+A+A – K
+    #[inline(always)]
+    pub fn nnk(&self) -> bool { let o = self.occ(); o.count_ones() == 4 && o == self.bb[5] | self.bb[1] && (self.bb[1] & self.col[0] == 0 || self.bb[1] & self.col[1] == 0) }
     pub fn insuff(&self) -> bool {
         self.bb[0] | self.bb[3] | self.bb[4] == 0 && { let x = self.bb[1] | self.bb[2]; (x & self.col[0]).count_ones() <= 1 && (x & self.col[1]).count_ones() <= 1 }
     }

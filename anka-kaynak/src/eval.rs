@@ -55,7 +55,7 @@ pub fn eval(p: &Pos, tab: &mut [PawnEnt]) -> i32 {
     let k = [p.king(0), p.king(1)];
     let pa = [pawn_att(0, p.pc(0, 0)), pawn_att(1, p.pc(1, 0))];
     let mut at = [KING[k[0]], KING[k[1]]];
-    let mut ck = [(0u64, 0u8); 32];
+    let mut ck = [const { std::mem::MaybeUninit::<(u64, u8)>::uninit() }; 32]; // yalnızca [..nck] okunur
     let mut nck = 0;
     let mut ku = [(0usize, 0i32); 2];
     for c in 0..2 {
@@ -70,14 +70,15 @@ pub fn eval(p: &Pos, tab: &mut [PawnEnt]) -> i32 {
         let flip = 7 * c;
         let (mut s, mut au, mut an) = (0i32, 0usize, 0i32);
         let thr = own & epa;
-        for t in 1..5 { s += n(thr & p.bb[t]) * THR[t + 1] }
+        if thr & !p.bb[0] != 0 { for t in 1..5 { s += n(thr & p.bb[t]) * THR[t + 1] } }
         // önü kendi piyonuyla kapalı hafif taşlar
         let minors = p.bb[1] | p.bb[2];
         s += n(own & minors & if c == 0 { pawns >> 8 } else { pawns << 8 }) * MBP;
         let or = opa & own & if c == 0 { 0xFFFFFFu64 << 24 } else { 0xFFFFFFu64 << 16 };
-        s += n(or & p.bb[1]) * OUT[0] + n(or & p.bb[2]) * OUT[1];
+        if or & minors != 0 { s += n(or & p.bb[1]) * OUT[0] + n(or & p.bb[2]) * OUT[1] }
         let mut all = 0u64;
-        for t in 1..5usize {
+        macro_rules! tur { ($t:expr) => {{
+            let t: usize = $t;
             let mut b = own & p.bb[t];
             while b != 0 {
                 let q = pop(&mut b);
@@ -88,7 +89,7 @@ pub fn eval(p: &Pos, tab: &mut [PawnEnt]) -> i32 {
                 let mut x = a & vict;
                 while x != 0 { let g = pop(&mut x); s += TAT[((t + 1) * 8 + (p.at(g) & 7) + 1) & 63] }
                 let cs = h & see;
-                if cs != 0 && nck < 32 { ck[nck] = (cs, (t + c * 8) as u8); nck += 1 }
+                if cs != 0 && nck < 32 { ck[nck].write((cs, (t + c * 8) as u8)); nck += 1 }
                 let hit = h & ring != 0;
                 match t {
                     1 => { s += MOBN[mob]; if hit { au += 2; an += 1 } }
@@ -103,9 +104,11 @@ pub fn eval(p: &Pos, tab: &mut [PawnEnt]) -> i32 {
                     _ => { s += MOBQ[mob]; if hit { au += 5; an += 1 } }
                 }
             }
-        }
+        }} }
+        tur!(1); tur!(2); tur!(3); tur!(4);
         at[c] |= all;
-        if n(own & p.bb[2]) >= 2 { s += BP }
+        let bb = own & p.bb[2];
+        if bb & bb.wrapping_sub(1) != 0 { s += BP }
         ku[c] = (au.min(47), an);
         if an > 0 {
             let q = own & p.bb[4] != 0;
@@ -115,11 +118,13 @@ pub fn eval(p: &Pos, tab: &mut [PawnEnt]) -> i32 {
         // şah önündeki piyon kalkanı
         let (r, f) = ((k[c] >> 3) ^ flip, k[c] & 7);
         if r <= 1 {
-            for x in f.max(1) - 1..=(f + 1).min(7) {
-                let r1 = bit(((r + 1) ^ flip) * 8 + x); let r2 = bit(((r + 2) ^ flip) * 8 + x);
-                s += if pawns & r1 != 0 { SH1 } else if pawns & r2 != 0 { SH2 } else { SH0 };
-                if pawns & FA << x == 0 { s += SHO }
-            }
+            // şahın sütunu ve komşuları; r1/r2: şahın bir ve iki önü
+            let w = 7u64 << f >> 1 & 0xFF;
+            let r1 = pawns >> 8 * ((r + 1) ^ flip) & w;
+            let r2 = pawns >> 8 * ((r + 2) ^ flip) & w & !r1;
+            let (n1, n2) = (n(r1), n(r2));
+            let fl = files(pawns) & w;
+            s += n1 * SH1 + n2 * SH2 + (n(w) - n1 - n2) * SH0 + n(w & !fl) * SHO;
         } else { s += KNB }
         if p.stm == c { s += TEMPO }
         v += if c == 0 { s } else { -s };
@@ -144,14 +149,16 @@ pub fn eval(p: &Pos, tab: &mut [PawnEnt]) -> i32 {
         if h != 0 { let o = if c == p.stm { 9 } else { 1 }; for t in 0..5 { s += n(h & p.bb[t]) * HANG[o + t] } }
         v += if c == 0 { s } else { -s };
     }
-    for &(cs, x) in &ck[..nck] {
+    for q in &ck[..nck] {
+        let (cs, x) = unsafe { q.assume_init() };
         let c = (x >> 3) as usize & 1;
         let s = n(cs & !at[c ^ 1] & !pa[c ^ 1]) * SCHK[(x as usize & 7) + 1];
         v += if c == 0 { s } else { -s };
     }
     let np = |c: usize| { let o = p.col[c]; n(o & p.bb[1]) * 320 + n(o & p.bb[2]) * 330 + n(o & p.bb[3]) * 500 + n(o & p.bb[4]) * 900 };
-    let (wm, bm) = (np(0), np(1));
     let (wp, bp) = (p.pc(0, 0) != 0, p.pc(1, 0) != 0);
+    // iki tarafın da piyonu varsa malzeme farkı hiçbir kurala girmez
+    let (wm, bm) = if wp && bp { (0, 0) } else { (np(0), np(1)) };
     let mut e = eg(v);
     if wm - bm >= 400 && !bp && bm <= 330 { e += CD[k[1]] * 12 + (7 - dist(k[0], k[1])) * 6 }
     else if bm - wm >= 400 && !wp && wm <= 330 { e -= CD[k[0]] * 12 + (7 - dist(k[0], k[1])) * 6 }
