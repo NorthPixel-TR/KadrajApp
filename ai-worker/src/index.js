@@ -273,7 +273,9 @@ function flatText(c) {
 // Ücretsiz yolda metin modeli fotoğraf göremez. Son kullanıcı mesajında fotoğraf varsa önce bir görsel modeline betimletilir,
 // betimleme sisteme eklenir. Modeller sırayla denenir (Cloudflare model kaldırırsa sıradaki çalışır; VISION_MODEL ile değiştirilebilir).
 const VISION_MODELS = ["@cf/google/gemma-4-26b-a4b-it", "@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/llava-hf/llava-1.5-7b-hf"];
-const VISION_PROMPT = "Describe this photo factually in 3-5 sentences: the main subject, the setting, colors, mood and any visible text. Do not guess names of people.";
+// 25 Aralık 2026 (w10): Gemma verilen 300 jetonu düşünürken bitirip boş dönüyor, iş 30 sn süren Llama 4 Scout'a kalıyordu (Rota fotoğrafa ~47 sn'de yanıt veriyordu).
+// Düşünme kapatıldı (~3,5 sn) ve fotoğraftaki yazı artık özetlenmiyor, olduğu gibi aktarılıyor (soru, şıklar, şekildeki uzunluklar).
+const VISION_PROMPT = "If the photo contains writing, first copy ALL of it exactly as written, in its original language, line by line, including numbers, formulas and answer choices. Then, if there is a figure, table or graph, describe it precisely: every label, length, angle, mark and which points are connected. If there is no writing, describe the main subject, setting, colors and any notable detail in 3-5 sentences. Do not solve anything. Do not guess names of people.";
 function lastImage(messages) {
   const m = messages[messages.length - 1];
   if (!m || m.role !== "user" || !Array.isArray(m.content)) return null;
@@ -293,11 +295,12 @@ async function describeImage(env, src) {
       } else {
         r = await env.AI.run(model, {
           messages: [{ role: "user", content: [{ type: "text", text: VISION_PROMPT }, { type: "image_url", image_url: { url: "data:" + src.media_type + ";base64," + src.data } }] }],
-          max_tokens: 300,
+          max_tokens: 900,
+          ...(/gemma/.test(model) ? { chat_template_kwargs: { enable_thinking: false } } : {}),
         });
       }
       const t = String((r && (r.description ?? r.response ?? r.result?.response ?? r.choices?.[0]?.message?.content)) || "").trim();
-      if (t) return t.slice(0, 1500);
+      if (t) return t.slice(0, 3500);
     } catch {}
   }
   return "";
@@ -443,7 +446,7 @@ async function askFree(env, body, uid, fetcher = fetch, opt = {}) {
     const desc = await describeImage(env, img);
     if (desc) {
       saw = true;
-      sys += "\n\nKişinin gönderdiği fotoğrafın betimlemesi (görsel modelinden, İngilizce):\n" + desc + "\nYanıtını bu betimlemeye dayandır; betimlemede olmayan ayrıntı uydurma.";
+      sys += "\n\nKişinin gönderdiği fotoğraftaki yazılar ve betimlemesi (görsel modelinden):\n" + desc + "\nYanıtını bu betimlemeye dayandır; betimlemede olmayan ayrıntı uydurma.";
     } else {
       sys += "\n\nKişi bir fotoğraf gönderdi ama şu an fotoğrafı göremiyorsun. Fotoğrafta ne olduğuna dair hiçbir ayrıntı uydurma; içerikten bağımsız, genel bir yanıt ver.";
     }

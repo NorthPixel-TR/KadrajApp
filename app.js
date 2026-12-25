@@ -23,7 +23,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100300,APP_VER_RAW="10.3.0";
+const APP_V=100301,APP_VER_RAW="10.3.1";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -2623,7 +2623,7 @@ const FAQ=[[/(dosya|pdf|word|belge|sunum).*(gönder|at|yolla|aç|indir)/i,"**Dos
  [/debounce/i,"Basit bir debounce:\n```js\nfunction debounce(fn, ms = 300) {\n  let t;\n  return (...args) => {\n    clearTimeout(t);\n    t = setTimeout(() => fn(...args), ms);\n  };\n}\n```\nArama kutusu gibi sık tetiklenen olaylarda gereksiz çağrıları önler."]];
 const BOT_CANNED={deniz:["Selam! Bu sabah yine iskeledeydim, ışık harikaydı.","Uzun pozlama için tripod şart, gerisi sabır.","Gün doğumunu yakalamak için 05.30'da çıkıyorum, gelmek ister misin?"],mira:["Chelsea şu an uyuyor, uyanınca ileteceğim.","Miyav. (Chelsea mama saatinin geçtiğini söylüyor.)","Kutu buldum, mutluyum. — Chelsea"],kahve:["Selam! Bugün Kolombiya demledim, çok yumuşak.","Espresso mu filtre mi? Ben bugün filtre modundayım.","Moda'ya yolun düşerse kahve benden."],roket:["Bu hafta iki fırlatma var, takvime ekle!","Hubble'ın derin alan görüntüsü hâlâ en sevdiğim kare.","Bu akşam gökyüzü açıksa Jüpiter'i çıplak gözle görebilirsin."],garaj:["Ellerim yağlı, kısa yazıyorum: selam!","Karbüratör ayarı bitti, şimdi elektrik tesisatı.","Motor işinden anlıyor musun? Bir yardım lazım olabilir."],arsiv:["Merhaba! Bu ay kataloğa yeni parçalar girdi.","Sikkelerin üstündeki her figürün bir hikâyesi var.","En sevdiğin tarih dönemi hangisi?"],dag:["Selam! Yeni bir manzara üstünde çalışıyorum.","Bu sefer sadece dört renk kullanacağım, bakalım.","Hangi renk paleti seni sakinleştiriyor?"]};
 async function sendToBot(uid,payload){const b=BOT[uid];const k=b.key;const path=`data/users/${S.uid}/bot-${k}`;if(S.guest&&!b.ai)return guard();if(isChild(S.uid)&&payload&&payload.text)payload={...payload,text:cleanText(payload.text)};
- const mine={from:S.uid,text:payload.text||"",at:now()};if(payload.post)mine.post=payload.post;if(payload.img)mine.img=await botImg(payload.img);
+ const mine={from:S.uid,text:payload.text||"",at:now()};if(payload.post)mine.post=payload.post;if(payload.img)mine.img=await botImg(payload.img,1);
  /* geçmiş resim küçültüldükten sonra okunur: önce okununca bu sırada yollanan öteki mesajların üstüne yazıyordu */const cur=(S.botchats[k]?.msgs||[]).slice(-60);
  let msgs=[...cur,mine].sort((a,b)=>a.at-b.at);S.botchats={...S.botchats,[k]:{msgs,readAt:now()}};renderMsgs();
  if(!S.guest)DB.set(path,{msgs:botSlim(msgs),readAt:now()}).catch(()=>{});
@@ -8730,8 +8730,9 @@ HOOKS.after.push(r=>{if(r!=="edit")return;const b=$("#eBio");const fd=b&&b.close
      satır `hlRowHtml` ile `.ptabs`tan önce (vProfile sarıldı → vProfileBase550). Hikâye görüntüleyicide "Öne çıkar" (`hlAddSheet`), profilde "Yeni" (`hlNew`:
      ad + aktif hikâyeler ya da telefondan fotoğraf), izleyici `hlOpen` (5 sn çubuklar; sahibine Ekle / Kaldır / Düzenle). Gizli hesapta `canSeeUser`. */
 function dataBlob(u){try{const m=/^data:([^;,]+);base64,(.*)$/.exec(u||"");if(!m)return null;const b=atob(m[2]);const a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:m[1]})}catch{return null}}
-async function botImg(src){try{const im=await loadImg(src);const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;const s=Math.min(1,640/Math.max(w,h));const c=document.createElement("canvas");c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);return encode(c,60000,.8)}catch{return src}}
-function botSlim(ms){let n=0;return ms.slice().reverse().map(m=>{if(!m.img)return m;if(++n<=3)return m;const{img,...r}=m;return{...r,text:r.text||"[fotoğraf]"}}).reverse()}
+/* net (10.3.1): yazılı soru fotoğrafı okunabilsin diye daha büyük */
+async function botImg(src,net){try{const im=await loadImg(src);const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;const s=Math.min(1,(net?1100:640)/Math.max(w,h));const c=document.createElement("canvas");c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);return encode(c,net?170000:60000,.8)}catch{return src}}
+function botSlim(ms){let n=0;return ms.slice().reverse().map(m=>{if(!m.img)return m;if(++n<=2)return m;const{img,...r}=m;return{...r,text:r.text||"[fotoğraf]"}}).reverse()}
 /* öne çıkanlar */
 const HL_MAX=8;S.hl=S.hl||{};let hlUn=null,hlFor=null;
 function hlWatch(uid){if(hlFor===uid)return;try{hlUn&&hlUn()}catch{}hlUn=null;hlFor=uid;if(!uid||!DB||!DB.watchCol)return;
@@ -12330,7 +12331,7 @@ function k81Name(u){if(u===S.uid)return"Ben";if(String(u).startsWith("bot:"))ret
 function k81Txt(m){if(!m||m.del||m.sys)return"";if(m.text)return String(m.text).slice(0,400);if(m.stt)return"(sesli) "+m.stt;if(m.audio)return"(sesli mesaj)";if(m.img)return"(fotoğraf)";if(m.dos)return"(dosya: "+(m.dos.n||"")+")";if(m.video)return"(video)";if(m.gif||m.stk)return"(çıkartma)";if(m.mus)return"(şarkı: "+(m.mus.t||"")+")";if(m.gpoll)return"(anket: "+(m.gpoll.q||"")+")";if(m.post)return"(paylaşım)";return""}
 function k81Err(e){return e&&e.code==="off"?"Rota şu an bağlı değil.":e&&/kota|limit|hak/i.test(e.message||"")?"Kullanım hakkın bitti. 00:00'da yenilenir.":(e&&e.message)||"Rota şu an cevap veremedi."}
 async function k81Ask(prompt,{img=null,sys=""}={}){if(!kAI.ready())throw kAI.err?kAI.err("off","off"):{code:"off"};const content=[{type:"text",text:prompt}];
- if(img){try{const b=dataBlob(await botImg(img));if(b)content.unshift({type:"image",source:{type:"base64",media_type:/^image\/(jpeg|png|webp)$/.test(b.type)?b.type:"image/jpeg",data:await kaiBlobB64(b)}})}catch{}}
+ if(img){try{const b=dataBlob(await botImg(img,1));if(b)content.unshift({type:"image",source:{type:"base64",media_type:/^image\/(jpeg|png|webp)$/.test(b.type)?b.type:"image/jpeg",data:await kaiBlobB64(b)}})}catch{}}
  const r=await kAI.ask({system:(sys||"Sen Kadraj'daki yardımcı Rota'sın. Türkçe, kısa, sıcak ve doğru yaz. Kaba, cinsel ya da kırıcı içerik üretme.")+(isChild(S.uid)?" Bir çocukla konuşuyorsun, ona uygun yaz.":""),messages:[{role:"user",content}]});
  return String((r&&r.text)||"").trim()}
 function k81Sheet(title,sub){sheet("k81",title,`<div class="k81"><div class="k81-sub">${esc(sub||"")}</div><div class="k81-out" id="k81Out"><span class="k81-ld"><i></i><i></i><i></i></span> Rota düşünüyor…</div></div>`);return $('#overlay [data-layer="k81"]')}
