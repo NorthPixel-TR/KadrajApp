@@ -21,5 +21,10 @@ async function open(W,H,{dark=false,ui=process.env.UI||"vizor",touch=true,anim="
   await DB.set(`chats/gr-1/msgs/g1`,{from:"u5",at:T-3e5,text:"yarın erken gelin"});
   S.uid="u1";LS.set("kadraj_session","u1");await enterApp(false);try{applyTheme&&applyTheme()}catch{}},{dark,ui,anim,boy:+process.env.BOY||0});
  await p.waitForTimeout(800);await p.evaluate(()=>{try{closeAll()}catch{}});
+ /* 10.4.7: zemini bulunduğu yerle aynı renk olduğu için görünmeyen kutu ve düğmeler */
+ await p.evaluate(()=>{const P=c=>{const m=(c.match(/[\d.]+/g)||[]).map(Number);return /^color\(/.test(c)?[m[0]*255,m[1]*255,m[2]*255,m[3]??1]:[m[0],m[1],m[2],m[3]??1]};
+  window.esKutu=root=>{const o=[];for(const e of root.querySelectorAll('button,.btn,a,input,textarea,div,span,label')){const s=getComputedStyle(e);if(s.backgroundImage!=='none'||s.boxShadow!=='none'||parseFloat(s.borderTopLeftRadius)<5||s.visibility==='hidden'||+s.opacity<.1||e.closest('svg')||e.matches('.sheet,.dialog,.full'))continue;const c=P(s.backgroundColor);if(c[3]<.5)continue;const q=e.getBoundingClientRect();if(q.width<24||q.height<18||q.bottom<0||q.top>innerHeight)continue;
+   let a=e.parentElement,z=null;for(;a;a=a.parentElement){const t=getComputedStyle(a);if(t.backgroundImage!=='none')break;const b=P(t.backgroundColor);if(b[3]>.95){z=b;break}}if(!z)continue;const ay=x=>Math.max(...[0,1,2].map(i=>Math.abs(x[i]*x[3]+z[i]*(1-x[3])-z[i])));if(ay(c)>=5)continue;if(parseFloat(s.borderTopWidth)>0&&ay(P(s.borderTopColor))>=5)continue;
+   o.push(e.tagName.toLowerCase()+'.'+String(e.className).split(' ').slice(0,2).join('.')+' "'+(e.textContent||e.placeholder||'').trim().slice(0,20)+'"')}return[...new Set(o)].slice(0,6)}});
  return {b,ctx,p,errors}}
 module.exports={open,OUT,HTML};

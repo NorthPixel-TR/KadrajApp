@@ -1,7 +1,7 @@
 /* 7.0.20 hata avı: bütün sayfaları ve pencereleri açar; sayfa hatası, konsol hatası, yatay taşma, "undefined/NaN/[object" yazısı arar.
    node crawl.js <genişlik> [koyu] [klasik] */
 const {open}=require('../m70/lib');const fs=require('fs');
-const W=+process.argv[2]||390,dark=process.argv.includes("koyu"),ui=process.argv.includes("klasik")?"klasik":"vizor";
+const W=+process.argv[2]||390,dark=process.argv.some(x=>x==="koyu"||x==="dark"),ui=process.argv.includes("klasik")?"klasik":process.env.UI||"vizor";
 const OUT=`/tmp/claude-0/-home-user/de2b9ee9-f1cc-5362-a195-b9aefa1af271/scratchpad/hunt/${W}${dark?"d":""}${ui[0]}/`;fs.mkdirSync(OUT,{recursive:true});
 const probs=[];
 (async()=>{const {b,p,errors}=await open(W,860,{dark,ui});const cons=[];p.on('console',m=>{if(m.type()==="error"&&!/Failed to load resource|net::ERR|favicon/.test(m.text()))cons.push(m.text().slice(0,200))});
@@ -40,6 +40,7 @@ const probs=[];
     const rs=[];for(const t of e.childNodes)if(t.nodeType===3&&t.nodeValue.trim()){const g=document.createRange();g.selectNodeContents(t);rs.push(...g.getClientRects())}if(/^(BUTTON|INPUT|TEXTAREA|SELECT)$/.test(e.tagName))rs.push(e.getBoundingClientRect());if(!rs.length)continue;
     let L=0,R=iw,B=1e9,U=-1e9,sk=false;for(let a=e;a&&a!==document.body;a=a.parentElement){const s=getComputedStyle(a);if(/(auto|scroll)/.test(s.overflowX)&&a.scrollWidth>a.clientWidth+2||s.textOverflow==="ellipsis"||(s.webkitLineClamp||"none")!=="none"&&s.webkitLineClamp){sk=true;break}if(/hidden|clip/.test(s.overflowX)){const k=a.getBoundingClientRect();if(k.width<6)sk=true;L=Math.max(L,k.left);R=Math.min(R,k.right)}if(/hidden|clip|auto|scroll/.test(s.overflowY)){const k=a.getBoundingClientRect();U=Math.max(U,k.top);B=Math.min(B,k.bottom)}}if(sk)continue;
     for(const q of rs){if(q.width<4||q.height<4||q.bottom<U||q.top>B||q.right<=L||q.left>=R)continue;const d=Math.max(L-q.left,q.right-R);if(d>2){kes.push(Math.round(d)+"px "+nm(e));break}}}
+   con.push(...esKutu([...document.querySelectorAll('#overlay .layer')].at(-1)||document.body).map(x=>'eş '+x));
    return {kes:[...new Set(kes)].slice(0,8),bas:[...new Set(bas)].slice(0,8),con:[...new Set(con)].slice(0,8),sw:document.documentElement.scrollWidth>iw+1,over:over.slice(0,4),bad}});
   const e=errors.splice(0),c=cons.splice(0);
   if(process.env.RES)await p.screenshot({path:process.env.RES+"/"+name.replace(/\W+/g,"_")+".png"});

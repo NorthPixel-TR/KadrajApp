@@ -23,7 +23,7 @@ const L = {
         for (const t of own) { const g = document.createRange(); g.selectNodeContents(t); for (const q of g.getClientRects()) if (q.width > 2 && (q.left < S.left + 8 || q.right > S.right - 8)) { o.push('yazı ' + nm + ' ' + Math.round(q.left - S.left) + '/' + Math.round(S.right - q.right)); break } }
         if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName) || e.matches('.btn:not(.ghost)')) { const q = e.getBoundingClientRect(); if (q.width > 4 && q.height > 4 && (q.left < S.left + 6 || q.right > S.right - 6)) o.push('kutu ' + nm + ' ' + Math.round(q.left - S.left) + '/' + Math.round(S.right - q.right)) }
         if (own.length && cs.overflow === 'hidden' && cs.textOverflow !== 'ellipsis' && e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0 && !cs.webkitLineClamp.match(/\d/)) o.push('kesik ' + nm) }
-      return { o: [...new Set(o)].slice(0, 6), er } });
+      o.push(...esKutu(s).map(x => 'eş ' + x)); return { o: [...new Set(o)].slice(0, 8), er } });
     if (D) await p.screenshot({ path: `${D}/p_${k}.png` }); const er = errors.splice(0);
     if (e0 || r.er || r.yok || (r.o || []).length || er.length) { bad++; console.log(k.padEnd(14), e0 || r.er || '', r.yok ? 'AÇILMADI' : (r.o || []).join(' ; '), er.join('|').slice(0, 200)) } }
   console.log(`${n} pencere, ${bad} sorunlu`); await b.close();
