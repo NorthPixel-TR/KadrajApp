@@ -6231,7 +6231,7 @@ html.authon #k51Ver{display:none}
 /*@css:10410{*/ /* Klasik'te sohbet/Klaket/satranç kayarak açılırken sayfa yana taşmasın */
 :root:not([data-ui="vizor"]) .shell{overflow-x:clip}
 /*}@css:10410*/
-/*@css:10416{*/ /* santranç.com: Shark benim yerime */
+/*@css:10416{*/ /* Hile: Shark benim yerime */
 .sk16{padding:10px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);text-align:center;color:var(--fg)}.sk16 b{display:block;font-size:1.45rem;line-height:1.25;font-weight:800}.sk16 em{font-style:normal;color:var(--accent)}.sk16 span{display:block;font-size:.9rem;color:var(--muted);margin-top:2px}
 .chess[data-sk] .op86{display:none!important}
 .sk16r img{width:24px;height:24px;object-fit:contain}
