@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100404,APP_VER_RAW="10.4.4";
+const APP_V=100405,APP_VER_RAW="10.4.5";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -477,9 +477,14 @@ const newActivity=()=>{const seen=LS.get("kadraj_act_"+S.uid,0);return activity(
 function toast(text,uid,key){if(!text)return;const t=document.createElement("div");t.className="toast"+(key?" tap":"");t.innerHTML=(uid?avatar(uid,28,{ring:false,click:false,online:false}):"")+`<span>${esc(text)}</span>`+(key?I("next"):"");if(key)t.onclick=()=>{t.remove();openTarget(key)};$("#toasts").appendChild(t);setTimeout(()=>{t.style.transition="opacity .3s";t.style.opacity="0";setTimeout(()=>t.remove(),320)},3600)}
 
 /* ============ Yönlendirme ============ */
-function go(name,params={}){if(name==="edit")S.editDraft=null;S.stack.push(S.route);S.route={name,params};navPush();render(true)}
-function back(){S.route=S.stack.pop()||{name:"feed",params:{}};render(true)}
-function tab(name){S.stack=[];S.route={name,params:name==="profile"?{uid:S.uid}:{}};if(name==="profile")S.profTab="posts";navPush();render(true)}
+/* 10.4.5: geri dönünce ve Akış / Keşfet sekmesine dönünce (15 dk içinde) kaldığın yer. Yer, ekrandaki ilk paylaşıma göre tutulur: arada üste yenisi eklenirse kaymaz. */
+const YER={};
+function yerYaz(){const m=main(),r=S.route;if(!m||!r||!S.uid||["chat","chessgame"].includes(r.name))return;const y=m.scrollTop,k=y<8?null:{y,at:now(),uid:S.uid};
+ if(k){const el=r.name==="reels"?activeReel:$$("[data-pid]",m).find(e=>e.offsetTop+e.offsetHeight>y+90);if(el){k.pid=el.dataset.pid;k.o=el.offsetTop}}r._yer=k;if(!S.stack.length&&(r.name==="feed"||r.name==="explore"))YER[r.name]=k}
+function yerKoy(k){const m=main();if(!k||!m||k.uid!==S.uid)return;const el=k.pid&&m.querySelector(`[data-pid="${CSS.escape(k.pid)}"]`);m.scrollTop=el?k.y+el.offsetTop-k.o:k.y}
+function go(name,params={}){if(name==="edit")S.editDraft=null;yerYaz();S.stack.push(S.route);S.route={name,params};navPush();render(true)}
+function back(){if(!S.stack.length)return tab("feed");S.route=S.stack.pop();render(true);yerKoy(S.route._yer)}
+function tab(name,bas){yerYaz();const k=bas||S.route.name===name&&!S.stack.length?null:YER[name];/* bas: en baştan aç */S.stack=[];S.route={name,params:name==="profile"?{uid:S.uid}:{}};if(name==="profile")S.profTab="posts";navPush();render(true);if(k&&now()-k.at<9e5)yerKoy(k)}
 let navDepth=0,MS=null;/* MS: sohbette seçim modu (bölge 9403) */
 function navPush(){try{navDepth++;history.pushState({kd:navDepth},"")}catch{}}
 function navInit(){try{history.replaceState({kd:0},"");history.pushState({kd:1},"");navDepth=1}catch{}}
@@ -1105,7 +1110,7 @@ async function publishComposer(){const c=S.cmp;const off=navigator.onLine===fals
   if(c.kind==="story"){S.stories={...S.stories,[id]:{id,...doc}};stMentionSend(c,id);if(still)closeLayer("composer");toast(off?"Hikâyen sırada. İnternet gelince paylaşılacak.":"Hikâyen paylaşıldı");return still?tab("feed"):scheduleRefresh()}
   S.posts={...S.posts,[id]:{id,...doc}};if(still)closeLayer("composer");try{const p=S.posts[id];if(!capLocked(p))for(const u of mnUids(p.caption||p.text))if(u!==S.uid&&canSeeBy(p,u)&&!(p.tags||[]).includes(u))KP.send([u],{title:"Senden bahsetti",body:`@${me().username} paylaşımında senden bahsetti`,key:"post:"+id,tag:"mn-"+id,kind:"comment"},"nComment")}catch(e){console.warn(e)}
 toast(off?"Paylaşımın sırada. İnternet gelince kendiliğinden gidecek.":{photo:"Fotoğraf paylaşıldı",note:"Not paylaşıldı",poll:"Anket yayında",reel:"Klaket paylaşıldı"}[c.kind]);
-  if(!still)return scheduleRefresh();if(c.kind==="reel"){S.stack=[{name:"feed",params:{}}];S.route={name:"reels",params:{start:id}};render(true)}else tab("feed")}
+  if(!still)return scheduleRefresh();if(c.kind==="reel"){S.stack=[{name:"feed",params:{}}];S.route={name:"reels",params:{start:id}};render(true)}else tab("feed",1)}
  catch(e){console.warn(e);toast(e&&e.code==="quota_exceeded"?"Cihaz depolaması doldu. Daha kısa bir video seç ya da eski paylaşımları sil.":e&&e.name==="NotReadableError"?"Video dosyası okunamadı. “Başka video seç” ile videoyu yeniden seç ve hemen paylaş.":"Paylaşılamadı: "+(e&&e.message?e.message:"bilinmeyen hata"));go.disabled=false;go.textContent="Paylaş"}}
 /* uygulama içi video kaydı (çekim) */
 function openRecorder(maxS=20){return new Promise(resolve=>{let stream=null,mr=null,chunks=[],facing="environment",t0=0,raf=0,done=false,recording=false;
@@ -1964,7 +1969,7 @@ async function chOver(){if(!CH||!CH.over)return;const o=CH.over;const res=o.resu
  ov.innerHTML=`<div class="cend"><div class="ct">${myWin?I("trophy"):I("knight")}</div><b>${title}</b><span>${esc(REASON[o.reason]||o.reason||"")}${delta!=null&&delta!==0?` · puan ${delta>0?"+":""}${delta}`:""}</span><div class="cbtns"><button class="btn" data-chs="${CH.mode==="online"?"rematch":"again"}">${I("rotate")}${CH.mode==="online"?"Rövanş iste":"Yeni oyun"}</button><button class="btn sec" data-chs="share">${I("send")}Akışta paylaş</button><button class="btn ghost" data-chs="review">Tahtaya bak</button></div></div>`;ov.classList.add("on");chUI()}
 function confetti(){const host=$("#cBoard");if(!host)return;const cols=["#ffcf4d","#3fd3ab","#e23e57","#1d4ed8","#f97316"];for(let i=0;i<40;i++){const c=document.createElement("i");c.className="conf";c.style.cssText=`left:${Math.random()*100}%;background:${cols[i%5]};animation-delay:${Math.random()*.4}s;animation-duration:${1.4+Math.random()}s;transform:rotate(${Math.random()*360}deg)`;host.appendChild(c);setTimeout(()=>c.remove(),2600)}}
 /* açma */
-function chOpen(){S.stack=S.route.name==="chessgame"?S.stack:[...S.stack,S.route];S.route={name:"chessgame",params:{}};render(true)}
+function chOpen(){yerYaz();S.stack=S.route.name==="chessgame"?S.stack:[...S.stack,S.route];S.route={name:"chessgame",params:{}};render(true)}
 /* same: Rövanş ve Yeni oyun, lobide ne seçili olursa olsun aynı rakip ve seviyeyle başlar */
 function chStartBot(same){const c=same===true&&CH&&CH.mode==="bot"?CH:null,ak=c?!!c.ak:akOn(),lv=(c?c.level:ak?settings.chessLvA:settings.chessLevel)??1;let col=settings.chessColor||"w";if(col==="r")col=Math.random()<.5?"w":"b";chNew("bot",{my:col==="b"?8:0,level:lv,tc:c?(c.tc?c.tc.k:"0"):null});if(ak)CH.ak=CH.anka=1;chSave();chOpen();setTimeout(()=>{chBubble(pick([`${chLvO().n} seviyedeyim. Hazırsan başlayalım!`,"İyi şanslar! Merak etme, nazik oynarım. Belki.","Hadi bakalım, ilk hamle "+(CH.my===0?"senden.":"benden.")]));if(CH.my===8)setTimeout(chBot,500)},350)}
 async function chessAct(a,t){if(!CH&&!["botnew","botresume","invite","pass","passresume"].includes(a))return;
@@ -8344,7 +8349,7 @@ HOOKS.after.push(r=>{if(r!=="settings"||S.guest)return;const m=$("#main");if(!m|
 const FNP={seen:0};
 function fnpNewest(){let m=0;try{const t=now()+6e4;for(const p of(typeof allPosts==="function"?allPosts():Object.values(S.posts||{})))if(p&&p.uid!==S.uid&&p.at>m&&p.at<=t)m=p.at}catch{}return m}
 setInterval(()=>{const m=$("#main");let pill=$("#fnp");const on=S.authed&&S.route&&S.route.name==="feed"&&m&&!document.hidden&&!$$("#overlay .layer").length;
- if(!on){if(pill)pill.remove();if(!(S.route&&S.route.name==="feed"))FNP.seen=0;return}
+ if(!on){if(pill)pill.remove();if(!S.authed)FNP.seen=0;return}
  const nw=fnpNewest();if(!FNP.seen||m.scrollTop<120){FNP.seen=Math.max(FNP.seen,nw);if(pill)pill.remove();return}
  if(nw>FNP.seen&&!pill){pill=document.createElement("button");pill.id="fnp";pill.className="fnp";pill.type="button";pill.innerHTML=`${I("back")}<span>Yeni paylaşımlar</span>`;
   pill.onclick=()=>{FNP.seen=fnpNewest();pill.remove();m.scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches||settings.reduceMotion?"auto":"smooth"})};document.body.appendChild(pill)}},1500);
