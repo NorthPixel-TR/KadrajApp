@@ -23,7 +23,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100301,APP_VER_RAW="10.3.1";
+const APP_V=100400,APP_VER_RAW="10.4.0";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -32,7 +32,7 @@ const versionCode=s=>{const raw=String(s??"");const m=raw.match(/^(\d+)\.(\d+)(?
 const verShow=s=>{const code=versionCode(s),mapped=PUBLIC_VER_MAP[code];if(mapped)return mapped;if(code>=70300&&code<80000){const minor=Math.floor(code/100)%100,patch=code%100;return`4.${minor+27}${patch?"."+patch:""}`}if(code>=80000&&code<90000){const minor=Math.floor(code/100)%100,patch=code%100;return`4.${minor+4}${patch?"."+patch:""}`}if(code>=90000&&code<100000){const minor=Math.floor(code/100)%100,patch=code%100;return`5.${minor}${patch?"."+patch:""}`}if(code>=100000&&code<110000){const minor=Math.floor(code/100)%100,patch=code%100;return`6.${minor}${patch?"."+patch:""}`}return String(s??"").replace(/^(\d+)/,(m,a)=>String(Math.max(0,+a-VER_OFF)))};
 const APP_PUBLIC_VER=PUBLIC_VER_MAP[APP_V]||verShow(APP_VER_RAW),APP_VER=APP_PUBLIC_VER;
 /* Güncelleme adları (sahibinin isteği, 6.0.5): her ara sürümün bir adı var, Türkiye'nin rüzgârları. Yeni ara sürümde buraya sıradakini ekle. */
-const VER_NAMES={103:"Honaz",102:"Kavrun",101:"Altıparmak",100:"Karçal",99:"Bolkar",98:"Medetsiz",97:"Kızlar Sivrisi",96:"Demirkazık",95:"Verçenik",94:"Tendürek",93:"Sandıras",90:"Toros",89:"Spil",88:"Tahtalı",87:"Kızıldağ",86:"Karacadağ",85:"Bozdağ",84:"Akdağ",83:"Ilgaz",82:"Aladağlar",81:"Bolkar",80:"Hasandağı",79:"Munzur",78:"Cilo",77:"Süphan",76:"Palandöken",75:"Nemrut",74:"Ağrı",73:"Kaçkar",72:"Erciyes",71:"Uludağ",70:"Samyeli",60:"Poyraz",61:"Lodos",62:"Karayel",63:"Yıldız",64:"Keşişleme",65:"Kıble",66:"Gündoğusu",67:"Günbatısı",68:"Meltem",69:"Bora"};
+const VER_NAMES={104:"Geyik",103:"Honaz",102:"Kavrun",101:"Altıparmak",100:"Karçal",99:"Bolkar",98:"Medetsiz",97:"Kızlar Sivrisi",96:"Demirkazık",95:"Verçenik",94:"Tendürek",93:"Sandıras",90:"Toros",89:"Spil",88:"Tahtalı",87:"Kızıldağ",86:"Karacadağ",85:"Bozdağ",84:"Akdağ",83:"Ilgaz",82:"Aladağlar",81:"Bolkar",80:"Hasandağı",79:"Munzur",78:"Cilo",77:"Süphan",76:"Palandöken",75:"Nemrut",74:"Ağrı",73:"Kaçkar",72:"Erciyes",71:"Uludağ",70:"Samyeli",60:"Poyraz",61:"Lodos",62:"Karayel",63:"Yıldız",64:"Keşişleme",65:"Kıble",66:"Gündoğusu",67:"Günbatısı",68:"Meltem",69:"Bora"};
 const APP_NAME=VER_NAMES[Math.floor(APP_V/10000)*10+Math.floor(APP_V/100)%100]||"";
 const APP_FULL=APP_NAME?`${APP_VER} ${APP_NAME}`:APP_VER;
 const verNorm=x=>{x=Math.max(0,Math.floor(+x||0));return x<1000?Math.floor(x/10)*10000+(x%10)*100:x};
@@ -353,7 +353,7 @@ function styHtml(m,mine){const y=m.sty,s=styLive(y),own=y.u===S.uid,un=esc(P(y.u
 const qtRp=(m,mid)=>({mid:mid||m.id,from:m.from,text:msgPreview(m).slice(0,140),...(m.at?{at:m.at}:{})});
 function qtOf(r){const o=currentMsgs().find(m=>m.id===r.mid),x={n:"",t:String(r.text||"")||"Mesaj",img:"",ic:"",del:0};const c=S.route.name==="chat"?keyInfo(S.route.params.key).cid:"";
  x.n=r.from===S.uid?"Sen":(c&&nickOf(c,r.from))||P(r.from).name||P(r.from).username;if(o&&o.del){x.del=1;x.t="Bu mesaj silindi";return x}if(r.from!==S.uid&&hwHit(x.t))x.t="Gizlenen kelime";if(!o)return x;
- if(o.once)x.ic="eye";else if(o.img)x.img=o.img;else if(o.video){x.img=o.poster||"";x.ic="video"}else if(o.gif||o.stk){const g=o.gif||o.stk;x.img=gifOk(g)?g.u:""}else if(o.post){const p=postById(o.post);x.img=p&&canSee(p)&&!capLocked(p)?postThumb(p):""}else if(o.dos){x.img=dsOk(o)&&o.dos.im||"";x.ic="dosya99"}else if(o.audio)x.ic="mic";return x}
+ if(o.once)x.ic="eye";else if(o.img)x.img=o.img;else if(o.video){x.img=o.poster||"";x.ic="video"}else if(o.gif||o.stk){const g=o.gif||o.stk;x.img=gifOk(g)?g.u:""}else if(o.post){const p=postById(o.post);x.img=p&&canSee(p)&&!capLocked(p)?postThumb(p):""}else if(o.mac)x.ic="knight";else if(o.dos){x.img=dsOk(o)&&o.dos.im||"";x.ic="dosya99"}else if(o.audio)x.ic="mic";return x}
 const qtIn=x=>`<span class="q-t"><b>${esc(x.n)}</b><span>${x.ic?I(x.ic):""}${esc(x.t)}</span></span>${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy" decoding="async">`:""}`;
 const qtHtml=(r,by)=>{const x=qtOf(r);return`<button class="quote${x.img?" qi":""}${x.del?" qd":""}" data-jump="${esc(r.mid)}" data-jby="${esc(by||"")}" data-jat="${+r.at||0}" aria-label="${esc("Yanıtlanan mesaja git: "+x.n+", "+x.t)}">${qtIn(x)}</button>`};
 const QB={key:"",mid:""};
@@ -361,7 +361,7 @@ function qtJump(d){const key=S.route.params.key,by=currentMsgs().find(m=>m.id===
  if(el){const rm=kbReduce()||Math.abs(el.getBoundingClientRect().top)>innerHeight*4;/* uzaktaki mesaja kaymadan gidilir */el.scrollIntoView({block:"center",behavior:rm?"auto":"smooth"});el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash");return}
  /* asıl mesaj canlı 300'den eski: sunucudan okunur; eski yanıtlarda anı yazmaz, en çok 30 gün geriye bakılır */
  if(!eskCan()){QB.mid="";return toast("Bu mesaj artık görünmüyor.")}toast("Eski mesaj getiriliyor…");goMsg(key,d.jump,+d.jat||((by&&by.at)||now())-30*864e5)}
-const msgPreview=m=>m?(styPrev(m)||m.text||(m.mus?"Şarkı: "+String(m.mus.t||""):m.gpoll?"Anket: "+String(m.gpoll.q||""):m.once?"Tek seferlik fotoğraf":m.post?"Bir paylaşım gönderdi":m.gif?"GIF":m.stk?"Çıkartma":m.img?"Fotoğraf":m.dos?"Dosya: "+String(m.dos.n||""):m.video?"Video":m.audio?"Sesli mesaj":m.call?"Arama":m.game?"Satranç daveti":"")):"";
+const msgPreview=m=>m?(styPrev(m)||m.text||(m.mus?"Şarkı: "+String(m.mus.t||""):m.gpoll?"Anket: "+String(m.gpoll.q||""):m.once?"Tek seferlik fotoğraf":m.post?"Bir paylaşım gönderdi":m.gif?"GIF":m.stk?"Çıkartma":m.img?"Fotoğraf":m.dos?"Dosya: "+String(m.dos.n||""):m.mac?macTxt(m.mac):m.video?"Video":m.audio?"Sesli mesaj":m.call?"Arama":m.game?"Satranç daveti":"")):"";
 const noteOf=u=>{const n=S.profiles[u]&&S.profiles[u].note;return n&&n.text&&n.at>now()-24*H?n.text:""};
 function saveHidden(){const h=S.hidden||{};return write(()=>DB.merge(`data/users/${S.uid}/hidden`,{msgs:h.msgs||{},chats:h.chats||{}}),{quiet:true})/* bütün belge yazılmaz: eski gizlenenler henüz inmediyse geri gelirdi */}
 function chatHead(key){const k=keyInfo(key);
@@ -426,7 +426,7 @@ function renderMsgs(){const box=$("#msgs");if(!box||S.route.name!=="chat")return
    if(m.post){const p0=postById(m.post);const p=p0&&canSee(p0)?p0:null;body+=p&&capLocked(p)?`<button class="mp" data-open="${esc(p.id)}"><div class="note" style="margin:0;min-height:6rem;font-size:.85rem;border-radius:0;background:${NOTE_BG[0]}">Zaman kapsülü · ${esc(capDate(p.cap))}</div><span>@${esc(P(p.uid).username)}</span></button>`:p?`<button class="mp" data-open="${esc(p.id)}">${postThumb(p)?`<img src="${esc(postThumb(p))}" alt="">`:`<div class="note" style="margin:0;min-height:6rem;font-size:.85rem;border-radius:0;background:${p.kind==="poll"?"#4F46E5":NOTE_BG[p.bg||0]}">${esc(p.text||p.question||"")}</div>`}<span>@${esc(P(p.uid).username)}</span></button>`:"<i>Paylaşım kaldırılmış</i>"}
    if(m.game)body+=gameMsgHtml(m);
    if(m.once)body+=onceHtml(m);else if(m.img)body+=`<img class="att" src="${esc(m.img)}" alt="Fotoğraf" data-view="1">`;
-   if(m.dos)body+=dsHtml(m);
+   if(m.dos)body+=dsHtml(m);if(m.mac)body+=macHtml(m.mac,m.id);
    if(m.gif)body+=gifHtml(m.gif);if(m.stk)body+=stkHtml(m.stk);
    if(m.text)body+=lkWrap(m.text,isAI&&!mine?md:esc);
    if(m.edited)body+=`<span class="edl">düzenlendi</span>`;if(m.sch&&m.at>now())body+=`<span class="edl schl">${I("bell")}Zamanlandı · ${esc(schLabel(m.at))}</span>`}
@@ -564,7 +564,7 @@ function mediaHtml(p){
  if(p.kind==="poll")return pollHtml(p);
  if(p.kind==="reel"){const th=postThumb(p);return`<button class="media" style="--ar:4/5;display:block;width:100%" data-reel="${esc(p.id)}" aria-label="Klaketi izle">${th?`<img src="${esc(th)}" alt="" loading="lazy" decoding="async">`:""}<span class="badge-k">${I("reels")}Klaket${p.music&&p.music!=="none"?" · müzikli":""}</span><span class="playbig"><span>${I("play")}</span></span></button>`}
  {const im=phList(p);if(im.length>1)return phCarousel(p,im)}
- return`<div class="media" style="--ar:${esc(p.ar||"1/1")}" data-dbl="${esc(p.id)}"><img src="${esc(R(p.src||p.img))}" alt="${esc((p.caption||"").slice(0,80))}" loading="lazy" decoding="async" ${p.css?`style="filter:${esc(p.css)}"`:""}></div>`}
+ return`<div class="media" style="--ar:${esc(p.ar||"1/1")}" data-dbl="${esc(p.id)}"><img src="${esc(R(p.src||p.img))}" alt="${esc((p.caption||"").slice(0,80))}" loading="lazy" decoding="async" ${p.css?`style="filter:${esc(p.css)}"`:""}>${macOk(p.mac)?`<button type="button" class="mcp" data-mac="p:${esc(p.id)}">${I("play")}Maçı izle</button>`:""}</div>`}
 function pollHtml(p){const votes=votesOf(p);const tot=votes.reduce((a,b)=>a+b,0);const mv=myVote(p.id);const shown=mv!=null||p.uid===S.uid;
  return`<div class="poll"><div class="q">${esc(p.question)}</div>${(Array.isArray(p.options)?p.options:[]).map((o,i)=>{const pc=tot?Math.round(votes[i]/tot*100):0;return`<button class="popt ${mv===i?"mine":""}" data-vote="${esc(p.id)}" data-i="${i}">${shown?`<i class="bar" style="width:${pc}%"></i>`:""}<span>${esc(o)}</span>${shown?`<span class="pcn">%${pc}</span>`:""}${mv===i?`<span>${I("check")}</span>`:""}</button>`}).join("")}<div class="tot">${fmt(tot)} oy${mv==null&&p.uid!==S.uid?" · oy verince sonuçları görürsün":""}</div></div>`}
 function postCard(p,{full=false,by=null}={}){if(capLocked(p))return capCard(p);const u=P(p.uid);const followed=p.uid===S.uid||isFollowing(S.uid,p.uid);const liked=iLike(p.id);const cs=commentsOf(p);const kindLbl={note:"not",poll:"anket",reel:"Klaket"}[p.kind]||"";
@@ -591,7 +591,7 @@ function vExplore(){const q=(S.q||"").trim().toLocaleLowerCase("tr");
  const ps=allPosts().filter(canSee).sort((a,b)=>hash32(a.id,9).localeCompare(hash32(b.id,9)));
  return h+`<h3 class="sec-h"><span>Keşfedilecekler</span></h3>`+grid(ps)}
 function personRow(u){const p=P(u);return`<div class="row"><button data-prof="${esc(u)}">${avatar(u,48,{click:false})}</button><button class="t" data-prof="${esc(u)}"><div><b>${esc(p.name)}</b>${badge(u)}</div><div class="s">@${esc(p.username)}${S.online.has(u)?" · çevrimiçi":""}</div></button>${u!==S.uid&&!S.guest?`<button class="btn sm ${isFollowing(S.uid,u)?"sec":""}" data-follow="${esc(u)}">${isFollowing(S.uid,u)?"Takiptesin":"Takip et"}</button>`:""}</div>`}
-function tileInner(p){if(p.kind==="note")return`<span class="tx" style="background:${NOTE_BG[p.bg||0]}">${esc((p.text||"").slice(0,70))}</span>`;if(p.kind==="poll")return`<span class="tx" style="background:#4F46E5">${esc(p.question.slice(0,60))}</span><span class="k">${I("poll")}</span>`;const th=postThumb(p);return(th?`<img src="${esc(th)}" alt="" loading="lazy" decoding="async" ${p.css?`style="filter:${esc(p.css)}"`:""}>`:`<span class="tx" style="background:#111">${I("play")}</span>`)+(p.kind==="reel"?`<span class="k">${I("reels")}</span>`:p.kind==="photo"&&phList(p).length>1?`<span class="k" aria-label="Çoklu fotoğraf">${I("stack")}</span>`:"")}
+function tileInner(p){if(p.kind==="note")return`<span class="tx" style="background:${NOTE_BG[p.bg||0]}">${esc((p.text||"").slice(0,70))}</span>`;if(p.kind==="poll")return`<span class="tx" style="background:#4F46E5">${esc(p.question.slice(0,60))}</span><span class="k">${I("poll")}</span>`;const th=postThumb(p);return(th?`<img src="${esc(th)}" alt="" loading="lazy" decoding="async" ${p.css?`style="filter:${esc(p.css)}"`:""}>`:`<span class="tx" style="background:#111">${I("play")}</span>`)+(p.kind==="reel"?`<span class="k">${I("reels")}</span>`:p.kind==="photo"&&phList(p).length>1?`<span class="k" aria-label="Çoklu fotoğraf">${I("stack")}</span>`:macOk(p.mac)?`<span class="k" aria-label="Satranç maçı">${I("play")}</span>`:"")}
 const pinsOf=uid=>((S.profiles[uid]||{}).pins||[]).filter(id=>{const p=postById(id);return p&&p.uid===uid&&!p.arch}).slice(0,3);
 function withPins(list,uid){const pins=pinsOf(uid);if(!pins.length)return list;const top=pins.map(id=>list.find(p=>p.id===id)).filter(Boolean);return[...top,...list.filter(p=>!pins.includes(p.id))]}
 async function togglePin(id){if(!guard())return;const cur=pinsOf(S.uid);const on=cur.includes(id);if(!on&&cur.length>=3)return toast("En fazla 3 paylaşım sabitleyebilirsin. Önce birini kaldır.");
@@ -1092,7 +1092,7 @@ async function publishComposer(){const c=S.cmp;const off=navigator.onLine===fals
  try{
   if(c.kind==="photo"&&c.imgs&&c.imgs.length>1){go.disabled=true;doc={...base,...await phPack(c,go)};if(!l.isConnected)return}
   else if(c.kind==="photo"){if(c.src&&c.ar==="1/1")doc={...base,kind:"photo",src:c.src,css:phCss(c),ar:c.ar,exif:phExif(c)};
-   else{const cv=$("#cCv",l);doc={...base,kind:"photo",img:encode(cv,170000),ar:c.ar,exif:`${phExif(c)} · ${cv.width} × ${cv.height}`}}}
+   else{const cv=$("#cCv",l);doc={...base,kind:"photo",img:encode(cv,170000),ar:c.ar,exif:`${phExif(c)} · ${cv.width} × ${cv.height}`,...(macOk(c.mac)&&c.img===c._mi?{mac:c.mac}:{})}}}
   else if(c.kind==="story"){path="stories/"+id;doc={uid:S.uid,at,...(c.video?await svDoc(c,go):stDoc(c,$("#cCv",l)))};if(!l.isConnected){if(doc.video)delChunks(doc.video);return toast("Hikâye paylaşılmadı: pencere kapatıldı.")}}
   else if(c.kind==="note"){if(!(c.text||"").trim())return toast("Notuna bir şey yaz.");doc={...base,kind:"note",text:kidClean(c.text.trim()),bg:c.bg}}
   else if(c.kind==="poll"){const opts=c.options.map(o=>o.trim()).filter(Boolean);if(!(c.question||"").trim())return toast("Bir soru yaz.");if(opts.length<2)return toast("En az iki seçenek yaz.");if(new Set(opts).size!==opts.length)return toast("Seçenekler birbirinden farklı olsun.");doc={...base,kind:"poll",question:kidClean(c.question.trim()),options:opts.map(kidClean)}}
@@ -1498,7 +1498,7 @@ async function obBoot(){const o=LS.get(OB.k(),null);if(!o)return;for(const[i,e]o
  try{if(S.mode==="cloud"&&FB&&FB.F.waitForPendingWrites)await FB.F.waitForPendingWrites(FB.db)}catch(e){return}
  for(const i of Object.keys(o)){const e=OB.m[i];if(!e)continue;let d=null;try{d=await DB.get(`chats/${e.cid}/msgs/${i}`)}catch{continue}if(d&&d.del)OB.drop(i);else OB.done(i,!!d)}}
 /* mesajın kısa hâli: sohbet özeti, giden kutusu ve telefon bildirimi aynı yazıyı kullanır */
-function payPrev(payload){if(payload.pv)return payload.pv;return styPrev(payload)||payload.text||(payload.mus?"Şarkı: "+String(payload.mus.t||""):payload.gpoll?"Anket: "+String(payload.gpoll.q||""):payload.once?"Tek seferlik fotoğraf":payload.post?"Bir paylaşım gönderdi":payload.gif?"GIF":payload.stk?"Çıkartma":payload.img?"Fotoğraf":payload.dos?"Dosya: "+String(payload.dos.n||""):payload.video?"Video":payload.audio?"Sesli mesaj":payload.call?callLabel(payload.call,false):payload.game?"Satranç daveti":"")}
+function payPrev(payload){if(payload.pv)return payload.pv;return styPrev(payload)||payload.text||(payload.mus?"Şarkı: "+String(payload.mus.t||""):payload.gpoll?"Anket: "+String(payload.gpoll.q||""):payload.once?"Tek seferlik fotoğraf":payload.post?"Bir paylaşım gönderdi":payload.gif?"GIF":payload.stk?"Çıkartma":payload.img?"Fotoğraf":payload.dos?"Dosya: "+String(payload.dos.n||""):payload.mac?macTxt(payload.mac):payload.video?"Video":payload.audio?"Sesli mesaj":payload.call?callLabel(payload.call,false):payload.game?"Satranç daveti":"")}
 async function sendMessage(key,payload){const k=keyInfo(key);if(k.type==="dm"&&!childGate(k.uid))return;if(isChild(S.uid)&&payload&&payload.text)payload={...payload,text:cleanText(payload.text)};if(k.type==="bot"){if(S.guest&&!BOT[k.uid].ai)return sendToBot(k.uid,payload);Promise.resolve(sendToBot(k.uid,payload)).catch(()=>{});return true}if(!guard())return;
  const at=now();const mid=at.toString(36)+Math.random().toString(36).slice(2,6);const msg={from:S.uid,at,...payload};if(!msg.text)delete msg.text;
  if(S.route.name==="chat"&&chatKey===k.cid){S.msgs=[...S.msgs,{id:mid,...msg}];renderMsgs()}
@@ -1980,7 +1980,7 @@ async function chessAct(a,t){if(!CH&&!["botnew","botresume","invite","pass","pas
  if(a==="hint"){if(!chCanMove()||chHintLeft()<=0||CH.li)return;if(CH.mode==="online")LS.set("kadraj_hu_"+CH.gid,chHintUsed()+1);else{CH.hu=(CH.hu||0)+1;chSave()}$$('[data-chs="hint"]').forEach(b=>b.disabled=true);chBubble("Bir bakayım…",2000);const tok=CH,n0=CH.moves.length,r=await engineRun(CC.toFen(CH.g),{depth:4,time:1200,keys:CH.keys});if(CH!==tok||CH.over||CH.moves.length!==n0)return chUI();const m=r.u&&CC.fromUci(CH.g,r.u);if(!m||!CH)return chUI();CH.hint={f:m.f,t:m.t};chMarks();chArrow();chUI();const hs=`Shark: Ben olsam ${CC.san(CH.g,m)} oynardım.`;chBubble(hs,4500);toast(hs);{const tl=$("#toasts")&&$("#toasts").lastElementChild;if(tl)tl.insertAdjacentHTML("afterbegin",'<img class="anka-ic shk" src="img/shark.png?v=1" alt="" width="28" height="28">')}return}
  if(a==="again"){const ov=$("#cOv");ov.classList.remove("on");ov.innerHTML="";if(CH.mode==="local"){chNew("local",{tc:CH.tc?CH.tc.k:"0"});chSave();return chDraw()}return chStartBot(true)}
  if(a==="review"){const ov=$("#cOv");ov.classList.remove("on");ov.innerHTML="";return}
- if(a==="share")return chShare();
+ if(a==="share"){const m=macCH();return m?macShare(m,1):chShare()}
  if(a==="menu")return chMenu();
  if(a==="resign")return dialog("Teslim olunsun mu?","Oyun kaybedilmiş sayılır.",[{label:"Teslim ol",cls:"danger",fn:()=>chFinishOnline(CH.my===0?"0-1":"1-0","teslim")},{label:"Vazgeç"}]);
  if(a==="draw"){if(await write(()=>DB.update("games/"+CH.gid,{drawOffer:S.uid,updatedAt:now()})))toast("Beraberlik teklif edildi");return}
@@ -2269,19 +2269,19 @@ function chatSearch(){const hid=(S.hidden&&S.hidden.msgs)||{};let hc=0;try{hc=((
  inp.oninput=draw;draw();setTimeout(()=>{try{inp.focus()}catch{}},120)}
 /* mesaj iletme (9.4.3): bir ya da birden çok mesaj, en çok 5 sohbete; seçme sırasıyla değil sohbetteki sırayla gider */
 const FWD_N=5;
-function fwdPay(m){if(!m||m.del||m.sys||m.once||(m.sch&&m.at>now()))return null;const p={fwd:1};for(const f of["text","img","post","gif","stk","mus"])if(m[f])p[f]=m[f];if(m.img&&hdOk(m))p.hd=m.hd;if(dsOk(m))p.dos=m.dos;
+function fwdPay(m){if(!m||m.del||m.sys||m.once||(m.sch&&m.at>now()))return null;const p={fwd:1};for(const f of["text","img","post","gif","stk","mus"])if(m[f])p[f]=m[f];if(m.img&&hdOk(m))p.hd=m.hd;if(dsOk(m))p.dos=m.dos;if(macOk(m.mac))p.mac=m.mac;
  if(m.audio){p.audio=m.audio;p.dur=m.dur||0;if(m.wf)p.wf=m.wf}if(m.video){p.video=m.video;for(const f of["poster","dur","ar"])if(m[f])p[f]=m[f]}
- return Object.keys(p).length>1?p:null}
+ if(Object.keys(p).length<2)return null;if(m._yeni)delete p.fwd;/* iletme değil, ilk gönderiş (maç paylaşma) */return p}
 function fwdSheet(ms,done){const L=(Array.isArray(ms)?ms:[ms]).map(fwdPay).filter(Boolean);if(!L.length)return toast("Bu mesaj iletilemiyor.");
  const items=[];if(!isChild(S.uid))items.push({key:"meydan",name:"Meydan",av:`<span class="av" style="--s:40px"><img src="${MEYDAN_AV}" alt=""></span>`});
  for(const c of chatList()){if(c.key.startsWith("u:bot:"))continue;items.push({key:c.key,name:(c.group?c.name:P(c.other).name)||"Sohbet",av:c.group?`<span class="av" style="--s:40px"><img src="${esc(groupAv(c,c.key.slice(2)))}" alt=""></span>`:avatar(c.other,40,{click:false,ring:false,online:false})})}
- const l=sheet("fwd",L.length>1?L.length+" mesajı ilet":"İlet",items.length?`${items.length>7?`<input class="in csr-in" id="fwQ" placeholder="Sohbet ara" autocomplete="off" aria-label="Sohbet ara">`:""}<div class="csr-list fw95">${items.map(x=>`<button type="button" class="opt" role="checkbox" aria-checked="false" data-fwd="${esc(x.key)}">${x.av}<span>${esc(x.name)}</span><i class="ck95"></i></button>`).join("")}<p class="muted fw95-n" hidden>Sohbet bulunamadı.</p></div><div class="fw95-b"><button type="button" class="btn block" id="fwGo" disabled>Gönder</button></div>`:`<p class="muted" style="margin:6px 20px 16px">İletebileceğin bir sohbet yok. Önce birine mesaj yaz.</p>`,{tall:true});
+ const l=sheet("fwd",L.length>1?L.length+" mesajı ilet":L[0].fwd?"İlet":"Sohbete gönder",items.length?`${items.length>7?`<input class="in csr-in" id="fwQ" placeholder="Sohbet ara" autocomplete="off" aria-label="Sohbet ara">`:""}<div class="csr-list fw95">${items.map(x=>`<button type="button" class="opt" role="checkbox" aria-checked="false" data-fwd="${esc(x.key)}">${x.av}<span>${esc(x.name)}</span><i class="ck95"></i></button>`).join("")}<p class="muted fw95-n" hidden>Sohbet bulunamadı.</p></div><div class="fw95-b"><button type="button" class="btn block" id="fwGo" disabled>Gönder</button></div>`:`<p class="muted" style="margin:6px 20px 16px">İletebileceğin bir sohbet yok. Önce birine mesaj yaz.</p>`,{tall:true});
  const go=$("#fwGo",l);if(!go)return;const sel=new Set();
  $$("[data-fwd]",l).forEach(b=>b.onclick=()=>{const k=b.dataset.fwd;if(sel.has(k))sel.delete(k);else if(sel.size>=FWD_N)return toast(`Bir seferde en çok ${FWD_N} sohbet seçebilirsin.`);else sel.add(k);vib(8);b.setAttribute("aria-checked",sel.has(k));go.disabled=!sel.size;go.textContent=sel.size>1?`Gönder (${sel.size} sohbet)`:"Gönder"});
  const q=$("#fwQ",l);if(q)q.oninput=()=>{const v=kbFold(q.value.trim());let n=0;$$("[data-fwd]",l).forEach(b=>{const ok=!v||kbFold(b.textContent).includes(v);b.style.display=ok?"":"none";if(ok)n++});$(".fw95-n",l).hidden=!!n};
  go.onclick=async()=>{if(go.disabled||!guard())return;go.disabled=true;const keys=items.map(x=>x.key).filter(k=>sel.has(k));closeLayer("fwd");if(done)done();if(L.length*keys.length>3)toast("İletiliyor…");
   let ok=0;const bad=[];for(const k of keys){let n=0;for(const p of L){if(await sendMessage(k,{...p})!==true)break;n++}ok+=n;if(n<L.length)bad.push(items.find(x=>x.key===k).name)}
-  if(!bad.length)toast(keys.length>1?`${keys.length} sohbete iletildi`:"İletildi");else if(ok)toast(`Bazı mesajlar iletilemedi: ${bad.join(", ")}`)}}
+  if(!bad.length)toast(L[0].fwd?(keys.length>1?`${keys.length} sohbete iletildi`:"İletildi"):keys.length>1?`${keys.length} sohbete gönderildi`:"Gönderildi");else if(ok)toast(`Bazı mesajlar iletilemedi: ${bad.join(", ")}`)}}
 /* sesli mesaj hızı: 1x → 1,5x → 2x (cihazda saklanır) */
 const audRate=()=>[1,1.5,2].includes(settings.audRate)?settings.audRate:1;
 const rateTxt=r=>String(r).replace(".",",")+"x";
@@ -2448,6 +2448,7 @@ const APP_GUIDE=`- 5.8: sohbette + › Dosya ile PDF, Word, sunum gibi dosyalar 
 - 6.2: Ekran ışığı (Ayarlar › Bildirimler ve sohbet, kapalı gelir): arama çalarken ve mesaj, dürtme ya da satrançta sıra gelince ekranın kenarları parlar; ses kapalıyken fark edilir. Kadraj ekranda açıkken çalışır.
 - 5.6: yorumda ve paylaşım açıklamasında @ yazınca kişi önerileri çıkar. Yorumuna yanıt gelince, birisi yorumda ya da açıklamada senden bahsedince ve yorumun beğenilince Bildirimler'de görünür; yanıt ve bahsetmede telefona da bildirim gelir (Ayarlar › Bildirimler › Yorumlar).
 - 5.8: sesli mesajlar yazıyla: Ayarlar › Bildirimler ve sohbet › Sesli mesajları yazıya çevir açılırsa gelen sesli mesajın altında ne dediği kendiliğinden yazar (duymayan ya da sesi açamayan için); kapalıysa sesin altındaki Yazıya çevir düğmesine basılır.
+- 6.4: biten satranç maçı oynatılabilir hâlde paylaşılır: maç sonu kartında Paylaş ya da Son maçlar'da maça dokun › Sohbete gönder / Akış'ta paylaş; dokunan kişi maçı hamle hamle izler (duraklat, ileri, geri, 2x, tahtayı çevir, analiz et).
 - 5.6: sesli mesaj kaydederken ses dalgası canlı görünür; duraklatıp devam edebilir, duraklatınca göndermeden önce dinleyebilirsin; çöp kutusu siler. En fazla 2 dakika; süre dolunca duraklar, kendiliğinden gitmez.
 - 5.6: sohbette fotoğraf ya da video seçince (ya da yapıştırınca, sürükleyince) göndermeden önce önizleme açılır: Yazı ekle kutusu (her fotoğrafa ayrı), Kırp (köşelerden çek, Tamam; Sıfırla ilk haline döndürür), Döndür, Çiz (renkli kalem, Geri al), "1" düğmesi (bir kez görülsün: karşı taraf bir kez açar, sonra kaybolur; tek fotoğrafta), birden çoksa küçük resimlerden geçiş ve çıkarma; sağ alttaki düğme gönderir, sol üstteki çarpı hiçbir şey göndermeden kapatır.
 - Sohbet ayrıntılarında Medya, Paylaşımlar ve Bağlantılar'ın altındaki Daha eskileri getir düğmesi eski fotoğrafları ve bağlantıları da gösterir.
@@ -2915,9 +2916,9 @@ setTimeout(verTidyCache,9000);
 /* ---- A · Neler yeni ---- */
 /* Yalnızca şu anki ara sürümün maddeleri gösterilir (v: o sürümün APP_V'si); yeni sürümde eski maddeleri silip yenilerini yaz. */
 const WN_ITEMS=[
-  {v:100300,ic:"camera",g:"#0095F6",t:"Yanlış defteri",d:"Yapamadığın sorunun fotoğrafını çek. Kadraj onu 1, 3, 7 ve 21 gün sonra sana yine sorsun.",go:"canta"},
-  {v:100300,ic:"spark",g:"#0B0B0C",t:"Takılırsan Rota anlatsın",d:"Sorunun altındaki Rota'ya sor düğmesi soruyu Rota'ya yollar, adım adım anlatır.",go:"canta"},
-  {v:100300,ic:"sun",g:"#0F766E",t:"Ekran ışığı",d:"Arama çalınca, mesaj gelince ekranın kenarları parlasın. Ayarlar › Bildirimler ve sohbet'ten aç.",go:"settings"}
+  {v:100400,ic:"play",g:"#739552",t:"Maçını izlet",d:"Biten satranç maçını sohbete ya da Akış'a gönder. Dokunan kişi maçı hamle hamle izlesin.",go:"chess"},
+  {v:100400,ic:"trophy",g:"#0B0B0C",t:"Shark Usta'yı yendi",d:"Shark, Stockfish'in en güçlü seviyesini ilk kez mat etti. Satranç sayfasında baştan sona izle.",go:"macus"},
+  {v:100400,ic:"camera",g:"#0095F6",t:"Yanlış defteri",d:"Yapamadığın sorunun fotoğrafını çek. Kadraj onu 1, 3, 7 ve 21 gün sonra sana yine sorsun.",go:"canta"}
 ];
 const WN_MARK=hm9Svg("wn-mark","hm9w");
 function showWhatsNew(force){if($('#overlay [data-layer="whatsnew"]'))return;if(!WN_ITEMS.some(x=>verLvl(x.v)===verLvl(APP_V))){LS.set("kadraj_seen_ver",APP_V);return}if(!force&&verLvl(LS.get("kadraj_seen_ver",0)||0)>=verLvl(APP_V))return;
@@ -5306,7 +5307,7 @@ function chwLobbyCard(){const s=chwScore();const lc=chLvClamp(settings.avA??4),l
  return`<h3 class="sec-h"><span>Shark – Stockfish</span>${I("eye")}</h3><div class="box chwcard"><div class="chw-top"><div class="chw-p">${chwImg("c",60)}<b>${ANKA_AD}</b></div><div class="chw-vs"><b>${s.c} – ${s.r}</b><small>${s.d} berabere</small></div><div class="chw-p">${chwImg("r",60)}<b>Stockfish</b></div></div>
  <span class="lbl">Shark'ın seviyesi</span>${chwLvRow("c",lc)}<span class="lbl">Stockfish'in seviyesi</span>${chwLvRow("r",lr)}
  <span class="lbl">Shark'ın taşları</span><div class="seg" role="group" aria-label="Shark'ın taşları">${[["w","Beyaz"],["b","Siyah"]].map(([v,l])=>`<button data-act="chwcol" data-v="${v}" aria-pressed="${(settings.chwSwap?"b":"w")===v}">${l}</button>`).join("")}</div>
- <button class="btn block" data-chs="wvnew">${I("eye")}Maçı izle</button></div>`}
+ <button class="btn block" data-chs="wvnew">${I("eye")}Maçı izle</button><button type="button" class="btn sec block mcus" data-act="macus">${I("trophy")}Shark'ın Usta'yı yendiği maç</button></div>`}
 const vChessBase51=vChess;
 vChess=function(){let h=vChessBase51();try{h=chcLobby(h)}catch(e){console.warn("chs51",e)}return h};
 function chcLobby(h){const opp=settings.chessOpp==="clawd"?"clawd":"rota";
@@ -12328,7 +12329,7 @@ HOOKS.after.push(()=>{if(!rpIs()&&S.rpImg)S.rpImg=null});
       yazıya döner ve kutuya yazılıp gönderilir. Firebase'e ek okuma/yazma yok; kural değişikliği yok. */
 const K81={r0:{},key:"",x:{}};const K81_MIN=6;
 function k81Name(u){if(u===S.uid)return"Ben";if(String(u).startsWith("bot:"))return"Rota";const p=P(u);return(p&&(p.name||p.username))||"Biri"}
-function k81Txt(m){if(!m||m.del||m.sys)return"";if(m.text)return String(m.text).slice(0,400);if(m.stt)return"(sesli) "+m.stt;if(m.audio)return"(sesli mesaj)";if(m.img)return"(fotoğraf)";if(m.dos)return"(dosya: "+(m.dos.n||"")+")";if(m.video)return"(video)";if(m.gif||m.stk)return"(çıkartma)";if(m.mus)return"(şarkı: "+(m.mus.t||"")+")";if(m.gpoll)return"(anket: "+(m.gpoll.q||"")+")";if(m.post)return"(paylaşım)";return""}
+function k81Txt(m){if(!m||m.del||m.sys)return"";if(m.text)return String(m.text).slice(0,400);if(m.stt)return"(sesli) "+m.stt;if(m.audio)return"(sesli mesaj)";if(m.img)return"(fotoğraf)";if(m.dos)return"(dosya: "+(m.dos.n||"")+")";if(m.mac)return"("+macTxt(m.mac)+")";if(m.video)return"(video)";if(m.gif||m.stk)return"(çıkartma)";if(m.mus)return"(şarkı: "+(m.mus.t||"")+")";if(m.gpoll)return"(anket: "+(m.gpoll.q||"")+")";if(m.post)return"(paylaşım)";return""}
 function k81Err(e){return e&&e.code==="off"?"Rota şu an bağlı değil.":e&&/kota|limit|hak/i.test(e.message||"")?"Kullanım hakkın bitti. 00:00'da yenilenir.":(e&&e.message)||"Rota şu an cevap veremedi."}
 async function k81Ask(prompt,{img=null,sys=""}={}){if(!kAI.ready())throw kAI.err?kAI.err("off","off"):{code:"off"};const content=[{type:"text",text:prompt}];
  if(img){try{const b=dataBlob(await botImg(img,1));if(b)content.unshift({type:"image",source:{type:"base64",media_type:/^image\/(jpeg|png|webp)$/.test(b.type)?b.type:"image/jpeg",data:await kaiBlobB64(b)}})}catch{}}
@@ -12795,7 +12796,7 @@ function mrSave(a){LS.set(MR_K(),a.slice(-50));mrArm()}
 function mrOpts(){const d=new Date(),t=[["20 dakika sonra",now()+20*60e3],["1 saat sonra",now()+H],["3 saat sonra",now()+3*H]];
  const ev=new Date(d);ev.setHours(20,0,0,0);if(ev.getTime()-now()>30*60e3)t.push(["Bu akşam 20.00",ev.getTime()]);
  const tm=new Date(d);tm.setDate(tm.getDate()+1);tm.setHours(8,0,0,0);t.push(["Yarın 08.00",tm.getTime()]);return t}
-function mrText(m){return String(m.text||(m.img?"Fotoğraf":m.dos?"Dosya: "+String(m.dos.n||""):m.audio?"Sesli mesaj":m.video?"Video":m.gif?"GIF":"Mesaj")).slice(0,80)}
+function mrText(m){return String(m.text||(m.img?"Fotoğraf":m.dos?"Dosya: "+String(m.dos.n||""):m.mac?macTxt(m.mac):m.audio?"Sesli mesaj":m.video?"Video":m.gif?"GIF":"Mesaj")).slice(0,80)}
 function mrSheet(key,m){const has=mrAll().find(x=>x.m===m.id);
  sheet("mr84","Hatırlat",`<p class="sn84-p">"${esc(mrText(m))}"<br>Zamanı gelince Kadraj sana hatırlatır. Hatırlatma yalnızca bu telefonda durur.</p>${mrOpts().map((o,i)=>`<button type="button" class="opt" data-mri="${i}">${I("bell")}${esc(o[0])}</button>`).join("")}${has?`<button type="button" class="opt" id="mr84X">${I("close")}Hatırlatmayı kaldır</button>`:""}`);
  const l=$('#overlay [data-layer="mr84"]');if(!l)return;const os=mrOpts();
@@ -13075,8 +13076,8 @@ function chhSheet(){const l=chhList(),s=chhStats(l);const pc=k=>s.g?Math.round(k
  <div class="chh-fx"><span>${I("trophy")}En uzun seri <b>${s.best}</b></span>${s.top?`<span>${I("knight")}En sık <b>${esc(s.top.n)}</b> · %${Math.round(s.top.w/s.top.c*100)} kazandın</span>`:""}</div>`:`<p class="chh-e">${l.length?"Aynı telefonda oynanan maçlar istatistiğe girmez.":"Henüz biten maçın yok. Shark ya da Stockfish ile bir maç bitir, burada görünsün."}</p>`;
  const rows=l.map((x,i)=>{const o=x.o?x.o.split("|"):null,rt=x.r==="w"?"Kazandın":x.r==="l"?"Kaybettin":x.r==="d"?"Berabere":x.r==="b"?"Siyah kazandı":"Beyaz kazandı";
   return`<button type="button" class="chh-r" data-chh="${i}"><i class="chh-d ${x.r}"></i><span class="chh-m"><b>${esc(chhNm(x.op))}</b><small>${o?esc(o[1]):"Açılış adı yok"} · ${Math.ceil(x.n/2)} hamle</small></span><span class="chh-z"><b class="${x.r}">${rt}</b><small>${esc(CHH_WHY[x.why]||"")}${CHH_WHY[x.why]?" · ":""}${esc(ago(x.at))}</small></span></button>`}).join("");
- sheet("chh","Son maçlar",head+(rows?`<div class="chh-l"><small class="chh-h">Dokun, Analiz tahtasında aç. Biten maçların Kadraj yöneticisine de görünür.</small>${rows}</div>`:""),{tall:true});
- const ly=$('#overlay [data-layer="chh"]');if(!ly)return;ly.querySelectorAll("[data-chh]").forEach(b=>b.onclick=()=>{const x=l[+b.dataset.chh];if(!x)return;closeLayer("chh");anGo({moves:x.mv,flip:x.my===8})})}
+ sheet("chh","Son maçlar",head+(rows?`<div class="chh-l"><small class="chh-h">Dokun: maçı izle, gönder ya da analiz et. Biten maçların Kadraj yöneticisine de görünür.</small>${rows}</div>`:""),{tall:true});
+ const ly=$('#overlay [data-layer="chh"]');if(!ly)return;ly.querySelectorAll("[data-chh]").forEach(b=>b.onclick=()=>{const x=l[+b.dataset.chh];if(!x)return;const m=macChh(x);if(!m){closeLayer("chh");return anGo({moves:x.mv,flip:x.my===8})}macShare(m,0,x.my===8)})}
 /* eski kayıtlardaki motor adları bugünkü adlarıyla */
 const chhNm=op=>String(op||"").replace(/^(Rota|Clawd)(?= ·|$)/,"Stockfish").replace(/^Anka(?= ·|$)/,"Shark").replace(/^(Stockfish · )Aptal$/,"$1Acemi");
 ACT.chh86=()=>chhSheet();
@@ -13288,7 +13289,7 @@ HOOKS.after.push(r=>{try{if(r==="profile")jarPaint();if(r==="feed")jarCard();jar
 HOOKS.enter.push(()=>{try{jarArm()}catch(e){}});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")try{jarArm();if(S.route&&(S.route.name==="feed"||S.route.name==="profile"))jarRepaint()}catch(e){}});
 ACT.jar88=()=>jarIsOpen()?jarOpen():jarPick();
-{const f=ACT.wnGo;ACT.wnGo=(t,d)=>{if(d&&d.r==="canta"){closeLayer("whatsnew");if(S.authed)ACT.canta({dataset:{ctt:"den"}});return}if(d&&d.r==="jar"){closeLayer("whatsnew");if(S.authed)ACT.jar88();return}return f(t,d)}}
+{const f=ACT.wnGo;ACT.wnGo=(t,d)=>{if(d&&d.r==="canta"){closeLayer("whatsnew");if(S.authed)ACT.canta({dataset:{ctt:"yan"}});return}if(d&&d.r==="macus"){closeLayer("whatsnew");if(S.authed)macPlay(MAC_US,1);return}if(d&&d.r==="jar"){closeLayer("whatsnew");if(S.authed)ACT.jar88();return}return f(t,d)}}
 /*}@js:8800*/
 
 /*@js:8900{*/
@@ -14008,3 +14009,44 @@ kAfter("plusMenu",function(){try{const key=S.route.params.key,box=$('#overlay [d
  b.innerHTML=`<span class="ic">${I("dosya99")}</span><span><b>Dosya</b><small>PDF, Word, ders notu (en çok 8 MB)</small></span>`;b.onclick=()=>{closeLayer("plus");dosyaPick(key)};box.prepend(b)}catch(e){console.warn("pdos",e)}});
 kAfter("msgMenu",function(r,mid){try{const m=S.msgs.find(x=>x.id===mid),l=$('#overlay [data-layer="menu"]');if(!l||!dsOk(m)||kgal())return;dlBtn(l,"mmDs",()=>dosyaLoad().then(()=>DOSYA.save(m.dos)).catch(dsErr))}catch(e){console.warn("mmDs",e)}});
 /*}@js:9930*/
+
+/*@js:10400{*/ /* ===== 10.4 Maçını izlet =====
+   Biten maç mesajda (m.mac) ya da fotoğraf paylaşımında (p.mac) taşınır: {w,b,r,y,m,n?} (bkz. mac.js). Kural değişikliği, dinleyici ve ek okuma yok.
+   macOk biçimi denetler, macEnd hamleleri gerçekten oynatıp son konumu bulur (bozuksa null, kart "Maç gösterilemiyor" der). Yalnızca başlangıç konumundan başlayan,
+   en az 2, en çok 400 yarım hamlelik maçlar. Kendi maçlarında adlar @kullanıcı adı. */
+const MAC_US={w:"Stockfish · Usta",b:"Shark 4.8",r:"0-1",y:"mat",n:"25 Aralık 2026, 90 maçtaki tek galibiyeti",m:"e2e4 c7c5 g1f3 e7e6 d2d4 c5d4 f3d4 a7a6 f1d3 f8c5 d4b3 c5a7 b1c3 b8c6 d1e2 d7d6 c1e3 a7e3 e2e3 g8e7 e1c1 e8g8 c1b1 d8c7 f2f4 f8d8 h2h4 d6d5 e4e5 d5d4 e3e4 d4c3 e4h7 g8f8 h7h8 e7g8 h4h5 c6e7 d3h7 a6a5 a2a3 d8d1 h1d1 a5a4 b3d4 c8d7 d4e2 d7c6 e2c3 a8d8 d1c1 c6g2 c3a4 c7c4 a4c3 c4f4 h7g8 e7g8 a3a4 d8d2 b1a2 f4e3 a2b1 g2f3 h8h7 e3e5 c1f1 e5h5 h7h5 f3h5 b2b4 h5g6 f1c1 g8e7 b4b5 b7b6 b1b2 e7f5 c3b1 d2d4 b2b3 f5d6 b1a3 f8e7 c1g1 d4h4 g1g5 d6e4 g5g1 e4c5 b3c3 c5a4 c3b3 a4c5 b3b2 e7f6 g1d1 g6f5 b2c3 g7g5 c3b2 h4h3 d1d8 c5a4 b2a2 g5g4 a3c4 h3c3 c4d6 f6e7 d6b7 g4g3 d8g8 f5g6 g8d8 g3g2 d8d1 g6c2 d1e1 c2e4 b7d8 e7d8 e1d1 d8e7 d1g1 e7d6 g1e1 e4d5 a2a1 c3a3 a1b1 d5e4 b1c1 a3a1 c1d2 a1e1 d2e1 g2g1q e1e2 d6e7 e2d2 g1f2 d2d1 a4c3 d1c1 f2c2"};
+const MAC_RE=/^[a-h][1-8][a-h][1-8][nbrq]?( [a-h][1-8][a-h][1-8][nbrq]?){1,399}$/;
+function macOk(m){return!!(m&&typeof m==="object"&&typeof m.m==="string"&&m.m.length<2400&&MAC_RE.test(m.m)&&typeof m.w==="string"&&typeof m.b==="string"&&["1-0","0-1","1/2"].includes(m.r))}
+const macNm=t=>cleanText(String(t||"").replace(/\s+/g," ").trim().slice(0,40))||"?";
+const macTemiz=m=>({w:macNm(m.w),b:macNm(m.b),r:m.r,y:String(m.y||"").slice(0,24),m:m.m,...(m===MAC_US?{n:m.n}:{})});
+const macWho=m=>m.r==="1/2"?"Berabere":(m.r==="1-0"?macNm(m.w):macNm(m.b))+" kazandı";
+const macTxt=m=>macOk(m)?`Satranç maçı: ${macNm(m.w)} – ${macNm(m.b)}`:"Satranç maçı";
+const MACE=new Map();
+function macEnd(m){if(MACE.has(m.m))return MACE.get(m.m);let r=null;try{const g=CC.fromFen(CC.START);let ok=1;for(const u of m.m.split(" ")){const x=CC.fromUci(g,u);if(!x){ok=0;break}CC.make(g,x)}if(ok)r={fen:CC.toFen(g),n:Math.ceil(m.m.split(" ").length/2)}}catch{}
+ if(MACE.size>60)MACE.delete(MACE.keys().next().value);MACE.set(m.m,r);return r}
+function macHtml(m,id){const e=macOk(m)&&macEnd(m);if(!e)return"<i>Maç gösterilemiyor</i>";const me=S.uid&&"@"+me_un(),fl=macNm(m.b)===me&&macNm(m.w)!==me;
+ return`<button type="button" class="mcy" data-mac="${esc(id||"")}" aria-label="${esc("Maçı izle: "+macTxt(m))}"><span class="mcy-b">${chMini(e.fen,fl)}<span class="mcy-p">${I("play")}</span></span><span class="mcy-t"><b>${esc(macWho(m))}</b><small>${esc(macNm(m.w))} – ${esc(macNm(m.b))}</small><small>${e.n} hamle · dokun, izle</small></span></button>`}
+const me_un=()=>(P(S.uid)||{}).username||"";
+let macP=null;function macLoad(){return macP||(macP=new Promise((res,rej)=>{const s=document.createElement("script"),no=()=>{macP=null;s.remove();rej(Error("mac.js"))};s.src="mac.js?v="+APP_V;s.onload=()=>window.MAC?res():no();s.onerror=no;document.head.appendChild(s)}))}
+function macPlay(m,flip){if(!macOk(m)||!macEnd(m))return toast("Maç gösterilemiyor.");const t=macTemiz(m);if(flip==null)flip=t.b==="@"+me_un()&&t.w!==t.b;macLoad().then(()=>window.MAC.open(t,{flip:!!flip})).catch(()=>toast("Maç açılamadı. İnternetini kontrol et."))}
+ACT.macus=()=>macPlay(MAC_US,1);
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-mac]");if(!b||MS)return;const k=b.dataset.mac;e.preventDefault();if(k.startsWith("p:")){e.stopPropagation();const p=postById(k.slice(2));if(p)macPlay(p.mac);return}const m=currentMsgs().find(x=>x.id===k);if(m)macPlay(m.mac)},true);
+/* Son maçlar kaydından ve biten oyundan maç bilgisi */
+function macChh(x){const me="@"+me_un(),op=chhNm(x.op),lo=x.k==="local",m={w:lo?"Beyaz":x.my===8?op:me,b:lo?"Siyah":x.my===8?me:op,r:x.r==="d"?"1/2":lo?(x.r==="w"?"1-0":"0-1"):(x.r==="w")===(x.my!==8)?"1-0":"0-1",y:x.why||"",m:(x.mv||[]).join(" ")};
+ return x.n===(x.mv||[]).length&&macOk(m)&&macEnd(m)?m:null}
+function macCH(){try{if(!CH||!CH.over||CH.startFen||CH.over.reason==="iptal"||!["bot","local","online","watch"].includes(CH.mode))return null;const u=CH.moves.map(x=>x.u);let m;
+ if(chwOn()){const s=ANKA_AD+" · "+(AK_LV[CH.wv.lc]||{}).n,k="Stockfish · "+(CLEVELS[CH.wv.lr]||{}).n,a=CH.wv.cw===0;m={w:a?s:k,b:a?k:s,r:CH.over.result,y:CH.over.reason||"",m:u.join(" ")}}
+ else{const r=CH.over.result;m=macChh({k:CH.mode,my:CH.my,op:chhOpp(),r:r==="1/2"?"d":CH.mode==="local"?(r==="1-0"?"w":"b"):(r==="1-0")===(CH.my===0)?"w":"l",why:CH.over.reason||"",n:u.length,mv:u})}
+ return macOk(m)&&macEnd(m)?m:null}catch(e){console.warn("mac",e);return null}}
+/* cs: maç sonu kartından (Akış resmi chShare'inki) */
+function macShare(m,cs,flip){const l=sheet("macp","Maç",`<div class="mcs"><div class="mcs-t">${chMini(macEnd(m).fen,flip)}<div><b>${esc(macWho(m))}</b><small>${esc(macNm(m.w))} – ${esc(macNm(m.b))}</small><small>${macEnd(m).n} hamle</small></div></div></div>
+ ${$('#overlay [data-layer="macv"]')?"":`<button type="button" class="opt" data-mcs="iz">${I("play")}Maçı izle</button>`}<button type="button" class="opt" data-mcs="so">${I("send")}Sohbete gönder</button><button type="button" class="opt" data-mcs="ak">${I("image")}Akış'ta paylaş</button>${cs||$('#overlay [data-layer="macv"]')?"":`<button type="button" class="opt" data-mcs="an">${I("anboard")}Analiz tahtasında aç</button>`}`);
+ l.addEventListener("click",async e=>{const b=e.target.closest("[data-mcs]");if(!b)return;const a=b.dataset.mcs;closeLayer("macp");
+  if(a==="iz")return macPlay(m,flip);if(a==="an"){closeLayer("chh");return anGo({moves:m.m.split(" "),flip:!!flip})}
+  if(!guard())return;if(a==="so")return fwdSheet({mac:macTemiz(m),_yeni:1});
+  if(cs)await chShare();else await macAkis(m,flip);if(S.cmp&&S.cmp.kind==="photo"){S.cmp.mac=macTemiz(m);S.cmp._mi=S.cmp.img}})}
+async function macAkis(m,flip){closeLayer("chh");closeLayer("macv");const W=1080,cv=document.createElement("canvas");cv.width=W;cv.height=1350;const x=cv.getContext("2d"),th=CTHEMES[chThKey()]||CTHEMES.kadraj,z=W/8,g=CC.fromFen(macEnd(m).fen);
+ x.fillStyle="#302e2b";x.fillRect(0,0,W,1350);const im={};for(let i=0;i<64;i++){const s=flip?63-i:i,p=g.b[s],a=(i&7)*z,b=(i>>3)*z;x.fillStyle=(i+(i>>3))%2?th[1]:th[0];x.fillRect(a,b,z,z);if(p){try{im[p]=im[p]||await loadImg(chPimg(p));x.drawImage(im[p],a+4,b+4,z-8,z-8)}catch{}}}
+ x.textAlign="center";x.textBaseline="middle";x.fillStyle="#fff";x.font="700 60px 'Plus Jakarta Sans', sans-serif";x.fillText(macWho(m),W/2,W+105,W-100);x.fillStyle="#a5d077";x.font="600 38px 'Plus Jakarta Sans', sans-serif";x.fillText(`${macNm(m.w)} – ${macNm(m.b)} · ${macEnd(m).n} hamle`,W/2,W+185,W-100);
+ S.cmp={kind:"photo",filter:0,ar:"4/5",slides:[],fx:"zoom",music:"lofi",text:"",bg:0,options:["",""],mode:"slides",img:cv,caption:`${macWho(m)}. Dokun, maçı izle. #satranç`,loc:""};drawComposer()}
+/*}@js:10400*/

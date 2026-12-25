@@ -26,11 +26,11 @@ function kat(a,b){const o={...a,x:{...b.x}};for(const [i,t] of Object.entries(a.
  o.kn={...b.kn};for(const [i,t] of Object.entries(a.kn))o.kn[i]=Math.max(t,o.kn[i]||0);
  const dolu=q=>Object.values(q.prog||{}).some(g=>g.some(Boolean));if((b.pm||0)>(a.pm||0)||!a.pm&&!dolu(a)&&dolu(b)){o.prog=b.prog;o.bell=b.bell;o.hdf=b.hdf;o.pm=b.pm}return o}
 let esT=0,esB=0;
-async function esit(){clearTimeout(esT);const u=S.uid,k=K();if(!u||S.guest||esB||navigator.onLine===false)return;esB=1;
+async function esit(){clearTimeout(esT);const u=S.uid,k=K();if(!u||S.guest||navigator.onLine===false)return;if(esB){esB=2;return}esB=1;
  try{const d=await DB.get("data/users/"+u+"/canta");if(S.uid!==u)return;const a=st(),b={hw:[],ex:[],den:[],yn:[],x:{},kn:{},...(d||{})},o=kat(a,b),y=yuk(o),bos=!d&&!LST.some(q=>o[q].length)&&!o.pm&&!Object.values(o.prog).some(g=>g.some(Boolean));
   const deg=JSON.stringify(yuk(a))!==JSON.stringify(y);if(deg)LS.set(k,o);
   if(!bos&&JSON.stringify(sir(d||{}))!==JSON.stringify(sir(y)))await write(()=>DB.set("data/users/"+u+"/canta",y),{quiet:true});
-  const s=st();if(JSON.stringify(yuk(s))===JSON.stringify(y)&&s.yz){delete s.yz;LS.set(k,s)}if(deg&&L)paint()}catch(e){}finally{esB=0}}
+  const s=st();if(JSON.stringify(yuk(s))===JSON.stringify(y)&&s.yz){delete s.yz;LS.set(k,s)}if(deg&&L)paint()}catch(e){}finally{/* eşitlenirken yeni değişiklik geldiyse o da gitsin */const y2=esB===2;esB=0;if(y2)esT=setTimeout(esit,600)}}
 /* Firestore alan sırasını korumaz: karşılaştırmadan önce sırala */
 const sir=v=>Array.isArray(v)?v.map(sir):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,sir(v[k])])):v;
 const ymd=t=>{const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};

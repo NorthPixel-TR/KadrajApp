@@ -6208,3 +6208,14 @@ html.authon #k51Ver{display:none}
 /* 10.3 Yanlış defteri: fotoğraf kırpma ekranının sade hâli */
 .kpv.sade.crop .kpv-h [data-kpv="rot"]{display:grid!important}
 /*}*/
+
+/*@css:10400{*/
+/* 10.4 Maçını izlet: sohbet kartı, Akış düğmesi, paylaşma penceresi (izleyicinin kendi stili mac.js'te) */
+.mcy{display:block;width:min(15rem,60vw);margin:1px 0;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--surface);color:var(--fg);text-align:left;cursor:pointer;font:inherit}
+.mcy-b{position:relative;display:block}.mcy .cmini{border-radius:0;box-shadow:none}.mcy .cminiw::after{display:none!important}
+.mcy-p{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.2)}.mcy-p svg{width:54px;height:54px;padding:14px 13px 14px 16px;border-radius:50%;background:rgba(0,0,0,.68);color:#fff}
+.mcy-t{display:grid;gap:1px;padding:9px 12px 10px}.mcy-t b{font-size:.94rem;line-height:1.25;overflow-wrap:anywhere}.mcy-t small{font-size:.8rem;color:var(--muted);overflow-wrap:anywhere}
+.media .mcp{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:2;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 18px 0 14px;border:0;border-radius:22px;background:rgba(0,0,0,.74);color:#fff;font:700 .95rem var(--f-body);cursor:pointer;white-space:nowrap}.mcp svg{width:20px;height:20px}
+.mcs{padding:2px 16px 12px}.mcs-t{display:flex;align-items:center;gap:14px}.mcs-t .cminiw{width:104px}.mcs-t>div{min-width:0;display:grid;gap:3px}.mcs-t b{font-size:1.05rem}.mcs-t small{color:var(--muted);overflow-wrap:anywhere}
+.chwcard .mcus{margin-top:8px}
+/*}*/
