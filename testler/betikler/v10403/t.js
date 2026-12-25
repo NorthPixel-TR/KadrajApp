@@ -1,0 +1,9 @@
+/* 10.4.3 beğeni ve yorumlar gerçek veritabanında yükleniyor. Dinleyiciler bulut kipinde nasıl açılıyor diye bakılır: kimliğe göre sıralama özel dizin ister, hata verir. */
+const { open } = require('../m70/lib.js'); let ok = 0, bad = 0; const t = (n, c, x) => { c ? ok++ : bad++; console.log(c ? 'ok  ' : 'HATA', n, c ? '' : JSON.stringify(x)) };
+(async () => {
+  const { b, p, errors } = await open(+process.argv[2] || 390, 780, { ui: 'klasik' });
+  const L = await p.evaluate(() => { const D = DB, F = FB, M = S.mode, L = []; DB = { ...D, watchCol: (c, cb, o = {}) => { L.push([c, o.where ? o.where.map(String) : null, o.orderBy ? o.orderBy.map(String) : null, o.limit]); return () => { } }, watchDoc: () => () => { } }; try { S.mode = 'cloud'; FB = { F: { documentId: () => '__name__' } }; subscribeShared() } catch (e) { L.push('HATA ' + e.message) } DB = D; FB = F; S.mode = M; return L });
+  const m = L.find(x => x[0] === 'meta'); t('beğeni/yorum dinleyicisi açılıyor', !!m && m[3] >= 600, L); t('hiçbir dinleyici kimliğe göre sıralamıyor', L.every(x => Array.isArray(x) && !(x[2] && /__name__/.test(x[2][0]))), L); t('süzme ve sıralama aynı alanda (yoksa bileşik dizin ister)', L.every(x => !x[1] || !x[2] || x[1][0] === x[2][0]), L);
+  t('beğeni ekranda', await p.evaluate(async () => { document.querySelector('#webGate')?.remove(); const T = Date.now(); await DB.set('posts/q1', { uid: 'u2', at: T - 5e3, kind: 'note', text: 'Deneme notu', bg: 1 }); await DB.set('meta/q1', { likes: { u1: T, u3: T }, comments: { c1: { uid: 'u3', text: 'süper', at: T } }, votes: {} }); await new Promise(r => setTimeout(r, 900)); return Object.keys(S.meta.q1.likes).length === 2 && !!S.meta.q1.comments.c1 }));
+  t('hata yok', !errors.length, errors); console.log(`${ok}/${ok + bad}`); await b.close(); process.exit(bad ? 1 : 0);
+})().catch(e => { console.error('ÇÖKTÜ', e); process.exit(2) });
