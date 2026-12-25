@@ -2,9 +2,9 @@
 const {open}=require('../m70/lib');const W=+process.argv[2]||390;let pass=0,fail=0;const ok=(c,m)=>{console.log((c?"OK  ":"FAIL")+" "+m);c?pass++:fail++};
 const O='/tmp/claude-0/-home-user/de2b9ee9-f1cc-5362-a195-b9aefa1af271/scratchpad/';
 (async()=>{const {b,p,errors}=await open(W,820);
- await p.evaluate(async()=>{settings.clawd=false;LS.del("kadraj_canta_u1");await DB.update("profiles/u2",{cal:{u:Date.now()+20*6e4,d:"Matematik"}});await DB.update("profiles/u3",{cal:{u:Date.now()-6e4,d:"Fen"}});closeAll();tab("explore")});await p.waitForTimeout(900);
+ await p.evaluate(async()=>{document.querySelector("#webGate")?.remove();settings.clawd=false;LS.del("kadraj_canta_u1");await DB.update("profiles/u2",{cal:{u:Date.now()+20*6e4,d:"Matematik"}});await DB.update("profiles/u3",{cal:{u:Date.now()-6e4,d:"Fen"}});closeAll();tab("explore")});await p.waitForTimeout(900);
  let r=await p.evaluate(()=>{const k=document.querySelector("#main .ctk"),g=document.querySelector("#main .gkk"),o=document.querySelector("#main .okc");return{row:!!k&&g&&g.nextElementSibling===k,t:k&&k.textContent,okc:o&&o.dataset.ct7300}});ok(r.row&&r.okc==="1","Keşfet: okul sayacı dokunulur, Günün Kelimesi'nin altında Okul Çantası");
- await p.click("#main .okc");await p.waitForTimeout(1100);ok(await p.evaluate(()=>!!window.CANTA&&document.querySelectorAll(".ct-tabs button").length===5),"canta.js yüklendi, 5 sekme");
+ await p.click("#main .okc");await p.waitForTimeout(1100);ok(await p.evaluate(()=>!!window.CANTA&&document.querySelectorAll(".ct-tabs button").length===6),"canta.js yüklendi, 6 sekme");
  // sahte saat: pazartesi 08:50
  await p.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+((8-d.getDay())%7||7));d.setHours(8,50,0,0);window.__mon=d.getTime();CANTA._t.set({now:()=>window.__mon})});
  await p.click('[data-ct-tab="prog"]');await p.waitForTimeout(300);
