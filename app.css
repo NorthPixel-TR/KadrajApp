@@ -6203,3 +6203,8 @@ html.authon #k51Ver{display:none}
 @media (min-width:640px){.c6play .c6an{grid-column:span 2}.c6play .c6an:last-child:nth-child(odd){grid-column:1/-1}}
 .reel video.rfit{object-fit:cover!important}
 /*}*/
+
+/*@css:10300{*/
+/* 10.3 Yanlış defteri: fotoğraf kırpma ekranının sade hâli */
+.kpv.sade.crop .kpv-h [data-kpv="rot"]{display:grid!important}
+/*}*/
