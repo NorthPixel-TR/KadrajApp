@@ -6194,3 +6194,12 @@ html.authon #k51Ver{display:none}
 #isik.isik-dur{opacity:.85;animation:none}
 @keyframes isik{0%,100%{opacity:0}45%,55%{opacity:1}}
 /*}*/
+
+/*@css:10202{*/
+/* 10.2.2 tablet göz ayarları: ayar araması zeminle aynı, Kendine not öteki satırlarla hizalı, satranç lobisi iki sütun, Klaket ekranı doldurur */
+:root[data-ui] #shell[data-r="settings"] #main .setq{background:var(--bg)!important;border-radius:0!important}
+:root[data-ui] #main .k84-me{padding-left:16px;padding-right:16px}.k84-me .k84-ic{width:56px;height:56px}
+@media (min-width:560px){.c6play .c6an{grid-column:span 1}.c6play .c6an:last-child:nth-child(odd){grid-column:1/-1}}
+@media (min-width:640px){.c6play .c6an{grid-column:span 2}.c6play .c6an:last-child:nth-child(odd){grid-column:1/-1}}
+.reel video.rfit{object-fit:cover!important}
+/*}*/
