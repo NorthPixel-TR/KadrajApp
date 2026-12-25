@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100407,APP_VER_RAW="10.4.7";
+const APP_V=100408,APP_VER_RAW="10.4.8";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -216,7 +216,8 @@ function FirebaseDB(){const{F,db}=FB;
   async get(p){KU.r++;const s=await F.getDoc(F.doc(db,p));return s.exists()?s.data():null},
   set:(p,o)=>{KU.w++;kuW(p,"w");if(KU_MSG.test(p))KU.ms++;return F.setDoc(F.doc(db,p),o)},
   update(p,o){const args=flat(o);if(!args.length)return Promise.resolve();KU.w++;kuW(p,"w");return F.updateDoc(F.doc(db,p),...args)},
-  merge:(p,o)=>{KU.w++;kuW(p,"w");return F.setDoc(F.doc(db,p),o,{merge:true})},
+  /* boş nesne atılır: Firestore birleştirirken {chats:{}} yazmayı "chats'i boşalt" diye anlar (yerel veritabanı dokunmaz); gizlenen sohbetler böyle geri geliyordu */
+  merge:(p,o)=>{const dolu=v=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).filter(([,x])=>!(x&&typeof x==="object"&&!Array.isArray(x)&&!Object.keys(x).length)).map(([k,x])=>[k,dolu(x)])):v;KU.w++;kuW(p,"w");return F.setDoc(F.doc(db,p),dolu(o),{merge:true})},
   del:p=>{KU.d++;kuW(p,"d");if(KU_MSG.test(p))KU.md++;return F.deleteDoc(F.doc(db,p))},
   watchCol(col,cb,opts={}){const cons=[];if(opts.where)cons.push(F.where(...opts.where));if(opts.orderBy)cons.push(F.orderBy(...opts.orderBy));cons.push(F.limit(opts.limit||500));const k=kuSnap();
    return track(F.onSnapshot(F.query(F.collection(db,col),...cons),s=>{k(s);cb(s.docs.map(d=>({id:d.id,...d.data()})))},opts.onError||onErr))},
@@ -1215,7 +1216,7 @@ function showRegister(){const sug=S.viewer?.name||"";let avData=null;
  const nameIn=$("#rName");nameIn.oninput=()=>{if(!avData)$("#rAv").src=initialsAv(nameIn.value||"Yeni",S.uid||"x");const ui=$("#rUser");if(!ui.dataset.touched)ui.value=slug(nameIn.value)};$("#rUser").oninput=e=>e.target.dataset.touched=1;if(sug&&!$("#rUser").value)$("#rUser").value=slug(sug);
  $("#rAvBtn").onclick=async()=>{const r=await pickImage({title:"Profil fotoğrafı"});const u=r&&await avCrop(r.img);if(u){avData=u;const a=$("#rAv");if(a)a.src=u}};
  const tl=$("#toLogin");if(tl)tl.onclick=()=>showLogin();
- $("#regF").onsubmit=async e=>{e.preventDefault();const err=$("#rErr");const name=$("#rName").value.trim(),un=$("#rUser").value.trim().toLowerCase(),pw=$("#rPw").value;
+ $("#regF").onsubmit=async e=>{e.preventDefault();const err=$("#rErr");const name=$("#rName").value.trim(),un=atSil($("#rUser").value).toLowerCase(),pw=$("#rPw").value;
   if(!name)return err.textContent="Adını yaz.";if(!USER_RE.test(un))return err.textContent="Kullanıcı adı 3–24 karakter olmalı: küçük harf, rakam, nokta ve alt çizgi.";
   if(takenUsername(un,S.uid))return err.textContent=`“${un}” kullanılıyor. Başka bir ad dene.`;if(pw.length<6)return err.textContent="Şifre en az 6 karakter olmalı.";
   const btn=$("#regF button[type=submit]");btn.disabled=true;btn.textContent="Oluşturuluyor…";
@@ -1255,7 +1256,7 @@ function wireEdit(f){const D=S.editDraft||(S.editDraft={});const keep=()=>{const
   const av0=(S.profiles[S.uid]||{}).avatar||null;S.profiles={...S.profiles,[S.uid]:{...S.profiles[S.uid],avatar:av}};renderDock();
   if(await write(()=>DB.update("profiles/"+S.uid,{avatar:av}))){toast("Profil fotoğrafın güncellendi")}
   else{/* kaydedilmedi: taslakta kalır (Kaydet yeniden dener), başka yerde eskisi görünür */S.profiles={...S.profiles,[S.uid]:{...S.profiles[S.uid],avatar:av0}};renderDock()}};
- f.onsubmit=async e=>{e.preventDefault();const err=$("#eErr");const name=$("#eName").value.trim(),un=$("#eUser").value.trim().toLowerCase(),bio=$("#eBio").value.trim();
+ f.onsubmit=async e=>{e.preventDefault();const err=$("#eErr");const name=$("#eName").value.trim(),un=atSil($("#eUser").value).toLowerCase(),bio=$("#eBio").value.trim();
   if(!name)return err.textContent="Adını yaz.";if(!USER_RE.test(un))return err.textContent="Kullanıcı adı 3–24 karakter: küçük harf, rakam, nokta, alt çizgi.";if(takenUsername(un,S.uid))return err.textContent=`“${un}” başka birinde.`;
   const patch={name:kidClean(name),username:un,bio:kidClean(bio)};if(D.av)patch.avatar=D.av;
   if(await write(()=>DB.update("profiles/"+S.uid,patch))){S.profiles={...S.profiles,[S.uid]:{...S.profiles[S.uid],...patch}};if(S.mode==="local"){const acc=LS.get("kadraj_accounts",{})||{};for(const k in acc)if(acc[k]===S.uid)delete acc[k];acc[un]=S.uid;LS.set("kadraj_accounts",acc)}S.editDraft=null;toast("Profil güncellendi");back()}}}
@@ -2714,7 +2715,7 @@ function fbRegister(){let avData=null;
  const nameIn=$("#rName");nameIn.oninput=()=>{if(!avData)$("#rAv").src=initialsAv(nameIn.value||"Yeni","x");const ui=$("#rUser");if(!ui.dataset.touched)ui.value=slug(nameIn.value)};$("#rUser").oninput=e=>e.target.dataset.touched=1;
  $("#rAvBtn").onclick=async()=>{const r=await pickImage({title:"Profil fotoğrafı"});const u=r&&await avCrop(r.img);if(u){avData=u;const a=$("#rAv");if(a)a.src=u}};
  $("#toLogin").onclick=()=>fbLogin();
- $("#regF").onsubmit=async e=>{e.preventDefault();const err=$("#rErr");const name=$("#rName").value.trim(),un=$("#rUser").value.trim().toLowerCase(),mail=$("#rMail").value.trim(),pw=$("#rPw").value;KASA.pw=pw;
+ $("#regF").onsubmit=async e=>{e.preventDefault();const err=$("#rErr");const name=$("#rName").value.trim(),un=atSil($("#rUser").value).toLowerCase(),mail=$("#rMail").value.trim(),pw=$("#rPw").value;KASA.pw=pw;
   if(!name)return err.textContent="Adını yaz.";if(!USER_RE.test(un))return err.textContent="Kullanıcı adı 3–24 karakter olmalı: küçük harf, rakam, nokta ve alt çizgi.";if(BOTS.some(b=>b.username===un))return err.textContent=`“${un}” kullanılıyor.`;if(!/^\S+@\S+\.\S+$/.test(mail))return err.textContent="Geçerli bir e-posta yaz.";if(pw.length<6)return err.textContent="Şifre en az 6 karakter olmalı.";
   const btn=$("#regF button[type=submit]");btn.disabled=true;btn.textContent="Oluşturuluyor…";S.registering=true;
   try{await setPersist($("#rRem").checked);const cred=await FB.A.createUserWithEmailAndPassword(FB.auth,mail,pw);S.uid=cred.user.uid;S.email=mail;
@@ -2728,7 +2729,7 @@ function completeProfile(o={}){let avData=o.avData||null;authShell(`<div>${brand
  <div class="field"><label for="rName">Ad soyad</label><input class="in" id="rName" placeholder="Adın" maxlength="40" value="${esc(o.name||"")}"></div><div class="field"><label for="rUser">Kullanıcı adı</label><input class="in" id="rUser" placeholder="ornek.kullanici" autocapitalize="off" maxlength="24" value="${esc(o.un||"")}"></div><div class="err" id="rErr"></div><button class="btn block" type="submit">Devam et</button></form><button class="btn ghost" id="cpOut">Çıkış yap</button>`);
  $("#rAvBtn").onclick=async()=>{const r=await pickImage({title:"Profil fotoğrafı"});const u=r&&await avCrop(r.img);if(u){avData=u;const a=$("#rAv");if(a)a.src=u}};
  $("#cpOut").onclick=()=>FB.A.signOut(FB.auth);
- $("#cpF").onsubmit=async e=>{e.preventDefault();const err=$("#rErr");const name=$("#rName").value.trim(),un=$("#rUser").value.trim().toLowerCase();if(!name)return err.textContent="Adını yaz.";if(!USER_RE.test(un))return err.textContent="Kullanıcı adı 3–24 karakter: küçük harf, rakam, nokta, alt çizgi.";if(BOTS.some(b=>b.username===un)||await usernameTaken(un))return err.textContent=`“${un}” kullanılıyor.`;
+ $("#cpF").onsubmit=async e=>{e.preventDefault();const err=$("#rErr");const name=$("#rName").value.trim(),un=atSil($("#rUser").value).toLowerCase();if(!name)return err.textContent="Adını yaz.";if(!USER_RE.test(un))return err.textContent="Kullanıcı adı 3–24 karakter: küçük harf, rakam, nokta, alt çizgi.";if(BOTS.some(b=>b.username===un)||await usernameTaken(un))return err.textContent=`“${un}” kullanılıyor.`;
   try{await saveNewProfile(name,un,avData)}catch(ex){err.textContent=authErr(ex)}}}
 let sharedOn=false;
 async function startSession(fresh){if(!sharedOn){subscribeShared();sharedOn=true}const room=S.caps.room;if(room&&room.listen&&!S.roomListen)S.roomListen=room.listen();await enterApp(fresh)}
@@ -3359,8 +3360,10 @@ function handleAuthAction(a){if(a.mode==="resetPassword"){S.inReset=true;return 
  if(a.mode==="verifyEmail")FB.A.applyActionCode(FB.auth,a.code).then(()=>toast("E-posta adresin doğrulandı")).catch(()=>toast("Doğrulama bağlantısının süresi dolmuş."))}
 const pwField=(id,label,ac)=>`<div class="field"><label for="${id}">${label}</label><div class="pwrow"><input class="in" id="${id}" type="password" autocomplete="${ac}" minlength="6"><button type="button" class="eye" data-pw="${id}" aria-label="Şifreyi göster">${I("eye")}</button></div></div>`;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-pw]");if(!b)return;e.stopImmediatePropagation();const i=document.getElementById(b.dataset.pw);if(i)i.type=i.type==="password"?"text":"password"},true);
+/* kullanıcı adı her yerde @ali diye göründüğü için kutuya @ ile de yazılır: baştaki @ silinir (6.4.7'ye kadar "@ali" e-posta sanılıp girişte hata veriyordu) */
+const atSil=v=>String(v||"").trim().replace(/^@+/,"");
 /* kullanıcı adı → e-posta (unames koleksiyonu; giriş yapmadan da okunabilir, listelenemez) */
-async function resolveLogin(id){id=String(id||"").trim();if(!id)throw{code:"k/empty"};if(id.includes("@"))return id;
+async function resolveLogin(id){id=atSil(id);if(!id)throw{code:"k/empty"};if(id.includes("@"))return id;
  const un=id.replace(/^@/,"").toLowerCase();let d=null;try{d=await DB.get("unames/"+un)}catch(e){throw{code:"k/rules"}}
  if(!d||!d.email)throw{code:"k/missing"};return d.email}
 const loginErr=ex=>({"k/empty":"Kullanıcı adını ya da e-postanı yaz.","k/missing":"Bu kullanıcı adı bulunamadı. E-postanla giriş yapmayı dene (bir kez e-postayla girince kullanıcı adıyla da girebilirsin).","k/rules":"Kullanıcı adıyla giriş henüz açık değil. Şimdilik e-postanla giriş yap."})[ex&&ex.code]||authErr(ex);
@@ -3391,10 +3394,10 @@ function fbMailSent(mail){authShell(`<div>${brandLine}</div><div class="fg-card"
  $("#msBack").onclick=()=>fbLogin();const b=$("#msAgain");let n=60;const t=setInterval(()=>{if(!b.isConnected)return clearInterval(t);n--;if(n<=0){clearInterval(t);b.disabled=false;b.textContent="Tekrar gönder"}else b.textContent=`Tekrar gönder (${n})`},1000);
  b.onclick=async()=>{b.disabled=true;try{await sendReset(mail);toast("Bağlantı yeniden gönderildi")}catch(ex){toast(authErr(ex))}setTimeout(()=>{if(b.isConnected)b.disabled=false},60000)}}
 function fbFindMail(prefill){authShell(`<div>${brandLine}<h2>E-postanı bulalım</h2><p class="lead">Kullanıcı adını yaz; hangi e-postayla kayıt olduğunu gösterelim.</p></div>
- <form id="fmF" novalidate><div class="field"><label for="fmId">Kullanıcı adı</label><input class="in" id="fmId" autocapitalize="off" spellcheck="false" placeholder="ornek.kullanici" value="${esc(prefill&&!prefill.includes("@")?prefill:"")}"></div><div class="err" id="fmErr"></div><button class="btn block" type="submit">Göster</button></form>
+ <form id="fmF" novalidate><div class="field"><label for="fmId">Kullanıcı adı</label><input class="in" id="fmId" autocapitalize="off" spellcheck="false" placeholder="ornek.kullanici" value="${esc(atSil(prefill).includes("@")?"":atSil(prefill))}"></div><div class="err" id="fmErr"></div><button class="btn block" type="submit">Göster</button></form>
  <div id="fmOut"></div><button class="btn ghost" id="fmBack">Girişe dön</button>`);
  $("#fmBack").onclick=()=>fbLogin();
- $("#fmF").onsubmit=async e=>{e.preventDefault();const err=$("#fmErr");err.textContent="";const id=$("#fmId").value.trim();if(id.includes("@"))return err.textContent="Buraya e-posta değil, kullanıcı adını yaz.";
+ $("#fmF").onsubmit=async e=>{e.preventDefault();const err=$("#fmErr");err.textContent="";const id=atSil($("#fmId").value);if(id.includes("@"))return err.textContent="Buraya e-posta değil, kullanıcı adını yaz.";
   try{const mail=await resolveLogin(id);$("#fmOut").innerHTML=`<div class="fg-card"><span class="fg-ic">${I("info")}</span><span class="muted">@${esc(id.replace(/^@/,"").toLowerCase())} şu e-postayla kayıtlı:</span><span class="fg-mail">${esc(maskMail(mail))}</span><button class="btn block" id="fmSend">${I("send")}Bu adrese şifre bağlantısı gönder</button></div>`;
    $("#fmSend").onclick=async()=>{try{await sendReset(mail);fbMailSent(mail)}catch(ex){toast(authErr(ex))}}}catch(ex){err.textContent=loginErr(ex)}}}
 async function showResetPw(code){authShell(`<div>${brandLine}<h2>Yeni şifre belirle</h2><p class="lead" id="rpLead">Bağlantı denetleniyor…</p></div>
@@ -3489,7 +3492,7 @@ function kpConfirm(title,text,fn){const l=sheet("kpc",title,`<form class="form" 
  $("#kcF",l).onsubmit=async e=>{e.preventDefault();const pw=$("#kcPw",l).value;try{await kpReauth(pw);closeLayer("kpc");await fn(pw)}catch(ex){$("#kcErr",l).textContent=authErr(ex)}}}
 /* Şifremi unuttum > Kadraj Anahtarı ile yenile */
 function fbKey(prefill){S.inReset=false;authShell(`<div>${brandLine}<h2>Kadraj Anahtarı ile yenile</h2><p class="lead">Kullanıcı adını, Kadraj Anahtarını ve yeni şifreni yaz. E-posta gerekmez.</p></div>
- <form id="fkF" novalidate><div class="field"><label for="fkUn">Kullanıcı adı</label><input class="in" id="fkUn" autocapitalize="off" spellcheck="false" placeholder="ornek.kullanici" value="${esc(prefill&&!prefill.includes("@")?prefill.replace(/^@/,""):"")}"></div>
+ <form id="fkF" novalidate><div class="field"><label for="fkUn">Kullanıcı adı</label><input class="in" id="fkUn" autocapitalize="off" spellcheck="false" placeholder="ornek.kullanici" value="${esc(atSil(prefill).includes("@")?"":atSil(prefill))}"></div>
  <div class="field"><label for="fkCode">Kadraj Anahtarı</label><input class="in kcode" id="fkCode" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX" maxlength="14"></div>
  ${pwField("fk1","Yeni şifre","new-password")}${pwField("fk2","Yeni şifre (tekrar)","new-password")}<div class="err" id="fkErr"></div><button class="btn block" type="submit">${I("key")}Şifremi yenile ve giriş yap</button></form>
  <p class="muted" style="margin:0;font-size:.85rem">Anahtarın, Kadraj'da <b>Ben › zarf simgesi (Kadraj Posta)</b> içinde durur. Anahtarını da kaybettiysen uygulamanın yöneticisine kullanıcı adını ve kayıt olduğun e-postayı söyle; e-posta doğruysa anahtarını sana iletebilir. Gerçek bir e-postayla kayıt olduysan e-postana bağlantı da isteyebilirsin.</p>

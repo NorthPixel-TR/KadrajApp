@@ -1,0 +1,11 @@
+/* 10.4.8: @ ile yazılan kullanıcı adıyla giriş, birleştirerek yazmada boş nesne silmez. node t.js <genişlik> [dark] [klasik]. Gerçek kurallarla: emu/ */
+const { open } = require('../m70/lib.js'); (async () => {
+  const W = +process.argv[2] || 390, { b, p, errors } = await open(W, 860, { dark: process.argv.includes('dark'), ui: process.argv.includes('klasik') ? 'klasik' : 'vizor' }); let n = 0, k = 0; const t = (ad, c, x = '') => { n++; if (c) k++; console.log(c ? 'ok  ' : 'HATA', ad, c ? '' : JSON.stringify(x)) };
+  await p.evaluate(() => { document.querySelector('#webGate')?.remove(); window.achCheck = () => { } });
+  const r = await p.evaluate(async () => { const f = DB.get, y = []; DB.get = async q => { y.push(q); return q === 'unames/ali' ? { uid: 'x', email: 'ali@ornek.com' } : null }; const o = []; for (const v of ['ali', '@ali', ' @Ali ', 'ali@ornek.com', '@yok', '']) o.push(await resolveLogin(v).catch(e => e.code)); DB.get = f; return o });
+  t('ali ve @ali aynı hesap', r[0] === 'ali@ornek.com' && r[1] === r[0] && r[2] === r[0], r); t('e-posta olduğu gibi', r[3] === 'ali@ornek.com', r); t('olmayan ad ve boş kutu', r[4] === 'k/missing' && r[5] === 'k/empty', r);
+  const m = await p.evaluate(async () => { let son; const FB0 = FB; FB = { db: {}, F: { doc: (d, q) => q, setDoc: async (q, o) => { son = o } } }; const D = FirebaseDB(); const o = []; for (const x of [{ msgs: { a: 1 }, chats: {} }, { likes: { u: 0 }, l: [], n: null }, { p: { q: {} , r: 1 } }]) { await D.merge('x/y', x); o.push(JSON.stringify(son)) } FB = FB0; return o });
+  t('boş nesne yazılmaz', m[0] === '{"msgs":{"a":1}}', m); t('0, boş dizi ve null yazılır', m[1] === '{"likes":{"u":0},"l":[],"n":null}', m); t('içteki boş nesne de yazılmaz', m[2] === '{"p":{"r":1}}', m);
+  await p.evaluate(() => { fbKey('@ali') }); t('anahtar ekranında ad dolu gelir', await p.evaluate(() => document.querySelector('#fkUn').value) === 'ali'); await p.evaluate(() => { fbKey('ali@ornek.com') }); t('e-posta ad kutusuna konmaz', await p.evaluate(() => document.querySelector('#fkUn').value) === '');
+  t('hata yok', !errors.length, errors); console.log(`${k}/${n}`); await b.close(); process.exit(k === n ? 0 : 1)
+})().catch(e => { console.error(e); process.exit(2) });
