@@ -6233,6 +6233,7 @@ html.authon #k51Ver{display:none}
 /*}@css:10410*/
 /*@css:10416{*/ /* santranç.com: Shark benim yerime */
 .sk16{padding:10px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);text-align:center;color:var(--fg)}.sk16 b{display:block;font-size:1.45rem;line-height:1.25;font-weight:800}.sk16 em{font-style:normal;color:var(--accent)}.sk16 span{display:block;font-size:.9rem;color:var(--muted);margin-top:2px}
+.chess[data-sk] .op86{display:none!important}
 .sk16r img{width:24px;height:24px;object-fit:contain}
 .sk16s{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px 16px}.sk16s [data-skc="0"],.sk16s [data-skc="8"]{display:grid;justify-items:center;gap:6px;padding:16px 8px;border-radius:14px;background:var(--surface-2);color:var(--fg);font-size:1.05rem}.sk16s img{width:76px;height:76px}.sk16s p,.sk16s .btn{grid-column:1/-1;margin:0}.sk16s p{color:var(--muted);font-size:.9rem;text-align:center}
 /*}*/
