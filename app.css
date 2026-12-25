@@ -6228,3 +6228,6 @@ html.authon #k51Ver{display:none}
 .tm-l .chips{padding-inline:0}
 /*}@css:10406*/
 :root[data-ui] .adm5-cld .btn.sec{background:var(--surface)}
+/*@css:10410{*/ /* Klasik'te sohbet/Klaket/satranç kayarak açılırken sayfa yana taşmasın */
+:root:not([data-ui="vizor"]) .shell{overflow-x:clip}
+/*}@css:10410*/
