@@ -16,7 +16,7 @@ const FILE=SIMD?"anka-simd.wasm":"anka.wasm";
 const clock=typeof performance!=="undefined"&&performance.now?()=>performance.now():()=>Date.now();
 const IMP={env:{now:clock}};
 const sq=s=>"abcdefgh"[s&7]+((s>>3)+1),uci=m=>sq(m&63)+sq(m>>6&63)+(m>>12>=4?"nbrq"[(m>>12)-4]:"");
-function make(){let X=null,BOOK=null,NB=null,ON=false;/* NB ağ baytları, ON şu an wasm'da yüklü mü */
+function make(){let X=null,BOOK=null,NB=null,ON=false,LK=[];/* NB ağ baytları, ON şu an wasm'da yüklü mü, LK son oyunun konum anahtarları */
  const netSet=b=>{const h=X.load_net(b?putB(b):0);ON=h>0;X.clear();return h};
  /* metin/ikili girdiyi wasm belleğine yazar; bellek büyüyebildiği için görünüm her seferinde yeniden alınır */
  const putB=b=>{const p=X.buf(b.length);new Uint8Array(X.memory.buffer,p,b.length).set(b);return b.length};
@@ -28,6 +28,8 @@ function make(){let X=null,BOOK=null,NB=null,ON=false;/* NB ağ baytları, ON ş
  function search(fen,o){o=o||{};fen=fen||START;if(!X)return{u:null,score:0,all:null,depth:0,nodes:0,err:"hazır değil"};
   if(NB&&ON!==(o.net!==false))netSet(ON?null:NB);/* o.net:false = ağsız (zayıf seviyelerin gücü değişmesin) */
   if(o.book!==false&&!o.all){const u=bookMove(fen);if(u)return{u,score:0,all:null,depth:0,nodes:0,book:true}}
+  /* yeni oyun (ya da Geri al): önceki oyunda öğrenilen puan düzeltmesi yeni oyunu yanıltıyor, silinir */
+  if(ON&&o.keys){const n=LK.length;if(n&&(o.keys.length<n||o.keys[n-1]!==LK[n-1]))X.clear();LK=o.keys.slice()}
   X.hist_clear();if(o.keys)for(const k of o.keys.slice(-150))X.hist_push(put(k));
   const nodes=X.search(put(fen),+o.time||0,o.depth|0,o.all?1:0,+o.nodes||0);
   if(nodes<0)return{u:null,score:0,all:null,depth:0,nodes:0,err:"FEN"};
