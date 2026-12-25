@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100408,APP_VER_RAW="10.4.8";
+const APP_V=100409,APP_VER_RAW="10.4.9";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -3369,9 +3369,9 @@ async function resolveLogin(id){id=atSil(id);if(!id)throw{code:"k/empty"};if(id.
 const loginErr=ex=>({"k/empty":"Kullanıcı adını ya da e-postanı yaz.","k/missing":"Bu kullanıcı adı bulunamadı. E-postanla giriş yapmayı dene (bir kez e-postayla girince kullanıcı adıyla da girebilirsin).","k/rules":"Kullanıcı adıyla giriş henüz açık değil. Şimdilik e-postanla giriş yap."})[ex&&ex.code]||authErr(ex);
 let unameFail=false;
 function syncUname(){if(unameFail||S.mode!=="cloud"||!FB||!FB.auth||!FB.auth.currentUser||!S.uid||S.guest)return;const p=S.profiles[S.uid];const un=p&&p.username;const email=FB.auth.currentUser.email;if(!un||!email)return;
- const k="kadraj_un_"+S.uid;const prev=LS.get(k);if(prev&&prev.un===un&&prev.email===email)return;
- (async()=>{const cur=await DB.get("unames/"+un).catch(()=>null);const old=prev&&prev.un&&prev.un!==un?await DB.get("unames/"+prev.un).catch(()=>null):null;const rk=(cur&&cur.uid===S.uid&&cur.rk)||(old&&old.uid===S.uid&&old.rk)||null;
-  await DB.set("unames/"+un,{uid:S.uid,email,at:now(),...(rk?{rk}:{})})})().then(()=>{if(prev&&prev.un&&prev.un!==un)DB.del("unames/"+prev.un).catch(()=>{});LS.set(k,{un,email})}).catch(e=>{unameFail=true;console.warn("unames",e)})}
+ const uid=S.uid,k="kadraj_un_"+uid;const prev=LS.get(k);if(prev&&prev.un===un&&prev.email===email)return;
+ (async()=>{const cur=await DB.get("unames/"+un).catch(()=>null);const old=prev&&prev.un&&prev.un!==un?await DB.get("unames/"+prev.un).catch(()=>null):null;const rk=(cur&&cur.uid===uid&&cur.rk)||(old&&old.uid===uid&&old.rk)||null;
+  if(S.uid!==uid)throw 0;await DB.set("unames/"+un,{uid,email,at:now(),...(rk?{rk}:{})})})().then(()=>{if(prev&&prev.un&&prev.un!==un)DB.del("unames/"+prev.un).catch(()=>{});LS.set(k,{un,email})}).catch(e=>{if(S.uid!==uid)return;unameFail=true;console.warn("unames",e)})}
 HOOKS.enter.push(()=>setTimeout(syncUname,2500));HOOKS.profiles.push(()=>syncUname());
 function fbLogin(prefill){S.inReset=false;authShell(`<div>${brandLine}<h2>Giriş yap</h2><p class="lead">Kullanıcı adınla ya da e-postanla gir.</p></div>${modeChip()}
  <form id="logF" novalidate><div class="field"><label for="lId">Kullanıcı adı ya da e-posta</label><input class="in" id="lId" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="ornek.kullanici" value="${esc(prefill||LS.get("kadraj_last_login","")||"")}"></div>${pwField("lPw","Şifre","current-password")}
@@ -3432,7 +3432,8 @@ const postaUnread=()=>((S.posta&&S.posta.msgs)||[]).filter(m=>!m.r).length;
 /* şifre biliniyorken anahtarı oluştur ya da yenile (uid'nin kendi oturumunda çalışır) */
 async function kasaSeal(uid,pw,{create=true,note,rotate=false}={}){if(S.mode!=="cloud"||!uid||!pw||!(window.crypto&&crypto.subtle))return null;
  const prof=(S.profiles&&S.profiles[uid])||await DB.get("profiles/"+uid).catch(()=>null);const un=prof&&prof.username;if(!un)return null;
- const path=`data/users/${uid}/posta`;const po=(await DB.get(path).catch(()=>null))||{msgs:[]};po.msgs=po.msgs||[];let fresh=false;
+ const path=`data/users/${uid}/posta`;let po;try{po=await DB.get(path)}catch{return null}/* okunamadıysa yeni anahtar üretme: eldeki anahtar geçersiz olurdu */
+ po=po||{msgs:[]};po.msgs=po.msgs||[];let fresh=false;
  if(!po.code){if(!create)return null;po.code=kaNew();fresh=true}
  const kr=await DB.get("kurtar/"+uid).catch(()=>undefined);const ks=kr&&kr.seen&&kr.seen.at||0;
  if(!fresh&&ks>(po.kAck||0)){rotate=true;po.kAck=ks;postaAdd(po,"Yönetici anahtarını görüntüledi","Uygulamanın yöneticisi, e-postanı yazarak (senin onayınla) Kadraj Anahtarını görüntüledi. Güvenliğin için anahtarın yenilendi; eski anahtar artık çalışmaz.","key")}
@@ -3460,10 +3461,12 @@ async function kurtarSync(uid){const po=S.posta;if(!po||!po.code||uid!==S.uid)re
  if((!kr||po.krFor!==po.code)&&await kurtarPut(uid,po.code,email,kr&&kr.seen&&kr.seen.at>(po.kAck||0)?kr.seen:null)){po.krFor=po.code;ch=true}
  const ks=kr&&kr.seen&&kr.seen.at||0;if(ks>(po.kAck||0)&&ks>(po.kNote||0)){po.kNote=ks;postaAdd(po,"Yönetici anahtarını görüntüledi","Uygulamanın yöneticisi, e-postanı yazarak (senin onayınla) Kadraj Anahtarını görüntüledi. Şifreni bir sonraki girişinde anahtarın kendiliğinden yenilenir; hemen yenilemek için: Kadraj Posta › Yeni anahtar oluştur.","key");ch=true}
  if(ch){await DB.set(`data/users/${uid}/posta`,po).catch(()=>{});S.posta=po}}
-HOOKS.enter.push(()=>{if(S.mode!=="cloud")return;const pw=KASA.pw;KASA.pw=null;const uid=S.uid;
- setTimeout(async()=>{try{if(pw)await kasaSeal(uid,pw);else{S.posta=await DB.get(`data/users/${uid}/posta`).catch(()=>null);await kurtarSync(uid)}
+HOOKS.enter.push(()=>{if(S.mode!=="cloud")return;const uid=S.uid;const pw=KASA.pw||(KASA.bek&&KASA.bek[uid])||null;KASA.pw=null;
+ /* iş bitmeden başka hesaba geçilirse anahtar o hesaba dönünce kurulur (KASA.bek, yalnızca bellekte); posta kutusu öteki hesaba yazılmaz */
+ if(pw)(KASA.bek=KASA.bek||{})[uid]=pw;
+ setTimeout(async()=>{try{if(S.uid!==uid)return;if(pw){if(await kasaSeal(uid,pw))delete KASA.bek[uid]}else{const po=await DB.get(`data/users/${uid}/posta`).catch(()=>null);if(S.uid!==uid)return;S.posta=po;await kurtarSync(uid)}
   if(S.uid===uid){scheduleRefresh();if(!S.posta||!S.posta.code){if(!LS.get("kadraj_kp_hint_"+uid)){LS.set("kadraj_kp_hint_"+uid,now());toast("Yeni: Kadraj Anahtarı. Şifreni unutursan e-posta gerekmeden kurtarırsın. Ben > zarf simgesine dokun.",null,"posta")}}
-   else if(postaUnread())scheduleRefresh()}}catch(e){console.warn("posta",e)}},3000)});
+   else if(postaUnread())scheduleRefresh()}}catch(e){if(S.uid===uid)console.warn("posta",e)}},3000)});
 ACT.posta=()=>openPosta();
 const _openTarget0=openTarget;
 openTarget=function(key){if(key==="posta"){if(!S.authed){S.pendingOpen=key;return}closeAll();return openPosta()}return _openTarget0(key)};
@@ -3482,9 +3485,9 @@ async function openPosta(){if(S.mode!=="cloud")return toast("Kadraj Posta yalnı
   (ms.length?`<div class="box">${ms.map(m=>`<button class="kp-msg ${m.r?"":"new"}" data-kpm="${esc(m.id)}"><span class="ic">${I(m.ic||"mail")}</span><span class="t"><b>${esc(m.t)}</b><small>Kadraj · ${ago(m.at)}${ago(m.at)==="şimdi"?"":" önce"}</small><p hidden>${esc(m.b)}</p></span></button>`).join("")}</div>`:`<div class="empty" style="padding:20px"><b>Henüz mesaj yok</b>Kadraj'dan gelen önemli mesajlar burada görünür.</div>`);
   const sh=$("#kpShow",B);if(sh)sh.onclick=()=>{const c=$("#kpCode",B);const on=c.textContent.includes("•");c.textContent=on?po.code:"••••-••••-••••";sh.innerHTML=on?`${I("eye")}Gizle`:`${I("eye")}Göster`};
   const cp=$("#kpCopy",B);if(cp)cp.onclick=()=>copyText(po.code,"Kadraj Anahtarın kopyalandı");
-  const nw=$("#kpNew",B);if(nw)nw.onclick=()=>kpConfirm("Yeni anahtar oluştur","Eski anahtar artık çalışmaz. Onaylamak için şifreni yaz.",async pw=>{const r=await kasaSeal(uid,pw,{rotate:true});if(r)po=r;draw();toast("Yeni Kadraj Anahtarın hazır")});
+  const nw=$("#kpNew",B);if(nw)nw.onclick=()=>kpConfirm("Yeni anahtar oluştur","Eski anahtar artık çalışmaz. Onaylamak için şifreni yaz.",async pw=>{const r=await kasaSeal(uid,pw,{rotate:true});if(!r)return toast("Anahtar oluşturulamadı. İnternetini kontrol edip yeniden dene.");po=r;draw();toast("Yeni Kadraj Anahtarın hazır")});
   const f=$("#kpF",B);if(f)f.onsubmit=async e=>{e.preventDefault();const pw=$("#kpPw",B).value;const err=$("#kpErr",B);const btn=f.querySelector("button[type=submit],button:not([type])");btn.disabled=true;
-   try{await kpReauth(pw);po=await kasaSeal(uid,pw);draw();toast("Kadraj Anahtarın hazır")}catch(ex){err.textContent=authErr(ex);btn.disabled=false}};
+   try{await kpReauth(pw);const r=await kasaSeal(uid,pw);if(!r)throw{code:"auth/network-request-failed"};po=r;draw();toast("Kadraj Anahtarın hazır")}catch(ex){err.textContent=authErr(ex);btn.disabled=false}};
   $$("[data-kpm]",B).forEach(b=>b.onclick=async()=>{const p=b.querySelector("p");p.hidden=!p.hidden;const m=po.msgs.find(x=>x.id===b.dataset.kpm);if(m&&!m.r){m.r=1;b.classList.remove("new");await DB.set(`data/users/${uid}/posta`,po).catch(()=>{});S.posta=po;scheduleRefresh()}})};
  draw()}
 async function kpReauth(pw){const{A,auth}=FB;const u=auth.currentUser;await A.reauthenticateWithCredential(u,A.EmailAuthProvider.credential(u.email,pw))}
@@ -8490,7 +8493,7 @@ function tmSheet(){const t=LS.get(tmKey())||{};const days=[...Array(7)].map((_,i
  const dn=["Paz","Pzt","Sal","Çar","Per","Cum","Cmt"];const lim=+settings.timeLimit||0;
  const l=sheet("tm","Kadraj'da geçirdiğin süre",`<div class="tm"><div class="tm-h"><div><small>Bugün</small><b>${tmFmt(days[6].v)}</b></div><div><small>Günlük ortalama</small><b>${tmFmt(avg)}</b></div></div>
  <div class="tm-c">${days.map((x,i)=>`<div class="tm-b${i===6?" on":""}"><i style="height:${Math.max(3,Math.round(x.v/mx*100))}%"></i><small>${dn[x.d.getDay()]}</small></div>`).join("")}</div>
- <div class="tm-l"><b>Günlük hatırlatma</b><small>Süre dolunca Kadraj sana mola hatırlatır.</small><div class="chips">${[[0,"Kapalı"],[30,"30 dk"],[60,"1 saat"],[120,"2 saat"]].map(([v,n])=>`<button class="chip" type="button" data-tml="${v}" aria-pressed="${lim===v}">${n}</button>`).join("")}</div></div><p class="muted" style="margin:0;font-size:.78rem">Yalnızca bu cihazda, Kadraj açıkken sayılır.</p></div>`);
+ <div class="tm-l"><b>Günlük hatırlatma</b><small>Süre dolunca Kadraj sana mola hatırlatır.</small><div class="chips" style="padding-left:0;padding-right:0">${[[0,"Kapalı"],[30,"30 dk"],[60,"1 saat"],[120,"2 saat"]].map(([v,n])=>`<button class="chip" type="button" data-tml="${v}" aria-pressed="${lim===v}">${n}</button>`).join("")}</div></div><p class="muted" style="margin:0;font-size:.78rem">Yalnızca bu cihazda, Kadraj açıkken sayılır.</p></div>`);
  l.onclick=e=>{const b=e.target.closest("[data-tml]");if(!b)return;settings.timeLimit=+b.dataset.tml;saveSettings();$$("[data-tml]",l).forEach(x=>x.setAttribute("aria-pressed",String(x===b)));toast(+b.dataset.tml?"Hatırlatma "+b.textContent+" olarak ayarlandı":"Hatırlatma kapatıldı")}}
 HOOKS.after.push(r=>{if(r!=="settings"||S.guest)return;const m=$("#main");if(!m||m.querySelector("#k64"))return;const d=document.createElement("div");d.id="k64";d.className="box";d.style.margin="12px 16px";const t=(LS.get(tmKey())||{})[tmDay()]||0;
  d.innerHTML=`<button class="row" type="button" id="k64T" style="width:100%">${I("clock")}<div class="t"><b>Kadraj'da geçirdiğin süre</b><div class="s">Bugün ${tmFmt(t)}</div></div>${I("next")}</button><button class="row" type="button" id="k64A" style="width:100%">${I("box")}<div class="t"><b>Paylaşım arşivi</b><div class="s">Arşivlediğin paylaşımlar</div></div>${I("next")}</button><button class="row" type="button" id="k64M" style="width:100%">${I("mute")}<div class="t"><b>Sessize alınanlar</b><div class="s">Akış'ta görmediğin hesaplar</div></div>${I("next")}</button>`;
