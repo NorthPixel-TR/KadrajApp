@@ -1,0 +1,14 @@
+/* 10.4.2 göz ayarları. t.js <genişlik> [dark] [klasik]; BOY=1.2 yazı boyutu; RES=klasör. */
+const { open } = require('../m70/lib.js'); const W = +process.argv[2] || 390, D = process.argv.includes('dark'), K = process.argv.includes('klasik'), RES = process.env.RES;
+let ok = 0, bad = 0; const t = (n, c, x) => { c ? ok++ : bad++; console.log(c ? 'ok  ' : 'HATA', n, c ? '' : JSON.stringify(x)) };
+(async () => {
+  const { b, p, errors } = await open(W, 760, { dark: D, ui: K ? 'klasik' : 'vizor' }), w = ms => p.waitForTimeout(ms), res = n => RES ? p.screenshot({ path: `${RES}/z_${W}${D ? 'd' : ''}_${n}.png` }) : 0;
+  await p.evaluate(() => { document.querySelector('#webGate')?.remove(); window.achCheck = () => { }; settings.accent = 'cam'; applyAccent(); settings.chessSound = false; tab('feed'); window.ort = (e) => { const g = document.createRange(); g.selectNodeContents(e); const a = g.getBoundingClientRect(), k = e.getBoundingClientRect(); return [a.left - k.left, k.right - a.right].map(Math.round) } }); await w(700);
+  let r = await p.evaluate(() => { const s = document.querySelector('.banner.inst>svg.i'), c = getComputedStyle(s); return s.clientWidth - parseFloat(c.paddingLeft) * 2 }); t('ana ekran kartının simgesi görünür boyda', r >= 24, r); await res('akis');
+  await p.evaluate(() => { tab('explore') }); await w(600); r = await p.evaluate(() => { const g = document.querySelector('.gk-ic'), k = g.getBoundingClientRect(); return [...g.children].map(e => { const q = e.getBoundingClientRect(); return q.left >= k.left && q.right <= k.right && q.width > 8 }) }); t('Günün Kelimesi simgesinde üç harf', r.length === 3 && r.every(Boolean), r);
+  await p.evaluate(() => ACT.gunkelime()); await w(900); r = await p.evaluate(() => ort(document.querySelector('.gk-k.w'))); t('Gönder tuşu kesilmiyor', r[0] >= 0 && r[1] >= 0, r); await res('kelime');
+  await p.evaluate(() => { closeAll(); go('chess'); ACT.yillik() }); await w(1200); r = await p.evaluate(() => [...document.querySelectorAll('.yb-tb button')].map(ort)); t('Yıllık sekmeleri ortalı', r.length > 1 && r.every(x => Math.abs(x[0] - x[1]) < 3), r); await res('yillik');
+  await p.evaluate(() => { closeAll(); anGo({ moves: ['e2e4', 'e7e5'] }) }); await w(1200); r = await p.evaluate(() => { const c = getComputedStyle(document.querySelector('.an-bar')); return [c.borderTopWidth, c.borderTopColor] }); t('analiz çubuğunun çerçevesi var', r[0] === '1px' && !/, 0\)$/.test(r[1]), r); await res('analiz');
+  r = await p.evaluate(async () => { const h = (await (await fetch('app.css')).text()) + (await (await fetch('yillik.js')).text()); return h.match(/font:[^;}]* inherit[;}]/g) }); t('geçersiz yazı tipi bildirimi yok', !r, r);
+  t('hata yok', !errors.length, errors); console.log(`${ok}/${ok + bad}`); await b.close(); process.exit(bad ? 1 : 0);
+})().catch(e => { console.error('ÇÖKTÜ', e); process.exit(2) });

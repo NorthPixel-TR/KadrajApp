@@ -2744,7 +2744,7 @@ main.chessmode{padding:0 0 calc(8px + env(safe-area-inset-bottom,0px))}
 /* değerlendirme çubuğu */
 .c6 .cevalbar{width:13px;border-radius:4px;background:#403e3b;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
 .c6 .cevalbar i{background:#f6f6f2}
-.c6 .cevalbar span{font-size:.47rem}
+.c6 .cevalbar span{font-size:7px;letter-spacing:-.07em}
 /* terfi seçici */
 .c6 .cpromo{top:0;padding:0;gap:0;border-radius:6px;overflow:hidden;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 .c6 .cpromo button{border-radius:0;background:#fff}
@@ -4907,7 +4907,7 @@ html.reduce-motion #intro .in-vf .in-ring{display:none}
 .gk-kb{display:grid;gap:6px;width:100%;max-width:500px;margin-top:auto}
 .gk-kr{display:flex;gap:4px;justify-content:center}
 .gk-k{flex:1;min-width:0;max-width:44px;height:52px;border:0;border-radius:8px;background:var(--surface-2);color:var(--fg);font:800 1rem/1 var(--f-body);cursor:pointer;padding:0;display:grid;place-items:center}
-.gk-k.w{flex:1.6;max-width:72px;font-size:.78rem}.gk-k svg{width:20px;height:20px}
+.gk-k.w{flex:1.9;max-width:76px;font-size:11px;letter-spacing:-.01em}.gk-k svg{width:20px;height:20px}
 .gk-end{width:100%;max-width:420px}
 .gk-res{display:grid;gap:12px;text-align:center}
 .gk-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.gk-sum b{display:block;font:800 1.6rem/1.1 var(--f-body)}.gk-sum span{font-size:.75rem;color:var(--muted)}
@@ -4917,7 +4917,7 @@ html.reduce-motion #intro .in-vf .in-ring{display:none}
 .gk-fl{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--surface-2)}.gk-fl b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gk-fl span{font:800 .88rem/1 var(--f-mono)}
 .gk-f{text-align:center;font-size:.86rem}
 #main .gkk{margin-top:-6px}
-.gk-ic{display:grid!important;grid-template-columns:repeat(3,1fr);gap:1px;padding:8px 3px;background:var(--surface-2)}.gk-ic i{display:grid;place-items:center;font:800 .7rem/1 var(--f-body);font-style:normal;border-radius:3px;aspect-ratio:1}
+.gk-ic{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));align-content:center;gap:1px;padding:0 2px;background:var(--surface-2)}.gk-ic i{display:grid;place-items:center;min-width:0;font:800 9px/1 var(--f-body);font-style:normal;border-radius:3px;height:14px}
 @keyframes gkIn{from{opacity:0;transform:translateY(12px)}}@keyframes gkPop{50%{transform:scale(1.08)}}
 @keyframes gkFl{0%{transform:rotateX(0)}50%{transform:rotateX(90deg);background:var(--surface);color:var(--fg);border-color:var(--line)}100%{transform:rotateX(0)}}
 @keyframes gkSh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}@keyframes gkMsg{0%,80%{opacity:1}100%{opacity:0}}
@@ -5161,7 +5161,7 @@ html,body{overscroll-behavior:none}
 /*}@css:8315*/
 
 /*@css:8400{*/
-.sn84{display:inline-flex;align-items:center;gap:6px;margin:6px 0 2px;padding:5px 11px 5px 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--c) 35%,var(--line));background:color-mix(in srgb,var(--c) 10%,var(--surface));color:var(--fg);font:600 .82rem/1.2 inherit;max-width:100%;min-width:0}
+.sn84{display:inline-flex;align-items:center;gap:6px;margin:6px 0 2px;padding:5px 11px 5px 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--c) 35%,var(--line));background:color-mix(in srgb,var(--c) 10%,var(--surface));color:var(--fg);font:600 .82rem/1.2 var(--f-body);max-width:100%;min-width:0}
 .sn84 .i{width:16px;height:16px;color:var(--c);flex:0 0 auto}.sn84 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sn84 small{color:var(--muted);font-weight:500;flex:0 0 auto}
 .sn84:disabled{opacity:1;cursor:default}.sn84-e{border-style:dashed;background:transparent;color:var(--muted)}
 .sn84-p{margin:0 0 12px;color:var(--muted);font-size:.88rem;line-height:1.45;overflow-wrap:anywhere}
@@ -5250,7 +5250,7 @@ html,body{overscroll-behavior:none}
 .chf.ok .chf-ic{background:var(--accent);color:#fff;transform:scale(1.06)}
 .chf-t{margin:0;font-weight:700}
 .chf-pin,.chf-mv{width:100%;max-width:300px}
-.chf-pin input,.chf-mv input{width:100%;box-sizing:border-box;height:48px;padding:0 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface-2);color:var(--fg);font:600 1rem/1 inherit;text-align:center;outline:none;transition:border-color .2s}
+.chf-pin input,.chf-mv input{width:100%;box-sizing:border-box;height:48px;padding:0 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface-2);color:var(--fg);font:600 1rem/1 var(--f-body);text-align:center;outline:none;transition:border-color .2s}
 .chf-pin input{letter-spacing:.3em}
 .chf-pin input:focus,.chf-mv input:focus{border-color:var(--accent)}
 .chf-pin.no{animation:chfNo .4s}
@@ -5979,7 +5979,7 @@ textarea.k1l::placeholder,#msgIn::placeholder{white-space:nowrap;overflow:hidden
 .c6tile b{font-size:min(.93rem,4.2vw);overflow-wrap:break-word}
 .ci-acts{flex-wrap:nowrap;gap:clamp(4px,3vw,24px)}.ci-acts button{flex:1 1 0;min-width:0;max-width:5.6rem;font-size:min(.8rem,3.5vw)}
 #main .banner.inst{position:relative;display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:10px;row-gap:8px;align-items:start}
-#main .banner.inst>svg.i{width:36px;height:36px;margin:2px 0 0}#main .banner.inst>.ib svg.i{color:var(--muted);width:1.05rem;height:1.05rem}
+:root[data-ui] #main .banner.inst>svg.i{width:36px;height:36px;padding:5px;margin:0}#main .banner.inst>.ib svg.i{color:var(--muted);width:1.05rem;height:1.05rem}
 .banner.inst>:not(svg,button){padding-right:28px}
 .banner.inst .btn{grid-column:2;justify-self:start;margin-left:0}
 :root[data-ui] #main .banner.inst>.ib{position:absolute;top:4px;right:4px;width:2.2rem;height:2.2rem;color:var(--muted)}
