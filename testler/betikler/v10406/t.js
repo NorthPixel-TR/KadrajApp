@@ -1,0 +1,13 @@
+/* 10.4.6 gerçek Klasik görünümde göz ayarları. t.js <genişlik> [dark] [klasik]; RES=klasör resim çeker */
+const { open } = require('../m70/lib.js'); const W = +process.argv[2] || 600, D = process.argv.includes('dark'), K = process.argv.includes('klasik'); let ok = 0, bad = 0; const t = (n, c, x) => { c ? ok++ : bad++; console.log(c ? 'ok  ' : 'HATA', n, c ? '' : JSON.stringify(x)) };
+(async () => {
+  const { b, p, errors } = await open(W, 860, { dark: D, ui: K ? 'klasik' : 'vizor' }); const w = ms => p.waitForTimeout(ms); const res = n => process.env.RES ? p.screenshot({ path: `${process.env.RES}/${n}.png` }) : 0;
+  await p.evaluate(() => { document.querySelector('#webGate')?.remove(); window.achCheck = () => { }; settings.accent = 'cam'; applyAccent(); tab('feed') }); await w(900);
+  t('istenen görünüm gerçekten açık', await p.evaluate(k => document.documentElement.dataset.ui === (k ? 'klasik' : 'vizor') && !!document.querySelector('#dock .vz-iris') === !k, K));
+  const d = await p.evaluate(() => { const o = e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2 }; return ['[data-tab="feed"] svg.i', '.create', '[data-tab="activity"] svg.i'].map(s => o(document.querySelector('#dock ' + s))) }); t('alt menüde + ötekilerle aynı hizada', Math.max(...d) - Math.min(...d) < 2, d);
+  /* dar sütunlu tam ekran sayfalar: iki yanda arkadaki sayfa görünmemeli */
+  const yan = sel => p.evaluate(sel => { const e = document.querySelector(sel); if (!e) return 'yok'; const r = e.getBoundingClientRect(), s = getComputedStyle(e).boxShadow; return r.left < 1 && r.right > innerWidth - 1 || /\d{3,}px$/.test(s.replace(/ inset/, '')) || s.includes('px') && +s.match(/([\d.]+)px$/)[1] > 300 }, sel);
+  await p.evaluate(() => gkOpen()); await p.waitForSelector('.gk', { timeout: 8000 }); await w(600); await res('gk'); t('Günün Kelimesi ekranı kaplıyor', await yan('.gk') === true); await p.evaluate(() => closeAll()); await w(300);
+  await p.evaluate(() => { zrInfo() }); await w(700); const z = await p.evaluate(() => { const i = document.querySelector('.zr-inf'); if (!i) return null; return [...i.querySelectorAll('button,.box')].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(innerWidth - r.right)] }) }); await res('zirve'); t('Zirve penceresinde kenar boşluğu var', z && z.length && z.every(x => x[0] >= 8 && x[1] >= 8), z); await p.evaluate(() => closeAll()); await w(300);
+  t('hata yok', !errors.length, errors); console.log(`${ok}/${ok + bad}`); await b.close(); process.exit(bad ? 1 : 0);
+})().catch(e => { console.error('ÇÖKTÜ', e); process.exit(2) });

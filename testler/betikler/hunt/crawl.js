@@ -42,6 +42,7 @@ const probs=[];
     for(const q of rs){if(q.width<4||q.height<4||q.bottom<U||q.top>B||q.right<=L||q.left>=R)continue;const d=Math.max(L-q.left,q.right-R);if(d>2){kes.push(Math.round(d)+"px "+nm(e));break}}}
    return {kes:[...new Set(kes)].slice(0,8),bas:[...new Set(bas)].slice(0,8),con:[...new Set(con)].slice(0,8),sw:document.documentElement.scrollWidth>iw+1,over:over.slice(0,4),bad}});
   const e=errors.splice(0),c=cons.splice(0);
+  if(process.env.RES)await p.screenshot({path:process.env.RES+"/"+name.replace(/\W+/g,"_")+".png"});
   if(e.length||c.length||r.sw||r.over.length||r.bad.length||r.con.length||r.bas.length||r.kes.length){probs.push({name,err:e,cons:c,...r});await p.screenshot({path:OUT+name.replace(/\W+/g,"_")+".png"});console.log("SORUN",name,JSON.stringify({e,c,...r}).slice(0,600))}else console.log("ok  ",name)};
  const step=async(name,fn,arg)=>{try{await p.evaluate(fn,arg)}catch(ex){probs.push({name,ex:ex.message.slice(0,200)});console.log("HATA",name,ex.message.slice(0,200));return}await check(name)};
  const C=()=>closeAll();

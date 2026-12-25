@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100405,APP_VER_RAW="10.4.5";
+const APP_V=100406,APP_VER_RAW="10.4.6";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -12356,7 +12356,7 @@ async function k81Do(mid,kind){const m=(S.msgs||[]).find(x=>x.id===mid);if(!m)re
    if(!rs.length)return k81Show(l,"Bir öneri bulamadım.");k81Show(l,`<div class="k81-chips">${rs.map(x=>`<button type="button" class="k81-chip" data-k81r="${esc(x)}">${esc(x)}</button>`).join("")}</div><div class="k81-note">Dokununca yazma kutusuna gelir, göndermeden önce değiştirebilirsin.</div>`)}
   else k81Show(l,`<div class="k81-ans">${md(out||"Bir şey bulamadım.")}</div><button type="button" class="btn k81-cp" data-k81cp>${I("copy")}Kopyala</button>`);l._k81=out}
  catch(e){if(l.isConnected)k81Show(l,`<div class="k81-err">${esc(k81Err(e))}</div>`)}}
-function k81Menu(mid){sheet("rotaask","Rota'ya sor",`<button class="opt" data-k81k="explain" data-k81m="${esc(mid)}">${I("bulb")}Açıkla</button><button class="opt" data-k81k="tr" data-k81m="${esc(mid)}">${I("globe")}Çevir</button><button class="opt" data-k81k="reply" data-k81m="${esc(mid)}">${I("reply")}Yanıt öner</button><button class="opt" data-act="close">Vazgeç</button>`)}
+function k81Menu(mid){sheet("rotaask","Rota'ya sor",`<button class="opt" data-k81k="explain" data-k81m="${esc(mid)}">${I("bulb")}Açıkla</button><button class="opt" data-k81k="tr" data-k81m="${esc(mid)}">${I("globe")}Çevir</button><button class="opt" data-k81k="reply" data-k81m="${esc(mid)}">${I("reply")}Yanıt öner</button><button class="opt" data-act="close">${I("close")}Vazgeç</button>`)}
 kAfter("msgMenu",function(r,mid){const key=S.route&&S.route.params&&S.route.params.key;const k=key&&keyInfo(key);if(!k||k.type==="bot")return;const m=(S.msgs||[]).find(x=>x.id===mid);
  if(!m||m.del||m.once||m.sys||!kAI.ready()||!(m.text||m.audio||m.img))return;const l=$('#overlay [data-layer="menu"]');if(!l||l.querySelector("#mmK81"))return;
  const b=document.createElement("button");b.className="opt";b.id="mmK81";b.type="button";b.innerHTML=`${I("spark")}Rota'ya sor`;b.onclick=()=>{closeLayer("menu");k81Menu(mid)};

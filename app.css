@@ -5584,6 +5584,8 @@ html body{font-family:var(--f-body);letter-spacing:0}
 /* alt menü: düz çubuk, ince üst çizgi, turuncu piksel yok */
 :root[data-ui] #dock{padding:0!important;background:var(--bg)!important;border-top:1px solid var(--line)}
 :root[data-ui] #dock nav{border-radius:0!important;border:0!important;box-shadow:none!important;background:var(--bg)!important;max-width:none!important;padding:2px 4px calc(2px + env(safe-area-inset-bottom,0px))!important;backdrop-filter:none!important}
+/* 10.4.6: Klasikte nav align-items:end kalmıştı, + ötekilerden 12 px aşağıdaydı */
+:root[data-ui] #dock nav{align-items:center}
 :root[data-ui] #dock .vz-focus,:root[data-ui] #dock .create::after,:root[data-ui] #dock .vz-iris{display:none!important}
 :root[data-ui] #dock nav button{border-radius:var(--w9-r)!important;background:none!important}
 :root[data-ui] #dock nav button .dl{display:none!important}
@@ -6219,3 +6221,8 @@ html.authon #k51Ver{display:none}
 /* büyük yazıda seviye adları sığmayınca kart sağdan taşıyordu */
 .chwcard{grid-template-columns:minmax(0,1fr)}.chwcard .lvls{grid-template-columns:repeat(auto-fit,minmax(min(4.1rem,30%),1fr))}.chwcard .lvl{min-width:0;padding-left:2px;padding-right:2px}
 /*}*/
+/*@css:10406{ 10.4.6 Klasik / tablet göz ayarları: dar sütunlu tam ekran sayfaların (Günün Kelimesi, masa oyunları, Çiz Bil…) iki yanından arkadaki sayfa görünüyordu */
+@media (max-width:899px){#overlay :is(.gk,.ct,.pd){box-shadow:0 0 0 100vmax var(--bg)}#overlay :is(.yl,.ku){box-shadow:0 0 0 100vmax #0F0D1F}#overlay .cz{box-shadow:0 0 0 100vmax #FFF8EC}#overlay .ms{box-shadow:0 0 0 100vmax #0E1F1A}#overlay .vk{box-shadow:0 0 0 100vmax #0E1330}#overlay .qz{box-shadow:0 0 0 100vmax #14123A}}
+.zr-inf{padding-inline:16px}.zr-inf .row .s{white-space:normal}.zr-lt>.zr-h{padding-inline:2px}
+.tm-l .chips{padding-inline:0}
+/*}@css:10406*/
