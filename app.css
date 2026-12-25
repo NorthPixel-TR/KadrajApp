@@ -6185,3 +6185,12 @@ html.authon #k51Ver{display:none}
 .c6koc .ic{background:none!important;overflow:hidden}.c6koc .ic img{width:100%;height:100%;display:block;border-radius:inherit}
 @media (max-height:500px){.koc .koc-t{max-width:min(100%,calc(100dvh - 110px))}}
 /*}*/
+
+/*@css:10201{*/
+/* 10.2.1 Ekran ışığı */
+#isik{position:fixed;inset:0;z-index:2147483300;pointer-events:none;opacity:0;box-shadow:inset 0 0 0 7px var(--accent),inset 0 0 60px 14px var(--accent)}
+#isik.isik-msg{animation:isik .8s ease-in-out 2}
+#isik.isik-ara{box-shadow:inset 0 0 0 10px #ffd23f,inset 0 0 110px 34px #ffb300;animation:isik 1s ease-in-out 60}
+#isik.isik-dur{opacity:.85;animation:none}
+@keyframes isik{0%,100%{opacity:0}45%,55%{opacity:1}}
+/*}*/

@@ -1,0 +1,19 @@
+/* 10.2.1 Ekran ışığı. t.js <genişlik> [dark] [klasik] */
+const {open}=require(__dirname+'/../m70/lib.js');const W=+process.argv[2]||600,A=process.argv.slice(3);
+(async()=>{const {b,p,errors}=await open(W,800,{dark:A.includes('dark'),ui:A.includes('klasik')?'klasik':'vizor'});let ok=0,no=0;const w=ms=>p.waitForTimeout(ms);
+const T=async(n,f,c)=>{let r;try{r=await p.evaluate(f)}catch(e){r='ERR '+e.message.slice(0,200)}let v=false;try{v=!!c(r)}catch{}v?ok++:no++;console.log((v?'ok   ':'HATA ')+n+(v?'':' '+JSON.stringify(r)))};
+const shot=a=>process.env.SHOT&&p.screenshot({path:process.env.SHOT+a+W+'.png'});
+await p.evaluate(()=>{document.querySelector('#webGate')?.remove();window.achCheck=()=>{};closeAll();settings.accent='cam';settings.notify=true;applyAccent();window.W=ms=>new Promise(r=>setTimeout(r,ms));window.cl=()=>{const e=$('#isik');return e?e.className.replace(/isik-/g,''):''};
+ const F={updateDoc:async()=>{},doc:()=>({}),onSnapshot:()=>()=>{},collection:()=>({}),addDoc:async()=>{},deleteDoc:async()=>{},getDoc:async()=>({exists:()=>false}),getDocs:async()=>({docs:[]}),query:()=>({})};FB=Object.assign(FB||{},{F,db:{}});
+ window.ara=()=>incomingCall('c1',{from:'u2',video:false,offer:{type:'offer',sdp:''},at:Date.now(),status:'ringing'});window.msg=()=>knNotify({kind:'msg',uid:'u2',title:'Ayşe',text:'selam',key:'u:u2',sys:false})});
+await T('kapalı gelir: mesaj ve aramada ışık yok',async()=>{msg();const a=cl();ara();const c=cl();await endCall();return[a,c,!!CALL].join()},r=>r===',,false');
+await T('Ayarlar’da satırı var, açınca bir kez gösterir',async()=>{closeAll();go('settings');await W(600);const g=[...$$('#main button,#main [role=button]')].find(x=>/Bildirimler ve sohbet/.test(x.textContent));if(g)g.click();await W(500);const e=$('[data-set="flash"]');if(!e)return'yok';e.scrollIntoView({block:'center'});e.click();const k=e.closest('.srow,button,label')||e;window.SR=k;await W(300);return[settings.flash,LS.get('kadraj_settings',{}).flash,cl()].join()},r=>r==='true,true,msg');await w(1800);await p.evaluate(()=>{const e=$('[data-set="flash"]');e&&e.scrollIntoView({block:'center'})});await w(300);await shot('ayar');
+await T('ışık kendiliğinden söner',async()=>{await W(2000);return cl()},r=>r==='');
+await T('mesajda parlar, dokunmayı engellemez',async()=>{msg();const e=$('#isik');return[cl(),getComputedStyle(e).pointerEvents,document.elementFromPoint(3,400)!==e,getComputedStyle(e).backgroundColor].join()},r=>r==='msg,none,true,rgba(0, 0, 0, 0)');await w(300);await shot('msg');
+await T('beğenide parlamaz',async()=>{await W(1800);knNotify({kind:'like',uid:'u2',title:'Ayşe',text:'beğendi',key:'',sys:false});return cl()},r=>r==='');
+await T('sessiz modda parlamaz',async()=>{settings.quietBy={u1:now()+1e5};msg();isik('msg');const c=cl();settings.quietBy={};return c},r=>r==='');
+await T('arama çalarken arama ekranının üstünde sürer; mesaj onu bozmaz',async()=>{ara();await W(2300);msg();const e=$('#isik'),q=[...$$('body *')].filter(x=>x!==e&&getComputedStyle(x).position==='fixed').map(x=>+getComputedStyle(x).zIndex||0);return[cl(),+getComputedStyle(e).zIndex>Math.max(...q)].join()},r=>r==='ara,true');await w(150);await shot('ara');
+await T('saniyede en çok bir kez yanar',()=>{const c=getComputedStyle($('#isik'));return[c.animationDuration,c.animationIterationCount].join()},r=>r==='1s,60');
+await T('reddedince söner',async()=>{await endCall();return cl()+!!CALL},r=>r==='false');
+await T('Animasyonları azalt açıkken yanıp sönmez, sabit yanar',async()=>{settings.reduceMotion=true;ara();const c=getComputedStyle($('#isik')),o=[cl(),c.animationName,+c.opacity>.5].join();settings.reduceMotion=false;await endCall();return o+cl()},r=>r==='ara dur,none,true');
+errors.length?no++:ok++;console.log(errors.length?'HATA sayfa hatası '+JSON.stringify(errors.slice(0,4)):'ok   sayfa hatası yok');console.log(ok+' geçti, '+no+' kaldı');await b.close();process.exit(no?1:0)})();
