@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100411,APP_VER_RAW="10.4.11";
+const APP_V=100412,APP_VER_RAW="10.4.12";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -2452,7 +2452,10 @@ const APP_GUIDE=`- 5.8: sohbette + › Dosya ile PDF, Word, sunum gibi dosyalar 
 - 6.2: Ekran ışığı (Ayarlar › Bildirimler ve sohbet, kapalı gelir): arama çalarken ve mesaj, dürtme ya da satrançta sıra gelince ekranın kenarları parlar; ses kapalıyken fark edilir. Kadraj ekranda açıkken çalışır.
 - 5.6: yorumda ve paylaşım açıklamasında @ yazınca kişi önerileri çıkar. Yorumuna yanıt gelince, birisi yorumda ya da açıklamada senden bahsedince ve yorumun beğenilince Bildirimler'de görünür; yanıt ve bahsetmede telefona da bildirim gelir (Ayarlar › Bildirimler › Yorumlar).
 - 5.8: sesli mesajlar yazıyla: Ayarlar › Bildirimler ve sohbet › Sesli mesajları yazıya çevir açılırsa gelen sesli mesajın altında ne dediği kendiliğinden yazar (duymayan ya da sesi açamayan için); kapalıysa sesin altındaki Yazıya çevir düğmesine basılır.
-- 6.4: biten satranç maçı oynatılabilir hâlde paylaşılır: maç sonu kartında Paylaş ya da Son maçlar'da maça dokun › Sohbete gönder / Akış'ta paylaş; dokunan kişi maçı hamle hamle izler (duraklat, ileri, geri, 2x, tahtayı çevir, analiz et).
+- Bildirim gelmiyorsa (bildirim gelmiyor): telefonun ayarlarından Kadraj'a bildirim izni ver; Ayarlar › Bildirimler ve sohbet'te bildirimler ve "Uygulama kapalıyken de bildir" açık, Sessiz mod kapalı olsun; o sohbet sessize alınmış da olabilir (sohbet başlığı › Sessize al).
+- Birini aramak (kişiyi arama): birebir sohbeti aç, üstteki telefon (sesli) ya da kamera (görüntülü) düğmesine dokun.
+- Klaket ya da video hızlandırmak: izlerken Klaketin sağ ya da sol kenarına basılı tutunca 2x oynar; kendi videonu hızlandırmak için + › Kurgu › Hız (0,5x-3x).
+- Satranç maçını izletmek (arkadaşına maç göndermek): biten satranç maçı oynatılabilir hâlde paylaşılır: maç sonu kartında Paylaş ya da Son maçlar'da maça dokun › Sohbete gönder / Akış'ta paylaş; dokunan kişi maçı hamle hamle izler (duraklat, ileri, geri, 2x, tahtayı çevir, analiz et).
 - 5.6: sesli mesaj kaydederken ses dalgası canlı görünür; duraklatıp devam edebilir, duraklatınca göndermeden önce dinleyebilirsin; çöp kutusu siler. En fazla 2 dakika; süre dolunca duraklar, kendiliğinden gitmez.
 - 5.6: sohbette fotoğraf ya da video seçince (ya da yapıştırınca, sürükleyince) göndermeden önce önizleme açılır: Yazı ekle kutusu (her fotoğrafa ayrı), Kırp (köşelerden çek, Tamam; Sıfırla ilk haline döndürür), Döndür, Çiz (renkli kalem, Geri al), "1" düğmesi (bir kez görülsün: karşı taraf bir kez açar, sonra kaybolur; tek fotoğrafta), birden çoksa küçük resimlerden geçiş ve çıkarma; sağ alttaki düğme gönderir, sol üstteki çarpı hiçbir şey göndermeden kapatır.
 - Sohbet ayrıntılarında Medya, Paylaşımlar ve Bağlantılar'ın altındaki Daha eskileri getir düğmesi eski fotoğrafları ve bağlantıları da gösterir.
@@ -2664,8 +2667,8 @@ function rotaMsgs(msgs){const out=[];let n=0;for(let i=msgs.length-1;i>=0&&out.l
 /* 10.4.11: rehberin tamamı (~17 bin jeton) Rota'ya sığmıyor; Kadraj'la ilgili soruda APP_GUIDE ve FAQ'tan yalnızca soruya uyan birkaç satır eklenir
    (en çok RG_CH harf). Kelimeler kbFold + ilk 5 harfle eşleşir, seyrek kelime daha çok sayılır. Sorudaki kelimelerin çoğu satırda geçmiyorsa
    (ders sorusu, muhabbet) boş döner. Rehber satırı "başlık: açıklama" biçimindedir, başlıkta geçen kelime daha değerlidir. */
-const RG_CH=1700,RG_ASK=/\?|kadraj|nasi|ner[ed]|ne zaman|var ?mi|neden|niye|nicin|ne ise|ne demek|nedir|hangi|ayar|ozellik|olmuyo|abil|ebil|\bmi(yim|sin|yiz)?\b/;
-const RG_DUR=new Set("nasil nerede nerde nereden nereye neden nedir niye kadraj rota icin veya olarak benim senin bana sana beni seni onun bunu sunu buna sonra zaman simdi daha gibi kadar bile yapabilir yapar yapilir yapmak yapti yapiyor yapca edebilir eder etmek olur oluyor olmuyor olan oldu istiyorum lazim bari peki tamam abi kanka lutfen misin musun miyim muyum acaba biri birini bazi butun hepsi varsa yoksa birde neyi neye kimse sekil soyle soyler anlat bir iki uygulama kullanilir kullanmak yariyor yarar aciliyor acilir calisir demek hangi olmak bulunur ise istersem gerek kac kim yalnizca".split(" ").map(x=>x.slice(0,5)));
+const RG_CH=1700,RG_ASK=/\?|kadraj|nasi|ner[ed]|ne zaman|var ?mi|neden|niye|nicin|ne ise|ne demek|nedir|hangi|ayar|ozellik|olmuyo|abil|ebil|\bkac|\bvar\b|\byok|hakk|isti|goster|ogret|anlat|\bki[mn]|\bmi(yim|sin|yiz)?\b/;
+const RG_DUR=new Set("nasil nasi nerede nerde nereden nereye neden nedir niye kadraj rota icin veya olarak benim senin bana sana beni seni onun bunu sunu buna sonra zaman simdi daha gibi kadar bile yapabilir yapar yapilir yapmak yapti yapiyor yapca edebilir eder etmek olur oluyor olmuyor olan oldu istiyorum lazim bari peki tamam abi kanka lutfen misin musun miyim muyum acaba biri birini bazi butun hepsi varsa yoksa birde neyi neye kimse sekil soyle soyler anlat bir iki uygulama kullanilir kullanmak yariyor yarar aciliyor acilir calisir demek hangi olmak bulunur ise istersem gerek kac kim yalnizca".split(" ").map(x=>x.slice(0,5)));
 /* eylem kelimeleri (değiştir, ekle, gir…) her yerde geçer: az sayılır */
 const RG_EY=new Set("degis girer giril giris atil atili atar atilir eklen ekler kurul kurar kurma kapat acar goste yazar yazil yazma yaz oynar koyar koyul cikar bulur bakar izlet izler konul secer secil yapma olust oynan gelmi gelir calis acmak".split(" ").map(x=>x.slice(0,5)));
 const rgTok=s=>[...new Set(kbFold(s).split(/[^a-z0-9]+/).map(x=>x.replace(/y?[ae]bil.*$/,"")).filter(x=>x.length>2).map(x=>/^foto(?!s)/.test(x)?"foto":/^(anket|satra|hikay|klake|sohbe|mesaj|video|sifre|grup)/.test(x)?x.slice(0,4):x.slice(0,5)))].filter(x=>!RG_DUR.has(x));
@@ -2677,7 +2680,7 @@ function rotaGuide(q,once){try{const f=kbFold(String(q||"")).slice(-500);if(!RG_
   const R=L.map(x=>{let s=0,c=0;for(const k of w)if(x.w.has(k)){c+=idf(k);s+=idf(k)*(x.b.has(k)?1.8:1)}return{t:x.t,s:s*(1-Math.min(.25,x.t.length/3000)),c:c/T}}).filter(x=>x.c>=(kd?.4:.62)&&x.s>2).sort((a,b)=>b.s-a.s);
   const a=[];for(const[re,y]of FAQ)if(!a.length&&R.length&&y.length<900&&!y.includes("```")&&re.test(q))a.push(y.replace(/\n+/g," "));
   let n=a.join("").length;for(const y of R.slice(0,5)){if(y.s<R[0].s*.6)break;if(n+y.t.length>RG_CH)continue;n+=y.t.length;a.push(y.t)}
-  return a.length?"\n\nBU SORUYLA İLGİLİ KADRAJ BİLGİSİ (soru Kadraj hakkındaysa buna dayan ve menü adlarını aynen yaz; değilse yok say):\n- "+a.join("\n- "):""}catch(e){console.warn("rehber",e);return""}}
+  return a.length?"\n\nBU SORUYLA İLGİLİ KADRAJ BİLGİSİ (soru Kadraj hakkındaysa buna dayan ve menü adlarını aynen yaz; burada yazmayan menü, sayı ya da özellik uydurma, bilmiyorsan söyle; soru Kadraj hakkında değilse yok say):\n- "+a.join("\n- "):""}catch(e){console.warn("rehber",e);return""}}
 function rotaSys(msgs){let d="";const u=(msgs||[]).filter(m=>m.from===S.uid&&m.text).slice(-2).map(m=>m.text),q=u.pop()||"";try{d=new Date().toLocaleString("tr-TR",{weekday:"long",day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"})}catch{}
  return ROTA_SYS+rotaGuide(q,q.length<40?u[0]:"")+`\n\nKonuştuğun kişinin adı: ${me().name||"kullanıcı"}.${d?" Şu an: "+d+".":""}`}
 /* model yine de LaTeX yazarsa okunur düz yazıya çevrilir (kod bloklarına dokunmaz) */
