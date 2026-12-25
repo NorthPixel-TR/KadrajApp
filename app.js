@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100418,APP_VER_RAW="10.4.18";
+const APP_V=100419,APP_VER_RAW="10.4.19";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -1798,10 +1798,10 @@ function pieceSvgs(){
 
 /* ============ Satranç ============ */
 const CC=ChessCore();const PIMG=pieceSvgs();
-const CLEVELS=[{n:"Acemi",r:250,all:true,depth:2,sigma:170,bl:.22},{n:"Kolay",r:800,all:true,depth:2,sigma:60,bl:.07},{n:"Orta",r:1550,all:true,depth:3,sigma:18,bl:.02},{n:"Zor",r:2350,depth:5,time:1400},{n:"Usta",r:2950,depth:8,time:2800}];
-/* Anka seviyeleri (9.3.20): puanlar arenada Stockfish seviyelerine karşı ölçülerek verildi */
+const CLEVELS=[{n:"Acemi",r:250,all:true,depth:2,sigma:170,bl:.22},{n:"Kolay",r:1550,all:true,depth:2,sigma:60,bl:.07},{n:"Orta",r:2550,all:true,depth:3,sigma:18,bl:.02},{n:"Zor",r:3050,depth:5,time:1400},{n:"Usta",r:3500,depth:8,time:2800}];
+/* Anka seviyeleri (9.3.20): puanlar arenada ölçüldü; 10.4.19: Stockfish'in UCI_Elo ayarına karşı (motor listesi CCRL ölçeği), insan puanı değil */
 const ANKA_AD="Shark 4.9";/* ekranda görünen ad + motor sürümü (büyük yenilik 4 → 5, küçük 4.1); geçmiş kayıtları "Anka" kalır */
-const AK_LV=[{n:"Wyvern",r:250,all:true,depth:1,sigma:410,bl:.37},{n:"Basilisk",r:1000,all:true,depth:3,sigma:30,bl:.02},{n:"Hydra",r:1250,all:true,depth:5,sigma:8,bl:0},{n:"Kraken",r:1650,depth:8},{n:"Leviathan",r:2450,depth:40,time:2000}];
+const AK_LV=[{n:"Wyvern",r:250,all:true,depth:1,sigma:410,bl:.37},{n:"Basilisk",r:1750,all:true,depth:3,sigma:30,bl:.02},{n:"Hydra",r:2100,all:true,depth:5,sigma:8,bl:0},{n:"Kraken",r:2600,depth:8},{n:"Leviathan",r:3250,depth:40,time:2000}];
 const chLvO=()=>{const L=CH.ak?AK_LV:CLEVELS;return L[CH.level]||L[1]};
 const akOn=()=>settings.chessEng==="anka";
 const CTHEMES={kadraj:["#e6efe9","#6f9f8d","Kadraj"],yesil:["#ebecd0","#779556","Klasik"],ahsap:["#f0d9b5","#b58863","Ahşap"],gece:["#dee3e6","#8ca2ad","Gece"]};
@@ -2488,7 +2488,7 @@ Kadraj bir sosyal uygulamadır (Firebase üzerinde çalışır, herkes kendi e-p
 - Sohbet sekmesi: Sesli mesaj (mesaj kutusu boşken mikrofon düğmesine dokun, konuş, gönder), sesli ve görüntülü arama (birebir sohbetin üstündeki telefon ve kamera düğmeleri; arkadaş uygulamayı açıkken çalar), mesaja uzun basıp Yanıtla, Meydan (sayfadaki herkesin ortak canlı sohbeti), Şu an burada listesi (çevrimiçi kişiler; Dürt düğmesi titreşimli dürtme gönderir), Yeni mesaj, Grup kur, Davet et, Rota, test botları. Mesajlarda fotoğraf ve paylaşım gönderilir; mesaja çift dokununca kalp, uzun basınca menü (kopyala, geri al). Birebir sohbette "Görüldü" ve "yazıyor…" görünür. Meydan'da ya da grupta mesaja @rota yazınca Rota yanıt verir.
 - Arkadaşlarla kullanmak: Sohbet > Davet et (ya da Ben > Davet et) ekranındaki davet bağlantısı WhatsApp gibi bir uygulamayla gönderilir. Arkadaş bağlantıyı açar, e-posta ve şifreyle hesap oluşturur, seni Keşfet'te bulup takip eder ve yazar. Giriş kullanıcı adıyla ya da e-postayla yapılır. Şifre unutulursa giriş ekranında Şifremi unuttum > Kadraj Anahtarı ile yenile (anahtar Ben > zarf simgesi, Kadraj Posta'da durur). Anahtar da kaybolduysa kişi yöneticiye kullanıcı adını ve kayıt e-postasını söyler; e-posta doğruysa yönetici anahtarı panelden görüp iletir, kişinin anahtarı sonra kendiliğinden yenilenir.
 - Ben (profil) > dişli: tema (Açık/Koyu/Sistem), yazı boyutu (Normal/Büyük/Çok büyük), gizli hesap, bildirimler, Klaketleri otomatik oynatma, Beni hatırla, şifre değiştir, çıkış, hesabı sil.
-- Satranç oynamak: Sohbet sayfasının üstündeki oyun kolu › Satranç. Bota karşı iki rakip var: Kadraj'ın kendi motoru Shark (Wyvern 250, Basilisk 1000, Hydra 1250, Kraken 1650, Leviathan 2450) ve Stockfish (Acemi 250, Kolay 800, Orta 1550, Zor 2350, Usta 2950). Rengi ve süreyi seçip oyna; taşı sürükle ya da dokun-dokun oyna. Geri al, tahtayı çevir, hamleler arasında gezme, değerlendirme çubuğu var. Kazanınca puanın artar, Kadraj sıralamasında görünür. Arkadaşınla oynamak için Arkadaşını davet et; davet sohbete kart olarak düşer. Aynı telefonda iki kişi de oynanabilir.
+- Satranç oynamak: Sohbet sayfasının üstündeki oyun kolu › Satranç. Bota karşı iki rakip var: Kadraj'ın kendi motoru Shark (Wyvern 250, Basilisk 1750, Hydra 2100, Kraken 2600, Leviathan 3250) ve Stockfish (Acemi 250, Kolay 1550, Orta 2550, Zor 3050, Usta 3500; bunlar bilgisayar satranç motorlarının puan ölçeğinde, insan puanıyla aynı şey değil). Rengi ve süreyi seçip oyna; taşı sürükle ya da dokun-dokun oyna. Geri al, tahtayı çevir, hamleler arasında gezme, değerlendirme çubuğu var. Kazanınca puanın artar, Kadraj sıralamasında görünür. Arkadaşınla oynamak için Arkadaşını davet et; davet sohbete kart olarak düşer. Aynı telefonda iki kişi de oynanabilir.
 - Satrançta ipucu: oyun ekranının altındaki İpucu düğmesi en iyi hamleyi okla gösterir. Bota karşı sınırsız; arkadaşla çevrim içi oyunda hakkın kendi satranç puanına göre (600 altı 5, 1000 altı 3, 1400 altı 2, 1800 altı 1, üstü 0); Lichess maçında yok.
 - Dünyayla oyna: Satranç › Dünyayla oyna. Lichess hesabını bağlayınca dünyadan gerçek kişilerle oynarsın; bağlıyken Kadraj satranç puanın Lichess Rapid puanındır. Maç sürerken motor yardımı yok (Lichess kuralı).
 - Klaket kaynakları: Fotoğraflardan (müzikli), Video yükle ya da Kamerayla çek (uygulama içinde 60 saniyeye kadar kayıt; demo modunda daha kısa). Videoya da müzik eklenebilir.
