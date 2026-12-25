@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100413,APP_VER_RAW="10.4.13";
+const APP_V=100414,APP_VER_RAW="10.4.14";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -196,14 +196,18 @@ const LocalDB=(()=>{
 /* ============ Firebase ============ */
 const EMBED_CFG={"apiKey": "AIzaSyA_VeF7m3WxigutKtM2lzQmdhIn4IgBjZI", "authDomain": "kadraj-6f1e0.firebaseapp.com", "projectId": "kadraj-6f1e0", "storageBucket": "kadraj-6f1e0.firebasestorage.app", "messagingSenderId": "575068718085", "appId": "1:575068718085:web:e05e02f00b5946d801c86c"};
 const FBV="10.12.2";let FB=null;const FB_UNSUBS=new Set();
-/* 10.4.13: internet bağlı görünüp yanıt vermiyorsa Firebase girişi 30 sn, profil 10 sn bekliyordu. Açılışta giriş isteği 4 sn'de "ağ yok" sayılır
-   (Firebase o zaman telefonda kayıtlı oturumu açar), profil 2,5 sn gelmezse telefondaki kopyası kullanılır; gerisi bağlantı gelince yenilenir. */
+/* 10.4.13: internet bağlı görünüp yanıt vermiyorsa Firebase girişi 30 sn bekliyordu. Açılışta giriş isteği 4 sn'de "ağ yok" sayılır
+   (Firebase o zaman telefonda kayıtlı oturumu açar), gerisi bağlantı gelince yenilenir. */
 let bootNetOff=()=>{};
 function bootNet(){const f=window.fetch;let on=true;const w=function(u,o){const s=typeof u==="string"?u:u&&u.url||"";if(!on||!/identitytoolkit|securetoken/.test(s))return f.call(window,u,o);
   return new Promise((ok,no)=>{const t=setTimeout(()=>no(new TypeError("Failed to fetch")),4000);f.call(window,u,o).then(x=>{clearTimeout(t);ok(x)},e=>{clearTimeout(t);no(e)})})};
  window.fetch=w;bootNetOff=()=>{on=false;if(window.fetch===w)window.fetch=f};setTimeout(bootNetOff,30000)}
-async function bootProf(uid){const p=DB.get("profiles/"+uid);p.catch(()=>{});const v=await Promise.race([p.then(x=>[x]),new Promise(r=>setTimeout(r,2500))]);if(v)return v[0];
- try{const s=await FB.F.getDocFromCache(FB.F.doc(FB.db,"profiles/"+uid));if(s.exists())return s.data()}catch{}return p}
+/* 10.4.14: açılış kendi profilinin sunucudan gelmesini beklemez; telefondaki kopyayla açılır, sunucudaki arkadan gelir (BOOT_PR: gelince ya da 12 sn sonra çözülür).
+   Açılışta profile göre YAZAN iş BOOT_PR'ı beklesin: elindeki kopya eski olabilir. Hesap silinmişse yeniden yüklenip eski yoldan gidilir. */
+let BOOT_PR=Promise.resolve(null);
+async function bootProf(uid){const p=DB.get("profiles/"+uid);p.catch(()=>{});let c=null;try{const s=await FB.F.getDocFromCache(FB.F.doc(FB.db,"profiles/"+uid));if(s.exists())c=s.data()}catch{}
+ if(!c)return p;const a=FB.auth;
+ BOOT_PR=Promise.race([p.then(v=>{if(S.uid!==uid||FB.auth!==a)return null;if(!v){location.reload();return null}if(S.profiles[uid]===c)S.profiles={...S.profiles,[uid]:v};return v},()=>null),new Promise(r=>setTimeout(r,12000,null))]);return c}
 async function loadFirebase(cfg){bootNet();const base=`https://www.gstatic.com/firebasejs/${FBV}/`;const[appM,A,F]=await Promise.all([import(base+"firebase-app.js"),import(base+"firebase-auth.js"),import(base+"firebase-firestore.js")]);
  const app=appM.initializeApp(cfg);const auth=A.getAuth(app);try{auth.languageCode="tr"}catch{}
  let db;try{db=F.initializeFirestore(app,{ignoreUndefinedProperties:true,localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){try{db=F.initializeFirestore(app,{ignoreUndefinedProperties:true})}catch{db=F.getFirestore(app)}}
@@ -2210,7 +2214,7 @@ function admKeySheet(uid){if(!S.admin)return;const p=P(uid);
    <small class="muted">Bunu yalnızca @${esc(p.username)} kişisine ilet. Giriş ekranında <b>Şifremi unuttum › Kadraj Anahtarı ile yenile</b>'ye dokunup kullanıcı adını (<b>${esc(p.username)}</b>), bu anahtarı ve yeni şifresini yazsın. O girişte anahtarı kendiliğinden yenilenir; bu anahtar bir daha çalışmaz.</small></div></div>`;
   $("#akC",l).onclick=()=>copyText(code,"Anahtar kopyalandı")}}
 /* 4.3.2: yönetici çocuk modunu kapattıysa kişinin kendi cihazı profilindeki bayrağı da temizler */
-HOOKS.enter.push(()=>setTimeout(()=>{const me=S.uid,c=me&&(P(me)||{}).child;if(c&&!isChild(me))write(()=>DB.update("profiles/"+me,{child:0}),{quiet:true}).then(ok=>{if(ok&&S.uid===me){S.profiles={...S.profiles,[me]:{...S.profiles[me],child:0}};scheduleRefresh()}})},2500));
+HOOKS.enter.push(()=>BOOT_PR.then(()=>setTimeout(()=>{const me=S.uid,c=me&&(P(me)||{}).child;if(c&&!isChild(me))write(()=>DB.update("profiles/"+me,{child:0}),{quiet:true}).then(ok=>{if(ok&&S.uid===me){S.profiles={...S.profiles,[me]:{...S.profiles[me],child:0}};scheduleRefresh()}})},2500)));
 /* 4.4.3 otomatik güncelleme: yeni sürüm bulununca (meta/_surum ya da yayındaki index.html) uygun anda kendiliğinden yenilenir.
    Açık bir pencere (yazı, oluştur, arama vb.) ya da odaklı yazı kutusu varsa bekler; aynı sürüm için oturumda bir kez dener (döngü olmaz). */
 const verBarBase=verBar;
@@ -3061,7 +3065,7 @@ function pullPrefs(p,instant){if(!p||!p.prefs||settings.themeSync===false||!S.au
  const ch=Object.keys(patch).some(k=>settings[k]!==patch[k]);Object.assign(settings,patch);settings.prefsAt=+pr.at;saveSettings();if(!ch)return;
  const go=()=>{applyTheme();renderTop();if(S.route.name==="settings")scheduleRefresh()};if(instant)go();else themeSwitch(go,{fade:true})}
 HOOKS.profiles.push(m=>{if(S.uid)pullPrefs(m[S.uid])});
-HOOKS.enter.push(()=>{const p=S.profiles[S.uid];const at=(p&&p.prefs&&+p.prefs.at)||0;if(at>(settings.prefsAt||0))pullPrefs(p,true);else if((settings.prefsAt||0)>at)pushPrefs()});
+HOOKS.enter.push(()=>{const p=S.profiles[S.uid];const at=(p&&p.prefs&&+p.prefs.at)||0;if(at>(settings.prefsAt||0))pullPrefs(p,true);else if((settings.prefsAt||0)>at){const u=S.uid;BOOT_PR.then(v=>{if(S.uid===u&&(settings.prefsAt||0)>((v&&v.prefs&&+v.prefs.at)||at))pushPrefs()})}});
 
 /* ---------- topluluk teması (yönetici: admin/tema) ---------- */
 /* admSubscribe her anlık görüntüde çağırır */
@@ -3407,7 +3411,7 @@ function syncUname(){if(unameFail||S.mode!=="cloud"||!FB||!FB.auth||!FB.auth.cur
  const uid=S.uid,k="kadraj_un_"+uid;const prev=LS.get(k);if(prev&&prev.un===un&&prev.email===email)return;
  (async()=>{const cur=await DB.get("unames/"+un).catch(()=>null);const old=prev&&prev.un&&prev.un!==un?await DB.get("unames/"+prev.un).catch(()=>null):null;const rk=(cur&&cur.uid===uid&&cur.rk)||(old&&old.uid===uid&&old.rk)||null;
   if(S.uid!==uid)throw 0;await DB.set("unames/"+un,{uid,email,at:now(),...(rk?{rk}:{})})})().then(()=>{if(prev&&prev.un&&prev.un!==un)DB.del("unames/"+prev.un).catch(()=>{});LS.set(k,{un,email})}).catch(e=>{if(S.uid!==uid)return;unameFail=true;console.warn("unames",e)})}
-HOOKS.enter.push(()=>setTimeout(syncUname,2500));HOOKS.profiles.push(()=>syncUname());
+HOOKS.enter.push(()=>BOOT_PR.then(()=>setTimeout(syncUname,2500)));HOOKS.profiles.push(()=>syncUname());
 function fbLogin(prefill){S.inReset=false;authShell(`<div>${brandLine}<h2>Giriş yap</h2><p class="lead">Kullanıcı adınla ya da e-postanla gir.</p></div>${modeChip()}
  <form id="logF" novalidate><div class="field"><label for="lId">Kullanıcı adı ya da e-posta</label><input class="in" id="lId" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="ornek.kullanici" value="${esc(prefill||LS.get("kadraj_last_login","")||"")}"></div>${pwField("lPw","Şifre","current-password")}
  <label class="check"><input type="checkbox" id="lRem" ${LS.get("kadraj_fb_remember",true)?"checked":""}>Beni hatırla</label><div class="err" id="lErr"></div><button class="btn block" type="submit">Giriş yap</button></form>
