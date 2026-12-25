@@ -50,7 +50,7 @@ function iskelet(){const u=G.flip?"w":"b",a=G.flip?"b":"w";return`<div class="mc
 function yap(){L.querySelector(".mcv").innerHTML=iskelet();const b=L.querySelector(".mcv-b");G.el=[];for(let i=0;i<G.n;i++){const e=document.createElement("img");e.alt="";e.draggable=false;b.appendChild(e);G.el.push(e)}ciz(true);L.querySelector(".mcv-r input").oninput=e=>git(+e.target.value)}
 function tus(e){if(!L||!L.isConnected)return;const ust=document.querySelector("#overlay>[data-layer]:last-child");if(ust&&ust!==L)return;const k=e.key;if(k==="ArrowRight")git(G.i+1);else if(k==="ArrowLeft")git(G.i-1);else if(k===" "&&!/^(BUTTON|INPUT)$/.test((e.target||{}).tagName||""))oyna();else return;e.preventDefault()}
 function gizli(){if(document.hidden&&G&&G.on)dur()}
-const boy=()=>{const w=innerWidth,h=innerHeight;return Math.max(200,Math.floor(h<=500&&w>h?Math.min(h-12,w-300):Math.min(w-20,560,h-(h<700?330:356))))};
+const boy=()=>{const w=innerWidth,h=innerHeight;return Math.max(200,Math.floor(h<=500&&w>h?Math.min(h-12,w-300):Math.min(w-20,560,h-(h<700?330:356)*Math.max(1,(parseFloat(getComputedStyle(document.documentElement).fontSize)||16)/16))))};
 function sig(){if(L)L.querySelector(".mcv").style.setProperty("--mb",boy()+"px")}
 function open(mac,o={}){if(!document.getElementById("mcvCss")){const s=document.createElement("style");s.id="mcvCss";s.textContent=CSS;document.head.appendChild(s)}
  closeLayer("macv");G={mac,flip:!!o.flip,i:0,on:false,hiz:1,...kur(mac)};if(son()<1)return toast("Maç gösterilemiyor.");

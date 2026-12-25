@@ -6217,5 +6217,6 @@ html.authon #k51Ver{display:none}
 .mcy-t{display:grid;gap:1px;padding:9px 12px 10px}.mcy-t b{font-size:.94rem;line-height:1.25;overflow-wrap:anywhere}.mcy-t small{font-size:.8rem;color:var(--muted);overflow-wrap:anywhere}
 .media .mcp{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:2;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 18px 0 14px;border:0;border-radius:22px;background:rgba(0,0,0,.74);color:#fff;font:700 .95rem var(--f-body);cursor:pointer;white-space:nowrap}.mcp svg{width:20px;height:20px}
 .mcs{padding:2px 16px 12px}.mcs-t{display:flex;align-items:center;gap:14px}.mcs-t .cminiw{width:104px}.mcs-t>div{min-width:0;display:grid;gap:3px}.mcs-t b{font-size:1.05rem}.mcs-t small{color:var(--muted);overflow-wrap:anywhere}
-.chwcard .mcus{margin-top:8px}
+/* büyük yazıda seviye adları sığmayınca kart sağdan taşıyordu */
+.chwcard{grid-template-columns:minmax(0,1fr)}.chwcard .lvls{grid-template-columns:repeat(auto-fit,minmax(min(4.1rem,30%),1fr))}.chwcard .lvl{min-width:0;padding-left:2px;padding-right:2px}
 /*}*/
