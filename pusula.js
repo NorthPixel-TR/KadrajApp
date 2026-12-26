@@ -158,13 +158,16 @@ function pLocal(t){const f=fold(t);const one=a=>({say:"Hazırladım, onaylarsan 
  if(m=t.match(/^\s*@?([\wçğıöşüÇĞİÖŞÜ.]+)(?:['’][a-zıüğşöç]*)?\s+(?:mesaj|yaz|mesaj at|mesaj yolla)\s*[:\-]\s*([\s\S]+)$/i)){let w=pFind(m[1]);if(!w.p)w=pFind(m[1].replace(/[yn]?[ea]$/i,""));if(w.p)return one({a:"mesaj",u:w.p.username,metin:m[2]})}
  if(m=t.match(/^\s*(not|durum notu|paylaş|yazı paylaş|yazi paylas)\s*[:\-]\s*([\s\S]+)$/i))return one({a:/not/i.test(m[1])?"durum_notu":"yazi_paylas",metin:m[2]});
  if(/\b(var mi|nasil|neden|niye|nedir|ne zaman|kac|kim|hangi|[a-z]+iyor m[iu])\b/.test(f))return null;/* soru, komut değil */
+ /* "koyu temayı kapat", "gece modundan çık": öteki tema. Efekt, renk, sohbet ve profil kapatmayı model anlasın */
+ const kpt=/\b(kapat|kaldir|durdur|bitir|iptal|cik\b)/.test(f);
+ if(m=f.match(/(koyu|karanlik|gece|acik|aydinlik) (tema|mod)([a-z]*dan\b|[a-z]* (kapat|kaldir|bitir|iptal))/))return/acik|aydinlik/.test(m[1])?hm("Koyu temaya geçiyorum.",{a:"tema",deger:"dark"}):hm("Açık temaya geçiyorum.",{a:"tema",deger:"light"});
  if(/(koyu|karanlik|gece) (tema|mod)|temayi? (koyu|karanlik)/.test(f))return hm("Koyu temaya geçiyorum.",{a:"tema",deger:"dark"});
  if(/(acik|aydinlik) (tema|mod)|temayi? (acik|aydinlik)/.test(f))return hm("Açık temaya geçiyorum.",{a:"tema",deger:"light"});
- if(/\b(renk|rengi|tema)/.test(f))for(const w of f.split(/[\s,.!?:;'’]+/)){if(w.length<3||/^(renk|rengi|tema|yap|olsun|bana)/.test(w))continue;const c=renkBul(w);if(c)return hm("Rengi değiştiriyorum.",{a:"renk",deger:c})}
+ if(!kpt&&/\b(renk|rengi|tema)/.test(f))for(const w of f.split(/[\s,.!?:;'’]+/)){if(w.length<3||/^(renk|rengi|tema|yap|olsun|bana)/.test(w))continue;const c=renkBul(w);if(c)return hm("Rengi değiştiriyorum.",{a:"renk",deger:c})}
  if(/yazi.*(buyu|buyuk)/.test(f))return hm("Yazıyı büyütüyorum.",{a:"yazi_boyutu",deger:/cok/.test(f)?1.2:1.1});
  if(/yazi.*(kucult|normal)/.test(f))return hm("Yazıyı normale alıyorum.",{a:"yazi_boyutu",deger:1});
  if(/\b(ac|kapat|acik|kapali)\b/.test(f)){const T={bildirim_mesaj:/mesaj bildirimlerini/,bildirim_yorum:/yorum bildirimlerini/,bildirim_begeni:/begeni bildirimlerini/,bildirim_paylasim:/paylasim bildirimlerini/,altyazi:/altyazi/,ses_yazi:/sesli mesaj.*yazi/,titresim:/titresim/,veri_tasarrufu:/veri tasarruf/,okundu:/okundu|goruldu/,aktiflik:/aktiflik|cevrimici gor/,satranc_sesi:/satranc ses/,animasyon_azalt:/animasyon.*azalt/,bildirim:/^bildirimleri? (ac|kapat)/};for(const k in T)if(T[k].test(f))return hm("Ayarı değiştiriyorum.",{a:"ayar",ad:k,acik:!/kapat|kapali/.test(f)})}
- if(m=f.match(/\b(kar|yagmur|gunes)\b.*(yagdir|baslat|efekt|goster|ac)/))return hm("Başlatıyorum.",{a:"hava",efekt:m[1]});
+ if(!kpt&&(m=f.match(/\b(kar|yagmur|gunes)\b.*(yagdir|baslat|efekt|goster|ac)/)))return hm("Başlatıyorum.",{a:"hava",efekt:m[1]});
  if(/(shark|stockfish).*(oyna|baslat|mac)/.test(f))return hm("Oyunu açıyorum.",{a:"satranc_baslat",motor:/stock/.test(f)?"stockfish":"shark",seviye:(f.match(/acemi|kolay|orta|zor|usta|wyvern|basilisk|hydra|kraken|leviathan/)||[])[0]});
  if(!/bildirimlerini/.test(f)&&/\b(ac|git|gir|goster)\b/.test(f)&&(m=f.match(/akis|kesfet|klaket|sohbetler|bildirimler|ayarlar|satranc/)))return hm("Açıyorum.",{a:"git",yer:m[0]});
  if(/duyuru/.test(f)&&/kaldir|sil|kapat/.test(f))return one({a:"duyuru_kaldir"});
@@ -181,6 +184,7 @@ function pLocal(t){const f=fold(t);const one=a=>({say:"Hazırladım, onaylarsan 
  if(/hayran/.test(f))return one({a:/kaldir|\bal\b|\bsil/.test(f)?"hayran_kaldir":"hayran_ver",u});
  if(/onay/.test(f))return one({a:/kaldir|\bal\b|\bsil/.test(f)?"onay_kaldir":"onay_ver",u});
  if(/(hesab|kullanici).*(sil|kapat)|sil.*(hesab)|^\s*\S+\s+sil\s*$/.test(f))return one({a:"hesap_sil",u});
+ if(kpt&&/profil|sohbet/.test(f))return null;
  if(/profil/.test(f))return hm("Açıyorum.",{a:"profil_ac",u});
  if(/sohbet/.test(f))return hm("Açıyorum.",{a:"sohbet_ac",u});
  if(/takip/.test(f))return hm("Tamam.",{a:/birak|cik/.test(f)?"takibi_birak":"takip_et",u});

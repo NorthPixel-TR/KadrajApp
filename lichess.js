@@ -102,7 +102,7 @@ function oppU(G){return"li_"+String(G.pl[G.my^8].id||G.pl[G.my^8].n||"rakip").to
 function kdoc(){const G=GS,o=oppU(G),act=G.st==="started"||G.st==="created",w=G.win==="white"?0:G.win==="black"?8:-1;
  const d={id:"li-"+G.id,li:G.id,players:[S.uid,o],w:G.my===0?S.uid:o,b:G.my===8?S.uid:o,from:o,to:S.uid,status:act?"active":"over",moves:G.mv.slice(),at:G.t0,updatedAt:G.rcv,lastBy:G.mv.length%2===(G.my===0?1:0)?S.uid:o,drawOffer:G.dr?o:G.md?S.uid:null,tc:G.tc||null,ck:{0:G.wt,8:G.bt,at:G.rcv}};
  if(!act){d.result=w<0?"1/2":w===0?"1-0":"0-1";d.reason=RSN[G.st]||G.st}return d}
-function toKadraj(){const G=GS;if(!G||!BR())return;const o=oppU(G),O=G.pl[G.my^8];window.LIP=window.LIP||{};
+function toKadraj(){const G=GS;if(!G||!BR())return;/* önceki oyunun incelemesi, analiz ya da koç açıkken yeni oyun başlarsa motor yardımı ekranda kalmasın */for(const k of["analiz","anfen","koc","c9rv","rvsheet","sksec","macv","macp"])try{closeLayer(k)}catch(e){}const o=oppU(G),O=G.pl[G.my^8];window.LIP=window.LIP||{};
  LIP[o]=Object.assign({name:O.n},LIP[o]||{},{uid:o,username:O.n,chess:{r:O.r||0},li:O.id||""});const d=kdoc();
  if(L){const l=L;L=null;try{closeLayer("lichess")}catch(e){}if(l.isConnected)l.remove()}
  if(O.id&&!LIP[o].f){LIP[o].f=1;fetch(API+"/api/user/"+encodeURIComponent(O.id)).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;const x=LIP[o],pf=j.profile||{};
