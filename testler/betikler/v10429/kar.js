@@ -5,7 +5,7 @@ const W = +process.argv[2] || 600, DARK = process.argv.includes('dark'), UI = pr
   const { b, p, errors } = await open(W, 900, { dark: DARK, ui: UI }); let ok = 0, n = 0; const t = (c, m) => { n++; if (c) ok++; console.log((c ? 'OK   ' : 'FAIL ') + m) }, w = ms => p.waitForTimeout(ms), ev = (f, a) => p.evaluate(f, a), G = process.env.SHOT;
   const cek = ad => G && p.screenshot({ path: `${G}/y_${ad}${W}${DARK ? 'k' : ''}.png` });
   await ev(() => {
-    document.querySelector('#webGate')?.remove(); achCheck = () => { }; closeAll(); const g = Date.prototype.getMonth; Date.prototype.getMonth = function () { return Math.abs(this.getTime() - Date.now()) < 5e3 ? 11 : g.call(this) };
+    settings.stkShow = false; document.querySelector('#webGate')?.remove(); achCheck = () => { }; closeAll(); const g = Date.prototype.getMonth; Date.prototype.getMonth = function () { return Math.abs(this.getTime() - Date.now()) < 5e3 ? 11 : g.call(this) };
     // sn kadar yağışı hızlandırır
     window.hiz = async sn => { for (let i = 0; i < KAR.n; i++)KAR.h[i] = KAR.k[i]; for (let i = 0; i < sn * 5; i++) { kzEk(.2); kzDus(); kzDus(); kzDus(); if (i % 10 === 0) { kzBalon(); kzGom(); if (KZ.mz) kzEngel() } if (i % 200 === 199) await new Promise(r => setTimeout(r)) } kzCiz() };
     window.oran = () => { let k = 0; for (let i = KZ.rv * KZ.N; i < KZ.K.length; i++)k += KZ.K[i]; return k / (KZ.N * (KZ.R - KZ.rv)) };

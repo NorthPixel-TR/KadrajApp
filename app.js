@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100431,APP_VER_RAW="10.4.31";
+const APP_V=100432,APP_VER_RAW="10.4.32";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -2452,7 +2452,7 @@ async function admAct(a,t){const u=t.dataset.u;
 
 const RULES=rulesText([]);
 /* ============ Botlar & Rota ============ */
-const APP_GUIDE=`- Ekranda kar: kışın sohbette mesaj kutusunun üstünde kar birikir; parmağınla (bilgisayarda fareyle) süpürünce taneler savrulur. Mesajların üstünde de birikir, kaydırınca dökülür; yaklaşık 10 dakikada mesajlar dahil her yeri kaplar, dokunduğun yer açılır. Öteki sayfalarda ve satrançta altta ve kartların üstünde biraz birikir. Kapatmak: Ayarlar › Hava efekti › Ekranda kar.
+const APP_GUIDE=`- Ekranda kar: kışın sohbette mesaj kutusunun üstünde kar birikir; parmağınla (bilgisayarda fareyle) süpürünce taneler savrulur. Mesajların üstünde de birikir, kaydırınca dökülür; yaklaşık 10 dakikada mesajlar dahil her yeri kaplar, dokunduğun yer açılır. Birebir sohbette kamp ateşi (seri) yanıyorsa kar erir, yalnızca kenarlara az yağar; ateş sönmüşse her yeri kaplar. Öteki sayfalarda ve satrançta altta ve kartların üstünde biraz birikir. Kapatmak: Ayarlar › Hava efekti › Ekranda kar.
 - 5.8: sohbette + › Dosya ile PDF, Word, sunum gibi dosyalar gönderilir (en çok 8 MB, birden çok seçilebilir); PDF, yazı ve resim dosyaları Kadraj içinde açılır, Sohbet ayrıntıları › Dosyalar hepsini listeler. Yanıtlanan mesajın üstünde kimin yazdığı ve fotoğrafsa küçük resmi görünür; dokununca o mesaja gider (çok eskiyse getirir), sağ alttaki düğme yanıta geri döndürür.
 5.4.2: İnternet yokken yazılan mesaj saat işaretiyle bekler, bağlantı gelince kendiliğinden gider ve karşı tarafa bildirimi düşer (uygulama kapansa da).
 6.0 Karçal: Shark koç: Satranç › Shark koç. Shark, Son maçlar'daki maçlarına bakar, işin hangi hamlede bozulduğunu gösterir ve o konumları sana bulmaca olarak sorar; bir konumu iki ayrı günde hatasız çözersen öğrenmiş sayılırsın. Oyun incelemesinde de Hatalarımı çalış düğmesi var. İncelemeyi artık Shark yorumlar.
@@ -12870,7 +12870,7 @@ ACT.hv83=()=>{const on=settings.hv83!==false;
  const opt=(attr,k,n,sel)=>`<button type="button" class="opt" ${attr}="${esc(k)}" data-f="${esc(kbFold(n))}" aria-pressed="${sel}">${esc(n)}${sel?I("check"):""}</button>`;
  const l=sheet("hv83","Hava efekti",`<p class="muted hv83-p">Akış'ta yaşadığın yerin havasına göre kar, yağmur ya da güneş görünür. Otomatikte şehrin internet bağlantından tahmin edilir (GPS yok, izin istemez; mobil veride yanlış çıkabilir, o zaman şehrini kendin seç). Konum ve seçimin yalnızca bu telefonda kalır, kimse göremez.</p>
   <label class="srow"><span class="t">Hava efekti</span><span class="sw"><input type="checkbox" id="hv83On" ${on?"checked":""} aria-label="Hava efekti"><span></span></span></label>
-  <label class="srow"><span class="t">Ekranda kar<small>Kışın sohbette kar birikir, 10 dakikada mesajları kaplar; dokununca açılır</small></span><span class="sw"><input type="checkbox" id="kar26" ${settings.kar26!==false?"checked":""} aria-label="Ekranda kar"><span></span></span></label>
+  <label class="srow"><span class="t">Ekranda kar<small>Kışın sohbette kar birikir, 10 dakikada mesajları kaplar; kamp ateşi yanıyorsa erir</small></span><span class="sw"><input type="checkbox" id="kar26" ${settings.kar26!==false?"checked":""} aria-label="Ekranda kar"><span></span></span></label>
   <h4 class="hv83-h">Dene</h4><div class="hv83-try">${[["kar","Kar"],["yagmur","Yağmur ve şimşek"],["gunes","Güneş"]].map(([k,n])=>`<button type="button" class="btn sm ghost" data-hvtry="${k}">${n}</button>`).join("")}</div>
   <div id="hv83Il"></div><h4 class="hv83-h">Şehir</h4><input class="hv83-q" id="hv83Q" type="search" placeholder="Şehir ara" aria-label="Şehir ara" autocomplete="off">
   <div class="hv83-l" id="hv83Sh">${opt("data-hvsh","oto","Otomatik (internetten tahmin)",hvSh()==="oto")}${HV_SH.map(x=>opt("data-hvsh",x[0],x[0],x[0]===hvSh())).join("")}</div>`,{tall:true});
@@ -14238,7 +14238,8 @@ function pySheet(r,g,sil){const D=(r.dosyalar||[]).map(d=>({...d,ad:String(d.ad|
    yaklaşık 10 dakikada (KZ_SN) mesajlar dahil her yeri kaplar. Alttan yükselen kar bir balona ulaşınca balon engel olmaktan çıkar (gm), kar önünü kapatır; yeni gelen mesaj 20 sn engel kalır, karı iter ve okunur.
    Kaydırınca balonların üstündeki kar tane olup dökülür ve alttaki kara eklenir; dokunulan yer silinir, üstündeki çöker. Sahibinin isteği: yağış hiç durmaz; her yer dolunca taneler karın önünden geçer, birikme hesabı saniyede bire iner.
    Kar sohbet başına LS kadraj_kar_<uid>'de saklanır (en çok 4 sohbet), uygulama kapanıp açılınca yerinde durur.
-   Öteki sayfalarda (sy) kar yalnızca bir kısmı kaplar (kzPay): altta birikir, kartların üst kenarında ince bir tabaka olur; kartlar gömülmez. Tabanı görünmez .karb-b öğesidir. */
+   Öteki sayfalarda (sy) kar yalnızca bir kısmı kaplar (kzPay): altta birikir, kartların üst kenarında ince bir tabaka olur; kartlar gömülmez. Tabanı görünmez .karb-b öğesidir.
+   10.4.32 Birebir sohbette kamp ateşi (seri) yanıyorsa kar ateşten başlayıp erir, yalnızca kenarlarda ince bir kar kalır (kzAtes, kzEri); ateş sönükse, serisi yoksa ya da ateş gizliyse her yeri kaplar. */
 const KZ_SN=600,KZ_ALT=18,KZ_TAS=4;let KZ=null;
 const KZ_SEC=".banner,.yolc,.zrc,.media,.square,.pcard,.hmc,.pdk,.ach-v,.jar88,.gbn,.c6me,.c6tile,.chwcard,.cboard,.cmoves";
 function kzPay(){const n=S.route.name;return n==="chessgame"||n==="reels"?.045:n==="settings"||n==="edit"||n==="chess"?.08:.11}
@@ -14257,7 +14258,7 @@ function kzKur(ms,sy){const e=document.createElement("div"),c=document.createEle
 function kzBoy(N,R){const z=KZ,C=z.C;z.K=z.K?kzTasi(z.K,z.N,z.R,C,N,R,C):new Uint8Array(N*R);z.M=new Uint8Array(N*R);z.M0=new Uint8Array(N*R);z.N=N;z.R=R;z.cv.width=N;z.cv.height=R;z.cv.style.width=N*C+"px";z.cv.style.height=R*C+"px";z.im=null;z.mz=2}
 /* yer ve ölçü: klavye açılınca alan kısalır, üstteki satırlar saklı kalır */
 function kzOlc(){const z=KZ,a=z.ms.getBoundingClientRect(),u=KAR.q[1].getBoundingClientRect(),ct=KAR.q[0].getBoundingClientRect().top,/* mesajlarla kutu arasında bir şey varsa (yanıt çubuğu, hazır soru düğmeleri) kar onun üstünde birikir, gömmez */B=z.sy?u.top:ct-a.bottom>12?a.bottom:u.top+KZ_ALT,Hh=B-a.top,yok=a.width<120||Hh<60;if(z.yok!==yok){z.yok=yok;z.el.style.display=yok?"none":""}if(yok)return false;z.ct=KAR.q[0]===KAR.q[1]?1e9:ct;
- if(z.w!==a.width||z.t!==a.top||z.b!==B||z.l!==a.left||z.ul!==u.left){Object.assign(z,{w:a.width,t:a.top,b:B,l:a.left,ul:u.left,uw:u.width,ut:u.top,mz:2});z.C=z.C||Math.max(3,Math.ceil(Math.sqrt(a.width*Hh/60000)));
+ if(z.w!==a.width||z.t!==a.top||z.b!==B||z.l!==a.left||z.ul!==u.left){Object.assign(z,{w:a.width,t:a.top,b:B,mb:a.bottom,l:a.left,ul:u.left,uw:u.width,ut:u.top,mz:2});z.C=z.C||Math.max(3,Math.ceil(Math.sqrt(a.width*Hh/60000)));
   const N=Math.ceil(a.width/z.C),R=Math.ceil(Hh/z.C);if(N!==z.N||R>z.R)kzBoy(N,Math.max(R,z.R));z.rv=z.R-R;z.bz=0;const s=z.el.style;s.left=a.left+"px";s.top=a.top+"px";s.width=a.width+"px";s.height=Hh+"px"}return true}
 /* ekrandaki balonlar (içerik koordinatında; kaydırınca yeniden okunmaz) */
 function kzBalon(){const z=KZ,st=z.ms.scrollTop,L=[],Q=$$(z.sy?KZ_SEC:".msg",z.ms),ad=z.sy?null:Q.map((m,i)=>m.dataset.mid||"#"+i+m.textContent.slice(0,12)),/* yalnızca bilinen son mesajdan sonra gelen "yeni"dir: sohbet açılırken geç inenler, üste eklenen eskiler ve yeniden çizilen balonlar karı itmez */bil=ad&&z.bb.size?ad.reduce((a,k,i)=>z.bb.has(k)?i:a,-1):Q.length;for(let i=0;i<Q.length;i++){const m=Q[i];if(z.sy&&(z.key==="~reels"||m.parentElement.closest(KZ_SEC)))continue;const q=m.getBoundingClientRect();if(q.width<20||q.height<14)continue;if(z.sy){if(q.width<90||q.height<34||q.bottom<z.t-400||q.top>z.b+900)continue;L.push({o:{at:0,gm:0},x:q.left-z.l,y:q.top-z.t+st,w:q.width,h:q.height});continue}const k=ad[i];let o=z.bb.get(k);if(!o)z.bb.set(k,o={at:i>bil?now():kzTaze(k),gm:0});L.push({o,x:q.left-z.l,y:q.top-z.t+st,w:q.width,h:q.height})}
@@ -14267,7 +14268,7 @@ function kzTaze(k){const m=S.route.name==="chat"&&(S.msgs||[]).find(x=>x.id===k)
 function kzEngel(){const z=KZ,{N,R,C,M,M0,K}=z;
  if(z.mz===2){M0.fill(0);for(let x=0;x<N;x++){const X=z.l+x*C+C/2,i=Math.round((X-z.ul)/KAR_ADIM),Y=i>=0&&i<KAR.n&&X<=z.ul+z.uw?z.ut+KAR.y[i]:Math.min(z.b,z.ct);for(let y=Math.max(0,R-Math.ceil((z.b-Y)/C));y<R;y++)M0[y*N+x]=2}}
  z.mz=0;M.set(M0);if(z.yt==null&&z.yg!=null&&!z.sy)z.yt=kzYer().sort()[N>>1]+1;/* ortanca: yeni mesajın kayıtta bıraktığı boşluk karın boyunu alçak göstermesin, üstteki balonlar açılmasın */const ust=R*C-(z.b-z.t),st=z.st;
- for(const b of z.bl){const y0=b.y-st+ust,r0=Math.round(y0/C),r1=Math.round((y0+b.h)/C),c0=Math.max(0,Math.round(b.x/C)),c1=Math.min(N,Math.round((b.x+b.w)/C));Object.assign(b,{r0,r1,c0,c1});if(!z.sy&&z.yt!=null){if(!b.o.gm&&r0>z.yt+2&&now()-b.o.at>20e3)b.o.gm=1;else if(b.o.gm&&r1<z.yt-16)b.o.gm=0}if(b.o.gm||r1<0||r0>=R)continue;const son=z.sy?r0+5:R;if(z.sy&&r0>R-(R-z.rv)*z.sy*1.35)continue;
+ for(const b of z.bl){const y0=b.y-st+ust,r0=Math.round(y0/C),r1=Math.round((y0+b.h)/C),c0=Math.max(0,Math.round(b.x/C)),c1=Math.min(N,Math.round((b.x+b.w)/C));Object.assign(b,{r0,r1,c0,c1});if(!z.sy&&z.yt!=null){if(!b.o.gm&&!z.at&&r0>z.yt+2&&now()-b.o.at>20e3)b.o.gm=1;else if(b.o.gm&&r1<z.yt-16)b.o.gm=0}if(b.o.gm||r1<0||r0>=R)continue;const son=z.sy?r0+5:R;if(z.sy&&r0>R-(R-z.rv)*z.sy*1.35)continue;
   const q=Math.min(14,b.h/2);for(let x=c0;x<c1;x++){const o=Math.min(x-c0+.5,c1-x-.5)*C,a=Math.max(0,q-o),d=Math.round((q-Math.sqrt(Math.max(0,q*q-a*a)))/C);for(let y=Math.max(0,r0+d),y1=Math.min(R,r1-d,son);y<y1;y++)if(!M[y*N+x])M[y*N+x]=1}}
  // engelin altında kalan kar yukarı itilir
  for(let i=N*R-1;i>=0;i--)if(K[i]&&M[i]){K[i]=0;let j=i-N;while(j>=0&&(K[j]||M[j]))j-=N;if(j>=0)K[j]=1}
@@ -14276,7 +14277,7 @@ function kzEngel(){const z=KZ,{N,R,C,M,M0,K}=z;
 function kzGom(){const z=KZ,{N,R,K}=z,t=now();if(z.sy)return;for(const b of z.bl){if(b.r0==null||b.r1<=z.rv||b.r0>=R)continue;const{r0,r1,c0,c1,o}=b,y0=Math.max(z.rv+1,r0),y1=Math.min(R,r1);if(c1-c0<2||y1<=y0)continue;
   if(!o.gm)continue;
   let s=0,n=0;for(let q=y0;q<y1;q+=2)for(let x=c0;x<c1;x+=2){n++;s+=K[q*N+x]}if(n&&s>n*.7)o.gm=2;else if(n&&o.gm===2&&s<n*.12&&t-(z.kz||0)<4e3){o.gm=0;o.at=t;z.mz=z.mz||1}}
- // alttan yükselen kar altına değdiyse (en alttaki için: yanındaki kar boyunu geçtiyse) gömülür
+ if(z.at)return;// alttan yükselen kar altına değdiyse (en alttaki için: yanındaki kar boyunu geçtiyse) gömülür
  for(const b of z.bl){const{r0,r1,c0,c1,o}=b;if(o.gm||r0==null||r1<=z.rv||r0>=R||t-o.at<20e3)continue;
   if(r1<R-KZ_ALT/z.C-2){let s=0;for(let x=c0;x<c1;x++)s+=K[r1*N+x]||K[(r1+1)*N+x]?1:0;if(s<(c1-c0)*.6)continue}
   else{const x=Math.max(0,Math.min(N-1,c0>N-c1?c0-3:c1+2));let s=0,n=0;for(let q=Math.max(z.rv,r0);q<Math.min(R,r1);q++){n++;if(K[q*N+x]||z.M[q*N+x])s++}if(s<n*.8)continue}
@@ -14284,13 +14285,15 @@ function kzGom(){const z=KZ,{N,R,K}=z,t=now();if(z.sy)return;for(const b of z.bl
 /* bir düşme adımı; kımıldayan varsa true */
 function kzDus(){const{K,M,N,R}=KZ,sol=KZ.yn=!KZ.yn,bos=i=>!K[i]&&!M[i];let oy=0;for(let y=R-2;y>=0;y--)for(let q=0;q<N;q++){const x=sol?q:N-1-q,i=y*N+x;if(!K[i])continue;const j=i+N;
   if(bos(j)){let v=j;for(let g=0;g<2&&v+N<K.length&&bos(v+N);g++)v+=N;K[i]=0;K[v]=1;oy=1;continue}const a=(x*7+y*13+(sol?1:0))&1?1:-1;for(const d of[a,-a]){let k=0;for(let g=1;g<4;g++){const X=x+d*g;if(X<0||X>=N||!bos(i+d*g))break;if(bos(j+d*g)){k=d*g;break}}if(k){K[i]=0;K[j+k]=1;oy=1;break}}}return oy}
+/* dik duvar durmaz: komşusundan çok yüksek sütunun tepesindeki kar alçak yana kayar (yalnızca erirken) */
+function kzYay(){const{K,M,N,R}=KZ,a=kzYer(),sol=KZ.yy=!KZ.yy;for(let q=0;q<N;q++){const x=sol?q:N-1-q;for(const d of sol?[1,-1]:[-1,1]){const c=x+d;if(c<0||c>=N)continue;let f=a[c]-a[x];if(f<3)continue;for(let m=Math.ceil((f-1)/3);m-->0;){const u=(a[x]+1)*N+x,v=a[c]*N+c;if(a[c]<0||!K[u]||K[v]||M[v])break;K[u]=0;K[v]=1;a[x]++;a[c]--}}}}
 /* yağan kar: önce kartın/balonun üstü (en çok KZ_TAS hücre), orası dolduysa önünden geçip yerdeki karın üstüne. Yer her yerde birlikte, hafif dalgalı yükselir */
-function kzEk(dt){const z=KZ,{K,M,N,R,rv}=z;z.bor+=N*(R-rv)/KZ_SN*dt*(z.sy?.6:1);let n=Math.min(400,Math.floor(z.bor));if(!n)return;z.bor-=n;
+function kzEk(dt){const z=KZ,{K,M,N,R,rv}=z;z.bor+=N*(R-rv)/KZ_SN*dt*(z.sy?.6:z.at?.12:1);let n=Math.min(400,Math.floor(z.bor));if(!n)return;z.bor-=n;
  if(z.sy){let s=0;for(let i=rv*N;i<K.length;i++)s+=K[i];if(s>=N*(R-rv)*z.sy){z.bor=0;z.dolu++;return}}
- const a=kzYer(),tas=z.sy?3:KZ_TAS,kap=x=>a[x]>=0&&M[a[x]*N+x]===1;let ort=0,m=0;for(let x=0;x<N;x++)if(!kap(x)){ort+=R-1-a[x];m++}ort=m?ort/m:0;z.yt=R-ort;let k=0,dn=0;
- while(k<n&&dn<n*8+60){dn++;const x=Math.random()*N|0;let y=rv;while(y<R&&!K[y*N+x]&&!M[y*N+x])y++;
-  if(y>rv&&y<R){let q=y;while(q<R&&K[q*N+x])q++;if(q<R&&M[q*N+x]===1&&q-y<tas){K[(y-1)*N+x]=1;k++;continue}}
-  const g=a[x];if(g<rv||kap(x)||R-1-g>ort+(karDalga(x*z.C*.7+30)-.35)*42/z.C)continue;K[g*N+x]=1;a[x]--;k++}
+ const at=z.at,a=kzYer(),tas=z.sy?3:KZ_TAS,kap=x=>a[x]>=0&&M[a[x]*N+x]===1;let ort=0,m=0;for(let x=0;x<N;x++)if(!kap(x)){ort+=R-1-a[x];m++}ort=m?ort/m:0;z.yt=R-ort;let k=0,dn=0;
+ while(k<n&&dn<n*8+60){dn++;const x=Math.random()*N|0;if(at&&!at.cp[x]&&Math.random()<.7)continue;let y=rv;while(y<R&&!K[y*N+x]&&!M[y*N+x])y++;
+  if(y>rv&&y<R){let q=y;while(q<R&&K[q*N+x])q++;if(q<R&&M[q*N+x]===1&&q-y<(at?kzTas(Math.hypot(z.l+x*z.C-at.cx,z.b-(R-y)*z.C-at.cy)):tas)){K[(y-1)*N+x]=1;k++;continue}}
+  const g=a[x];if(g<rv||kap(x)||(at?kzBoyu(x,g)>=at.cp[x]:R-1-g>ort+(karDalga(x*z.C*.7+30)-.35)*42/z.C))continue;K[g*N+x]=1;a[x]--;k++}
  z.dolu=k?0:z.dolu+1;if(k){z.oy=1;z.ciz=1;z.dg=1}}
 function kzCiz(){const z=KZ,{K,N,R,cv}=z,x=cv.getContext("2d"),koyu=KAR.koyu;if(!z.im){z.im=x.createImageData(N,R);z.gr=new Uint8Array(N*R);for(let i=0;i<z.gr.length;i++)z.gr[i]=Math.random()*7+7*karDalga((i%N)*z.C*.8+Math.floor(i/N)*z.C*.37)}
  const D=z.im.data,g=z.gr,top=new Uint8Array(N);
@@ -14303,14 +14306,35 @@ function kzCiz(){const z=KZ,{K,N,R,cv}=z,x=cv.getContext("2d"),koyu=KAR.koyu;if(
 function kzSilk(ds){const z=KZ,{K,N}=z,p=Math.min(.9,Math.abs(ds)/24),ust=z.b-z.R*z.C;for(const b of z.bl){if(b.o.gm||b.r0==null||b.r0<=z.rv||b.r0>z.R)continue;for(let x=b.c0;x<b.c1;x++){if(Math.random()>p||KAR.g.length>280)continue;let y=b.r0;const e=Math.min(z.R-1,b.r0+4);while(y<e&&!K[y*N+x])y++;if(y===e){y=b.r0-1;if(y<0||!K[y*N+x])continue}while(y>0&&K[(y-1)*N+x])y--;K[y*N+x]=0;
    KAR.g.push({x:z.l+x*z.C,y:ust+y*z.C,vx:(Math.random()-.5)*150,vy:-Math.max(-240,Math.min(240,ds*5))-30-Math.random()*60,r:z.C*(.34+Math.random()*.24),k:1})}}
  z.hz=now();z.ciz=1;z.dg=1}
+function kzBoyu(x,g){const{M,N,R}=KZ;let t=R-1;while(t>=0&&M[t*N+x]===2)t--;return t-g}
 /* dökülen tane yerdeki karın üstüne konur */
 function kzYer(){const{K,M,N,R}=KZ,a=new Int16Array(N);for(let x=0;x<N;x++){let y=R-1;while(y>=0&&M[y*N+x]===2)y--;while(y>=0&&K[y*N+x])y--;a[x]=y}return a}
 function kzKaz(X0,Y0,X,Y,r){const z=KZ;if(!z||!z.K||!z.el.isConnected)return;const{K,N,R,C}=z,ust=z.b-R*C,m=Math.max(1,Math.ceil(Math.hypot(X-X0,Y-Y0)/(r*.6))),rc=r/C;if(Math.max(Y,Y0)<z.t-r||Math.min(Y,Y0)>z.b+r)return;let al=0;
  for(let q=0;q<=m;q++){const cx=(X0+(X-X0)*q/m-z.l)/C,cy=(Y0+(Y-Y0)*q/m-ust)/C;for(let y=Math.max(0,Math.ceil(cy-rc));y<=Math.min(R-1,cy+rc);y++)for(let x=Math.max(0,Math.ceil(cx-rc));x<=Math.min(N-1,cx+rc);x++){const i=y*N+x;if(!K[i]||(x-cx)**2+(y-cy)**2>rc*rc)continue;K[i]=0;al++;
    if(Math.random()<.1&&KAR.g.length<200)KAR.g.push({x:z.l+x*C,y:ust+y*C,vx:(Math.random()-.5)*260+(X-X0)*4,vy:-60-Math.random()*150,r:1.1+Math.random()*1.6})}}
  if(al){z.hz=z.kz=now();z.oy=z.ciz=z.dg=1;z.dolu=0;karUyan()}}
+/* 10.4.32 Kamp ateşi yanarken (birebir sohbette seri ateşi; sönükse, serisi yoksa ya da ateş gizliyse null): ateşin yeri, erittiği yarıçap ve her sütunda yerde kalabilecek kar (cp, hücre). Sıcak en uca yetişmez: kenarlara doğru artar, en çok son mesajın boyu kadar (boy, 26-64 px) */
+function kzAtes(){const z=KZ,st=STKC.st,g=STKC.geo;if(!z||z.sy||!st||!g||STKC.box!==z.ms||!STKC.el.isConnected||st.mode!=="fire"&&st.mode!=="kindle")return null;const T=STK_T[st.tier],kn=st.mode==="kindle",r=Math.min(z.w*.33,(T.fw*g.P*(kn?.9:1.35)+30)*(1-.25*st.rain)),sm=z.bl.reduce((a,b)=>b.y>a.y?b:a,{y:-1e9,h:40}).h,boy=Math.max(26,Math.min(64,sm)),im=[z.w,z.mb,z.N,z.C,r|0,boy|0].join();
+ if(z.at&&z.at.im===im)return z.at;const cx=z.l+z.w/2,cp=new Uint8Array(z.N);for(let i=0;i<z.N;i++){const X=z.l+(i+.5)*z.C;cp[i]=Math.round(kzKenar(X,cx,r,z.w)*boy*(.6+.4*karDalga(X*1.3))/z.C)}return{im,cx,cy:z.mb-(3+T.fh*.35)*g.P,r,cp}}
+function kzKenar(X,cx,r,w){const t=Math.max(0,Math.min(1,(Math.abs(X-cx)-r)/Math.max(1,w/2-r)));return t*(.45+.55*t)}
+/* ateş yandı ya da söndü: mesaj kutusunun üstündeki yığının sınırı da değişir */
+function karIsi(){const a=KZ&&KZ.at,b=a&&KAR.q[1].getBoundingClientRect();for(let i=0;i<KAR.n;i++)KAR.k[i]=KAR.k0[i]*(a?.75*kzKenar(b.left+i*KAR_ADIM,a.cx,a.r*.9,KZ.w):1)}
+/* erime: kar üstten alçalır (ortası daha çabuk), ateşin çevresi alttan oyulur, üstteki kar içine çöker ve yanlardan yamaç gibi kayar (kzYay). Balonların üstünde ateşe uzaklığına göre 0-4 hücre kalır (kzTas) */
+function kzTas(u){const r=KZ.at.r;return u<r+8?0:u<r*1.8?2:u<r*2.6?3:KZ_TAS}
+/* altında n hücreden çok kar var mı (taneler düşerken sayılmaz) */
+function kzUst(i,n){const{K,N}=KZ;for(let q=1;q<=Math.max(1,n);q++)if(!K[i+q*N])return false;return true}
+function kzEri(dt){const z=KZ,{K,M,N,R,C,at}=z,ust=z.b-R*C,r2=(at.r/C)**2,cx=(at.cx-z.l)/C,cy=(at.cy-ust)/C,sil=[];let yer=0;
+ for(let x=0;x<N;x++){let t=R-1;while(t>=0&&M[t*N+x]===2)t--;let a=t;while(a>=0&&K[a*N+x])a--;yer+=t-a;const sin=t-at.cp[x];
+  for(let y=0;y<=t;y++){const i=y*N+x;if(!K[i])continue;const u=(x-cx)**2+(y-cy)**2;if(u>=r2&&(y>a?y>sin:!kzUst(i,kzTas(Math.sqrt(u)*C))))continue;
+   const o=Math.abs(x-cx)*C;let v=!y||!K[i-N]&&!M[i-N]?95+75*Math.exp(-o*o/(at.r*at.r*2)):0;/* üstten alçalır, ortası daha çabuk: çanak */
+   if(u<r2&&(v||y>=t||!K[i+N]||x&&!K[i-1]||x<N-1&&!K[i+1]||u<r2*.04))v=Math.max(v,30+80*(1-Math.sqrt(u/r2)));/* ateşin çevresinde alttan oyulur, üstü içine çöker */
+   if(v&&Math.random()<dt/C*v)sil.push(i)}}
+ z.yt=R-yer/N;for(const i of sil){K[i]=0;if(KAR.g.length<120&&Math.random()<.02)KAR.g.push({x:z.l+(i%N+.5)*C,y:ust+(i/N|0)*C,vx:(Math.random()-.5)*24,vy:10+Math.random()*40,r:.9+Math.random()*.9,su:1})}
+ for(const b of z.bl){if(!b.o.gm||b.r0==null)continue;let s=0,n=0;for(let y=Math.max(0,b.r0);y<Math.min(R,b.r1);y+=2)for(let x=b.c0;x<b.c1;x+=2){n++;s+=K[y*N+x]}if(!n||s<n*.35){b.o.gm=0;b.o.at=now();z.mz=z.mz||1}}
+ if(sil.length){z.oy=z.ciz=z.dg=1;if(sil.length>N*.04){z.hz=now();for(let q=Math.min(40,Math.max(14,9*(R/N)**1.6));q>0;q--)kzYay()}}z.er=sil.length?0:now()}
 /* her karede: engelleri tazele, karı düşür, gerekiyorsa çiz */
 function kzAdim(dt){const z=KZ;if(!z.ms.isConnected||!kzOlc())return;const t=now(),st=z.ms.scrollTop,ds=st-z.st;if(t-z.bz>(z.sy?1000:500)){kzBalon();if(z.gz=!z.gz)kzGom()}if(Math.abs(ds)>=1){if(Math.abs(ds)<600)kzSilk(ds);z.st=st;z.mz=z.mz||1}if(z.mz)kzEngel();
+ const at=kzAtes();if(at!==z.at){if(!at!==!z.at){z.dolu=0;z.mz=z.mz||1}z.at=at;z.er=0;karIsi()}if(at&&t-(z.er||0)>300)kzEri(dt);
  let ort=0;for(let i=0;i<KAR.n;i+=4)ort+=KAR.k[i]?KAR.h[i]/KAR.k[i]:1;if(ort/(KAR.n/4)>.8&&(z.dolu<20||t-(z.ea||0)>1e3)){z.ea=t;kzEk(dt)}
  const hiz=t-z.hz<3500;z.kr=(z.kr||0)+1;if(z.oy&&(hiz||z.kr&1)){z.oy=0;for(let i=hiz?3:1;i--;)if(kzDus())z.oy=z.ciz=1}if(z.ciz&&(hiz||z.kr%3===0))kzCiz();if(t-z.yaz>20e3){z.yaz=t;kzYaz()}}
 
@@ -14327,7 +14351,7 @@ function karOlc(){const q=KAR.q;if(!q||!q[0].isConnected)return;const[c,u]=q,e=K
  const n=Math.ceil(w/KAR_ADIM)+1,R=Math.min(parseFloat(getComputedStyle(u).borderTopLeftRadius)||0,hh/2),y=new Float32Array(n),k=new Float32Array(n),h=new Float32Array(n);
  for(let i=0;i<n;i++){const x=Math.min(i*KAR_ADIM,w),o=Math.min(x,w-x),a=Math.max(0,R-o);y[i]=R-Math.sqrt(Math.max(0,R*R-a*a));const z=Math.max(0,Math.min(1,(o-R*.24)/24));k[i]=u.classList.contains("karb-b")?0:KAR_K*z*z*(3-2*z)*(.66+.34*karDalga(x));
   if(KAR.h)h[i]=Math.min(k[i],KAR.h[Math.min(KAR.n-1,Math.round(i*(KAR.n-1)/(n-1)))])}
- Object.assign(KAR,{w,hh,n,y,k,h,d,yeni:1});karYigin()}
+ Object.assign(KAR,{w,hh,n,y,k,k0:k.slice(),h,d,yeni:1});if(KZ&&KZ.at)karIsi();karYigin()}
 function karYigin(){const e=KAR.el,x=e&&e.getContext("2d");if(!x)return;const{n,y,h,w,d,koyu}=KAR;x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,KAR_UST+30);
  const X=i=>Math.min(i*KAR_ADIM,w);let i=0;
  while(i<n){while(i<n&&h[i]<.35)i++;if(i>=n)break;const a=Math.max(0,i-1);while(i<n&&h[i]>=.35)i++;const b=Math.min(n-1,i);if(b-a<2)continue;
@@ -14351,19 +14375,20 @@ function karAdim(ts){KAR.raf=0;const e=KAR.el;if(!e)return;if(!e.isConnected)ret
  if(!(ts-KAR.kt<600)){KAR.kt=ts;const r=karKoyu();if(r!==KAR.koyu){KAR.koyu=r;karYigin();if(KZ)KZ.ciz=1}}/* tema değişince karın rengi de değişsin */
  if(t._w!==W||t._h!==Hh){t.width=W*d;t.height=Hh*d;t._w=W;t._h=Hh}
  const x=t.getContext("2d"),ms=KZ&&KZ.ms||$(".pu12 .msgs")||$("#msgs"),A=ms?ms.getBoundingClientRect():{left:0,top:0,width:W};x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,Hh);
- if(KZ)kzAdim(dt);const tam=KZ&&!KZ.sy&&KZ.dolu>20;let N=Math.min(48,Math.round(A.width/11));if(!KAR.f.length)for(let i=0;i<N;i++)KAR.f.push(karTane(A.width,b.top-A.top,1));
+ if(KZ)kzAdim(dt);const at=KZ&&KZ.at,tam=KZ&&!KZ.sy&&!at&&KZ.dolu>20,/* ateş yanıyorsa az ve küçük tane, kenarlara */yeni=(p,j)=>{Object.assign(p,karTane(A.width,0,0));p.bk=at&&j>=KAR.f.length*.45?1:0;if(at)for(let q=0;q<5&&Math.abs(A.left+p.x-at.cx)<at.r;q++)p.x=Math.random()*A.width};let N=Math.min(48,Math.round(A.width/11));if(!KAR.f.length)for(let i=0;i<N;i++)KAR.f.push(karTane(A.width,b.top-A.top,1));
  // yığın büyür, dik yerler kayar
- let deg=0;for(let i=0;i<n;i++)if(h[i]<k[i]){h[i]=Math.min(k[i],h[i]+.34*dt*(.7+.6*karDalga(i*31)));deg=1}
+ let deg=0;for(let i=0;i<n;i++)if(h[i]<k[i]){h[i]=Math.min(k[i],h[i]+.34*dt*(.7+.6*karDalga(i*31)));deg=1}else if(h[i]>k[i]+.01){h[i]=Math.max(k[i],h[i]-4*dt);deg=1}
  for(let i=1;i<n;i++){const f=h[i]-h[i-1];if(f>2.4){h[i]-=.12*f;h[i-1]=Math.min(k[i-1],h[i-1]+.12*f);deg=1}else if(f<-2.4){h[i-1]+=.12*f;h[i]=Math.min(k[i],h[i]-.12*f);deg=1}}
  if(deg)karYigin();
  x.fillStyle=KAR.koyu&&!tam?"rgba(255,255,255,.8)":"rgba(138,156,188,.78)";x.beginPath();
- for(const p of KAR.f){p.w+=dt*1.3;p.y+=p.v*dt;p.x+=Math.sin(p.w)*9*dt;const X=A.left+p.x,Y=A.top+p.y,i=Math.round((X-b.left)/KAR_ADIM);if(!tam&&KZ&&KZ.K&&p.y>0){const z=KZ,c=(X-z.l)/z.C|0,q=(Y-(z.b-z.R*z.C))/z.C|0;if(c>=0&&c<z.N&&q>z.rv&&q<z.R&&(z.K[q*z.N+c]||z.M[q*z.N+c]===1)){if(!z.dolu&&z.K[q*z.N+c]&&!z.K[(q-1)*z.N+c]&&!z.M[(q-1)*z.N+c]){z.K[(q-1)*z.N+c]=1;z.oy=z.ciz=1}Object.assign(p,karTane(A.width,0,0));continue}}
-  if(i>=0&&i<n&&k[i]>.5?Y>=b.top+y[i]-h[i]:Y>=b.top+4){if(i>1&&i<n-2)for(let j=-2;j<3;j++)h[i+j]=Math.min(k[i+j],h[i+j]+.5-.14*Math.abs(j));Object.assign(p,karTane(A.width,0,0));continue}
-  if(p.y>0){x.moveTo(X+p.r,Y);x.arc(X,Y,p.r,0,6.283)}}
+ let j=-1;for(const p of KAR.f){j++;if(p.bk){if(at)continue;yeni(p,j)}p.w+=dt*1.3;p.y+=p.v*dt;p.x+=Math.sin(p.w)*9*dt;const X=A.left+p.x,Y=A.top+p.y,i=Math.round((X-b.left)/KAR_ADIM);if(!tam&&KZ&&KZ.K&&p.y>0){const z=KZ,c=(X-z.l)/z.C|0,q=(Y-(z.b-z.R*z.C))/z.C|0;if(c>=0&&c<z.N&&q>z.rv&&q<z.R&&(z.K[q*z.N+c]||z.M[q*z.N+c]===1)){if(!z.dolu&&z.K[q*z.N+c]&&!z.K[(q-1)*z.N+c]&&!z.M[(q-1)*z.N+c]){z.K[(q-1)*z.N+c]=1;z.oy=z.ciz=1}yeni(p,j);continue}}
+  if(i>=0&&i<n&&k[i]>.5?Y>=b.top+y[i]-h[i]:Y>=b.top+4){if(i>1&&i<n-2)for(let j=-2;j<3;j++)h[i+j]=Math.max(h[i+j],Math.min(k[i+j],h[i+j]+.5-.14*Math.abs(j)));yeni(p,j);continue}
+  let r=p.r;if(at){const s=(Math.hypot(X-at.cx,Y-at.cy)-at.r*.6)/(at.r*.6);if(s<.08){yeni(p,j);continue}r*=.8*Math.min(1,s)}/* ateşe yaklaşan tane küçülüp erir */
+  if(p.y>0){x.moveTo(X+r,Y);x.arc(X,Y,r,0,6.283)}}
  x.fill();
  // savrulan taneler: mesaj kutusunun arkasından düşer
  if(KAR.g.length){const yer=KZ&&KZ.K&&KAR.g.some(p=>p.k)?kzYer():null;x.save();x.beginPath();x.rect(0,0,W,Hh);x.rect(b.left,b.top+KAR.hh*.12,b.width,b.height-KAR.hh*.12);x.clip("evenodd");x.fillStyle=KAR.koyu?"#F1F4F8":"#FFFFFF";x.strokeStyle="rgba(112,138,176,.75)";x.lineWidth=.9;x.beginPath();
-  KAR.g=KAR.g.filter(p=>{p.vy+=620*dt;p.vx*=1-.9*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.y>Hh+10)return false;if(p.k&&yer){const z=KZ,c=(p.x-z.l)/z.C|0;if(c<0||c>=z.N)p.vx*=-.5,p.x=Math.max(z.l+2,Math.min(z.l+z.w-2,p.x));else if(p.vy>0&&(p.y-(z.b-z.R*z.C))/z.C>=yer[c]){if(yer[c]>=0&&!z.M[yer[c]*z.N+c]){z.K[yer[c]*z.N+c]=1;yer[c]--;z.oy=z.ciz=1}return false}}x.moveTo(p.x+p.r,p.y);x.arc(p.x,p.y,p.r,0,6.283);return true});x.fill();if(!KAR.koyu)x.stroke();x.restore()}}
+  const su=[];KAR.g=KAR.g.filter(p=>{p.vy+=(p.su?300:620)*dt;p.vx*=1-.9*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.y>Hh+10)return false;if(p.k&&yer){const z=KZ,c=(p.x-z.l)/z.C|0;if(c<0||c>=z.N)p.vx*=-.5,p.x=Math.max(z.l+2,Math.min(z.l+z.w-2,p.x));else if(p.vy>0&&(p.y-(z.b-z.R*z.C))/z.C>=yer[c]){if(yer[c]>=0&&!z.M[yer[c]*z.N+c]){z.K[yer[c]*z.N+c]=1;yer[c]--;z.oy=z.ciz=1}return false}}if(p.su){if(KZ&&p.y>KZ.mb)return false;su.push(p);return true}x.moveTo(p.x+p.r,p.y);x.arc(p.x,p.y,p.r,0,6.283);return true});x.fill();if(!KAR.koyu)x.stroke();if(su.length){x.fillStyle=KAR.koyu?"rgba(150,200,250,.85)":"rgba(74,140,215,.75)";x.beginPath();for(const p of su)x.moveTo(p.x+p.r*.7,p.y),x.ellipse(p.x,p.y,p.r*.7,p.r*1.5,0,0,6.283);x.fill()}x.restore()}}
 /* parmak ya da fare yığının üstünden geçti */
 function karSupur(X,Y,bas,fare){const e=KAR.el;if(!e||!e.isConnected){KAR.p=null;return}const o=bas?null:KAR.p;KAR.p={x:X,y:Y,t:now()};if(KZ&&(bas||o&&KAR.p.t-o.t<400))kzKaz(o?o.x:X,o?o.y:Y,X,Y,fare?16:24);
  if(!o&&!bas)return;const b=KAR.q[1].getBoundingClientRect(),P=o||KAR.p,L=Math.hypot(X-P.x,Y-P.y),m=Math.max(1,Math.ceil(L/4)),{h,n}=KAR,dt=Math.max(16,o?KAR.p.t-o.t:16),hx=Math.max(-520,Math.min(520,(X-P.x)/dt*420));if(o&&dt>400)return;let al=0;

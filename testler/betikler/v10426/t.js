@@ -3,7 +3,7 @@ const W = +process.argv[2] || 600, DARK = process.argv.includes('dark'), UI = pr
 (async () => {
   const { b, p, errors } = await open(W, 900, { dark: DARK, ui: UI }); let ok = 0, n = 0; const t = (c, m) => { n++; if (c) ok++; console.log((c ? 'OK  ' : 'FAIL ') + m) }, w = ms => p.waitForTimeout(ms), ev = (f, a) => p.evaluate(f, a), G = process.env.SHOT;
   const cek = ad => G && p.screenshot({ path: `${G}/${ad}${W}${DARK ? 'k' : ''}.png` });
-  await ev(async () => { document.querySelector('#webGate')?.remove(); achCheck = () => { }; closeAll(); settings.accent = 'cam'; applyAccent(); window._ay = 11; const g = Date.prototype.getMonth; Date.prototype.getMonth = function () { return Math.abs(this.getTime() - Date.now()) < 5e3 ? _ay : g.call(this) } });
+  await ev(async () => { settings.stkShow = false; document.querySelector('#webGate')?.remove(); achCheck = () => { }; closeAll(); settings.accent = 'cam'; applyAccent(); window._ay = 11; const g = Date.prototype.getMonth; Date.prototype.getMonth = function () { return Math.abs(this.getTime() - Date.now()) < 5e3 ? _ay : g.call(this) } });
   const A = await ev(() => Object.values(S.profiles).find(x => x.username === 'ayse').uid);
   await ev(a => { S.stack = []; go('chat', { key: 'u:' + a }) }, A); await p.waitForSelector('#composer'); await w(500);
   t(await ev(() => !!document.querySelector('#composer .karb-p') && !!document.querySelector('.karb-t') && KAR.n > 50), 'kar mesaj kutusuna takılır');

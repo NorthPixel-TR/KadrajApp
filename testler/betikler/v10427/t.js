@@ -3,7 +3,7 @@ const W = +process.argv[2] || 600, DARK = process.argv.includes('dark'), UI = pr
 (async () => {
   const { b, p, errors } = await open(W, 900, { dark: DARK, ui: UI }); let ok = 0, n = 0; const t = (c, m) => { n++; if (c) ok++; console.log((c ? 'OK  ' : 'FAIL ') + m) }, w = ms => p.waitForTimeout(ms), ev = (f, a) => p.evaluate(f, a), G = process.env.SHOT;
   const cek = ad => G && p.screenshot({ path: `${G}/${ad}${W}${DARK ? 'k' : ''}.png` });
-  await ev(async () => { document.querySelector('#webGate')?.remove(); achCheck = () => { }; closeAll(); settings.accent = 'cam'; applyAccent(); const g = Date.prototype.getMonth; Date.prototype.getMonth = function () { return Math.abs(this.getTime() - Date.now()) < 5e3 ? 11 : g.call(this) } });
+  await ev(async () => { settings.stkShow = false; document.querySelector('#webGate')?.remove(); achCheck = () => { }; closeAll(); settings.accent = 'cam'; applyAccent(); const g = Date.prototype.getMonth; Date.prototype.getMonth = function () { return Math.abs(this.getTime() - Date.now()) < 5e3 ? 11 : g.call(this) } });
   const A = await ev(async () => { const a = Object.values(S.profiles).find(x => x.username === 'ayse').uid, c = cidFor(S.uid, a); for (let i = 0; i < 26; i++)await DB.set(`chats/${c}/msgs/k${i}`, { from: i % 3 ? a : S.uid, at: Date.now() - 9e5 + i * 2e4, text: ['selam', 'bugün kar yağıyor dışarısı bembeyaz oldu çok güzel', 'evet gördüm', 'matematik ödevini yaptın mı yarın son gün diye duydum'][i % 4] }); return a });
   await ev(a => { S.stack = []; go('chat', { key: 'u:' + a }) }, A); await p.waitForSelector('#composer'); await w(1500);
   t(await ev(() => !!KZ && KZ.N > 50 && !!document.querySelector('.karb-z canvas') && KZ.bl.length > 5), 'taneli kar kurulur');
