@@ -77,5 +77,6 @@ Sihirli bitboard denendi (`--features magic`): masaüstünde arama ~%8 hızlı, 
 
 ## 26 Aralık: hafıza ve milyarlık veri denemeleri
 - Karşılıklı konum tablosu 2^21 (4 kat hafıza), canlıdaki i4 beyniyle 2^19'a karşı 400 maç, 200 ms: 83G 228B 89M (−5 ± 23 Elo). Kazanç yok, alınmadı.
-- 1,08 milyar konumla eğitilen beyinler, i4'e (Shark 4.9) karşı 1000'er maç: m1 (H=256) 320G 459B 221M (+35 ± 16), m2 (H=256, uzun eğitim) 298G 463B 239M (+21 ± 16). m3 (H=512) eğitimde.
+- 1,08 milyar konumla eğitilen beyinler, i4'e (Shark 4.9) karşı 1000'er maç: m1 (H=256) 320G 459B 221M (+35 ± 16), m2 (H=256, uzun eğitim) 298G 463B 239M (+21 ± 16). m3 (H=512): **363G 436B 201M** (%58,1, +57 ± 17), şimdiye kadarki en iyisi. Web sürümünde canlı 4.9'a karşı 240 maç 62G 139B 39M (≈ +33 ± 28). Shark 5 adayı; aynı ölçüde şah bölgeli ağ (biçim v5) da denenmeden yayına alınmadı.
+- Leviathan–3190 (UCI_Elo) ölçümü 42 maçta bitti: 11G 25B 6M (≈ 3230, puan değişmedi).
 - Usta'ya karşı kaybedilen 184 maçın 151'i orta oyunda bozuluyor (ortanca kırılma siyahta 27., beyazda 36. hamle): zayıf yer arama değil değerlendirme.
