@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100422,APP_VER_RAW="10.4.22";
+const APP_V=100423,APP_VER_RAW="10.4.23";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -2562,7 +2562,8 @@ Kadraj bir sosyal uygulamadır (Firebase üzerinde çalışır, herkes kendi e-p
 - 6.8.2 Supabase yedeği: Firebase bağlantısı koparsa Kadraj "Firebase bağlantısı koptu, Supabase ile devam ediliyor" der ve Supabase ile devam eder; sohbetler ve Meydan çalışır, eski mesajlar görünmez, orada yazılanlar Firebase dönünce Kadraj'a taşınır. Ayarlar › Uygulama › Supabase yedeği: hazır mı, değilse şifreni bir kez yazarsın.
 - Keşif Klaketleri: Klaketler sayfasında arkadaşların Klaketlerinin arasına her gün kendiliğinden insanların çektiği kısa videolar (dans, sokak, spor, yemek, hayvanlar…) gelir. Kimsenin yüklemesi gerekmez. Videoya dokununca durur/oynar, ses üstteki hoparlörden. Yönetici bunu bir kez Yönetici › Keşif Klaketleri'nden açar. Akış'ta ve profillerde görünmez.
 - 3.9 Bora: Birden çok hesap (en çok 5): profilinde adının yanındaki oka ya da alttaki Ben'e basılı tut ya da Ayarlar › Kadraj'a özel › Hesaplar › Hesap ekle; listeden birine dokununca o hesaba geçer, ⋯ › Ana hesap yap (Kadraj açılınca o açılır) ya da Bu cihazdan çıkar. Sohbette yazma çubuğundaki çıkartma/GIF düğmesi › GIF (GIF ara, yönetici GIPHY anahtarını kaydettiyse; telefondan hareketli GIF de gönderilir, en çok 600 KB) ve aynı düğmede Benim sekmesi (çıkartmaların; Çıkartma oluştur: fotoğraf seç, şekil daire/yuvarlak/kalp/yıldız/serbest, beyaz kenar, yazı, yakınlaştır, kaydır; Kaydet ve gönder). Sohbette birinin çıkartmasına dokununca "Çıkartmalarıma ekle". Ayarlar › Kadraj'a özel: Animasyonlar (Kapalı, Hızlı, Normal, Akıcı), Sohbet balonu (Yuvarlak, Köşeli), Çift dokunma tepkisi, Gönderme sesi, Hesaplar, Çıkartmalarım. Sohbet ve Klaket sayfaları kayarak açılır. @bahsetmeler Kadraj'ın tema renginde, #etiketler mavi. Bildirimde Kadraj logosu. 6.9.1: alt menü sırası Akış, Keşfet, Sohbet, +, Klaket, Bildirim, Ben; Klakette küçük siyah çerçeve; ⋯ › Oynatma hızı (0,5x, 1x, 1,5x, 2x); çıkartmada Otomatik şekil kişiyi ya da hayvanı kendisi kırpar (telefonda çalışır, fotoğraf hiçbir yere gitmez); sohbette fotoğrafa basılı tut › Çıkartma yap; Ayarlar › Kadraj'a özel › Bu ayın özeti.
-- 7.0.8 indirme: sohbette videoya ya da fotoğrafa basılı tut › İndir; Klaketin ve fotoğraf paylaşımının ⋯ menüsünde İndir. Telefona kaydedilir.
+- Video ya da fotoğraf indirme, galeriye kaydetme: sohbette videoya, fotoğrafa ya da dosyaya basılı tut › İndir; Klaketin ve fotoğraf paylaşımının ⋯ menüsünde İndir. Uygulamada fotoğraf ve video galeriye (Kadraj albümü), dosyalar İndirilenler › Kadraj klasörüne kaydedilir.
+- Başka uygulamadan Kadraj'a gönderme, telefonun Paylaş menüsü: galeride, WhatsApp'ta ya da tarayıcıda Paylaş › Kadraj. Kişiyi seç (önce önizleme açılır) ya da Akış'ta paylaş, Hikâyene ekle, Galeriye kaydet. Yalnızca Android uygulamasında, uygulama güncel olmalı.
 - 7.0.4 profil fotoğrafları ve hesap: Profilinde en çok 5 fotoğraf olabilir: Profili düzenle › fotoğrafın altındaki şeritte + ile ekle, birine dokununca Ana fotoğraf yap ya da Kaldır. Profil açılınca fotoğraflar bir kez sırayla dönerek gösterilir, sonra ana fotoğrafta durur; altta noktalar var. Birden çok hesabın varsa alttaki Ben'e iki kez hızlıca bas, diğer hesaba geçersin (basılı tutunca hesap listesi açılır).
 - Kadraj bir NorthPixel uygulamasıdır (NorthPixel, Kadraj'ı yapan şirketin adı). Açılış ekranının, giriş ekranının ve Ayarlar'ın en altında "from NorthPixel" yazar.
 - 4.1 Uludağ: Yeni görünüm: yeni logo (K ve turuncu piksel), nötr zemin (koyu temada tam siyah), çivit vurgu rengi, yeni yazı tipi, alt menüde seçili sayfanın altında kayan turuncu piksel, + düğmesi uygulama simgesi gibi. Eski yeşil görünüm için Ayarlar › Görünüm › vurgu rengi 'Çam (eski Kadraj)'. Bu sürümde ayrıca dört masa oyunu, Clawd ve İstiklal Marşı töreni geldi.
@@ -9441,7 +9442,7 @@ function qrSheet(uid){uid=uid||S.uid;const p=P(uid);if(!p||!p.username)return;co
  cv.setAttribute("aria-label","@"+p.username+" profilinin Kadraj kodu");cv.setAttribute("role","img");$("#qrBox",l).appendChild(cv);
  $("#qrCp",l).onclick=()=>copyText(url,"Profil bağlantısı kopyalandı");
  const sh=$("#qrSh",l);if(sh)sh.onclick=async()=>{try{const b=await new Promise(r=>cv.toBlob(r,"image/png"));const f=b&&new File([b],"kadraj-"+p.username+".png",{type:"image/png"});if(f&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:"Kadraj'da beni bul: "+url});else await navigator.share({title:"Kadraj",text:"Kadraj'da beni bul",url})}catch{}};
- $("#qrDl",l).onclick=()=>{const a=document.createElement("a");a.href=cv.toDataURL("image/png");a.download="kadraj-"+p.username+".png";document.body.appendChild(a);a.click();a.remove()};
+ $("#qrDl",l).onclick=()=>{if(kgal())return dlMedia(cv.toDataURL("image/png"),"foto");const a=document.createElement("a");a.href=cv.toDataURL("image/png");a.download="kadraj-"+p.username+".png";document.body.appendChild(a);a.click();a.remove()};
  const sc=$("#qrSc",l);if(sc)sc.onclick=()=>{closeLayer("qr");qrScan()};return l}
 async function qrOpenUser(un){un=String(un||"").replace(/^@/,"").trim().toLowerCase();if(!un)return;let uid=Object.keys(S.profiles).find(u=>(S.profiles[u].username||"").toLowerCase()===un);
  if(!uid)try{const d=await DB.get("unames/"+un);uid=d&&d.uid}catch{}if(uid&&S.profiles[uid])return go("profile",{uid});if(uid){toast("Profil yükleniyor…");setTimeout(()=>{if(S.profiles[uid])go("profile",{uid})},1500);return}toast("@"+un+" bulunamadı.")}
@@ -10873,17 +10874,25 @@ function accOther(){const d=accData();const cur=accCur();const L=d.list.filter(x
 /* 7.0.8 (sahibi: "video indirme seçeneği ekle, mesela video attık onu indirelim"): sohbette videoya/fotoğrafa basılı tut › İndir (msgMenu sarıldı, #mmDl),
    Klaket ve fotoğraf paylaşımının ⋯ menüsünde İndir (postMenu sarıldı, #mDl). dlMedia(ref,ad): chunk: → resolveVideo (blob), Cloudinary → asıl dosya
    (dönüşümsüz adres), data:/blob:/aynı site → doğrudan; fetch ile blob alınıp <a download> ile kaydedilir. Android uygulamasında (kgal) WebView indirme
-   yapamadığı için Cloudinary dosyası tarayıcıda fl_attachment ile açılır (KadrajGaleri.ac); parça/veri videosu uygulamada indirilemez, kişiye söylenir. */
+   yapamadığı için dosya köprüden telefona yazılır (10.4.23, tkKaydet); eski uygulamada (SURUM < 20) Cloudinary dosyası tarayıcıda açılır (KadrajGaleri.ac). */
 const dlCld=u=>typeof u==="string"&&/^https:\/\/res\.cloudinary\.com\//.test(u);
 const dlName=(kind,ext)=>"kadraj-"+kind+"-"+new Date().toISOString().slice(0,19).replace(/[-:T]/g,"")+"."+ext;
-async function dlMedia(ref,kind){if(!ref)return toast("İndirilecek bir şey yok");const vid=kind==="video";
- try{let u=String(ref);if(vid&&u.startsWith("chunk:")){toast("Video hazırlanıyor…");u=await resolveVideo(u)}
-  const g=kgal();if(g){if(dlCld(u)&&g.ac){await g.ac({url:u.replace(/\/(video|image)\/upload\//,"/$1/upload/fl_attachment/")});return toast("İndirme tarayıcıda açıldı")}
-   return toast("Bu dosya uygulamada indirilemiyor. Kadraj'ı tarayıcıda açıp oradan indir.")}
-  if(dlCld(u))toast("İndiriliyor…");const r=await fetch(u);if(!r.ok)throw new Error("HTTP "+r.status);const b=await r.blob();
-  const ext=vid?(/webm/.test(b.type)?"webm":/quicktime/.test(b.type)?"mov":"mp4"):(/png/.test(b.type)?"png":/webp/.test(b.type)?"webp":/gif/.test(b.type)?"gif":"jpg");
-  const bu=URL.createObjectURL(b);const a=document.createElement("a");a.href=bu;a.download=dlName(vid?"video":"foto",ext);document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(bu),60000);toast(vid?"Video indirildi":"Fotoğraf indirildi")}catch(e){console.warn("dl",e);toast("İndirilemedi. İnternetini kontrol edip yeniden dene.")}}
+async function dlMedia(ref,kind){if(!ref)return toast("İndirilecek bir şey yok");const vid=kind==="video",g=kgal(),cld=dlCld(String(ref));if(vid&&!g)return dlVidSheet(ref);
+ const dis=async()=>{await g.ac({url:vid?dl7011Url(String(ref)):String(ref).replace("/image/upload/","/image/upload/fl_attachment/")});toast("İndirme tarayıcıda açıldı")};
+ if(g&&!tkVar()){try{if(cld&&g.ac)return await dis()}catch(e){console.warn("dl",e)}return toast("Bunun için Kadraj uygulamasını güncellemen gerekiyor.")}
+ try{let u=String(ref);if(vid&&u.startsWith("chunk:")){toast("Video hazırlanıyor…");u=await resolveVideo(u);if(!u)return toast("Bu video artık yok.")}else if(vid||cld)toast("İndiriliyor…");
+  const r=await fetch(u);if(!r.ok)throw new Error("HTTP "+r.status);let b=await r.blob();if(vid)b=await vidFix(new File([b],"v",{type:b.type||"video/mp4"}));
+  const ad=dlName(vid?"video":"foto",vid?(/webm/.test(b.type)?"webm":/quicktime/.test(b.type)?"mov":"mp4"):(/png/.test(b.type)?"png":/webp/.test(b.type)?"webp":/gif/.test(b.type)?"gif":"jpg"));
+  if(g)return tkBitti(await tkKaydet(b,ad));
+  const bu=URL.createObjectURL(b);const a=document.createElement("a");a.href=bu;a.download=ad;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(bu),60000);toast("Fotoğraf indirildi")}
+ catch(e){console.warn("dl",e);if(g&&cld&&g.ac)try{return await dis()}catch{}toast(tkHata(e)||"İndirilemedi. İnternetini kontrol edip yeniden dene.")}}
+/* 10.4.23 telefona kaydetme (Android uygulaması, SURUM 20): resim ve video galeriye, ötekiler İndirilenler/Kadraj'a. Dosya köprüden 1,5 MB'lik parçalarla geçer. */
+const TK_P=1572864,tkVar=()=>{const g=kgal();return!!g&&typeof g.kayitBasla==="function"};
+const tkB64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]||"");r.onerror=()=>no(r.error);r.readAsDataURL(b)});
+async function tkKaydet(b,ad){const g=kgal(),{k}=await g.kayitBasla();try{for(let i=0;i<b.size;i+=TK_P)await g.kayitEkle({k,d:await tkB64(b.slice(i,i+TK_P))});return(await g.kayitBitir({k,ad,tur:String(b.type||"").split(";")[0]})).yer}catch(e){g.kayitIptal({k}).catch(()=>{});throw e}}
+const tkBitti=y=>toast(y==="galeri"?"Galerine kaydedildi":"Telefonuna kaydedildi: İndirilenler, Kadraj klasörü");
+const tkHata=e=>{const m=String(e&&e.message||e);return m==="eski"?"Telefonunun Android sürümü buna izin vermiyor.":m==="yer"?"Kaydedilemedi. Telefonunda yer kalmamış olabilir.":""};
 function dlBtn(l,id,fn){const o=l&&l.querySelector(".opt");if(!o||l.querySelector("#"+id))return;const b=document.createElement("button");b.className="opt";b.id=id;b.type="button";
  b.innerHTML=`${I("dl708")}İndir`;b.onclick=()=>{closeLayer("menu");fn()};o.parentNode.insertBefore(b,o.nextSibling)}
 IP.dl708='<path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/>';
@@ -10899,7 +10908,7 @@ kAfter("postMenu",function(r,id,...a){try{const p=postById(id);const l=$('#overl
    - parçalı MP4 → mp4Defrag: bütün parçaların örnek tablolarını (trun) tek moov'da toplar (stts, ctts, stss, stsz, stsc, co64; stsd aynen),
      mvhd/tkhd/mdhd süreleri yazılır, mvex/edts atılır, ftyp+moov+mdat (moov başta, hızlı başlama). Görüntü/ses yeniden kodlanmaz, kalite aynı.
    - WebM'de süre yoksa webmDur: Info'ya Duration eklenir (süre bilinmiyorsa son Cluster'dan bulunur).
-   storeVideo sarıldı (her yükleme: küçültülen, Kurgu, kamera, telefondan gelen); dlMedia sarıldı (tarayıcıda eski videoyu indirirken de düzeltir).
+   storeVideo sarıldı (her yükleme: küçültülen, Kurgu, kamera, telefondan gelen); dlMedia eski videoyu indirirken de düzeltir.
    Android uygulamasında indirme tarayıcıda açıldığı için orada Cloudinary'nin yeniden kodladığı (oynatılan) MP4 indirilir (dl7011Url). */
 const MP4_C=new Set(["moov","trak","mdia","minf","stbl","edts","dinf","mvex","moof","traf"]);
 function mp4Boxes(u8,s,e){const dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength),out=[];let p=s;
@@ -10984,15 +10993,7 @@ async function vidFix(file,ms){try{if(!file||!file.size||file.size>400*1048576)r
   if(u8.length>12&&String.fromCharCode(u8[4],u8[5],u8[6],u8[7])==="ftyp"){if(!mp4IsFrag(u8))return file;const o=mp4Defrag(u8);const nf=new File([o],name.replace(/\.\w+$/,"")+".mp4",{type:"video/mp4"});nf._mem=1;nf._fixed=1;return nf}
   if(u8[0]===0x1A&&u8[1]===0x45&&u8[2]===0xDF&&u8[3]===0xA3){const o=webmDur(u8,ms);if(!o)return file;const nf=new File([o],name,{type:file.type||"video/webm"});nf._mem=1;nf._fixed=1;return nf}}catch(e){console.warn("vidFix",e)}return file}
 {const f=storeVideo;storeVideo=async function(file,...a){if(file&&!file._fixed)file=await vidFix(file);return f.call(this,file,...a)}}
-/* indirme: tarayıcıda dosya düzeltilerek kaydedilir; uygulamada Cloudinary'nin oynatılan (yeniden kodlanmış) MP4'ü indirilir */
 const dl7011Url=u=>cldPlay(u).replace("/video/upload/","/video/upload/fl_attachment/");
-{const f=dlMedia;dlMedia=async function(ref,kind,...a){if(kind!=="video")return f.call(this,ref,kind,...a);const g=kgal();
- if(g&&dlCld(String(ref||""))&&g.ac){try{await g.ac({url:dl7011Url(String(ref))});return toast("İndirme tarayıcıda açıldı")}catch(e){console.warn(e)}}
- if(g)return f.call(this,ref,kind,...a);
- try{let u=String(ref||"");if(!u)return toast("İndirilecek bir şey yok");if(u.startsWith("chunk:")){toast("Video hazırlanıyor…");u=await resolveVideo(u)}else if(dlCld(u))toast("İndiriliyor…");
-  const r=await fetch(u);if(!r.ok)throw new Error("HTTP "+r.status);let b=await r.blob();const fx=await vidFix(new File([b],"v",{type:b.type}));b=fx;
-  const ext=/webm/.test(b.type)?"webm":/quicktime/.test(b.type)?"mov":"mp4";const bu=URL.createObjectURL(b);const a2=document.createElement("a");a2.href=bu;a2.download=dlName("video",ext);document.body.appendChild(a2);a2.click();a2.remove();setTimeout(()=>URL.revokeObjectURL(bu),60000);toast("Video indirildi")}
- catch(e){console.warn("dl",e);toast("İndirilemedi. İnternetini kontrol edip yeniden dene.")}}}
 /*}@js:7011*/
 /*@js:7012{*/
 /* 7.0.12 (sahibi: "Chrome'da siteden inmiyor"): tarayıcıda video indirme pencereyle.
@@ -11019,7 +11020,6 @@ function dlVidSheet(ref){const u0=String(ref||"");const cld=dlCld(u0);const st={
    $a.querySelector("#dlSave").addEventListener("click",()=>setTimeout(()=>{toast("Video indiriliyor, bildirimlere bak");closeLayer("dl7012")},400))}
   catch(e){console.warn("dl7012",e);if(e&&e.gone)return fail("Bu video artık yok (silinmiş). İndirilemez.");fail(cld?"Video burada hazırlanamadı. Doğrudan indir'e bas.":"Video indirilemedi. İnternetini kontrol edip yeniden dene.")}})();
  return l}
-{const f=dlMedia;dlMedia=async function(ref,kind,...a){if(kind==="video"&&!kgal()&&ref)return dlVidSheet(ref);return f.call(this,ref,kind,...a)}}
 /*}@js:7012*/
 /*@js:7013A{*/
 /* 7.0.13 hata avı A (profil ve medya). Her düzeltme:
@@ -13978,7 +13978,7 @@ function fvOpen(im){const[L,i0]=fvList(im);let i=i0,sc=1,tx=0,ty=0,dx=0,dy=0,ax=
  const draw=()=>{sl.forEach((s,k)=>{const x=L[i+k-1],im=s.firstChild;if(x){const u=hdGot(x.m)||x.src;if(im.getAttribute("src")!==u)im.src=u;im.hidden=false}else{im.removeAttribute("src");im.hidden=true}});sc=1;tx=ty=dx=dy=0;put();const m=L[i].m;net(m);
   const u=m&&P(m.from);$(".fv-h b",l).textContent=u?(m.from===S.uid?"Sen":u.name||u.username):"";$(".fv-h small",l).textContent=m?new Date(m.at).toLocaleString("tr-TR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}):"";
   $(".fv-n",l).textContent=L.length>1?`${i+1} / ${L.length}`:"";cur().alt=u?`${u.name||u.username} fotoğrafı`:"Fotoğraf";$(".fv-p",l).hidden=!L[i-1];$(".fv-nx",l).hidden=!L[i+1];
-  $(".fv-f",l).innerHTML=(kgal()&&!dlCld(L[i].src)?"":`<button type="button" data-fv="s">${I("dl708")}<span>Kaydet</span></button>`)+(m&&!S.guest?`<button type="button" data-fv="f">${I("send")}<span>İlet</span></button>${S.route.name==="chat"&&$("#msgIn")?`<button type="button" data-fv="r">${I("reply")}<span>Yanıtla</span></button>`:""}`:"")};
+  $(".fv-f",l).innerHTML=(kgal()&&!tkVar()&&!dlCld(L[i].src)?"":`<button type="button" data-fv="s">${I("dl708")}<span>Kaydet</span></button>`)+(m&&!S.guest?`<button type="button" data-fv="f">${I("send")}<span>İlet</span></button>${S.route.name==="chat"&&$("#msgIn")?`<button type="button" data-fv="r">${I("reply")}<span>Yanıtla</span></button>`:""}`:"")};
  /* net kopya: geldiğinde, hâlâ aynı fotoğraftaysak yerine geçer (yakınlaştırma korunur) */
  const net=m=>{const e=$(".fv-hd",l),has=hdOk(m)&&!settings.dataSaver;e.hidden=!has&&!hdGot(m);e.classList.toggle("ok",!!hdGot(m));if(!has||hdGot(m))return;
   hdGet(m).then(async u=>{if(!l.isConnected||L[i].m!==m)return;if(!u){e.hidden=true;return}const t=new Image();t.src=u;try{await t.decode()}catch{return}if(l.isConnected&&L[i].m===m){cur().src=u;e.classList.add("ok")}})};
@@ -14038,7 +14038,7 @@ function kpvInk(g,st,W,H){g.lineCap=g.lineJoin="round";for(const s of st){const 
 function kpvBake(x){if(!x.rot&&!x.st.length)return x.img;const[w,h]=kpvSize(x),s=Math.min(1,1600/Math.max(w,h)),W=Math.max(1,Math.round(w*s)),H=Math.max(1,Math.round(h*s)),c=document.createElement("canvas");kpvInk(kpvBase(c,x,W,H),x.st,W,H);return c}
 /* o.sade (10.3, Okul Çantası): yalnızca kırpma/döndürme/kalem; başlığı o.sade, kırpma açık gelir, Tamam doğrudan bitirir */
 function kpvOpen(key,items,o){return new Promise(res=>{const sade=o&&o.sade;let done=false,i=0,ink=false,col=KPV_C[2],cur=null,raf=0,cr=null,once=items.length===1&&!!items[0].once;
- const L=items.map(x=>({o:x,img:x.img||null,video:x.video||null,url:x.video instanceof Blob?URL.createObjectURL(x.video):"",rot:0,st:[],cap:"",th:"",org:null}));let onceOk=false;try{onceOk=L.length===1&&!!L[0].img&&["dm","group"].includes(keyInfo(key).type)}catch{}
+ const L=items.map(x=>({o:x,img:x.img||null,video:x.video||null,url:x.video instanceof Blob?URL.createObjectURL(x.video):"",rot:0,st:[],cap:x.cap||"",th:"",org:null}));let onceOk=false;try{onceOk=L.length===1&&!!L[0].img&&["dm","group"].includes(keyInfo(key).type)}catch{}
  const fin=v=>{if(done)return;done=true;removeEventListener("resize",fit);cancelAnimationFrame(raf);setTimeout(()=>L.forEach(x=>x.url&&URL.revokeObjectURL(x.url)),500);res(v)};
  let name="";try{const k=keyInfo(key);name=k.type==="group"?(S.chats[k.cid]||{}).name||"Grup":k.type==="meydan"?"Meydan":P(k.uid).name||P(k.uid).username||""}catch{}
  const l=openLayer("kpv",`<div class="kpv" role="dialog" aria-modal="true" aria-label="Göndermeden önce önizleme"><div class="kpv-h"><button type="button" class="ib plain" data-kpv="x" aria-label="Vazgeç">${I("close")}</button><span class="kpv-n"></span><button type="button" class="ib plain" data-kpv="undo" aria-label="Çizgiyi geri al">${I("undo")}</button><button type="button" class="ib plain" data-kpv="crop" aria-label="Kırp">${I("crop96")}</button><button type="button" class="ib plain" data-kpv="rot" aria-label="Döndür">${I("rotate")}</button><button type="button" class="ib plain" data-kpv="ink" aria-label="Çiz" aria-pressed="false">${I("pen")}</button></div>
@@ -14109,7 +14109,7 @@ function dosyaPick(key){if(!dsCan(key)||!kvCanSend(key))return;dosyaLoad().catch
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-dos]");if(!b||MS)return;const m=currentMsgs().find(x=>x.id===b.dataset.dos);if(dsOk(m))dosyaLoad().then(()=>DOSYA.open(m.dos,m)).catch(dsErr)});
 kAfter("plusMenu",function(){try{const key=S.route.params.key,box=$('#overlay [data-layer="plus"] .srcs');if(!box||!dsCan(key)||box.querySelector("#pdos"))return;const b=document.createElement("button");b.type="button";b.className="src";b.id="pdos";
  b.innerHTML=`<span class="ic">${I("dosya99")}</span><span><b>Dosya</b><small>PDF, Word, ders notu (en çok 8 MB)</small></span>`;b.onclick=()=>{closeLayer("plus");dosyaPick(key)};box.prepend(b)}catch(e){console.warn("pdos",e)}});
-kAfter("msgMenu",function(r,mid){try{const m=S.msgs.find(x=>x.id===mid),l=$('#overlay [data-layer="menu"]');if(!l||!dsOk(m)||kgal())return;dlBtn(l,"mmDs",()=>dosyaLoad().then(()=>DOSYA.save(m.dos)).catch(dsErr))}catch(e){console.warn("mmDs",e)}});
+kAfter("msgMenu",function(r,mid){try{const m=S.msgs.find(x=>x.id===mid),l=$('#overlay [data-layer="menu"]');if(!l||!dsOk(m)||kgal()&&!tkVar())return;dlBtn(l,"mmDs",()=>dosyaLoad().then(()=>DOSYA.save(m.dos)).catch(dsErr))}catch(e){console.warn("mmDs",e)}});
 /*}@js:9930*/
 
 /*@js:10400{*/ /* ===== 10.4 Maçını izlet =====
@@ -14152,3 +14152,47 @@ async function macAkis(m,flip){closeLayer("chh");closeLayer("macv");const W=1080
  x.textAlign="center";x.textBaseline="middle";x.fillStyle="#fff";x.font="700 60px 'Plus Jakarta Sans', sans-serif";x.fillText(macWho(m),W/2,W+105,W-100);x.fillStyle="#a5d077";x.font="600 38px 'Plus Jakarta Sans', sans-serif";x.fillText(`${macNm(m.w)} – ${macNm(m.b)} · ${macEnd(m).n} hamle`,W/2,W+185,W-100);
  S.cmp={kind:"photo",filter:0,ar:"4/5",slides:[],fx:"zoom",music:"lofi",text:"",bg:0,options:["",""],mode:"slides",img:cv,caption:`${macWho(m)}. Dokun, maçı izle. #satranç`,loc:""};drawComposer()}
 /*}@js:10400*/
+/*@js:10423{*/
+/* 10.4.23 Telefonun Paylaş menüsünden Kadraj'a (Android uygulaması, SURUM 20; KadrajPaylas.java dosyaları önbelleğe kopyalar ve window.kPaylas'ı çağırır).
+   pySheet: gelenlerin küçük resmi, üstte Akış / Hikâye / Telefona kaydet, altta kişi ızgarası. Kişiye dokununca sohbet açılır: fotoğraf ve video
+   gönderme önizlemesine (kvChatSend), öteki dosyalar DOSYA.send'e, yazı/bağlantı mesaj kutusuna gider; hiçbir şey kendiliğinden gönderilmez.
+   Dosya içeriği ancak bir yer seçilince okunur (pyOku). Oturum açılmamışsa ya da giriş yarımsa girişten sonra açılır (30 dk). */
+const PY={id:"",r:null};
+window.kPaylas=async function(){const g=kgal();if(!g||typeof g.paylasilan!=="function"||!S.authed||!S.uid)return;let r;try{r=await g.paylasilan()}catch{return}
+ if(!r||!r.id||PY.id===r.id)return;if(!r.hazir){if(PY.b!==r.id){PY.b=r.id;toast("Paylaştığın dosya alınıyor…")}return}
+ PY.id=r.id;const sil=()=>g.paylasSil({id:r.id}).catch(()=>{});if(!guard())return sil();const D=r.dosyalar||[];
+ if(!D.length&&!r.yazi){sil();return toast("Paylaştığın dosya alınamadı. En çok 340 MB olabilir.")}if(r.atlanan)toast(`${r.atlanan} dosya alınamadı. Bir seferde en çok 10 dosya, her biri en çok 340 MB.`);
+ pySheet(r,g,sil)};
+HOOKS.enter.push(()=>setTimeout(()=>window.kPaylas(),500));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(()=>window.kPaylas(),300)});
+async function pyOku(g,r,i,prog){const d=r.dosyalar[i],P=[];for(let n=0;n<d.boy;n+=TK_P){const x=atob((await g.paylasOku({id:r.id,i,bas:n,boy:TK_P})).d),u=new Uint8Array(x.length);if(!u.length)throw Error("yok");for(let j=0;j<u.length;j++)u[j]=x.charCodeAt(j);P.push(u);prog(u.length)}
+ const f=new File(P,d.ad||"dosya",{type:d.tur||""});f._mem=1;return f}
+function pySheet(r,g,sil){const D=(r.dosyalar||[]).map(d=>({...d,ad:String(d.ad||"dosya"),tur:String(d.tur||"")})),n=D.length,im=d=>/^image\//.test(d.tur),vd=d=>/^video\//.test(d.tur),med=n>0&&D.every(d=>im(d)||vd(d)),yz=String(r.yazi||"");
+ r={...r,dosyalar:D};const akis=n?(D.every(im)?"photo":n===1&&vd(D[0])?"reel":""):yz.length<=280?"note":"",hik=n===1&&med;
+ const keys=[...new Set([...(D.every(d=>im(d)||vd(d))&&!isChild(S.uid)?["meydan"]:[]),...chatList().map(c=>c.key),...followingOf(S.uid).map(u=>"u:"+u),...humans().map(u=>"u:"+u)])].filter(k=>!k.startsWith("u:bot:")&&k!=="u:"+S.uid);
+ const T=[...keys,"u:"+S.uid].map(k=>{if(k==="meydan")return{k,n:"Meydan",a:"Herkes",img:MEYDAN_AV};if(k.startsWith("g:")){const c=S.chats[k.slice(2)]||{};return{k,n:c.name||"Grup",a:"Grup",img:groupAv(c,k.slice(2))}}const u=k.slice(2),x=P(u);return u===S.uid?{k,u,n:"Kendine not",a:"Yalnızca sen"}:{k,u,n:x.name||x.username,a:"@"+x.username}});
+ const boy=D.reduce((a,d)=>a+(+d.boy||0),0),ad=n>1?`${n} ${D.every(im)?"fotoğraf":D.every(vd)?"video":"dosya"}`:n?(im(D[0])?"Fotoğraf":vd(D[0])?"Video":D[0].ad):/^https?:\/\/\S+$/.test(yz)?"Bağlantı":"Yazı";
+ const kucuk=d=>d.kucuk&&/^data:image\/jpeg;base64,/.test(d.kucuk)?`<span><img src="${esc(d.kucuk)}" alt="">${vd(d)?I("play"):""}</span>`:`<span>${I(vd(d)?"film":im(d)?"image":"dosya99")}</span>`;
+ const uc=(k,ic,t)=>`<button type="button" class="btn sec" data-py="${k}">${I(ic)}${t}</button>`;let bitti=false;
+ const l=sheet("py23","Kadraj'da paylaş",`<div class="py"><div class="py-u">${n?`<div class="py-k${n>1?" c":""}">${D.slice(0,3).map(kucuk).join("")}</div>`:""}<div class="t"><b>${esc(ad)}</b><small>${esc(n?dsBoy(boy):yz)}</small></div></div>
+ <div class="py-a">${akis?uc("akis",akis==="reel"?"reels":akis==="note"?"type":"image",akis==="reel"?"Klaket yap":akis==="note"?"Not yap":"Akış'ta paylaş"):""}${hik?uc("hik","eye","Hikâyene ekle"):""}${n?uc("kay","dl708",med?"Galeriye kaydet":"Telefona kaydet"):""}</div><b class="py-b">Sohbete gönder</b>
+ ${T.length>8?`<input class="in csr-in" type="search" placeholder="Kişi ya da grup ara" autocomplete="off" aria-label="Kişi ya da grup ara">`:""}<div class="shr">${T.map(t=>`<button type="button" data-pyk="${esc(t.k)}" aria-label="${esc(t.n)}">${t.u?avatar(t.u,60,{click:false,ring:false}):`<span class="av" style="--s:60px"><img src="${esc(t.img)}" alt=""></span>`}<b>${esc(t.n)}</b><small>${esc(t.a)}</small></button>`).join("")}<p class="muted" hidden>Kimse bulunamadı.</p></div></div><div class="py-w" hidden><b>Hazırlanıyor…</b><progress max="1" value="0"></progress></div>`,{onClose:()=>{bitti=true;sil()}});
+ const B=$$("[data-pyk]",l),q=$("input",l);if(q)q.oninput=()=>{const v=kbFold(q.value.trim());let c=0;B.forEach((b,i)=>{const ok=!v||kbFold(T[i].n+" "+T[i].a).includes(v);b.hidden=!ok;if(ok)c++});$(".shr>p",l).hidden=!!c};
+ /* dosyaları okur, pencereyi kapatır; vazgeçilir ya da okunamazsa null */
+ const al=async()=>{if(!n){closeLayer("py23");return[]}const w=$(".py-w",l),p=$("progress",w);$(".py",l).hidden=true;w.hidden=false;let ok=0;const F=[];
+  try{for(let i=0;i<n;i++)F.push(await pyOku(g,r,i,b=>{if(bitti)throw Error("kapandı");ok+=b;p.value=ok/Math.max(1,boy)}));if(bitti)return null;closeLayer("py23");return F}
+  catch(e){if(!bitti){console.warn("paylaş",e);closeLayer("py23");toast("Dosya okunamadı. Yeniden paylaşmayı dene.")}return null}};
+ const resim=async f=>{const u=URL.createObjectURL(f);try{const i=await loadImg(u);return i}finally{setTimeout(()=>URL.revokeObjectURL(u),6e4)}};
+ $$("[data-py]",l).forEach(b=>b.onclick=async()=>{const k=b.dataset.py;
+  if(k==="kay"){if(b.disabled)return;b.disabled=true;let y="";try{for(let i=0;i<n;i++)y=(await g.paylasKaydet({id:r.id,i})).yer;tkBitti(med?"galeri":y);if(!bitti)b.innerHTML=I("check")+"Kaydedildi"}catch(e){console.warn("kaydet",e);b.disabled=false;toast(tkHata(e)||"Kaydedilemedi. Yeniden dene.")}return}
+  const F=await al();if(!F)return;closeAll();try{const c={kind:k==="hik"?"story":akis,filter:0,ar:"1/1",slides:[],fx:"zoom",music:"lofi",text:akis==="note"&&k!=="hik"?yz:"",bg:0,options:["",""],mode:akis==="reel"?"video":"slides",caption:k==="hik"||akis==="note"?"":yz.slice(0,900)};
+   if(k==="hik"){if(kmIsVid(F[0])){toast("Video hazırlanıyor…");if(!await svPrep(c,F[0]))return}else{c.img=await resim(F[0]);c.src=null}}
+   else if(akis==="photo"){c.imgs=[];for(const f of F)c.imgs.push({img:await resim(f),src:null});c.cur=0;c.img=c.imgs[0].img;c.src=null}
+   S.cmp=c;drawComposer();if(k==="akis"&&akis==="reel")kmComposerDrop(F)}catch(e){console.warn("paylaş",e);toast("Bu dosya açılamadı.")}});
+ B.forEach(b=>b.onclick=async()=>{const key=b.dataset.pyk,k=keyInfo(key);if(n&&!med&&!dsCan(key))return toast("Dosya yalnızca kişilere ve gruplara gönderilebilir.");if(!kvCanSend(key))return;const F=await al();if(!F)return;closeAll();
+  openChat(key);if(S.route.name!=="chat"||S.route.params.key!==key)return;
+  if(!n){const i=$("#msgIn"),v=i&&i.value.trim()?i.value.trimEnd()+"\n"+yz:yz;if(!i)return draftSet(key,v);i.value=v;i.dispatchEvent(new Event("input"));try{i.focus()}catch{}return}
+  const M=[],X=[];for(const f of F){if(kmIsVid(f)){if(k.type!=="bot")M.push({video:f})}else if(kmIsImg(f)){try{M.push({img:await resim(f)})}catch{X.push(f)}}else X.push(f)}
+  if(M.length){if(yz)M[0].cap=yz.slice(0,KPV_MAX);await kvChatSend(key,M)}
+  if(X.length&&dsCan(key))dosyaLoad().then(()=>DOSYA.send(key,X)).catch(dsErr)})}
+/*}@js:10423*/

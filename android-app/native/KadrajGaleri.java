@@ -244,7 +244,7 @@ public class KadrajGaleri extends Plugin {
 
     /* Uygulamanın yerel sürümü: Java tarafı değişince SURUM'u artır, index.html'deki APK_NATIVE da aynı sayı olsun.
        Sayfa küçükse "Güncelleme var" penceresi çıkar. */
-    static final int SURUM = 19;
+    static final int SURUM = 20;
 
     /* 7.7.1: bildirim düğmeleri uygulama kapalıyken de çalışsın diye oturum bilgisi (yenileme jetonu, API anahtarı, uid, proje, köprü, ad,
        görüldü ayarı) uygulamanın kendi ayarlarında saklanır; KadrajYanit Firestore'a ve köprüye doğrudan yazar. Boş çağrı oturumu siler (çıkış). */
@@ -270,6 +270,8 @@ public class KadrajGaleri extends Plugin {
         r.put("guncelle", true);
         r.put("oku", true);
         r.put("oturum", true);
+        r.put("paylas", true);
+        r.put("kaydet", Build.VERSION.SDK_INT >= 29);
         try { r.put("ad", getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0).versionName); } catch (Exception e) { r.put("ad", ""); }
         call.resolve(r);
     }
@@ -669,4 +671,86 @@ public class KadrajGaleri extends Plugin {
     }
     @PluginMethod
     public void sus(PluginCall call) { ttsBekleyen = null; try { if (tts != null) tts.stop(); } catch (Exception e) {} call.resolve(); }
+
+    /* 10.4.23: Paylaş menüsünden gelenler (KadrajPaylas). paylasilan() → {} ya da {id,hazir,yazi,atlanan,dosyalar:[{ad,tur,boy,kucuk}]} */
+    @PluginMethod
+    public void paylasilan(PluginCall call) { call.resolve(KadrajPaylas.json(KadrajPaylas.son())); }
+
+    @PluginMethod
+    public void paylasOku(PluginCall call) {
+        try {
+            KadrajPaylas.Dosya x = KadrajPaylas.dosya(call.getString("id", ""), call.getInt("i", -1));
+            if (x == null) { call.reject("yok"); return; }
+            JSObject r = new JSObject();
+            r.put("d", KadrajPaylas.oku(x, (long) (double) call.getDouble("bas", 0.0), Math.max(3, Math.min(3145728, call.getInt("boy", 1572864)))));
+            call.resolve(r);
+        } catch (Exception e) { call.reject("okunamadi"); }
+    }
+
+    @PluginMethod
+    public void paylasSil(PluginCall call) { KadrajPaylas.bitir(getContext(), call.getString("id", "")); call.resolve(); }
+
+    @PluginMethod
+    public void paylasKaydet(PluginCall call) {
+        final KadrajPaylas.Dosya x = KadrajPaylas.dosya(call.getString("id", ""), call.getInt("i", -1));
+        if (x == null) { call.reject("yok"); return; }
+        kaydetIs(call, x.f, x.ad, x.tur, false);
+    }
+
+    private void kaydetIs(PluginCall call, java.io.File f, String ad, String tur, boolean sil) {
+        final android.content.Context c = getContext();
+        new Thread(() -> {
+            try {
+                JSObject r = new JSObject();
+                r.put("yer", KadrajPaylas.kaydet(c, f, ad, tur));
+                call.resolve(r);
+            } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+            finally { if (sil) f.delete(); }
+        }).start();
+    }
+
+    /* Sayfanın elindeki dosyayı telefona kaydeder: kayitBasla() → {k}, kayitEkle({k,d: base64}) sırayla, kayitBitir({k,ad,tur}) ya da kayitIptal({k}) */
+    private java.io.File kayitDosya(String k) {
+        if (k == null || !k.matches("[a-z0-9]{4,20}")) return null;
+        return new java.io.File(new java.io.File(getContext().getCacheDir(), "kayit"), k);
+    }
+
+    @PluginMethod
+    public void kayitBasla(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 29) { call.reject("eski"); return; }
+        try {
+            java.io.File d = new java.io.File(getContext().getCacheDir(), "kayit");
+            java.io.File[] l = d.listFiles();
+            if (l != null) for (java.io.File x : l) if (System.currentTimeMillis() - x.lastModified() > 3600000L) x.delete();
+            d.mkdirs();
+            String k = Long.toString(System.nanoTime() & Long.MAX_VALUE, 36);
+            if (k.length() < 4) k = "kkkk" + k;
+            if (!kayitDosya(k).createNewFile()) { call.reject("yer"); return; }
+            JSObject r = new JSObject(); r.put("k", k); call.resolve(r);
+        } catch (Exception e) { call.reject("yer"); }
+    }
+
+    @PluginMethod
+    public void kayitEkle(PluginCall call) {
+        java.io.File f = kayitDosya(call.getString("k"));
+        if (f == null || !f.exists()) { call.reject("yok"); return; }
+        try (java.io.FileOutputStream o = new java.io.FileOutputStream(f, true)) {
+            o.write(Base64.decode(call.getString("d", ""), Base64.DEFAULT));
+        } catch (Exception e) { f.delete(); call.reject("yer"); return; }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void kayitBitir(PluginCall call) {
+        java.io.File f = kayitDosya(call.getString("k"));
+        if (f == null || !f.exists()) { call.reject("yok"); return; }
+        kaydetIs(call, f, call.getString("ad", "kadraj"), call.getString("tur", ""), true);
+    }
+
+    @PluginMethod
+    public void kayitIptal(PluginCall call) {
+        java.io.File f = kayitDosya(call.getString("k"));
+        if (f != null) f.delete();
+        call.resolve();
+    }
 }

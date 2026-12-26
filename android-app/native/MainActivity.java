@@ -19,6 +19,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(KadrajGaleri.class);
         super.onCreate(savedInstanceState);
         bildirimHedefi(getIntent());
+        if (savedInstanceState == null) paylasim(getIntent());
         boya(this, 0xFF0A110F);
         /* Geri tuşu: önce Kadraj'a sorar (window.kBack: katman, yığın, Akış'a dön); "0" dönerse uygulamadan çıkar. */
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -59,6 +60,20 @@ public class MainActivity extends BridgeActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         bildirimHedefi(intent);
+        paylasim(intent);
+    }
+
+    /* 10.4.23: başka uygulamanın Paylaş menüsünden gelenler; kopyalanınca sayfaya haber (window.kPaylas) */
+    private void paylasim(Intent it) {
+        boolean p = KadrajPaylas.al(this, it, this::paylasHaber);
+        if (p) paylasHaber();
+    }
+
+    private void paylasHaber() {
+        try {
+            if (bridge != null && bridge.getWebView() != null)
+                bridge.getWebView().post(() -> bridge.getWebView().evaluateJavascript("window.kPaylas&&window.kPaylas()", null));
+        } catch (Exception e) { }
     }
 
     private void bildirimHedefi(Intent it) {

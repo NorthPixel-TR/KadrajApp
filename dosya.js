@@ -43,11 +43,11 @@ async function send(key,files){const L=[];let son="";for(const f of files.slice(
 const sil=d=>{for(let i=0;i<d.c;i++)DB.del(`vchunks/${d.id}-${i}`).catch(()=>{})};
 
 /* ---- indirme ---- */
-async function save(d,b){if(kgal())return toast("Uygulamada dosya indirilemiyor. Kadraj'ı tarayıcıda açıp oradan indir.");
- try{if(!b){toast("İndiriliyor…");b=await getir(d)}const u=URL.createObjectURL(new Blob([b],{type:MIME[d.e]||"application/octet-stream"})),a=document.createElement("a");a.href=u;a.download=temiz(d.n)||"dosya";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);toast("Dosya indirildi")}catch(e){console.warn("dosya",e);toast(e.message==="yok"?"Bu dosya artık yok.":"İndirilemedi. İnternetini kontrol edip yeniden dene.")}}
+async function save(d,b){const ap=!!kgal();if(ap&&!tkVar())return toast("Bunun için Kadraj uygulamasını güncellemen gerekiyor.");
+ try{if(!b){toast("İndiriliyor…");b=await getir(d)}if(ap)return tkBitti(await tkKaydet(new Blob([b],{type:MIME[d.e]||""}),temiz(d.n)||"dosya"));const u=URL.createObjectURL(new Blob([b],{type:MIME[d.e]||"application/octet-stream"})),a=document.createElement("a");a.href=u;a.download=temiz(d.n)||"dosya";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);toast("Dosya indirildi")}catch(e){console.warn("dosya",e);toast(e.message==="yok"?"Bu dosya artık yok.":tkHata(e)||"İndirilemedi. İnternetini kontrol edip yeniden dene.")}}
 
 /* ---- görüntüleyici ---- */
-function open(d,m){if(!d||$('#overlay [data-layer="dosv"]'))return;let bit=false,task=null,io=null,url="",blob=null;const app=!!kgal();
+function open(d,m){if(!d||$('#overlay [data-layer="dosv"]'))return;let bit=false,task=null,io=null,url="",blob=null;const app=!!kgal()&&!tkVar();
  const l=openLayer("dosv",`<div class="full dsv" role="dialog" aria-label="${esc(d.n)}"><div class="hd"><button class="ib plain" data-act="close" aria-label="Kapat">${I("back")}</button><div class="dsv-n"><b>${esc(d.n)}</b><small>${esc(dsAlt(d))}</small></div>${m&&fwdPay(m)?`<button class="ib plain" id="dsvF" aria-label="İlet">${I("send")}</button>`:""}${app?"":`<button class="ib plain" id="dsvS" aria-label="İndir">${I("dl708")}</button>`}</div><div class="dsv-b" id="dsvB" tabindex="0"></div><span class="dsv-c" id="dsvC" hidden></span></div>`,{noScrim:true,onClose:()=>{bit=true;if(io)io.disconnect();if(task)task.destroy();if(url)URL.revokeObjectURL(url)}});
  const B=$("#dsvB",l),K=$("#dsvC",l),F=$("#dsvF",l),SV=$("#dsvS",l);if(F)F.onclick=()=>fwdSheet(m);if(SV)SV.onclick=()=>save(d,blob);
  const durum=(t,s,b,fn)=>{B.innerHTML=`<div class="dsv-e">${dsIc(d.e)}<b>${esc(t)}</b>${s?`<p>${esc(s)}</p>`:""}${b?`<button type="button" class="btn sm">${esc(b)}</button>`:""}</div>`;if(b)$(".btn",B).onclick=fn};

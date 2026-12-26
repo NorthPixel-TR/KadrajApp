@@ -72,6 +72,6 @@ async function place(){if(!L||!D||!guard())return;const last=+LS.get(lastK(),0)|
 async function old(){const w=wk()-1;let d=null;try{d=await DB.get(path(w))}catch(e){return toast("Geçen haftanın duvarı yüklenemedi. İnternetini kontrol et.")}
  const l=sheet("duvareski","Geçen haftanın duvarı",`<div class="pd-old">${d&&d.p&&Object.keys(d.p).length?`<canvas id="pdO" width="${N*8}" height="${N*8}"></canvas><p class="muted">${stats(d).n} piksel, ${Object.keys(stats(d).by).length} ressam</p><button type="button" class="btn" id="pdSave">${I("dl708")||I("image")}Resmi kaydet</button>`:`<p class="muted" style="padding:24px 0">Geçen hafta duvar boş kaldı.</p>`}</div>`);
  const cv=l.querySelector("#pdO");if(!cv)return;const x=cv.getContext("2d");x.imageSmoothingEnabled=false;paint(cv,d,8);
- l.querySelector("#pdSave").onclick=()=>{cv.toBlob(b=>{if(!b)return;const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="kadraj-piksel-duvari-"+w+".png";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)},"image/png")}}
+ l.querySelector("#pdSave").onclick=()=>{if(kgal())return dlMedia(cv.toDataURL("image/png"),"foto");cv.toBlob(b=>{if(!b)return;const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="kadraj-piksel-duvari-"+w+".png";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)},"image/png")}}
 window.DUVAR={open,_t:{N,PAL,cell,stats,D:()=>D,cur:(x,y)=>{cur={x,y};curPaint()},set:o=>{if(o.CD!=null)CDT=o.CD}}};
 })();

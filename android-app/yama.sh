@@ -3,7 +3,7 @@
 set -euo pipefail
 P=android/app/src/main/java/io/github/kadrajsosyalmedya/kadraj
 mkdir -p "$P"
-cp native/KadrajGaleri.java native/MainActivity.java native/KadrajYanit.java native/KadrajMesaj.java "$P/"
+cp native/KadrajGaleri.java native/MainActivity.java native/KadrajYanit.java native/KadrajMesaj.java native/KadrajPaylas.java "$P/"
 M=android/app/src/main/AndroidManifest.xml
 perl -0pi -e 's#</manifest>#    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />\n    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n</manifest>#' "$M"
 # 6.8.20 bildirimler: POST_NOTIFICATIONS izni, beyaz K bildirim simgesi, renk ve varsayılan kanal (FCM). google-services.json yoksa bildirim yok, derleme yine olur.
@@ -14,6 +14,9 @@ perl -0pi -e 's#</manifest>#    <queries><intent><action android:name="android.i
 perl -0pi -e 's#</manifest>#    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n</manifest>#' "$M"
 perl -0pi -e 's#(<application[^>]*>)#$1\n        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="\@drawable/ic_stat_kadraj" />\n        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="\@color/kadraj_bildirim" />\n        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="kadraj_m2" />\n        <receiver android:name=".KadrajYanit" android:exported="false" />\n        <service android:name="com.capacitorjs.plugins.pushnotifications.MessagingService" tools:node="remove" />\n        <service android:name=".KadrajMesaj" android:exported="false"><intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter></service>#' "$M"
 grep -q 'xmlns:tools' "$M" || perl -0pi -e 's#<manifest #<manifest xmlns:tools="http://schemas.android.com/tools" #' "$M"
+# 10.4.23: telefonun Paylaş menüsünde Kadraj (fotoğraf, video, dosya, yazı, bağlantı).
+grep -q 'android.intent.action.SEND"' "$M" || perl -0pi -e 's#(android\.intent\.category\.LAUNCHER" />\s*</intent-filter>)#$1\n            <intent-filter>\n                <action android:name="android.intent.action.SEND" />\n                <action android:name="android.intent.action.SEND_MULTIPLE" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <data android:mimeType="*/*" />\n            </intent-filter>#' "$M"
+grep -q 'android.intent.action.SEND"' "$M"
 R=android/app/src/main/res
 mkdir -p "$R/drawable" "$R/values"
 # 7.8.4: bildirim simgesi gerçek logo gibi (yuvarlak çerçeve + k + nokta). 6.9.0: bildirim simgesi Kadraj logosu (vizör köşeleri + K + nokta), Android bunu beyaz gösterir; büyük simge renkli logo (KadrajGaleri.goster).
@@ -39,7 +42,7 @@ for d in "$R"/mipmap-*; do
   cp ../icon-192.png "$d/ic_launcher.png"; cp ../icon-192.png "$d/ic_launcher_round.png"
   [ -f "$d/ic_launcher_foreground.png" ] && cp ../icon-192.png "$d/ic_launcher_foreground.png" || true
 done
-VER=$(grep -o 'APP_VER_RAW="[0-9.]*"' ../app.js | head -1 | cut -d'"' -f2 | awk -F. '{m=$2; if($1==7&&m>=3)m=m+27; printf "%d.%s%s", ($1>3?$1-3:0), m, ($3==""||$3==0)?"":"."$3}')
+VER=$(grep -o 'APP_VER_RAW="[0-9.]*"' ../app.js | head -1 | cut -d'"' -f2 | awk -F. '{m=$2; k=$1-3; if($1==7&&m>=3)m=m+27; if($1==8)m=m+4; if($1>=8)k=$1-4; printf "%d.%s%s", (k>0?k:0), m, ($3==""||$3==0)?"":"."$3}')
 G=android/app/build.gradle
 # 6.8.25: paket adı io.github.kadrajsosyalmedya.kadrajapp. Eski paket (…kadraj) farklı imzayla kurulmuş telefonlarda kaldırınca bile
 # "paket çakışıyor" hatası veriyordu (veri saklanarak kaldırma, ikinci alan vb.); yeni ad eskisinin yanına sorunsuz kurulur.

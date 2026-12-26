@@ -6241,3 +6241,11 @@ html.authon #k51Ver{display:none}
 .pc.drag img,.s4-p.drag img{transform-origin:50% 20%;will-change:transform}
 .pc.prep{z-index:4}.pc.prep img{opacity:.88}.pc.prex{opacity:0}
 /*}*/
+/*@css:10423{*/
+.py [hidden],.py[hidden],.py-w[hidden]{display:none!important}
+.py-u{display:flex;align-items:center;gap:12px;padding:2px 16px 12px}.py-u .t{min-width:0;flex:1}.py-u b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.py-u small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;color:var(--muted);font-size:.86rem}
+.py-k{display:flex;flex:none}.py-k>span{position:relative;display:grid;place-items:center;width:64px;height:64px;border-radius:10px;overflow:hidden;background:var(--surface-2);color:var(--muted);border:2px solid var(--sbg,var(--surface))}.py-k.c>span+span{margin-left:-34px}.py-k img{width:100%;height:100%;object-fit:cover}.py-k .i{width:26px;height:26px}.py-k img+.i{position:absolute;color:#fff;filter:drop-shadow(0 0 3px #000)}
+.py-a{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 14px}.py-a:empty{display:none}.py-a .btn{flex:1 1 auto;min-height:44px;padding:0 8px;gap:6px;font-size:.86rem;white-space:nowrap}.py-a .btn .i{width:20px;height:20px}
+.py-b{display:block;padding:10px 16px 2px;border-top:1px solid var(--line)}
+.py-w{padding:18px 20px 28px;text-align:center}.py-w progress{display:block;width:100%;height:8px;margin-top:14px;accent-color:var(--accent)}
+/*}@css:10423*/
