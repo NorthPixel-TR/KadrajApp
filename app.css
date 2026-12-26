@@ -6254,4 +6254,8 @@ html.authon #k51Ver{display:none}
 .karb-p{position:absolute;pointer-events:none;z-index:2;display:block}
 .karb-t{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:15}
 .layer>.karb-t{z-index:5}
+.karb-z{position:fixed;overflow:hidden;pointer-events:none;z-index:14}
+.karb-z canvas{position:absolute;left:0;bottom:0;display:block}
+.layer>.karb-z{z-index:4}
+.karb-b{position:fixed;height:0;pointer-events:none;z-index:14}
 /*}@css:10426*/
