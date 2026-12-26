@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100425,APP_VER_RAW="10.4.25";
+const APP_V=100426,APP_VER_RAW="10.4.26";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -2449,7 +2449,8 @@ async function admAct(a,t){const u=t.dataset.u;
 
 const RULES=rulesText([]);
 /* ============ Botlar & Rota ============ */
-const APP_GUIDE=`- 5.8: sohbette + › Dosya ile PDF, Word, sunum gibi dosyalar gönderilir (en çok 8 MB, birden çok seçilebilir); PDF, yazı ve resim dosyaları Kadraj içinde açılır, Sohbet ayrıntıları › Dosyalar hepsini listeler. Yanıtlanan mesajın üstünde kimin yazdığı ve fotoğrafsa küçük resmi görünür; dokununca o mesaja gider (çok eskiyse getirir), sağ alttaki düğme yanıta geri döndürür.
+const APP_GUIDE=`- Mesaj kutusunda kar: kışın sohbette mesaj kutusunun üstünde kar birikir; parmağınla (bilgisayarda fareyle) süpürünce taneler savrulur, sonra yeniden dolar. Kapatmak: Ayarlar › Hava efekti › Mesaj kutusunda kar.
+- 5.8: sohbette + › Dosya ile PDF, Word, sunum gibi dosyalar gönderilir (en çok 8 MB, birden çok seçilebilir); PDF, yazı ve resim dosyaları Kadraj içinde açılır, Sohbet ayrıntıları › Dosyalar hepsini listeler. Yanıtlanan mesajın üstünde kimin yazdığı ve fotoğrafsa küçük resmi görünür; dokununca o mesaja gider (çok eskiyse getirir), sağ alttaki düğme yanıta geri döndürür.
 5.4.2: İnternet yokken yazılan mesaj saat işaretiyle bekler, bağlantı gelince kendiliğinden gider ve karşı tarafa bildirimi düşer (uygulama kapansa da).
 6.0 Karçal: Shark koç: Satranç › Shark koç. Shark, Son maçlar'daki maçlarına bakar, işin hangi hamlede bozulduğunu gösterir ve o konumları sana bulmaca olarak sorar; bir konumu iki ayrı günde hatasız çözersen öğrenmiş sayılırsın. Oyun incelemesinde de Hatalarımı çalış düğmesi var. İncelemeyi artık Shark yorumlar.
 5.4 Tendürek: Satrançta Kadraj'ın kendi motoru Shark çok güçlendi (eski adı Anka; seviyeleri Wyvern, Basilisk, Hydra, Kraken, Leviathan); Shark – Stockfish maçı izlenebilir. Sohbette mesaja basılı tut › Seç: birden çok mesajı birlikte ilet, kopyala, yıldızla, sil; İlet'te en çok 5 sohbet seçilir.
@@ -10249,7 +10250,7 @@ SG.splice(2,0,{k:"k69",t:"Kadraj'a özel",ic:"spark",s:["Kadraj'a özel"],d:"Ani
   `<div class="srow sblk" data-k="${esc(kbFold("çift dokunma tepkisi mesaj kalp emoji"))}"><div class="sbh">${ic("heart","#FF2D55")}<span class="t">Çift dokunma tepkisi<small>Mesaja iki kez dokununca bu tepki gider</small></span></div><div class="k69-rx" role="group" aria-label="Çift dokunma tepkisi">${rx.map(k=>`<button type="button" data-k69s="dblRx" data-v="${k}" aria-pressed="${rxs===k}" aria-label="${esc(k)}">${typeof rxSvg==="function"?rxSvg(k):esc(k)}</button>`).join("")}</div></div>`+
   `<label class="srow" data-k="${esc(kbFold("gönderme sesi mesaj ses pop"))}">${ic("vol","#FF9500")}<span class="t">Gönderme sesi<small>Mesaj gidince kısa bir ses</small></span><span class="sw"><input type="checkbox" data-set="sendSnd" ${settings.sendSnd===true?"checked":""} aria-label="Gönderme sesi"><span></span></span></label>`+
   `<label class="srow" data-k="${esc(kbFold("sohbet efektleri balon konfeti havai fişek kar günaydın iyi geceler"))}">${ic("spark","#FF8A4C")}<span class="t">Sohbet efektleri<small>İyi ki doğdun, tebrikler, günaydın gibi sözlerde ekranda kısa bir efekt</small></span><span class="sw"><input type="checkbox" data-set="fx72" ${settings.fx72!==false?"checked":""} aria-label="Sohbet efektleri"><span></span></span></label>`+
-  `<button class="srow" data-act="hv83" data-k="${esc(kbFold("hava efekti hava durumu kar yağmur güneş şehir ilçe"))}">${ic("sun","#0A84FF")}<span class="t">Hava efekti<small>Akış'ta yaşadığın yerin havasına göre kar, yağmur, güneş</small></span><span class="val">${esc(hvValTxt())}</span>${I("next","chev")}</button>`+
+  `<button class="srow" data-act="hv83" data-k="${esc(kbFold("hava efekti hava durumu kar yağmur güneş şehir ilçe mesaj kutusunda kar"))}">${ic("sun","#0A84FF")}<span class="t">Hava efekti<small>Akış'ta yaşadığın yerin havasına göre kar, yağmur, güneş</small></span><span class="val">${esc(hvValTxt())}</span>${I("next","chev")}</button>`+
   (S.mode==="cloud"?`<button class="srow" data-act="k69acc" data-k="${esc(kbFold("hesaplar hesap ekle değiştir çoklu profil ana hesap"))}">${ic("acc69","#0A84FF")}<span class="t">Hesaplar<small>En çok 5 hesap, ana hesap</small></span><span class="val">${accData().list.length||1}/5</span>${I("next","chev")}</button>`:"")+
   `<button class="srow" data-act="k69oz" data-k="${esc(kbFold("bu ayın özeti özet istatistik beğeni takipçi"))}">${ic("chart69","#FF2D55")}<span class="t">Bu ayın özeti<small>Paylaşımların, beğeniler, yeni takipçiler</small></span>${I("next","chev")}</button>`+
   `<button class="srow" data-act="yolOpen" data-k="${esc(kbFold("kadraj yolculuğun özet yıl hikâye wrapped hayran"))}">${ic("spark","#4F46E5")}<span class="t">Kadraj yolculuğun<small>Kadraj'daki günlerine hikâye gibi bak</small></span>${I("next","chev")}</button>`+
@@ -12846,6 +12847,7 @@ ACT.hv83=()=>{const on=settings.hv83!==false;
  const opt=(attr,k,n,sel)=>`<button type="button" class="opt" ${attr}="${esc(k)}" data-f="${esc(kbFold(n))}" aria-pressed="${sel}">${esc(n)}${sel?I("check"):""}</button>`;
  const l=sheet("hv83","Hava efekti",`<p class="muted hv83-p">Akış'ta yaşadığın yerin havasına göre kar, yağmur ya da güneş görünür. Otomatikte şehrin internet bağlantından tahmin edilir (GPS yok, izin istemez; mobil veride yanlış çıkabilir, o zaman şehrini kendin seç). Konum ve seçimin yalnızca bu telefonda kalır, kimse göremez.</p>
   <label class="srow"><span class="t">Hava efekti</span><span class="sw"><input type="checkbox" id="hv83On" ${on?"checked":""} aria-label="Hava efekti"><span></span></span></label>
+  <label class="srow"><span class="t">Mesaj kutusunda kar<small>Kışın sohbette kar birikir, parmağınla süpürebilirsin</small></span><span class="sw"><input type="checkbox" id="kar26" ${settings.kar26!==false?"checked":""} aria-label="Mesaj kutusunda kar"><span></span></span></label>
   <h4 class="hv83-h">Dene</h4><div class="hv83-try">${[["kar","Kar"],["yagmur","Yağmur ve şimşek"],["gunes","Güneş"]].map(([k,n])=>`<button type="button" class="btn sm ghost" data-hvtry="${k}">${n}</button>`).join("")}</div>
   <div id="hv83Il"></div><h4 class="hv83-h">Şehir</h4><input class="hv83-q" id="hv83Q" type="search" placeholder="Şehir ara" aria-label="Şehir ara" autocomplete="off">
   <div class="hv83-l" id="hv83Sh">${opt("data-hvsh","oto","Otomatik (internetten tahmin)",hvSh()==="oto")}${HV_SH.map(x=>opt("data-hvsh",x[0],x[0],x[0]===hvSh())).join("")}</div>`,{tall:true});
@@ -12855,6 +12857,7 @@ ACT.hv83=()=>{const on=settings.hv83!==false;
  paintIl();
  for(const b of $$("[data-hvtry]",l))b.onclick=()=>{if(kbReduce())return toast("Telefonunda hareket azaltılmış, efekt görünmez");const k=b.dataset.hvtry;closeLayer("hv83");if(S.route.name!=="feed")go("feed");HV.last={};HV.try=k==="kar"&&Math.random()<.5?1:0;setTimeout(()=>hvPlay(k),450)};
  $("#hv83On",l).onchange=e=>{settings.hv83=e.target.checked;saveSettings();if(!e.target.checked){hvStop();hvDrop($("#main .hv83"))}hvSetVal()};
+ $("#kar26",l).onchange=e=>{settings.kar26=e.target.checked;saveSettings();karBak()};
  $("#hv83Q",l).oninput=e=>{const q=kbFold(e.target.value.trim());for(const b of $$("[data-hvsh]",l))b.hidden=!!q&&!b.dataset.f.includes(q)};
  for(const b of $$("[data-hvsh]",l))b.onclick=()=>{settings.hvSh=b.dataset.hvsh;saveSettings();HV.last={};
   for(const o of $$("[data-hvsh]",l)){const y=o===b;o.setAttribute("aria-pressed",y);o.innerHTML=esc(o.dataset.hvsh==="oto"?"Otomatik (internetten tahmin)":o.dataset.hvsh)+(y?I("check"):"")}paintIl();hvSetVal();vib(6);
@@ -14196,3 +14199,68 @@ function pySheet(r,g,sil){const D=(r.dosyalar||[]).map(d=>({...d,ad:String(d.ad|
   if(M.length){if(yz)M[0].cap=yz.slice(0,KPV_MAX);await kvChatSend(key,M)}
   if(X.length&&dsCan(key))dosyaLoad().then(()=>DOSYA.send(key,X)).catch(dsErr)})}
 /*}@js:10423*/
+
+/*@js:10426{*/
+/* 10.4.26 Mesaj kutusunda kar (sahibinin gönderdiği video, Claude uygulamasındaki kar gibi): sohbette ve Pusula'da seyrek kar yağar, mesaj kutusunun üst kenarında birikir;
+   parmakla (bilgisayarda fareyle) süpürünce taneler savrulur, sonra yavaşça yeniden dolar. Aralık-Şubat'ta ya da yaşanan yerde kar yağıyorsa; settings.kar26 (Hava efekti penceresi).
+   Yığın mesaj kutusunun içindeki küçük tuvalde (.karb-p) durur, kutuyla birlikte kendiliğinden kayar; taneler sayfanın üstündeki tuvalde (.karb-t). 75 sn dokunulmazsa yağış durur ve çizim biter, yığın kalır. */
+const KAR={el:null,h:null,n:0,g:[],f:[],raf:0,son:0,at:0,p:null};
+const KAR_UST=18,KAR_K=12,KAR_ADIM=3;
+function karAcik(){if(settings.kar26===false||kbReduce())return false;const m=new Date().getMonth();if(m===11||m<2)return true;const o=LS.get("kadraj_hava",null);return !!o&&now()-o.at<6*H&&hvKind(o.c,o.day)==="kar"}
+function karKutu(){const c=$(".pu12 .composer")||(S.route.name==="chat"?$("#composer"):null);if(!c)return null;const u=c.classList.contains("k693")?c:c.querySelector("textarea")||c;return u.offsetWidth>120?[c,u]:null}
+function karKoyu(){const c=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(),m=c.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i);return m?parseInt(m[1],16)+parseInt(m[2],16)+parseInt(m[3],16)<382:matchMedia("(prefers-color-scheme: dark)").matches}
+function karSil(){cancelAnimationFrame(KAR.raf);KAR.raf=0;for(const e of $$(".karb-p,.karb-t"))e.remove();if(KAR.ro)KAR.ro.disconnect();KAR.ro=KAR.el=KAR.t=null;KAR.g=[];KAR.f=[]}
+/* yumuşak dalga: yığının tepesi düz olmasın (konuma bağlı, her çizimde aynı) */
+function karDalga(x){return .5+.28*Math.sin(x*.021+1.3)+.22*Math.sin(x*.053+4.1)}
+function karOlc(){const q=KAR.q;if(!q||!q[0].isConnected)return;const[c,u]=q,e=KAR.el,w=u.offsetWidth,hh=u.offsetHeight,d=Math.min(2,devicePixelRatio||1);if(!w)return;
+ const s=getComputedStyle(c);e.style.left=(u===c?-parseFloat(s.borderLeftWidth)||0:u.offsetLeft)+"px";e.style.top=(u===c?-(parseFloat(s.borderTopWidth)||0):u.offsetTop)-KAR_UST+"px";e.style.width=w+"px";e.style.height=KAR_UST+30+"px";e.width=w*d;e.height=(KAR_UST+30)*d;
+ const n=Math.ceil(w/KAR_ADIM)+1,R=Math.min(parseFloat(getComputedStyle(u).borderTopLeftRadius)||0,hh/2),y=new Float32Array(n),k=new Float32Array(n),h=new Float32Array(n);
+ for(let i=0;i<n;i++){const x=Math.min(i*KAR_ADIM,w),o=Math.min(x,w-x),a=Math.max(0,R-o);y[i]=R-Math.sqrt(Math.max(0,R*R-a*a));const z=Math.max(0,Math.min(1,(o-R*.24)/24));k[i]=KAR_K*z*z*(3-2*z)*(.66+.34*karDalga(x));
+  if(KAR.h)h[i]=Math.min(k[i],KAR.h[Math.min(KAR.n-1,Math.round(i*(KAR.n-1)/(n-1)))])}
+ Object.assign(KAR,{w,hh,n,y,k,h,d,yeni:1});karYigin()}
+function karYigin(){const e=KAR.el,x=e&&e.getContext("2d");if(!x)return;const{n,y,h,w,d,koyu}=KAR;x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,KAR_UST+30);
+ const X=i=>Math.min(i*KAR_ADIM,w);let i=0;
+ while(i<n){while(i<n&&h[i]<.35)i++;if(i>=n)break;const a=Math.max(0,i-1);while(i<n&&h[i]>=.35)i++;const b=Math.min(n-1,i);if(b-a<2)continue;
+  const ust=j=>KAR_UST+y[j]-h[j],yol=()=>{x.moveTo(X(a),KAR_UST+y[a]);for(let j=a+1;j<b;j++)x.quadraticCurveTo(X(j),ust(j),(X(j)+X(j+1))/2,(ust(j)+ust(j+1))/2);x.lineTo(X(b),KAR_UST+y[b])};
+  x.beginPath();yol();for(let j=b;j>=a;j--)x.lineTo(X(j),KAR_UST+y[j]+Math.min(2.6,h[j]*.3)*(.4+.6*karDalga(X(j)*1.7+40)));x.closePath();
+  const g=x.createLinearGradient(0,KAR_UST-KAR_K,0,KAR_UST+8);g.addColorStop(0,koyu?"#FAFBFC":"#FFFFFF");g.addColorStop(.5,koyu?"#F1F4F7":"#F3F7FC");g.addColorStop(1,koyu?"#D0D7E0":"#BFD1E6");x.fillStyle=g;x.fill();
+  if(!koyu){x.beginPath();yol();x.strokeStyle="rgba(112,138,176,.62)";x.lineWidth=1;x.stroke()}}}
+/* sayfa çizildikten sonra: kutu varsa karı tak, yoksa kaldır */
+function karBak(){const q=karAcik()?karKutu():null;if(!q){if(KAR.el||KAR.raf)karSil();return}
+ if(KAR.el&&KAR.el.parentNode===q[0]&&KAR.q[1]===q[1])return karUyan();
+ karSil();const e=document.createElement("canvas"),t=document.createElement("canvas");e.className="karb-p";t.className="karb-t";e.setAttribute("aria-hidden","true");t.setAttribute("aria-hidden","true");
+ q[0].classList.add("karb-k");q[0].appendChild(e);(q[0].closest(".layer")||document.body).appendChild(t);Object.assign(KAR,{el:e,t,q,koyu:karKoyu()});karOlc();
+ if(KAR.at&&KAR.h){const s=(now()-KAR.at)/1000;for(let i=0;i<KAR.n;i++)KAR.h[i]=Math.min(KAR.k[i],KAR.h[i]+s*.3)}
+ try{let ilk=1;KAR.ro=new ResizeObserver(()=>{if(ilk){ilk=0;return}karOlc()});KAR.ro.observe(q[1])}catch{}
+ karYigin();KAR.son=now();karUyan()}
+function karUyan(){if(!KAR.raf&&KAR.el){KAR.ts=0;KAR.raf=requestAnimationFrame(karAdim)}}
+function karTane(W,H0,ilk){return{x:Math.random()*W,y:ilk?Math.random()*H0:-6-Math.random()*40,r:.8+Math.random()*1.5,v:26+Math.random()*34,w:Math.random()*6.28}}
+function karAdim(ts){KAR.raf=0;const e=KAR.el;if(!e)return;if(!e.isConnected)return karBak();KAR.raf=requestAnimationFrame(karAdim);if(KAR.ts&&ts-KAR.ts<30)return;
+ const dt=KAR.ts?Math.min(.08,(ts-KAR.ts)/1000):.033;KAR.ts=ts;KAR.at=now();const t=KAR.t,W=innerWidth,Hh=innerHeight,d=KAR.d,b=KAR.q[1].getBoundingClientRect(),{h,k,y,n}=KAR;if(!b.width)return;
+ if(t._w!==W||t._h!==Hh){t.width=W*d;t.height=Hh*d;t._w=W;t._h=Hh}
+ const x=t.getContext("2d"),ms=$(".pu12 .msgs")||$("#msgs"),A=ms?ms.getBoundingClientRect():{left:0,top:0,width:W};x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,Hh);
+ const bos=(now()-KAR.son)/1000,sol=bos<75?1:Math.max(0,1-(bos-75)/4);let N=Math.min(48,Math.round(A.width/11));if(!KAR.f.length)for(let i=0;i<N;i++)KAR.f.push(karTane(A.width,b.top-A.top,1));
+ // yığın büyür, dik yerler kayar
+ let deg=0;for(let i=0;i<n;i++)if(h[i]<k[i]){h[i]=Math.min(k[i],h[i]+.34*dt*(.7+.6*karDalga(i*31)));deg=1}
+ for(let i=1;i<n;i++){const f=h[i]-h[i-1];if(f>2.4){h[i]-=.12*f;h[i-1]=Math.min(k[i-1],h[i-1]+.12*f);deg=1}else if(f<-2.4){h[i-1]+=.12*f;h[i]=Math.min(k[i],h[i]-.12*f);deg=1}}
+ if(deg)karYigin();
+ x.fillStyle=`rgba(${KAR.koyu?"255,255,255":"138,156,188"},${(KAR.koyu?.8:.78)*sol})`;x.beginPath();
+ for(const p of KAR.f){p.w+=dt*1.3;p.y+=p.v*dt;p.x+=Math.sin(p.w)*9*dt;const X=A.left+p.x,Y=A.top+p.y,i=Math.round((X-b.left)/KAR_ADIM);
+  if(i>=0&&i<n&&k[i]>.5?Y>=b.top+y[i]-h[i]:Y>=b.top+4){if(i>1&&i<n-2)for(let j=-2;j<3;j++)h[i+j]=Math.min(k[i+j],h[i+j]+.5-.14*Math.abs(j));Object.assign(p,karTane(A.width,0,0));continue}
+  if(p.y>0){x.moveTo(X+p.r,Y);x.arc(X,Y,p.r,0,6.283)}}
+ x.fill();
+ // savrulan taneler: mesaj kutusunun arkasından düşer
+ if(KAR.g.length){x.save();x.beginPath();x.rect(0,0,W,Hh);x.rect(b.left,b.top+KAR.hh*.12,b.width,b.height-KAR.hh*.12);x.clip("evenodd");x.fillStyle=KAR.koyu?"#F1F4F8":"#FFFFFF";x.strokeStyle="rgba(112,138,176,.75)";x.lineWidth=.9;x.beginPath();
+  KAR.g=KAR.g.filter(p=>{p.vy+=620*dt;p.vx*=1-.9*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.y>Hh+10)return false;x.moveTo(p.x+p.r,p.y);x.arc(p.x,p.y,p.r,0,6.283);return true});x.fill();if(!KAR.koyu)x.stroke();x.restore()}
+ if(!sol&&!KAR.g.length&&!deg){cancelAnimationFrame(KAR.raf);KAR.raf=0;x.clearRect(0,0,W,Hh);KAR.f=[]}}
+/* parmak ya da fare yığının üstünden geçti */
+function karSupur(X,Y,bas){const e=KAR.el;if(!e||!e.isConnected){KAR.p=null;return}const o=bas?null:KAR.p;KAR.p={x:X,y:Y,t:now()};
+ if(!o&&!bas)return;const b=KAR.q[1].getBoundingClientRect(),P=o||KAR.p,L=Math.hypot(X-P.x,Y-P.y),m=Math.max(1,Math.ceil(L/4)),{h,n}=KAR,dt=Math.max(16,o?KAR.p.t-o.t:16),hx=Math.max(-520,Math.min(520,(X-P.x)/dt*420));if(o&&dt>400)return;let al=0;
+ for(let q=0;q<=m;q++){const x=P.x+(X-P.x)*q/m-b.left,y=P.y+(Y-P.y)*q/m-b.top;if(y<-KAR_K-14||y>15||x<-14||x>b.width+14)continue;
+  for(let i=Math.max(0,Math.floor((x-15)/KAR_ADIM));i<n&&i*KAR_ADIM<=x+15;i++){const u=Math.abs(i*KAR_ADIM-x)/15;if(u>=1||h[i]<.3)continue;const y2=h[i]*Math.max(.04,u*u*u),z=h[i]-y2;if(z<.05)continue;al+=z;h[i]=y2;
+   if(KAR.g.length<170&&Math.random()<z*.16){KAR.g.push({x:b.left+i*KAR_ADIM,y:b.top+KAR.y[i]-Math.random()*z-2,vx:hx*(.35+Math.random()*.6)+(Math.random()-.5)*90,vy:-70-Math.random()*150,r:1.1+Math.random()*1.7})}}}
+ if(al>.3){KAR.son=now();KAR.sup=(KAR.sup||0)+al;karYigin();karUyan()}}
+{const T=b=>e=>{const p=e.touches[0];if(p&&KAR.el)karSupur(p.clientX,p.clientY,b)},o={passive:true,capture:true};addEventListener("touchstart",T(1),o);addEventListener("touchmove",T(0),o);
+ addEventListener("mousemove",e=>{if(KAR.el&&!e.sourceCapabilities?.firesTouchEvents)karSupur(e.clientX,e.clientY,0)},o)}
+HOOKS.after.push(()=>{requestAnimationFrame(karBak)});
+/*}@js:10426*/

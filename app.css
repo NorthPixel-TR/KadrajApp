@@ -6249,3 +6249,9 @@ html.authon #k51Ver{display:none}
 .py-b{display:block;padding:10px 16px 2px;border-top:1px solid var(--line)}
 .py-w{padding:18px 20px 28px;text-align:center}.py-w progress{display:block;width:100%;height:8px;margin-top:14px;accent-color:var(--accent)}
 /*}@css:10423*/
+/*@css:10426{*/ /* mesaj kutusunda biriken kar */
+.composer.karb-k{position:relative;overflow:visible}
+.karb-p{position:absolute;pointer-events:none;z-index:2;display:block}
+.karb-t{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:15}
+.layer>.karb-t{z-index:5}
+/*}@css:10426*/
