@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100429,APP_VER_RAW="10.4.29";
+const APP_V=100430,APP_VER_RAW="10.4.30";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -7063,6 +7063,8 @@ function rvPos(){const n=CH.moves.length,st=CH.startFen||"";let P=CH._rvP;
  return P}
 function rvIsBook(P,j){if(j>=30||P.st)return false;const B=rvBook();return B.has(rvKey(P.k[j+1]))&&(j===0||B.has(rvKey(P.k[j])))}
 /* MV: hamleler; açık oyunda CH.moves, maç izleyicide (mac.js) kendi listesi */
+/* berabere bitmiş oyun sonu: az taş kalmış, başka hamleler de aynı; taş bırakmak !! değildir */
+function rvOlu(b,A,u,s){if(Math.abs(s)>40)return false;let n=0,pw=0;for(const p of b)if(p){n++;if((p&7)===1)pw=1}if(n>(pw?7:8))return false;const o=A.find(x=>x.u!==u);return!o||rvWp(o.s)>=rvWp(s)-.1}
 function rvClassify(P,i,MV=CH.moves){const u=MV[i]&&MV[i].u;if(!u)return null;
  if(rvIsBook(P,i))return{u,c:"bk",fin:true,l:0};
  const gB=CC.fromFen(P.f[i]);const side=gB.turn;const mP=CC.fromUci(gB,u);if(!mP)return null;
@@ -7076,7 +7078,7 @@ function rvClassify(P,i,MV=CH.moves){const u=MV[i]&&MV[i].u;if(!u)return null;
  CC.make(gB,mP);const th=rvThreat(gB);CC.unmake(gB);
  const sac=th[0]-capV-prV-pre;
  let c=cpl<=0||u===A[0].u?"be":loss<=.02?"ex":loss<=.05?"go":loss<=.10?"in":loss<=.20?"mi":"bl";
- if((c==="be"||(c==="ex"&&cpl<=15))&&sac>=200&&wP>=.45&&(sB>RV_M?mat<=200:sB<600&&mat<600)){c="br";o.st=th[2]}
+ if((c==="be"||(c==="ex"&&cpl<=15))&&sac>=200&&wP>=.45&&(sB>RV_M?mat<=200:sB<600&&mat<600)&&!rvOlu(gB.b,A,u,sP)){c="br";o.st=th[2]}
  if(c==="be"&&A.length>=2){const o2=A.find(x=>x.u!==u);const w2=rvWp(o2.s);const pv=MV[i-1];
   const recap=!!(pv&&pv.m&&pv.m.c&&pv.m.t===mP.t);const a=rvAtk(gB.b,mP.f,side^8);const flee=a>=0&&rvSee(gB.b,a,mP.f)>=100;
   const free=!!(mP.c&&rvSee(gB.b,mP.f,mP.t)>=200);const evade=CC.inCheck(gB)&&A.length<=3;
