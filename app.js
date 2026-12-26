@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100427,APP_VER_RAW="10.4.27";
+const APP_V=100428,APP_VER_RAW="10.4.28";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -14262,7 +14262,7 @@ function kzEk(dt){const z=KZ,{K,M,N,R,rv}=z;z.bor+=N*(R-rv)/KZ_SN*dt*(z.sy?.6:1)
  z.dolu=k?0:z.dolu+1;if(k){z.oy=1;z.ciz=1;z.dg=1}}
 function kzCiz(){const z=KZ,{K,N,R,cv}=z,x=cv.getContext("2d"),koyu=KAR.koyu;if(!z.im){z.im=x.createImageData(N,R);z.gr=new Uint8Array(N*R);for(let i=0;i<z.gr.length;i++)z.gr[i]=Math.random()*7+7*karDalga((i%N)*z.C*.8+Math.floor(i/N)*z.C*.37)}
  const D=z.im.data,g=z.gr,top=new Uint8Array(N);
- for(let y=0;y<R;y++){for(let q=0;q<N;q++){const i=y*N+q;top[q]=(y?K[i-N]:K[i])+K[i]+(y<R-1?K[i+N]:1)}
+ for(let y=0;y<R;y++){for(let q=0;q<N;q++){const i=y*N+q;top[q]=(y?K[i-N]:K[i])+K[i]+(y<R-1?K[i+N]:K[i])}
   for(let q=0;q<N;q++){const i=y*N+q,c=(q?top[q-1]:top[q])+top[q]+(q<N-1?top[q+1]:top[q]),p=i*4;if(c<3){D[p+3]=0;continue}const e=c<8?(8-c)/5:0,v=g[i];
    if(koyu){D[p]=246-v-e*8;D[p+1]=248-v-e*6;D[p+2]=251-v*.7-e*3}else{D[p]=251-v*1.2-e*78;D[p+1]=253-v*.9-e*56;D[p+2]=255-v*.3-e*24}
    D[p+3]=c>=6?255:c===5?225:c===4?150:70}}
