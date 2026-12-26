@@ -6237,3 +6237,7 @@ html.authon #k51Ver{display:none}
 .sk16r img{width:24px;height:24px;object-fit:contain}
 .sk16s{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px 16px}.sk16s [data-skc="0"],.sk16s [data-skc="8"]{display:grid;justify-items:center;gap:6px;padding:16px 8px;border-radius:14px;background:var(--surface-2);color:var(--fg);font-size:1.05rem}.sk16s img{width:76px;height:76px}.sk16s p,.sk16s .btn{grid-column:1/-1;margin:0}.sk16s p{color:var(--muted);font-size:.9rem;text-align:center}
 /*}*/
+/*@css:10420{*/ /* satranç: tutulan taş sallanır, önceden oynanan taş hedefinde bekler */
+.pc.drag img,.s4-p.drag img{transform-origin:50% 20%;will-change:transform}
+.pc.prep{z-index:4}.pc.prep img{opacity:.88}.pc.prex{opacity:0}
+/*}*/

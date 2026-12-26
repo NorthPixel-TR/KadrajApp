@@ -276,8 +276,8 @@ function wire(){const b=$("#s4B");if(!b)return;
   const p=G.b[s];if(p&&(p>>3)===st.me&&human()){const was=st.sel===s;select(s);st.drag={s,el:st.el[s],x:e.clientX,y:e.clientY,moved:false,was};try{b.setPointerCapture(e.pointerId)}catch{}e.preventDefault()}
   else{if(p&&(p>>3)===st.me&&!human()&&!G.over&&G.alive[st.me])try{toast(st.on?"Sıra sende değil, biraz bekle.":"Sıra botlarda, biraz bekle.")}catch{};select(-1)}};
  b.onpointermove=e=>{const D=st.drag;if(!D||!D.el)return;if(!D.moved&&Math.hypot(e.clientX-D.x,e.clientY-D.y)>5){D.moved=true;D.el.classList.add("drag")}
-  if(D.moved){const r=b.getBoundingClientRect(),z=r.width/N;const touch=e.pointerType!=="mouse";D.el.style.transform=`translate(${e.clientX-r.left-z/2}px,${e.clientY-r.top-z/2-(touch?z*.6:0)}px) scale(${touch?1.45:1.1})`;const h=sqAt(e);if(h!==st.hov){st.hov=h;marks()}}};
- const up=e=>{const D=st.drag;st.drag=null;if(st.hov>=0){st.hov=-1;marks()}if(!D)return;
+  if(D.moved){const r=b.getBoundingClientRect(),z=r.width/N;const touch=e.pointerType!=="mouse";D.el.style.transform=`translate(${e.clientX-r.left-z/2}px,${e.clientY-r.top-z/2-(touch?z*.6:0)}px) scale(${touch?1.45:1.1})`;chSalla(D.el,e.clientX,r.width);const h=sqAt(e);if(h!==st.hov){st.hov=h;marks()}}};
+ const up=e=>{const D=st.drag;st.drag=null;chSallaBit();if(st.hov>=0){st.hov=-1;marks()}if(!D)return;
   if(D.moved){const s=sqAt(e);const m=st.tg.find(x=>x.t===s);if(s>=0&&s!==D.s&&m&&human()){userMove(m);return}D.el.classList.remove("drag");D.el.style.transform=tf(D.s);if(s>=0&&s!==D.s)snd("bad")}
   else if(D.was)select(-1)};
  b.onpointerup=up;b.onpointercancel=()=>{const D=st.drag;st.drag=null;st.hov=-1;if(D&&D.el){D.el.classList.remove("drag");D.el.style.transform=tf(D.s)}marks()};

@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100419,APP_VER_RAW="10.4.19";
+const APP_V=100420,APP_VER_RAW="10.4.20";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -1934,8 +1934,7 @@ function chWire(){const bd=$("#cBoard");if(!bd)return;
   if(CH.sel>=0&&CH.targets.some(m=>m.t===s)){chTry(CH.sel,s);return}
   if(p&&(p&8)===CH.g.turn&&chCanMove()){const was=CH.sel===s;chSelect(s);CDRAG={s,el:CHEL[s],x:e.clientX,y:e.clientY,moved:false,was};try{bd.setPointerCapture(e.pointerId)}catch{}e.preventDefault()}
   else{if(p&&chCanMove()===false&&CH.mode==="bot"&&CH.thinking)toast("Rakibin düşünüyor…");chSelect(-1)}};
- bd.onpointermove=e=>{const D=CDRAG;if(!D||!D.el)return;if(!D.moved&&Math.hypot(e.clientX-D.x,e.clientY-D.y)>5){D.moved=true;D.el.classList.add("drag")}
-  if(D.moved){const r=bd.getBoundingClientRect();const z=r.width/8;D.el.style.transform=`translate(${e.clientX-r.left-z/2}px,${e.clientY-r.top-z/2}px) scale(1.12)`}};
+ bd.onpointermove=e=>{const D=CDRAG;if(!D||!D.el)return;if(!D.moved&&Math.hypot(e.clientX-D.x,e.clientY-D.y)>5){D.moved=true;D.el.classList.add("drag")}};/* taşı parmağa ch60Lift götürür */
  const up=e=>{const D=CDRAG;CDRAG=null;if(!D||!CH)return;if(D.moved){const s=chSqAt(e);if(s>=0&&s!==D.s&&CH.targets.some(m=>m.t===s)){D.el.classList.add("nt");chTry(D.s,s);requestAnimationFrame(()=>D.el.classList.remove("nt"))}else{D.el.classList.remove("drag");D.el.style.transform=tf(D.s);if(s>=0&&s!==D.s)CSND.play("bad")}}else if(D.was){chSelect(-1)}};
  bd.onpointerup=up;bd.onpointercancel=e=>{const D=CDRAG;CDRAG=null;if(D&&D.el){D.el.classList.remove("drag");D.el.style.transform=tf(D.s)}}}
 function chTry(f,t){const c=CH.targets.filter(m=>m.f===f&&m.t===t);if(!c.length)return;if(c.length>1)return chPromo(c);chUser(c[0])}
@@ -2489,6 +2488,7 @@ Kadraj bir sosyal uygulamadır (Firebase üzerinde çalışır, herkes kendi e-p
 - Arkadaşlarla kullanmak: Sohbet > Davet et (ya da Ben > Davet et) ekranındaki davet bağlantısı WhatsApp gibi bir uygulamayla gönderilir. Arkadaş bağlantıyı açar, e-posta ve şifreyle hesap oluşturur, seni Keşfet'te bulup takip eder ve yazar. Giriş kullanıcı adıyla ya da e-postayla yapılır. Şifre unutulursa giriş ekranında Şifremi unuttum > Kadraj Anahtarı ile yenile (anahtar Ben > zarf simgesi, Kadraj Posta'da durur). Anahtar da kaybolduysa kişi yöneticiye kullanıcı adını ve kayıt e-postasını söyler; e-posta doğruysa yönetici anahtarı panelden görüp iletir, kişinin anahtarı sonra kendiliğinden yenilenir.
 - Ben (profil) > dişli: tema (Açık/Koyu/Sistem), yazı boyutu (Normal/Büyük/Çok büyük), gizli hesap, bildirimler, Klaketleri otomatik oynatma, Beni hatırla, şifre değiştir, çıkış, hesabı sil.
 - Satranç oynamak: Sohbet sayfasının üstündeki oyun kolu › Satranç. Bota karşı iki rakip var: Kadraj'ın kendi motoru Shark (Wyvern 250, Basilisk 1750, Hydra 2100, Kraken 2600, Leviathan 3250) ve Stockfish (Acemi 250, Kolay 1550, Orta 2550, Zor 3050, Usta 3500; bunlar bilgisayar satranç motorlarının puan ölçeğinde, insan puanıyla aynı şey değil). Rengi ve süreyi seçip oyna; taşı sürükle ya da dokun-dokun oyna. Geri al, tahtayı çevir, hamleler arasında gezme, değerlendirme çubuğu var. Kazanınca puanın artar, Kadraj sıralamasında görünür. Arkadaşınla oynamak için Arkadaşını davet et; davet sohbete kart olarak düşer. Aynı telefonda iki kişi de oynanabilir.
+- Satrançta önceden hamle (premove, sıra gelmeden oynamak): rakibin düşünürken kendi taşını gideceği kareye sürükle ya da dokun; taş orada bekler, kareler kırmızı olur ve sıra gelince kendiliğinden oynanır. Vazgeçmek için tahtada boş bir yere dokun (bilgisayarda sağ tık). Kurala uymuyorsa taş yerine döner.
 - Satrançta ipucu: oyun ekranının altındaki İpucu düğmesi en iyi hamleyi okla gösterir. Bota karşı sınırsız; arkadaşla çevrim içi oyunda hakkın kendi satranç puanına göre (600 altı 5, 1000 altı 3, 1400 altı 2, 1800 altı 1, üstü 0); Lichess maçında yok.
 - Dünyayla oyna: Satranç › Dünyayla oyna. Lichess hesabını bağlayınca dünyadan gerçek kişilerle oynarsın; bağlıyken Kadraj satranç puanın Lichess Rapid puanındır. Maç sürerken motor yardımı yok (Lichess kuralı).
 - Klaket kaynakları: Fotoğraflardan (müzikli), Video yükle ya da Kamerayla çek (uygulama içinde 60 saniyeye kadar kayıt; demo modunda daha kısa). Videoya da müzik eklenebilir.
@@ -4652,11 +4652,11 @@ function chPromoFx(el,s){if(kbReduce())return;const im=el.firstElementChild;if(i
  const fx=chFxLayer();if(fx){const r=document.createElement("i");r.className="cring";const[x,y]=sqXY(s);r.style.left=x*12.5+"%";r.style.top=y*12.5+"%";fx.appendChild(r);const a=r.animate([{transform:"scale(.3)",opacity:1},{transform:"scale(1.9)",opacity:0}],{duration:680,easing:"cubic-bezier(.2,.7,.3,1)",fill:"both"});a.onfinish=()=>r.remove();a.oncancel=()=>r.remove()}
  chBurst(s,["#ffcf4d","#ff8a4c","#3fd3ab","#ffffff"],14,60,true)}
 chAnim=function(m){if(!$("#cBoard")||!CH)return;const pcs=CHEL,mover=m.p&8,rm=kbReduce();
- const capSq=m.fl&1?m.t+(mover?-8:8):(pcs[m.t]?m.t:-1);const el=pcs[m.f];const drag=!!(el&&el.classList.contains("drag"));
+ const capSq=m.fl&1?m.t+(mover?-8:8):(pcs[m.t]?m.t:-1);const el=pcs[m.f];const drag=!!(el&&el.classList.contains("drag")),prep=!!(el&&!drag&&el.classList.contains("prep"));/* prep: önceden oynandı, taş zaten yerinde */
  const[fx,fy]=sqXY(m.f),[tx,ty]=sqXY(m.t);const dist=Math.hypot(tx-fx,ty-fy);
- const dur=rm?0:drag?110:Math.round(Math.min(290,150+dist*22));
+ const dur=rm||prep?0:drag?110:Math.round(Math.min(290,150+dist*22));
  if(capSq>=0&&pcs[capSq]&&pcs[capSq]!==el){const c=pcs[capSq];delete pcs[capSq];chCapFx(c,capSq,rm?0:Math.max(0,dur-60))}
- if(el){delete pcs[m.f];const from=drag?el.style.transform:tf(m.f);el.classList.remove("drag");pcs[m.t]=el;
+ if(el){delete pcs[m.f];const from=drag?el.style.transform:tf(prep?m.t:m.f);el.classList.remove("drag","prep");pcs[m.t]=el;
   chGlide(el,from,tf(m.t),dur,{z:5});
   if(m.pr){const swap=()=>{const im=el.firstElementChild;if(im)im.src=chPimg(m.pr);chPromoFx(el,m.t)};if(rm)swap();else setTimeout(swap,dur)}}
  if(m.fl&2){const rf=m.t>m.f?m.t+1:m.t-2,rt=m.t>m.f?m.t-1:m.t+1;const r=pcs[rf];if(r){delete pcs[rf];pcs[rt]=r;chGlide(r,tf(rf),tf(rt),rm?0:Math.round(dur*.95),{delay:rm?0:Math.round(dur*.35)})}}};
@@ -7357,12 +7357,21 @@ function ch60PreSet(f,t){const p=CH.g.b[f];const pr=(p&7)===1&&((t>>3)===0||(t>>
 function ch60PreClear(){if(!CH||(!CH.pre&&CH.psel==null))return;CH.pre=null;CH.psel=null;chMarks()}
 function ch60PreRun(tok){if(CH!==tok||!CH.pre)return;const p=CH.pre;CH.pre=null;CH.psel=null;
  if(!chCanMove()||CH.g.turn!==CH.my){chMarks();return}
- const m=CC.legal(CH.g).find(x=>x.f===p.f&&x.t===p.t&&(!x.pr||(x.pr&7)===(p.pr||5)));chMarks();if(m)chUser(m)}
+ const m=CC.legal(CH.g).find(x=>x.f===p.f&&x.t===p.t&&(!x.pr||(x.pr&7)===(p.pr||5)));if(m)PREL=null;chMarks();if(m)chUser(m)}
+/* 10.4.20: önceden oynanan taş sıra gelene kadar hedef karede durur (.prep), oradaki taş gizlenir (.prex); vazgeçince ya da olmayınca yerine kayar */
+let PREL=null;
+function ch60PreShow(){const c=CH.pre,ok=c&&CH.view==null&&!CH.over&&CH.g.b[c.f]&&(CH.g.b[c.f]&8)===CH.my,el=ok?CHEL[c.f]:null;
+ $$("#cPcs .prex").forEach(x=>x.classList.remove("prex"));
+ if(PREL&&PREL!==el){const s=Object.keys(CHEL).find(k=>CHEL[k]===PREL);PREL.classList.remove("prep");if(s!=null&&!PREL.classList.contains("drag"))PREL.style.transform=tf(+s)}
+ PREL=el||null;if(!el)return;el.classList.add("prep");el.style.transform=tf(c.t);const v=CHEL[c.t];if(v&&v!==el&&CH.g.turn!==CH.my)v.classList.add("prex")}
+/* rakip oynarken seçilen (ya da elde tutulan) taş, sıra gelince seçili kalır */
+function ch60PreSel(tok){if(CH!==tok||CH.psel==null)return;const s=CH.psel,p=CH.g.b[s];CH.psel=null;if(chCanMove()&&CH.g.turn===CH.my&&p&&(p&8)===CH.my)chSelect(s);else chMarks()}
 const chApplyBase60=chApply;
 chApply=function(m,q){const r=chApplyBase60.call(this,m,q);try{if(CH&&!CHX.replay){if(CH.ann&&(CH.ann.a.size||CH.ann.h.size)){CH.ann=null;ch60AnnDraw()}
- if(CH.pre){if(CH.over)CH.pre=null;else if(CH.g.turn===CH.my){const tok=CH;setTimeout(()=>ch60PreRun(tok),90)}}}}catch(e){console.warn("chs60",e)}return r};
+ if(CH.pre){if(CH.over)CH.pre=null;else if(CH.g.turn===CH.my){const tok=CH;setTimeout(()=>ch60PreRun(tok),90)}}
+ else if(CH.psel!=null&&!CH.over&&CH.g.turn===CH.my){const tok=CH;setTimeout(()=>ch60PreSel(tok),90)}}}catch(e){console.warn("chs60",e)}return r};
 const chMarksBase60=chMarks;
-chMarks=function(...a){const r=chMarksBase60.apply(this,a);try{const mk=$("#cMk");if(!mk||!CH)return r;let h="";
+chMarks=function(...a){const r=chMarksBase60.apply(this,a);try{const mk=$("#cMk");if(!mk||!CH)return r;let h="";ch60PreShow();
  if(CH.view==null&&!CH.over){if(CH.psel!=null){h+=`<i class="psel" style="transform:${tf(CH.psel)}"></i>`;for(const q of ch60PreTargets(CH.psel))h+=`<i class="pdot" style="transform:${tf(q)}"></i>`}
   if(CH.pre)h+=`<i class="pre" style="transform:${tf(CH.pre.f)}"></i><i class="pre" style="transform:${tf(CH.pre.t)}"></i>`}
  if(CH.ann)for(const[s,c]of CH.ann.h)h+=`<i class="ann a-${c}" style="transform:${tf(s)}"></i>`;
@@ -7384,9 +7393,19 @@ const ch60Hov=()=>$("#c6Hov");
 function ch60HovAt(e){const h=ch60Hov();if(!h)return;const s=chSqAt(e);if(s<0){h.hidden=true;return}h.hidden=false;h.style.transform=tf(s)}
 function ch60HovHide(){const h=ch60Hov();if(h&&!h.hidden)h.hidden=true}
 /* sürüklenen taş: farede hafif büyür, dokunmatikte büyüyüp parmağın üstüne kalkar */
+/* 10.4.20 sallanma: tutulan taş tepesinden asılı gibi; hızın tersine savrulur, durunca sallanıp durulur. Yalnızca taşın resmi döner, yeri değişmez */
+let SAL=null;
+function chSalla(el,x,w){if(kbReduce())return;const im=el&&el.firstElementChild;if(!im)return;if(!SAL||SAL.im!==im){chSallaBit();SAL={el,im,x,px:x,w,v:0,a:0,h:0,t:0,q:0};im.style.transition="none"}SAL.x=x;SAL.w=w||1;if(!SAL.q)SAL.q=requestAnimationFrame(chSalKare)}
+function chSalKare(t){const D=SAL;if(!D)return;D.q=0;if(!D.im.isConnected||!D.el.classList.contains("drag")){chSallaBit();return}
+ const dt=Math.min(.033,Math.max(.004,D.t?(t-D.t)/1000:.016));D.t=t;const v=(D.x-D.px)/dt/D.w;D.px=D.x;D.v=D.v*.72+v*.28;
+ D.h+=((Math.max(-20,Math.min(20,D.v*17))-D.a)*230-D.h*11)*dt;D.a+=D.h*dt;
+ if(Math.abs(D.a)<.06&&Math.abs(D.h)<.6&&Math.abs(D.v)<.004){D.a=D.h=D.v=D.t=0;D.im.style.transform="";return}
+ D.im.style.transform=`rotate(${D.a.toFixed(2)}deg)`;D.q=requestAnimationFrame(chSalKare)}
+function chSallaBit(){const D=SAL;SAL=null;if(!D)return;if(D.q)cancelAnimationFrame(D.q);const s=D.im.style;if(!s.transform){s.transition="";return}s.transition="transform .2s ease-out";s.transform="";setTimeout(()=>{if(!SAL||SAL.im!==D.im)s.transition=""},240)}
 function ch60Lift(el,e){const bd=$("#cBoard");if(!bd||!el)return;const r=bd.getBoundingClientRect(),z=r.width/8;const touch=e.pointerType!=="mouse";
- el.style.transform=`translate(${e.clientX-r.left-z/2}px,${e.clientY-r.top-z/2-(touch?z*.5:0)}px) scale(${touch?1.32:1.08})`}
+ el.style.transform=`translate(${e.clientX-r.left-z/2}px,${e.clientY-r.top-z/2-(touch?z*.5:0)}px) scale(${touch?1.32:1.08})`;chSalla(el,e.clientX,r.width)}
 function ch60Down(e){if(!CH)return;const bd=$("#cBoard");if(!bd)return;if(e.target.closest&&e.target.closest("#cOv.on"))return;
+ if(e.button===2&&(CH.pre||CH.psel!=null)&&!P60D){A60=null;e.preventDefault();e.stopImmediatePropagation();ch60PreClear();return}/* sağ tık ön hamleden vazgeçirir */
  if(e.button===2){const s=chSqAt(e);A60=s>=0?{s,c:e.shiftKey?"g":(e.ctrlKey||e.altKey||e.metaKey)?"b":"r"}:null;e.preventDefault();e.stopImmediatePropagation();return}
  if(e.pointerType==="mouse"&&e.button!==0)return;
  if(CH.ann&&(CH.ann.a.size||CH.ann.h.size)){CH.ann=null;ch60AnnDraw();chMarks()}
@@ -7395,16 +7414,18 @@ function ch60Down(e){if(!CH)return;const bd=$("#cBoard");if(!bd)return;if(e.targ
  if(CH.psel!=null&&CH.psel!==s&&ch60PreTargets(CH.psel).includes(s)){ch60PreSet(CH.psel,s);return}
  if(p&&(p&8)===CH.my){const was=CH.psel===s;CH.pre=null;CH.psel=s;chMarks();P60D={s,el:CHEL[s],x:e.clientX,y:e.clientY,moved:false,was};try{bd.setPointerCapture(e.pointerId)}catch{}return}
  ch60PreClear()}
-function ch60MoveCap(e){const D=P60D;if(!D)return;e.stopImmediatePropagation();if(!D.el)return;
+function ch60MoveCap(e){const D=P60D;if(!D)return;e.stopImmediatePropagation();if(!D.el||!CH)return;
+ if(CHEL[D.s]!==D.el){const p=CH.g.b[D.s];if(!CHEL[D.s]||!p||(p&8)!==CH.my){P60D=null;ch60HovHide();return}D.el=CHEL[D.s];if(D.moved)D.el.classList.add("drag")}/* tahta yeniden çizildi: taş elde kalır, alındıysa bırakılır */
  if(!D.moved&&Math.hypot(e.clientX-D.x,e.clientY-D.y)>5){D.moved=true;D.el.classList.add("drag")}if(D.moved){ch60Lift(D.el,e);ch60HovAt(e)}}
 function ch60MoveBub(e){const D=CDRAG;if(D&&D.moved&&D.el){ch60Lift(D.el,e);ch60HovAt(e)}}
-function ch60Up(e){ch60HovHide();
+function ch60Up(e){ch60HovHide();chSallaBit();
  if(e.button===2){const A=A60;A60=null;e.stopImmediatePropagation();e.preventDefault();if(!A||!CH)return;const s=chSqAt(e);if(s>=0)ch60AnnToggle(A.s,s,A.c);return}
  const D=P60D;if(!D)return;P60D=null;e.stopImmediatePropagation();if(!CH)return;
+ if(D.moved&&D.el&&CHEL[D.s]===D.el&&CH.g.turn===CH.my&&chCanMove()){/* tutarken sıra geldi: gerçek hamle */CH.psel=null;chSelect(D.s);const s=chSqAt(e);if(s>=0&&s!==D.s&&CH.targets.some(m=>m.t===s)){chTry(D.s,s);return}}
  if(D.el){D.el.classList.remove("drag");D.el.style.transform=tf(D.s)}
  if(D.moved){const s=chSqAt(e);if(s>=0&&s!==D.s&&ch60PreOn()&&ch60PreTargets(D.s).includes(s))ch60PreSet(D.s,s);else{CH.psel=null;chMarks()}}
  else if(D.was){CH.psel=null;chMarks()}}
-function ch60Cancel(){ch60HovHide();A60=null;const D=P60D;P60D=null;if(D&&D.el){D.el.classList.remove("drag");D.el.style.transform=tf(D.s)}}
+function ch60Cancel(){ch60HovHide();chSallaBit();A60=null;const D=P60D;P60D=null;if(D&&D.el){D.el.classList.remove("drag");D.el.style.transform=tf(D.s)}}
 const chWireBase60=chWire;
 chWire=function(...a){const r=chWireBase60.apply(this,a);try{const bd=$("#cBoard");if(bd&&!bd._c60){bd._c60=1;
  bd.addEventListener("pointerdown",ch60Down,true);bd.addEventListener("pointermove",ch60MoveCap,true);bd.addEventListener("pointermove",ch60MoveBub);
