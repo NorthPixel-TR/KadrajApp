@@ -1,0 +1,30 @@
+/* 10.4.22 Maçı izle'de hamle rozetleri (gerçek Stockfish). t.js <genişlik> [dark] [klasik]; RES=klasör resim çeker. */
+const { open } = require('../m70/lib.js'); const W = +process.argv[2] || 390, D = process.argv.includes('dark'), K = process.argv.includes('klasik'), RES = process.env.RES;
+let ok = 0, bad = 0; const t = (n, c, x) => { c ? ok++ : bad++; console.log(c ? 'ok  ' : 'HATA', n, c ? '' : JSON.stringify(x)) };
+(async () => {
+  const { b, p, errors } = await open(W, W < 500 ? 780 : 960, { dark: D, ui: K ? 'klasik' : 'vizor' }); let no = 0; const res = async n => { if (RES) { await p.waitForTimeout(450); await p.screenshot({ path: `${RES}/${W}${D ? 'd' : ''}_${++no}_${n}.png` }) } };
+  const ev = (f, a) => p.evaluate(f, a), w = ms => p.waitForTimeout(ms), bek = async (f, ms = 40000) => { try { await p.waitForFunction(f, null, { timeout: ms }); return 1 } catch { return 0 } };
+  const roz = () => ev(() => { const g = MAC._g(), v = document.querySelector('.mcv'), e = v.querySelector('.mcv-rz'), bd = v.querySelector('.mcv-b').getBoundingClientRect(), i = e.querySelector('b'), r = i && i.getBoundingClientRect(), z = bd.width / 8, k = g.K[g.i], c = g.R.res[g.i - 1]; if (!i) return { yok: 1, i: g.i }; let x = k.t & 7, y = k.t >> 3; if (g.flip) { x = 7 - x; y = 7 - y } const kx = bd.left + x * z, ky = bd.top + y * z; return { i: g.i, c: c && c.c, ust: r.right <= bd.right + 1 && r.top >= bd.top - 1, yer: Math.abs(r.left + r.width / 2 - (kx + z * .88)) < z * .22 && Math.abs(r.top + r.height / 2 - (ky + z * .13)) < z * .22, yazi: v.querySelector('.mcv-s').innerText, ad: c && RVC[c.c][0], ikon: !!v.querySelector('.mcv-s .rvi') } });
+  const git = async i => { await ev(i => { const r = document.querySelector('.mcv-r input'); r.value = i; r.dispatchEvent(new Event('input')) }, i); await w(650) };
+  await ev(() => { document.querySelector('#webGate')?.remove(); window.achCheck = () => { }; settings.accent = 'cam'; applyAccent(); settings.chessSound = false; window._mac = { w: 'Beyaz Kişi', b: '@bilal', r: '1-0', y: 'mat', m: 'e2e4 e7e5 g1f3 h7h6 f1c4 f8e7 d2d4 e5d4 f3e5 f7f6 d1h5 g7g6 h5g6 e8f8 g6f7' } });
+
+  // satranç dışından (sohbet, Akış) açılınca
+  await ev(() => macPlay(_mac, 0)); await bek(() => !!document.querySelector('.mcv')); await ev(() => MAC._g().on && document.querySelector('[data-mc="oyna"]').click()); t('hepsi puanlanır', await bek(() => { const g = MAC._g(); return g.R.res.length === 15 && g.R.res.every(Boolean) }), await ev(() => MAC._g().R.res));
+  const say = await ev(() => MAC._g().R.res.map(r => r.c)); console.log('     ', say.join(' ')); t('karar Stockfish\'in', await ev(() => !!RVS.sf || RVS.sf === null)); t('açılış kitap, f6 büyük hata, mat en iyi', say[0] === 'bk' && ['bl', 'mi', 'mw'].includes(say[9]) && ['be', 'br', 'gr'].includes(say[14]), say);
+  for (const i of [1, 10, 13, 15]) { await git(i); const r = await roz(); t(`${i}. yarım hamle: rozet taşın köşesinde`, r.yer && r.ust && r.ikon !== (i === 15), r); if (i < 15) t(`${i}. yarım hamle: adı yazıyor`, r.yazi.includes(r.ad), r); if (i === 10) await res('hata') } await res('son');
+  let g = await ev(() => [...document.querySelectorAll('[data-mcd]')].map(e => [e.hidden, e.textContent])); t('doğruluk yüzdeleri', g.length === 2 && g.every(x => !x[0] && /^%\d+,\d$/.test(x[1])), g);
+  t('ekrana sığıyor', await ev(() => { const v = document.querySelector('.mcv'); return v.scrollWidth <= innerWidth && v.querySelector('.mcv-a').getBoundingClientRect().bottom <= innerHeight && v.scrollHeight <= innerHeight + 1 }));
+  // rozet belirirken de yerinde (sınıf adı çakışması konumunu bozmasın)
+  await git(0); await ev(() => document.querySelector('[data-mc="ileri"]').click()); const an = []; for (let i = 0; i < 6; i++) { an.push(await ev(() => { const e = document.querySelector('.mcv-rz').getBoundingClientRect(), b = document.querySelector('.mcv-b').getBoundingClientRect(); return Math.round((e.left - b.left) / b.width * 8) + ',' + Math.round((e.top - b.top) / b.height * 8) })); await w(40) } t('belirirken de doğru karede', an.every(x => x === '4,4'), an);
+  await ev(() => document.querySelector('[data-mc="cevir"]').click()); await git(10); const r2 = await roz(); t('tahta dönünce rozet doğru karede', r2.yer && r2.ust, r2); await git(0); t('başlangıçta rozet yok', (await roz()).yok);
+  await ev(() => closeLayer('macv')); await w(300); t('kapanınca Stockfish kapanır', await ev(() => !RVS.sf && !RVS.iz && !RVS.busy));
+
+  // aynı maç oyun incelemesinde aynı kararı alır
+  t('oyun incelemesiyle aynı', await ev(async say => { chNew('local', {}); const mv = _mac.m.split(' '); for (const u of mv) { const m = CC.fromUci(CH.g, u), san = CC.san(CH.g, m); CH.moves.push({ u, m, san }); CC.make(CH.g, m) } const P = rvClassAll(); return P.res.map(r => r && r.c).join() === say.join() }, say));
+  // kapatmak yarıda durdurur, sonra yine açılır
+  await ev(() => { RVS.cache.clear(); macPlay(_mac, 0) }); await w(900); await ev(() => closeLayer('macv')); await w(500); const n0 = await ev(() => RVS.cache.size); await w(1600); t('kapanınca hesap durur', await ev(n => RVS.cache.size === n && !RVS.busy, n0), n0);
+  // ayarlar
+  const gorme = async () => { await ev(() => { RVS.cache.clear(); macPlay(_mac, 0) }); await w(1500); await git(10); const r = await ev(() => ({ y: !document.querySelector('.mcv-rz b') && !RVS.sf, s: document.querySelector('.mcv-s').innerText })); await ev(() => closeLayer('macv')); await w(200); return r };
+  await ev(() => { settings.chessReview = 'off' }); let q = await gorme(); t('rozetler kapalıysa yok, hamle yazıyor', q.y && /5… f6/.test(q.s), q); await ev(() => { settings.chessReview = 'live'; window.LICHESS = { _g: () => ({ st: 'started' }) } }); q = await gorme(); t('Lichess maçı sürerken yok', q.y, q); await ev(() => { delete window.LICHESS; settings.dataSaver = true }); q = await gorme(); t('veri tasarrufunda satranç dışında yok', q.y, q); await ev(() => { settings.dataSaver = false });
+  t('hata yok', !errors.length, errors); console.log(`${ok}/${ok + bad}`); await b.close(); process.exit(bad ? 1 : 0);
+})().catch(e => { console.error('ÇÖKTÜ', e); process.exit(2) });

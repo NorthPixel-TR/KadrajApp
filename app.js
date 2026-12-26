@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100421,APP_VER_RAW="10.4.21";
+const APP_V=100422,APP_VER_RAW="10.4.22";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -2469,7 +2469,7 @@ const APP_GUIDE=`- 5.8: sohbette + › Dosya ile PDF, Word, sunum gibi dosyalar 
 - Bildirim gelmiyorsa (bildirim gelmiyor): telefonun ayarlarından Kadraj'a bildirim izni ver; Ayarlar › Bildirimler ve sohbet'te bildirimler ve "Uygulama kapalıyken de bildir" açık, Sessiz mod kapalı olsun; o sohbet sessize alınmış da olabilir (sohbet başlığı › Sessize al).
 - Birini aramak (kişiyi arama): birebir sohbeti aç, üstteki telefon (sesli) ya da kamera (görüntülü) düğmesine dokun.
 - Klaket ya da video hızlandırmak: izlerken Klaketin sağ ya da sol kenarına basılı tutunca 2x oynar; kendi videonu hızlandırmak için + › Kurgu › Hız (0,5x-3x).
-- Satranç maçını izletmek (arkadaşına maç göndermek): biten satranç maçı oynatılabilir hâlde paylaşılır: maç sonu kartında Paylaş ya da Son maçlar'da maça dokun › Sohbete gönder / Akış'ta paylaş; dokunan kişi maçı hamle hamle izler (duraklat, ileri, geri, 2x, tahtayı çevir, analiz et).
+- Satranç maçını izletmek (arkadaşına maç göndermek): biten satranç maçı oynatılabilir hâlde paylaşılır: maç sonu kartında Paylaş ya da Son maçlar'da maça dokun › Sohbete gönder / Akış'ta paylaş; dokunan kişi maçı hamle hamle, Stockfish'in verdiği hamle rozetleriyle izler; İndir ya da Videosunu indir maçı rozetli, sesli, animasyonlu video (MP4) olarak telefona kaydeder (duraklat, ileri, geri, 2x, tahtayı çevir, analiz et).
 - 5.6: sesli mesaj kaydederken ses dalgası canlı görünür; duraklatıp devam edebilir, duraklatınca göndermeden önce dinleyebilirsin; çöp kutusu siler. En fazla 2 dakika; süre dolunca duraklar, kendiliğinden gitmez.
 - 5.6: sohbette fotoğraf ya da video seçince (ya da yapıştırınca, sürükleyince) göndermeden önce önizleme açılır: Yazı ekle kutusu (her fotoğrafa ayrı), Kırp (köşelerden çek, Tamam; Sıfırla ilk haline döndürür), Döndür, Çiz (renkli kalem, Geri al), "1" düğmesi (bir kez görülsün: karşı taraf bir kez açar, sonra kaybolur; tek fotoğrafta), birden çoksa küçük resimlerden geçiş ve çıkarma; sağ alttaki düğme gönderir, sol üstteki çarpı hiçbir şey göndermeden kapatır.
 - Sohbet ayrıntılarında Medya, Paylaşımlar ve Bağlantılar'ın altındaki Daha eskileri getir düğmesi eski fotoğrafları ve bağlantıları da gösterir.
@@ -7039,7 +7039,7 @@ function rvSf(fen,ms){return new Promise((res,rej)=>{let w=RVS.sf;if(w===false)r
   else if(t.startsWith("bestmove")){clearTimeout(to);RVS.stop=null;let b=null;for(const k of Object.keys(D).sort((a,b)=>b-a))if(!b||D[k].size>b.size)b=D[k];
    b?res([...b].map(([u,s])=>({u,s})).sort((x,y)=>y.s-x.s)):rej(0)}};
  w.postMessage("position fen "+fen);w.postMessage("go depth 12 movetime "+(ms||600))})}
-HOOKS.after.push(()=>{if(RVS.sf&&S.route&&!/^chess/.test(S.route.name)){const f=RVS.stop;if(f)f();else try{RVS.sf.terminate()}catch{}RVS.sf=null}});
+HOOKS.after.push(()=>{if(RVS.sf&&!RVS.iz&&S.route&&!/^chess/.test(S.route.name)){const f=RVS.stop;if(f)f();else try{RVS.sf.terminate()}catch{}RVS.sf=null}});
 function rvLocal(fen){try{const g=CC.fromFen(fen),r=CC.search(g,{all:true,depth:2});return(r.all||[]).map(x=>({u:CC.uci(x.m),s:x.s}))}catch{return null}}
 const rvPut=(M,k,v)=>{if(M.size>1500){let i=0;for(const x of M.keys()){M.delete(x);if(++i>=200)break}}M.set(k,v)};
 function rvAnka(fen){return new Promise(res=>{const t0=Date.now(),w=rvWorker();if(!w)return setTimeout(()=>res(rvLocal(fen)),30);
@@ -7047,7 +7047,7 @@ function rvAnka(fen){return new Promise(res=>{const t0=Date.now(),w=rvWorker();i
  RVS.pend[id]=r=>{clearTimeout(to);if(Date.now()-t0>2600&&RVS.depth>3)RVS.depth--;if(r===undefined)setTimeout(()=>res(rvLocal(fen)),20);else res(r&&r.all)};w.postMessage({id,fen,o:{all:true,depth:RVS.depth}})})}
 /* konumdaki tüm hamlelerin puanı, iyiden kötüye (RVS.cache) */
 async function rvEval(fen,key){if(RVS.cache.has(key))return RVS.cache.get(key);
- let d;try{d=await rvSf(fen)}catch{if(!rvActive())return null;d=await rvAnka(fen)}
+ let d;try{d=await rvSf(fen)}catch{if(!rvActive()&&!RVS.iz)return null;d=await rvAnka(fen)}
  if(d&&d.length)rvPut(RVS.cache,key,d);return d||null}
 
 /* --- oyunun konumları ve sınıflar --- */
@@ -7056,8 +7056,9 @@ function rvPos(){const n=CH.moves.length,st=CH.startFen||"";let P=CH._rvP;
  if(!(P&&P.st===st&&P.n<n&&(!P.n||CH.moves[P.n-1].u===P.lu))){const g=CC.fromFen(CH.startFen||CC.START);P=CH._rvP={st,n:0,lu:"",g,f:[CC.toFen(g)],k:[CC.toFen(g,true)],sd:[g.turn],res:[]}}
  for(let i=P.n;i<n;i++){const m=CC.fromUci(P.g,CH.moves[i].u);if(!m)break;CC.make(P.g,m);P.f.push(CC.toFen(P.g));P.k.push(CC.toFen(P.g,true));P.sd.push(P.g.turn);P.n=i+1;P.lu=CH.moves[i].u}
  return P}
-function rvIsBook(P,j){if(j>=30||CH.startFen)return false;const B=rvBook();return B.has(rvKey(P.k[j+1]))&&(j===0||B.has(rvKey(P.k[j])))}
-function rvClassify(P,i){const u=CH.moves[i]&&CH.moves[i].u;if(!u)return null;
+function rvIsBook(P,j){if(j>=30||P.st)return false;const B=rvBook();return B.has(rvKey(P.k[j+1]))&&(j===0||B.has(rvKey(P.k[j])))}
+/* MV: hamleler; açık oyunda CH.moves, maç izleyicide (mac.js) kendi listesi */
+function rvClassify(P,i,MV=CH.moves){const u=MV[i]&&MV[i].u;if(!u)return null;
  if(rvIsBook(P,i))return{u,c:"bk",fin:true,l:0};
  const gB=CC.fromFen(P.f[i]);const side=gB.turn;const mP=CC.fromUci(gB,u);if(!mP)return null;
  if(CC.legal(gB).length===1)return{u,c:"fo",fin:true,l:0};
@@ -7071,13 +7072,13 @@ function rvClassify(P,i){const u=CH.moves[i]&&CH.moves[i].u;if(!u)return null;
  const sac=th[0]-capV-prV-pre;
  let c=cpl<=0||u===A[0].u?"be":loss<=.02?"ex":loss<=.05?"go":loss<=.10?"in":loss<=.20?"mi":"bl";
  if((c==="be"||(c==="ex"&&cpl<=15))&&sac>=200&&wP>=.45&&(sB>RV_M?mat<=200:sB<600&&mat<600)){c="br";o.st=th[2]}
- if(c==="be"&&A.length>=2){const o2=A.find(x=>x.u!==u);const w2=rvWp(o2.s);const pv=CH.moves[i-1];
+ if(c==="be"&&A.length>=2){const o2=A.find(x=>x.u!==u);const w2=rvWp(o2.s);const pv=MV[i-1];
   const recap=!!(pv&&pv.m&&pv.m.c&&pv.m.t===mP.t);const a=rvAtk(gB.b,mP.f,side^8);const flee=a>=0&&rvSee(gB.b,a,mP.f)>=100;
   const free=!!(mP.c&&rvSee(gB.b,mP.f,mP.t)>=200);const evade=CC.inCheck(gB)&&A.length<=3;
-  if(!/#$/.test(CH.moves[i].san||"")&&wB-w2>=.2&&w2<=.8&&wP>=.25&&!recap&&!flee&&!free&&!evade)c="gr"}
+  if(!/#$/.test(MV[i].san||"")&&wB-w2>=.2&&w2<=.8&&wP>=.25&&!recap&&!flee&&!free&&!evade)c="gr"}
  if(["in","mi","bl"].includes(c)&&i>0){const pr=P.res[i-1];if(!pr)o.fin=false;
   else if((pr.c==="mi"||pr.c==="bl")&&pr.l>=.15&&c!=="in"){const Ap=RVS.cache.get(P.k[i-1]);if(Ap&&Ap.length){const base=1-rvWp(Ap[0].s);if(wB>=base+.15&&wP>=base-.05)c="ms"}}}
- o.om=sP<-RV_M&&sB>=-RV_M;o.mm=sB>RV_M&&sP<=RV_M;if(["in","mi","bl"].includes(c)&&(o.mm||(wB>=.85&&wP<=.62)))c="mw";if(th[0]>=200&&th[0]-pre>=150)o.hg=th[2];o.mate=/#$/.test(CH.moves[i].san||"");
+ o.om=sP<-RV_M&&sB>=-RV_M;o.mm=sB>RV_M&&sP<=RV_M;if(["in","mi","bl"].includes(c)&&(o.mm||(wB>=.85&&wP<=.62)))c="mw";if(th[0]>=200&&th[0]-pre>=150)o.hg=th[2];o.mate=/#$/.test(MV[i].san||"");
  o.c=c;return o}
 const rvR=(P,i)=>{const r=P.res[i];return r||null};
 function rvClassAll(){const P=rvPos();for(let i=0;i<P.n;i++){const r=P.res[i];if(r&&r.fin&&r.u===CH.moves[i].u)continue;let x=null;try{x=rvClassify(P,i)}catch(e){console.warn("rv",e)}P.res[i]=x||undefined}return P}
@@ -7334,6 +7335,7 @@ CSND.play=function(kind){if(settings.chessSound===false)return;let c;try{c=this.
  else if(kind==="bad"){tone(t,150,.17,.08,"square");tone(t,155,.17,.05,"sawtooth")}
  else if(kind==="premove")knock(t,{f:2300,v:.4,body:0,len:.05});
  else if(kind==="low"){tone(t,1760,.08,.05,"square");tone(t+.12,1760,.08,.05,"square")}};
+CSND.uret=CSND.play;/* üretilen sesin kendisi (sarmalayıcılar olmadan): macvid.js videoya bununla çizer */
 const chSoundForBase60=chSoundFor;
 chSoundFor=function(m,st){if(st&&st.over)return CSND.play(st.check||CC.inCheck(CH.g)?"check":m.c?"capture":"move");if(st&&st.check)return CSND.play("check");if(m.pr)return CSND.play("promote");return chSoundForBase60(m,st)};
 /* oyun başlarken */
@@ -12994,7 +12996,7 @@ function k84Card(){const c=$("#cOv .c6end");if(!c||c._k84)return;c._k84=1;c.clas
  if(c.classList.contains("win")){const ic=c.querySelector(".c6e-ic");if(ic&&!ic.querySelector(".k84r")){const r=document.createElement("i");r.className="k84r";ic.prepend(r)}}}
 {const f=chOver;chOver=async function(...a){const r=await f.apply(this,a);try{chEndFx();k84Card()}catch(e){console.warn("k84",e)}return r}}
 {const f=chDraw;chDraw=function(...a){const r=f.apply(this,a);try{if(CH&&CH.over&&CH.view==null)chEndFx()}catch{}return r}}
-function k84Snd(kind){const c=CSND.ctx,out=CSND.out;if(!c||!out)return;const t=c.currentTime+.02;
+function k84Snd(kind,c=CSND.ctx,out=CSND.out){if(!c||!out)return;const t=c.currentTime+.02;
  const bell=(t0,fr,d,v)=>{[[1,v,"sine"],[2.01,v*.28,"sine"],[3,v*.12,"triangle"]].forEach(([m,vv,ty])=>{const o=c.createOscillator(),g=c.createGain();o.type=ty;o.frequency.value=fr*m;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vv,t0+.008);g.gain.exponentialRampToValueAtTime(.0008,t0+d/m);o.connect(g);g.connect(out);o.start(t0);o.stop(t0+d+.05)})};
  const pad=(t0,fr,d,v,ty,lp)=>{const o=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();o.type=ty||"sawtooth";o.frequency.value=fr;f.type="lowpass";f.frequency.setValueAtTime(lp||1400,t0);f.frequency.exponentialRampToValueAtTime(260,t0+d);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.04);g.gain.exponentialRampToValueAtTime(.0008,t0+d);o.connect(f);f.connect(g);g.connect(out);o.start(t0);o.stop(t0+d+.05)};
  const thud=(t0,fr,v)=>{const o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.setValueAtTime(fr,t0);o.frequency.exponentialRampToValueAtTime(fr*.45,t0+.25);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.005);g.gain.exponentialRampToValueAtTime(.001,t0+.3);o.connect(g);g.connect(out);o.start(t0);o.stop(t0+.35)};
@@ -13759,7 +13761,7 @@ function k92Fx(){const fx=$("#cFx");if(!fx||!CH||!CH.over||!CH.g)return;const o=
  if(ws!=null){const x=document.createElement("i");x.className="k84t wi"+(sqXY(ws)[1]<2?" dn":"");x.style.transform=tf(ws);x.innerHTML="<span>Kazanan</span>";fx.appendChild(x)}}
 /* 9.2.4: oyun sonu sesi tek kez ve doğru: mat hamlesinde "end" ve chOver'da "lose" art arda çalıyordu; yüklenen seslerde kaybedince kazanma sesi de çalıyordu.
    Bot/çevrim içi oyunda oyun sonu sesi kendi sonucuna göre seçilir (kazandın "end", kaybettin "lose", berabere "draw") ve 2,5 sn içinde ikincisi yutulur. */
-{const f=CSND.play;let last=0;CSND.play=function(k){if(k==="end"||k==="lose"||k==="draw"){const o=CH&&CH.over;
+{const f=CSND.play;let last=0;/* ham: maç izleyicinin sesi, açık oyunun sonucuna karışmaz */CSND.play=function(k,ham){if(!ham&&(k==="end"||k==="lose"||k==="draw")){const o=CH&&CH.over;
  if(o&&CH.mode!=="puzzle"&&CH.mode!=="local"&&!chwOn()){const t=Date.now();if(t-last<2500)return;last=t;k=o.result==="1/2"?"draw":(o.result==="1-0")===(CH.my===0)?"end":"lose"}}
  return f.call(this,k)}}
 /*}@js:9200*/
@@ -14128,7 +14130,7 @@ function macHtml(m,id){const e=macOk(m)&&macEnd(m);if(!e)return"<i>Maç gösteri
  return`<button type="button" class="mcy" data-mac="${esc(id||"")}" aria-label="${esc("Maçı izle: "+macTxt(m))}"><span class="mcy-b">${chMini(e.fen,fl)}<span class="mcy-p">${I("play")}</span></span><span class="mcy-t"><b>${esc(macWho(m))}</b><small>${esc(macNm(m.w))} – ${esc(macNm(m.b))}</small><small>${e.n} hamle · dokun, izle</small></span></button>`}
 const me_un=()=>(P(S.uid)||{}).username||"";
 let macP=null;function macLoad(){return macP||(macP=new Promise((res,rej)=>{const s=document.createElement("script"),no=()=>{macP=null;s.remove();rej(Error("mac.js"))};s.src="mac.js?v="+APP_V;s.onload=()=>window.MAC?res():no();s.onerror=no;document.head.appendChild(s)}))}
-function macPlay(m,flip){if(!macOk(m)||!macEnd(m))return toast("Maç gösterilemiyor.");const t=macTemiz(m);if(flip==null)flip=t.b==="@"+me_un()&&t.w!==t.b;macLoad().then(()=>window.MAC.open(t,{flip:!!flip})).catch(()=>toast("Maç açılamadı. İnternetini kontrol et."))}
+function macPlay(m,flip,vid){if(!macOk(m)||!macEnd(m))return toast("Maç gösterilemiyor.");const t=macTemiz(m);if(flip==null)flip=t.b==="@"+me_un()&&t.w!==t.b;macLoad().then(()=>window.MAC.open(t,{flip:!!flip,vid})).catch(()=>toast("Maç açılamadı. İnternetini kontrol et."))}
 ACT.macus=()=>macPlay(MAC_US,1);
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-mac]");if(!b||MS)return;const k=b.dataset.mac;e.preventDefault();if(k.startsWith("p:")){e.stopPropagation();const p=postById(k.slice(2));if(p)macPlay(p.mac);return}const m=currentMsgs().find(x=>x.id===k);if(m)macPlay(m.mac)},true);
 /* Son maçlar kaydından ve biten oyundan maç bilgisi */
@@ -14140,9 +14142,9 @@ function macCH(){try{if(!CH||!CH.over||CH.startFen||CH.over.reason==="iptal"||![
  return macOk(m)&&macEnd(m)?m:null}catch(e){console.warn("mac",e);return null}}
 /* cs: maç sonu kartından (Akış resmi chShare'inki) */
 function macShare(m,cs,flip){const l=sheet("macp","Maç",`<div class="mcs"><div class="mcs-t">${chMini(macEnd(m).fen,flip)}<div><b>${esc(macWho(m))}</b><small>${esc(macNm(m.w))} – ${esc(macNm(m.b))}</small><small>${macEnd(m).n} hamle</small></div></div></div>
- ${$('#overlay [data-layer="macv"]')?"":`<button type="button" class="opt" data-mcs="iz">${I("play")}Maçı izle</button>`}<button type="button" class="opt" data-mcs="so">${I("send")}Sohbete gönder</button><button type="button" class="opt" data-mcs="ak">${I("image")}Akış'ta paylaş</button>${cs||$('#overlay [data-layer="macv"]')?"":`<button type="button" class="opt" data-mcs="an">${I("anboard")}Analiz tahtasında aç</button>`}`);
+ ${$('#overlay [data-layer="macv"]')?"":`<button type="button" class="opt" data-mcs="iz">${I("play")}Maçı izle</button>`}<button type="button" class="opt" data-mcs="so">${I("send")}Sohbete gönder</button><button type="button" class="opt" data-mcs="vi">${I("dl708")}Videosunu indir</button><button type="button" class="opt" data-mcs="ak">${I("image")}Akış'ta paylaş</button>${cs||$('#overlay [data-layer="macv"]')?"":`<button type="button" class="opt" data-mcs="an">${I("anboard")}Analiz tahtasında aç</button>`}`);
  l.addEventListener("click",async e=>{const b=e.target.closest("[data-mcs]");if(!b)return;const a=b.dataset.mcs;closeLayer("macp");
-  if(a==="iz")return macPlay(m,flip);if(a==="an"){closeLayer("chh");return anGo({moves:m.m.split(" "),flip:!!flip})}
+  if(a==="iz")return macPlay(m,flip);if(a==="vi")return $('#overlay [data-layer="macv"]')?MAC.vid():macPlay(m,flip,1);if(a==="an"){closeLayer("chh");return anGo({moves:m.m.split(" "),flip:!!flip})}
   if(!guard())return;if(a==="so")return fwdSheet({mac:macTemiz(m),_yeni:1});
   if(cs)await chShare();else await macAkis(m,flip);if(S.cmp&&S.cmp.kind==="photo"){S.cmp.mac=macTemiz(m);S.cmp._mi=S.cmp.img}})}
 async function macAkis(m,flip){closeLayer("chh");closeLayer("macv");const W=1080,cv=document.createElement("canvas");cv.width=W;cv.height=1350;const x=cv.getContext("2d"),th=CTHEMES[chThKey()]||CTHEMES.kadraj,z=W/8,g=CC.fromFen(macEnd(m).fen);
