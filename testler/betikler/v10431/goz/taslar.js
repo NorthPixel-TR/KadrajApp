@@ -1,4 +1,4 @@
-const {chromium}=require('playwright'),fs=require('fs');const {open}=require('/home/user/kadrajapp/testler/betikler/m70/lib.js');
+const {chromium}=require('playwright'),fs=require('fs');const {open}=require('../../m70/lib.js');
 (async()=>{const K=await open(500,800,{});const kd=await K.p.evaluate(()=>{const o={};for(const s in PSETS){o['kadraj_'+s]=PSETS[s].img}return o});await K.b.close();
 const S={};const D='lila/public/piece/';for(const s of fs.readdirSync(D)){const fl=fs.readdirSync(D+s);const o={};for(const c of['w','b'])[...'PNBRQK'].forEach((q,i)=>{const id=(c==='b'?8:0)+i+1;let f=fl.find(x=>x.startsWith(c+q+'.'));if(!f&&s==='mono')f=fl.find(x=>x.startsWith(q+'.'));if(f){const e=f.split('.').pop();o[id]='data:image/'+(e==='svg'?'svg+xml':e)+';base64,'+fs.readFileSync(D+s+'/'+f).toString('base64')}});if(Object.keys(o).length===12&&s!=='mono'&&s!=='disguised')S[s]=o}
 for(const s in kd)S[s]=kd[s];console.log(Object.keys(S).length,Object.keys(kd),Object.keys(kd.kadraj_kadraj||{}).join());
