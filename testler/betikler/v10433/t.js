@@ -16,6 +16,7 @@ const W = +process.argv[2] || 600, DARK = process.argv.includes('dark'), UI = pr
   await ev(() => chMenu()); await w(500); t(await ev(() => document.querySelectorAll('#overlay [data-act="chps"]').length === 3), 'oyun menüsünde üç takım'); await cek('menu');
   await ev(() => document.querySelector('#overlay [data-act="chps"][data-v="merida"]').click()); await ev(() => closeAll()); await w(700); t(await resim('merida'), 'oyun içinde Merida oldu'); await cek('merida');
   t(await ev(async () => { const c = document.createElement('canvas'); c.width = c.height = 90; const i = await loadImg(chPimg(5)); const x = c.getContext('2d'); x.drawImage(i, 0, 0, 90, 90); return x.getImageData(0, 0, 90, 90).data.some(v => v) }), 'paylaşma resmine de çizilebiliyor');
+  for (const k of ['cburnett', 'merida', 'yumusak']) { await ev(k => { settings.pieces = k; saveSettings() }, k); await p.reload(); await w(1500); t(await ev(k => settings.pieces === k && chPsKey() === k && LS.get('kadraj_settings').pieces === k, k), 'kapatıp açınca kalıyor: ' + k) }
   t(await ev(() => /Cburnett/.test(APP_GUIDE)), 'Rota biliyor'); t(!errors.length, 'hata yok ' + errors.slice(0, 3).join(' | '));
   console.log(`${ok}/${n}`); await b.close(); process.exit(ok === n ? 0 : 1)
 })();
