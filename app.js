@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100502,APP_VER_RAW="10.5.2";
+const APP_V=100503,APP_VER_RAW="10.5.3";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -2480,6 +2480,7 @@ const APP_GUIDE=`- Ekranda kar: kışın sohbette mesaj kutusunun üstünde kar 
 - Sohbette en üste çıkınca daha eski mesajlar kendiliğinden gelir (sohbetin başına kadar); Sohbette ara'da "Daha eskilerde ara" düğmesi var.
 - Akış'ta ve paylaşım sayfasında fotoğrafı iki parmakla aç: yakınlaşır, bırakınca yerine döner.
 - 5.5: sohbette art arda atılan fotoğraflar ızgarada yan yana durur. Fotoğrafa dokununca tam ekran açılır: yana kaydır (diğer fotoğraflar), iki parmak ya da çift dokunma (yakınlaştır), aşağı ya da yukarı çek (kapat); altta Kaydet, İlet, Yanıtla. Büyük fotoğrafların net hâli tam ekranda kendiliğinden iner (üstte "Net" yazar); veri tasarrufu açıksa inmez.
+- Tarihe git (takvim): sohbette eski bir günün mesajlarına gitmek, eski mesajları tarihe göre bulmak için mesajların arasındaki tarih yazısına dokun ya da Sohbet ayrıntıları › Tarihe git; takvimden günü seç.
 5.3 Sandıras: Sohbet ayrıntıları › Sohbet karnesi (kim çok yazıyor, en sık kelimeler, saat haritası, cevap hızı; sohbete gönderilebilir).
 Kadraj bir sosyal uygulamadır (Firebase üzerinde çalışır, herkes kendi e-postasıyla hesap açar). Alt dok: Akış, Keşfet, ortada + (Oluştur), Sohbet, Ben.
 - Oluştur (+): Fotoğraf, Klaket (kısa video, Kadraj'da Reels'in adı), Hikâye, Not (renkli zeminde yazı), Anket (2-4 seçenek), Çizim (parmakla).
@@ -8933,7 +8934,7 @@ function chatInfo(key){key=key||(S.route.params&&S.route.params.key);if(!key)ret
    :`<div class="ci-top"><span class="av" style="--s:92px"><img src="${esc(groupAv(c,k.cid))}" alt=""></span><div class="nm">${esc(c.name||"Grup")}</div><div class="sub">${(c.members||[]).length} üye</div></div>`;
   const acts=`<div class="ci-acts">${dm?`<button data-ci="prof"><span>${I("users")}</span>Profil</button>`:`<button data-ci="members"><span>${I("users")}</span>Üyeler</button>`}<button data-ci="search"><span>${I("search")}</span>Ara</button><button data-ci="mute" class="${muted?"on":""}"><span>${I(muted?"mute":"bell")}</span>${muted?"Sesi aç":"Sessize al"}</button><button data-ci="more"><span>${I("more")}</span>Seçenekler</button></div>`;
   const row=(id,ic,col,t,sub,extra)=>`<button class="ci-row" data-ci="${id}"><span class="ic" style="background:${col}">${I(ic)}</span><span class="t"><b>${t}</b>${sub?`<small>${sub}</small>`:""}</span>${extra||I("next")}</button>`;
-  const rows=`<div class="ci-list">${row("theme","palette","linear-gradient(135deg,#7c3aed,#ec4899)","Tema","Sohbet rengi ve duvar kağıdı: "+esc(th))}${row("nick","type","#0C7A63","Takma adlar",nicks?nicks+" takma ad":"Bu sohbette kime ne denileceğini seç")}${dm?row("priv","lock","#1d4ed8","Gizlilik ve güvenlik",iBlocked(uid)?"Engelledin":"Engelle, görüldü bilgisi"):""}${dm&&!iBlocked(uid)?row("gel","bell","linear-gradient(135deg,#16a34a,#0891b2)","Gelince haber ver",gelOn(uid)?"Açık. @"+esc(p.username)+" Kadraj'ı açınca bildirim gelir":"Kadraj'ı açınca sana bildirim gelsin",`<span class="gel-sw${gelOn(uid)?" on":""}" aria-hidden="true"><i></i></span>`):""}${row("pl","music","linear-gradient(135deg,#db2777,#f59e0b)","Ortak liste",plCount(c)?plCount(c)+" şarkı":"Birlikte dinleyeceğiniz şarkılar")}${!dm?row("rpop","spark","linear-gradient(135deg,#4F46E5,#7c3aed)","Rota araya girsin",c.rotaOff?"Kapalı. Rota yalnızca @rota yazınca gelir":"Açık. Rota ara sıra sohbete kendiliğinden katılır",`<span class="gel-sw${c.rotaOff?"":" on"}" aria-hidden="true"><i></i></span>`):""}${row("pn","cal","linear-gradient(135deg,#0891b2,#4F46E5)","Planlar",esc(pnSub(c)))}${row("star","star","linear-gradient(135deg,#f59e0b,#eab308)","Yıldızlı mesajlar",starOf(key).length?starOf(key).length+" mesaj":"Basılı tut › Yıldızla")}${row("krn","krn93","linear-gradient(135deg,#0095F6,#7c3aed)","Sohbet karnesi","Kim çok yazıyor, en sık kelimeler, gece kuşu")}${dm?row("group","add","#d97706","Grup sohbeti oluştur","@"+esc(p.username)+" ile birlikte"):row("album","image","#ea580c","Ortak albüm",albSub(k.cid))}</div>`;
+  const rows=`<div class="ci-list">${row("theme","palette","linear-gradient(135deg,#7c3aed,#ec4899)","Tema","Sohbet rengi ve duvar kağıdı: "+esc(th))}${row("nick","type","#0C7A63","Takma adlar",nicks?nicks+" takma ad":"Bu sohbette kime ne denileceğini seç")}${dm?row("priv","lock","#1d4ed8","Gizlilik ve güvenlik",iBlocked(uid)?"Engelledin":"Engelle, görüldü bilgisi"):""}${dm&&!iBlocked(uid)?row("gel","bell","linear-gradient(135deg,#16a34a,#0891b2)","Gelince haber ver",gelOn(uid)?"Açık. @"+esc(p.username)+" Kadraj'ı açınca bildirim gelir":"Kadraj'ı açınca sana bildirim gelsin",`<span class="gel-sw${gelOn(uid)?" on":""}" aria-hidden="true"><i></i></span>`):""}${row("pl","music","linear-gradient(135deg,#db2777,#f59e0b)","Ortak liste",plCount(c)?plCount(c)+" şarkı":"Birlikte dinleyeceğiniz şarkılar")}${!dm?row("rpop","spark","linear-gradient(135deg,#4F46E5,#7c3aed)","Rota araya girsin",c.rotaOff?"Kapalı. Rota yalnızca @rota yazınca gelir":"Açık. Rota ara sıra sohbete kendiliğinden katılır",`<span class="gel-sw${c.rotaOff?"":" on"}" aria-hidden="true"><i></i></span>`):""}${row("pn","cal","linear-gradient(135deg,#0891b2,#4F46E5)","Planlar",esc(pnSub(c)))}${row("star","star","linear-gradient(135deg,#f59e0b,#eab308)","Yıldızlı mesajlar",starOf(key).length?starOf(key).length+" mesaj":"Basılı tut › Yıldızla")}${row("dg","dg53","#0B7285","Tarihe git","Takvimden bir gün seç, o günkü mesajlara git")}${row("krn","krn93","linear-gradient(135deg,#0095F6,#7c3aed)","Sohbet karnesi","Kim çok yazıyor, en sık kelimeler, gece kuşu")}${dm?row("group","add","#d97706","Grup sohbeti oluştur","@"+esc(p.username)+" ile birlikte"):row("album","image","#ea580c","Ortak albüm",albSub(k.cid))}</div>`;
   const hid=(S.hidden&&S.hidden.msgs)||{};const hc=((S.hidden&&S.hidden.chats)||{})[k.cid]||0;const msgs=(S.msgs||[]).filter(m=>m&&!m.del&&!m.sys&&!(m.id&&hid[m.id])&&!(hc&&m.at<=hc)&&!(m.sch&&m.at>now()&&m.from!==S.uid));
   const media=msgs.filter(m=>!m.once&&(m.img||m.video)).reverse(),posts=msgs.filter(m=>m.post&&postById(m.post)&&canSee(postById(m.post))&&!capLocked(postById(m.post))).reverse();
   const links=[];for(const m of msgs.slice().reverse())for(const x of lkWrap(m.text||"",esc).matchAll(/class="klk" href="([^"]+)"/g))if(links.length<60)links.push({u:x[1].replace(/&amp;/g,"&"),m});
@@ -8964,6 +8965,7 @@ function ciAct(a,key,k,paint){const c=S.chats[k.cid]||{};
  if(a==="pl")return plSheet(key);
  if(a==="star"){closeLayer("cinfo");return starSheet(key)}
  if(a==="krn"){closeLayer("cinfo");return krnGo(key)}
+ if(a==="dg"){closeLayer("cinfo");return dgOpen(key)}
  if(a==="gel")return gelSet(k.uid,!gelOn(k.uid)).then(()=>paint());
  if(a==="rpop"){if(!guard())return;const off=c.rotaOff?0:1;S.chats[k.cid]={...c,rotaOff:off};return write(()=>DB.update("chats/"+k.cid,{rotaOff:off})).then(ok=>{if(!ok)S.chats[k.cid]=c;else{const nm=(me().name||me().username||"").trim();sendMessage(key,{text:`${nm} ${off?"Rota'nın araya girmesini kapattı":"Rota'nın araya girmesini açtı"}`,sys:"rpop"}).catch(()=>{})}paint()})}
  if(a==="mute"){const on=!chatMuted(k.cid);chatMuteSet(k.cid,on);vib(12);toast(on?"Sohbet sessize alındı: bildirim gelmez":"Sohbetin sesi açıldı");return paint()}
@@ -14406,3 +14408,27 @@ function karSupur(X,Y,bas,fare){const e=KAR.el;if(!e||!e.isConnected){KAR.p=null
  addEventListener("scroll",e=>{if(KZ&&e.target===KZ.ms)karUyan()},o);addEventListener("pagehide",kzYaz);document.addEventListener("visibilitychange",()=>{if(document.hidden)kzYaz()})}
 HOOKS.after.push(()=>{requestAnimationFrame(karBak)});
 /*}@js:10426*/
+/*@js:10503{*/
+/* 10.5.3 Tarihe git: mesajların arasındaki tarih yazısına dokununca ya da Sohbet ayrıntıları › Tarihe git'ten takvim açılır; güne dokununca o günün ilk
+   mesajına gidilir (yoksa ondan sonraki ilk mesaja). Yüklü mesajlardan eski bir gün seçilirse eskLoad ile (en çok 10 kez 300) okunur; başka okuma yok. */
+IP.dg53='<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4M8.5 15.2h6.5M12.8 13l2.2 2.2-2.2 2.2"/>';
+const dgGun=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()};
+/* gizlenen ve zamanı gelmemiş mesajlar sayılmaz */
+function dgMsgs(key){const k=keyInfo(key),h=S.hidden||{},hid=h.msgs||{},hc=(h.chats||{})[k.cid]||0;return currentMsgs().filter(m=>m&&m.id&&!hid[m.id]&&!(hc&&m.at<=hc)&&m.at<=now())}
+function dgOpen(key,t){key=key||(S.route.params&&S.route.params.key);if(!key||S.route.name!=="chat")return;const L=dgMsgs(key);if(!L.length)return toast("Bu sohbette henüz mesaj yok.");
+ const say={};for(const m of L){const g=dgGun(m.at);say[g]=(say[g]||0)+1}
+ const esk=keyInfo(key).type!=="bot"&&eskCan(),ilk=dgGun(L[0].at),bug=dgGun(now()),sec=dgGun(t||L[L.length-1].at);let a=new Date(sec);a=new Date(a.getFullYear(),a.getMonth(),1);
+ const l=sheet("dg","Tarihe git",'<div class="dg53"></div>'),b=$(".dg53",l),ay=(d,n)=>new Date(d.getFullYear(),d.getMonth()+n,1);
+ const ciz=()=>{const y=a.getFullYear(),m=a.getMonth(),bos=(a.getDay()+6)%7,son=new Date(y,m+1,0).getDate(),geri=esk||a.getTime()>ilk,ileri=ay(a,1).getTime()<=bug;let h="";
+  for(let i=0;i<bos;i++)h+="<i></i>";
+  for(let g=1;g<=son;g++){const u=new Date(y,m,g).getTime(),n=say[u],ok=n||(esk&&u<ilk);h+=`<button type="button" data-dg="${u}"${ok?"":" disabled"} class="${n?"v":""}${u===bug?" bg":""}${u===sec?" sc":""}" aria-label="${g} ${esc(a.toLocaleDateString("tr-TR",{month:"long"}))}${n?", "+n+" mesaj":""}">${g}</button>`}
+  b.innerHTML=`<div class="dg53-t"><button type="button" class="ib plain" data-dgay="-1" aria-label="Önceki ay"${geri?"":" disabled"}>${I("prev")}</button><b>${esc(a.toLocaleDateString("tr-TR",{month:"long",year:"numeric"}))}</b><button type="button" class="ib plain" data-dgay="1" aria-label="Sonraki ay"${ileri?"":" disabled"}>${I("next")}</button></div>
+  <div class="dg53-g">${["Pt","Sa","Ça","Pe","Cu","Ct","Pz"].map(x=>`<small>${x}</small>`).join("")}${h}</div><p class="muted">${esk?"Noktalı günlerde mesaj var. Daha eski günler seçince aranır.":"Noktalı günlerde mesaj var."}</p>`};
+ b.onclick=e=>{const x=e.target.closest("[data-dgay]"),g=e.target.closest("[data-dg]");if(x&&!x.disabled){a=ay(a,+x.dataset.dgay);ciz()}else if(g&&!g.disabled){closeLayer("dg");dgGit(key,+g.dataset.dg)}};ciz()}
+async function dgGit(key,t){const burda=()=>S.route.name==="chat"&&S.route.params.key===key,bot=keyInfo(key).type==="bot";let soyle=0;
+ for(let i=0,n=0;!bot&&i<80&&n<10&&burda()&&S.msgs.length&&S.msgs[0].at>=t&&eskCan();i++){if(ESK.busy){await sleep(100);continue}if(!soyle++)toast("O güne gidiliyor…");n++;const t0=S.msgs[0].at,k=await eskLoad(300);
+  if(k<0)return toast("Eski mesajlar alınamadı. İnternetini kontrol et.");if(k>0&&burda()&&S.mw&&!(S.mw.from>0)){S.mw.from=t0;S.mw.keep=1}}
+ if(!burda())return;const L=dgMsgs(key).filter(m=>!m.sys),m=L.find(x=>x.at>=t)||L[L.length-1];if(!m)return;
+ if(dgGun(m.at)!==t)toast("O gün mesaj yok. En yakını: "+trDate(new Date(m.at),{day:"numeric",month:"long"}));return goMsg(key,m.id,m.at)}
+document.addEventListener("click",e=>{const x=S.route&&S.route.name==="chat"&&e.target.closest&&e.target.closest('#msgs .stamp[data-k^="t-"]');if(!x)return;const id=x.dataset.k.slice(2),m=currentMsgs().find(q=>(q.id||String(q.at))===id);dgOpen(S.route.params.key,m&&m.at)});
+/*}@js:10503*/
