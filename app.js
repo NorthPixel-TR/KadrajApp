@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100501,APP_VER_RAW="10.5.1";
+const APP_V=100502,APP_VER_RAW="10.5.2";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -13776,7 +13776,9 @@ function sfMove(fen,lv,pos,cap){const P=SF_LV[lv]||SF_LV[1],run=async()=>{const 
  const p=(SFQ||Promise.resolve()).catch(()=>{}).then(run);SFQ=p;return p}
 {const f=chBubble;chBubble=function(){if(CH&&CH.mode==="bot"&&!chcOn())return;return f.apply(this,arguments)}}
 {const f=botFace;botFace=function(size=56){if(CH&&CH.mode==="bot"&&!chcOn()&&S.route&&/^chess/.test(S.route.name))return CH.anka?`<img class="sfav shk" src="img/shark5-k.svg?v=1" alt="Shark" width="${size}" height="${size}">`:`<img class="sfav" src="img/stockfish.jpg" alt="Stockfish" width="${size}" height="${size}">`;return f.apply(this,arguments)}}
-HOOKS.after.push(()=>{try{if(S.route&&/^chess/.test(S.route.name))sfInit()}catch(e){}});
+/* 10.5.2: satranç sayfası açılınca iki motor da arkada ısınır (dosyaları iner, beyinleri kurulur); yoksa ilk hamle bunları bekliyordu */
+function chIsit(){if(!SFW){const w=sfInit();if(w)w.postMessage("isready")}if(CWK===null){CWK=cwStart();if(CWK&&CWA)CWK.postMessage({id:-1,fen:CC.START,o:{depth:4,time:60,book:false}})}}
+HOOKS.after.push(()=>{if(S.route&&/^chess/.test(S.route.name)&&(!SFW||CWK===null))setTimeout(()=>{try{chIsit()}catch(e){}},250)});
 /*}*/
 /*@js:9200{*/
 /* 9.2.0: maç sonu chess.com gibi: şahlar zıplamaz/devrilmez. Kaybedenin karesi kırmızı yanar + üstünde beyaz "Şah mat" hapı,

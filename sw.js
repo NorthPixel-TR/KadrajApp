@@ -13,7 +13,8 @@ self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;c
  if(/\.apk$/i.test(u.pathname))return;
  /* 5.7.4: hazır fotoğraflar (img/, reels/*.jpg) hiç değişmez: önce önbellekten. Videolara (mp4) karışılmaz, tarayıcı parça parça (Range) kendisi indirir. */
  if(/\/(img|reels)\/[^/]+\.mp4$/i.test(u.pathname))return;
- if(/\/(img|reels)\/[^/]+\.(jpe?g|png|webp)$/i.test(u.pathname)){e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>{if(res&&res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(r,cp)).catch(()=>{})}return res})));return}
+ /* 10.5.2: satranç taşları (img/taslar) ve Stockfish'in dosyaları da (7 MB) öyle; önceden her açılışta yeniden soruluyordu. Bu dosyaların içeriği değişirse adı da değişmeli. */
+ if(/\/(img|reels)\/[^/]+\.(jpe?g|png|webp)$/i.test(u.pathname)||/\/img\/.+\.svg$/i.test(u.pathname)||/\/stockfish\/sf\.(js|wasm)$/.test(u.pathname)){e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>{if(res&&res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(r,cp)).catch(()=>{})}return res})));return}
  /* 6.4.7: uygulamanın kodu app.js?v=<sürüm> (6.4.8'den beri stili app.css?v=); aynı sürüm hiç değişmez: önce önbellekten (telefon derlenmiş kodu da saklar), eski sürümler silinir. */
  if(/\/app\.(js|css)$/.test(u.pathname)&&u.searchParams.get("v")){const nm=u.pathname.split("/").pop();e.respondWith(caches.open(C).then(c=>c.match(r).then(m=>m||fetch(r).then(res=>{if(res&&res.ok){const cp=res.clone();
   c.keys().then(ks=>Promise.all(ks.filter(k=>new URL(k.url).pathname.endsWith("/"+nm)&&k.url!==r.url).map(k=>c.delete(k)))).then(()=>c.put(r,cp)).catch(()=>{})}return res}).catch(e=>c.match(r,{ignoreSearch:true}).then(m=>{if(m)return m;throw e})))));return}
