@@ -6,7 +6,7 @@ async function open(W,H,{dark=false,ui=process.env.UI||"vizor",touch=true,anim="
  const errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.route('**/*',r=>{const u=r.request().url();
   if(u.startsWith(BASE)){const q=decodeURIComponent(new URL(u).pathname);if(q==='/'||q==='/index.html')return r.fulfill({body:fs.readFileSync(HTML),contentType:'text/html; charset=utf-8'});
-   if((process.env.KBLOCK||'').split(',').includes(q))return r.fulfill({status:404,body:''});const f=path.join(path.dirname(HTML),q);if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({body:fs.readFileSync(f),...(/\.js$/.test(q)?{contentType:'text/javascript'}:{})});return r.fulfill({status:404,body:''})}
+   if((process.env.KBLOCK||'').split(',').includes(q))return r.fulfill({status:404,body:''});const f=path.join(path.dirname(HTML),q);if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({body:fs.readFileSync(f),...(/\.js$/.test(q)?{contentType:'text/javascript'}:/\.svg$/.test(q)?{contentType:'image/svg+xml'}:{})});return r.fulfill({status:404,body:''})}
   if(u.startsWith('data:')||u.startsWith('blob:'))return r.continue();return r.abort()});
  await p.goto(BASE+'index.html');await p.waitForTimeout(1500);
  /* 10.4.8: yerel veritabanı her şeyi kabul eder, Firestore etmez. Reddedilecek ya da orada farklı sonuç verecek yazmalar errors'a "FS: …" diye düşer */
