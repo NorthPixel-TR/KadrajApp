@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100433,APP_VER_RAW="10.4.33";
+const APP_V=100500,APP_VER_RAW="10.5.0";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -33,7 +33,7 @@ const versionCode=s=>{const raw=String(s??"");const m=raw.match(/^(\d+)\.(\d+)(?
 const verShow=s=>{const code=versionCode(s),mapped=PUBLIC_VER_MAP[code];if(mapped)return mapped;if(code>=70300&&code<80000){const minor=Math.floor(code/100)%100,patch=code%100;return`4.${minor+27}${patch?"."+patch:""}`}if(code>=80000&&code<90000){const minor=Math.floor(code/100)%100,patch=code%100;return`4.${minor+4}${patch?"."+patch:""}`}if(code>=90000&&code<100000){const minor=Math.floor(code/100)%100,patch=code%100;return`5.${minor}${patch?"."+patch:""}`}if(code>=100000&&code<110000){const minor=Math.floor(code/100)%100,patch=code%100;return`6.${minor}${patch?"."+patch:""}`}return String(s??"").replace(/^(\d+)/,(m,a)=>String(Math.max(0,+a-VER_OFF)))};
 const APP_PUBLIC_VER=PUBLIC_VER_MAP[APP_V]||verShow(APP_VER_RAW),APP_VER=APP_PUBLIC_VER;
 /* Güncelleme adları (sahibinin isteği, 6.0.5): her ara sürümün bir adı var, Türkiye'nin rüzgârları. Yeni ara sürümde buraya sıradakini ekle. */
-const VER_NAMES={104:"Geyik",103:"Honaz",102:"Kavrun",101:"Altıparmak",100:"Karçal",99:"Bolkar",98:"Medetsiz",97:"Kızlar Sivrisi",96:"Demirkazık",95:"Verçenik",94:"Tendürek",93:"Sandıras",90:"Toros",89:"Spil",88:"Tahtalı",87:"Kızıldağ",86:"Karacadağ",85:"Bozdağ",84:"Akdağ",83:"Ilgaz",82:"Aladağlar",81:"Bolkar",80:"Hasandağı",79:"Munzur",78:"Cilo",77:"Süphan",76:"Palandöken",75:"Nemrut",74:"Ağrı",73:"Kaçkar",72:"Erciyes",71:"Uludağ",70:"Samyeli",60:"Poyraz",61:"Lodos",62:"Karayel",63:"Yıldız",64:"Keşişleme",65:"Kıble",66:"Gündoğusu",67:"Günbatısı",68:"Meltem",69:"Bora"};
+const VER_NAMES={105:"Köroğlu",104:"Geyik",103:"Honaz",102:"Kavrun",101:"Altıparmak",100:"Karçal",99:"Bolkar",98:"Medetsiz",97:"Kızlar Sivrisi",96:"Demirkazık",95:"Verçenik",94:"Tendürek",93:"Sandıras",90:"Toros",89:"Spil",88:"Tahtalı",87:"Kızıldağ",86:"Karacadağ",85:"Bozdağ",84:"Akdağ",83:"Ilgaz",82:"Aladağlar",81:"Bolkar",80:"Hasandağı",79:"Munzur",78:"Cilo",77:"Süphan",76:"Palandöken",75:"Nemrut",74:"Ağrı",73:"Kaçkar",72:"Erciyes",71:"Uludağ",70:"Samyeli",60:"Poyraz",61:"Lodos",62:"Karayel",63:"Yıldız",64:"Keşişleme",65:"Kıble",66:"Gündoğusu",67:"Günbatısı",68:"Meltem",69:"Bora"};
 const APP_NAME=VER_NAMES[Math.floor(APP_V/10000)*10+Math.floor(APP_V/100)%100]||"";
 const APP_FULL=APP_NAME?`${APP_VER} ${APP_NAME}`:APP_VER;
 const verNorm=x=>{x=Math.max(0,Math.floor(+x||0));return x<1000?Math.floor(x/10)*10000+(x%10)*100:x};
@@ -1800,7 +1800,7 @@ function pieceSvgs(){
 const CC=ChessCore();const PIMG=pieceSvgs();
 const CLEVELS=[{n:"Acemi",r:250,all:true,depth:2,sigma:170,bl:.22},{n:"Kolay",r:1550,all:true,depth:2,sigma:60,bl:.07},{n:"Orta",r:2550,all:true,depth:3,sigma:18,bl:.02},{n:"Zor",r:3050,depth:5,time:1400},{n:"Usta",r:3500,depth:8,time:2800}];
 /* Anka seviyeleri (9.3.20): puanlar arenada ölçüldü; 10.4.19: Stockfish'in UCI_Elo ayarına karşı (motor listesi CCRL ölçeği), insan puanı değil */
-const ANKA_AD="Shark 4.9";/* ekranda görünen ad + motor sürümü (büyük yenilik 4 → 5, küçük 4.1); geçmiş kayıtları "Anka" kalır */
+const ANKA_AD="Shark 5";/* ekranda görünen ad + motor sürümü (büyük yenilik 4 → 5, küçük 4.1); geçmiş kayıtları "Anka" kalır */
 const AK_LV=[{n:"Wyvern",r:250,all:true,depth:1,sigma:410,bl:.37},{n:"Basilisk",r:1750,all:true,depth:3,sigma:30,bl:.02},{n:"Hydra",r:2100,all:true,depth:5,sigma:8,bl:0},{n:"Kraken",r:2600,depth:8},{n:"Leviathan",r:3250,depth:40,time:2000}];
 const chLvO=()=>{const L=CH.ak?AK_LV:CLEVELS;return L[CH.level]||L[1]};
 const akOn=()=>settings.chessEng==="anka";
@@ -1999,7 +1999,7 @@ async function chessAct(a,t){if(!CH&&!["botnew","botresume","invite","pass","pas
   if(v>=n)return;const m=CH.moves[v].m;v++;CH.view=v>=n?null:v;chAnim(m);CSND.play(m.c?"capture":"move");chMarks();return chUI()}
  if(a==="undo"){if(CH.thinking)return;const ov=$("#cOv");if(ov){ov.classList.remove("on");ov.innerHTML=""}const k=CH.mode==="bot"?(CH.g.turn===CH.my?2:1):CH.sk?(CH.g.turn===CH.my?1:2):1;const list=CH.moves.slice(0,Math.max(0,CH.moves.length-k)).map(x=>x.u);
   const keep={mode:CH.mode,my:CH.my,level:CH.level,flip:CH.flip,eval:CH.eval,rated:CH.rated};const eng={sk:CH.sk,ak:CH.ak,anka:CH.anka,hu:CH.hu,_hAt:CH._hAt},tc0=CH.tc;chNew(keep.mode,{my:keep.my,level:keep.level,fen:CH.startFen});Object.assign(CH,eng);CH.flip=keep.flip;CH.eval=keep.eval;CH.rated=keep.rated;if(!tc0){delete CH.tc;delete CH.clk}chReplay(list);CH.over=null;chSave();chDraw();if(CH.sk)return void setTimeout(chSk,300);if(CH.mode==="bot"){chBubble(pick(["Tamam, geri alalım.","Bir şans daha!","Peki, tekrar düşün."]));if(CH.g.turn!==CH.my)setTimeout(chBot,400)}return}
- if(a==="hint"){if(!chCanMove()||chHintLeft()<=0||CH.li)return;if(CH.mode==="online")LS.set("kadraj_hu_"+CH.gid,chHintUsed()+1);else{CH.hu=(CH.hu||0)+1;chSave()}$$('[data-chs="hint"]').forEach(b=>b.disabled=true);chBubble("Bir bakayım…",2000);const tok=CH,n0=CH.moves.length,r=await engineRun(CC.toFen(CH.g),{depth:4,time:1200,keys:CH.keys});if(CH!==tok||CH.over||CH.moves.length!==n0)return chUI();const m=r.u&&CC.fromUci(CH.g,r.u);if(!m||!CH)return chUI();CH.hint={f:m.f,t:m.t};chMarks();chArrow();chUI();const hs=`Shark: Ben olsam ${CC.san(CH.g,m)} oynardım.`;chBubble(hs,4500);toast(hs);{const tl=$("#toasts")&&$("#toasts").lastElementChild;if(tl)tl.insertAdjacentHTML("afterbegin",'<img class="anka-ic shk" src="img/shark.png?v=1" alt="" width="28" height="28">')}return}
+ if(a==="hint"){if(!chCanMove()||chHintLeft()<=0||CH.li)return;if(CH.mode==="online")LS.set("kadraj_hu_"+CH.gid,chHintUsed()+1);else{CH.hu=(CH.hu||0)+1;chSave()}$$('[data-chs="hint"]').forEach(b=>b.disabled=true);chBubble("Bir bakayım…",2000);const tok=CH,n0=CH.moves.length,r=await engineRun(CC.toFen(CH.g),{depth:4,time:1200,keys:CH.keys});if(CH!==tok||CH.over||CH.moves.length!==n0)return chUI();const m=r.u&&CC.fromUci(CH.g,r.u);if(!m||!CH)return chUI();CH.hint={f:m.f,t:m.t};chMarks();chArrow();chUI();const hs=`Shark: Ben olsam ${CC.san(CH.g,m)} oynardım.`;chBubble(hs,4500);toast(hs);{const tl=$("#toasts")&&$("#toasts").lastElementChild;if(tl)tl.insertAdjacentHTML("afterbegin",'<img class="anka-ic shk" src="img/shark5-k.svg?v=1" alt="" width="28" height="28">')}return}
  if(a==="again"){const ov=$("#cOv");ov.classList.remove("on");ov.innerHTML="";if(CH.sk)return skStart(CH.my);if(CH.mode==="local"){chNew("local",{tc:CH.tc?CH.tc.k:"0"});chSave();return chDraw()}return chStartBot(true)}
  if(a==="skrenk")return skRenk();if(a==="skduz"){if(CH&&CH.sk&&!CH.thinking)skDiz();return}
  if(a==="review"){const ov=$("#cOv");ov.classList.remove("on");ov.innerHTML="";return}
@@ -2968,9 +2968,9 @@ setTimeout(verTidyCache,9000);
 /* ---- A · Neler yeni ---- */
 /* Yalnızca şu anki ara sürümün maddeleri gösterilir (v: o sürümün APP_V'si); yeni sürümde eski maddeleri silip yenilerini yaz. */
 const WN_ITEMS=[
-  {v:100400,ic:"play",g:"#739552",t:"Maçını izlet",d:"Biten satranç maçını sohbete ya da Akış'a gönder. Dokunan kişi maçı hamle hamle izlesin.",go:"chess"},
-  {v:100400,ic:"trophy",g:"#0B0B0C",t:"Shark Usta'yı yendi",d:"Shark, Stockfish'in en güçlü seviyesini ilk kez mat etti. Satranç sayfasında baştan sona izle.",go:"macus"},
-  {v:100400,ic:"camera",g:"#0095F6",t:"Yanlış defteri",d:"Yapamadığın sorunun fotoğrafını çek. Kadraj onu 1, 3, 7 ve 21 gün sonra sana yine sorsun.",go:"canta"}
+  {v:100500,ic:"trophy",g:"#0B0B0C",t:"Shark 5",d:"Satranç motorumuzun beyni iki kat büyüdü, 1 milyar konumla eğitildi. Yeni logosuyla Satranç sayfasında seni bekliyor.",go:"chess"},
+  {v:100500,ic:"knight",g:"#739552",t:"Taş takımını seç",d:"Turnuva, Cburnett (Lichess'in taşları) ve Merida. Oyunda Seçenekler'den hemen değişir.",go:"chess"},
+  {v:100500,ic:"chat",g:"#0095F6",t:"Kar yağıyor",d:"Sohbette kar birikiyor, parmağınla süpürebilirsin. Seri ateşiniz yanıyorsa karı eritir.",go:"chats"}
 ];
 const WN_MARK=hm9Svg("wn-mark","hm9w");
 function showWhatsNew(force){if($('#overlay [data-layer="whatsnew"]'))return;if(!WN_ITEMS.some(x=>verLvl(x.v)===verLvl(APP_V))){LS.set("kadraj_seen_ver",APP_V);return}if(!force&&verLvl(LS.get("kadraj_seen_ver",0)||0)>=verLvl(APP_V))return;
@@ -4839,7 +4839,7 @@ function pzOpen(i,inPlace,keep){i=Math.max(0,Math.min(PUZZLES.length-1,i|0));con
  else{chOpen();setTimeout(intro,450)}}
 function pzUI(){const z=PUZZLES[CH.pz.i],me=CH.my,done=CH.pz.done;const N=PUZZLES.length,n=pzSolvedN();
  const T=$("#cplT"),B2=$("#cplB");
- if(T)T.innerHTML=`<div class="cpl-in pzhead"><span class="cbotav"><img class="sfav shk" src="img/shark.png?v=1" alt="Shark" width="46" height="46"></span><div class="cwho"><div><b>${esc(z.t)}</b></div><span class="pzsub ${CH.bubble?"say":""}" aria-live="polite">${esc(CH.bubble||pzSubText())}</span></div></div>`;
+ if(T)T.innerHTML=`<div class="cpl-in pzhead"><span class="cbotav"><img class="sfav shk" src="img/shark5-k.svg?v=1" alt="Shark" width="46" height="46"></span><div class="cwho"><div><b>${esc(z.t)}</b></div><span class="pzsub ${CH.bubble?"say":""}" aria-live="polite">${esc(CH.bubble||pzSubText())}</span></div></div>`;
  const mine=Math.ceil(CH.moves.length/2);const steps=Array.from({length:z.n},(_,k)=>`<i class="${k<mine?"ok":""}"></i>`).join("");
  if(B2)B2.innerHTML=`<div class="cpl-in pzfoot ${!done&&CH.g.turn===me&&!CH.thinking?"turn":""}"><span class="cside pzside ${me?"b":"w"}"><img src="${chPimg(me|6)}" alt=""></span><div class="cwho"><div><b>Sen</b> <span class="crt">${me?"siyah":"beyaz"} taşlar</span></div><span class="pzsteps" aria-label="Hamleler">${steps}</span></div><span class="pzprog"><b>${n}/${N}</b><small>çözüldü</small></span></div>`;
  const ev=$("#cEval");if(ev)ev.hidden=true;
@@ -5235,7 +5235,7 @@ const chwSpd=()=>CHW_SPD[settings.chwSpeed]?settings.chwSpeed:"normal";
 const chwKey=()=>"kadraj_avs_"+(S.uid||"misafir");
 function chwScore(){const d=LS.get(chwKey(),{})||{};return{c:d.c|0,r:d.r|0,d:d.d|0}}
 const chwL=(who,i)=>{const L=who==="c"?AK_LV:CLEVELS;return L[i]||L[1]};
-const chwImg=(who,n)=>`<img class="sfav${who==="c"?" shk":""}" src="${who==="c"?"img/shark.png?v=1":"img/stockfish.jpg"}" alt="" width="${n}" height="${n}">`;
+const chwImg=(who,n)=>`<img class="sfav${who==="c"?" shk":""}" src="${who==="c"?"img/shark5-k.svg?v=1":"img/stockfish.jpg"}" alt="" width="${n}" height="${n}">`;
 const chwN=who=>who==="c"?ANKA_AD:"Stockfish";
 function chwStart(){const lc=chLvClamp(settings.avA??4),lr=chLvClamp(settings.avS??2);
  if(CH&&CH.mode==="watch")clearTimeout(CH._bt);
@@ -7296,7 +7296,7 @@ chRate=async function(...a){const tok=CH;const d=await chRateBase60.apply(this,a
 function ch60Who(side){const cw=chcOn();
  if(CH.mode==="bot"){if(side===CH.my)return{av:avatar(S.uid,48,{click:false,ring:false}),n:"Sen",r:(cw?chcStats(S.uid):chessStats(S.uid)).r};
   if(cw){const L=CHC_LV[CH.level]||CHC_LV[1];return{av:`<span class="cbotav cwav">${chcFace(46,"","idle")}</span>`,n:"Clawd",r:L.r}}
-  const L=chLvO();return{av:`<span class="cbotav"><img class="sfav${CH.anka?" shk":""}" src="${CH.anka?"img/shark.png?v=1":"img/stockfish.jpg"}" alt="" width="48" height="48"></span>`,n:CH.anka?ANKA_AD:"Stockfish",r:L.r}}
+  const L=chLvO();return{av:`<span class="cbotav"><img class="sfav${CH.anka?" shk":""}" src="${CH.anka?"img/shark5-k.svg?v=1":"img/stockfish.jpg"}" alt="" width="48" height="48"></span>`,n:CH.anka?ANKA_AD:"Stockfish",r:L.r}}
  if(CH.mode==="online"){const uid=side===CH.my?S.uid:oppOf(CH.doc||{});return{av:avatar(uid,48,{click:false,ring:false}),n:uid===S.uid?"Sen":P(uid).name,r:chessStats(uid).r}}
  if(CH.sk&&side===CH.my)return{av:avatar(S.uid,48,{click:false,ring:false}),n:"Sen ve Shark",r:null};
  return{av:`<span class="cside ${side?"b":"w"}"><img src="${chPimg(side|6)}" alt=""></span>`,n:CH.sk?"Rakibin":side?"Siyah":"Beyaz",r:null}}
@@ -7457,11 +7457,11 @@ function ch60BotBox(){const opp="rota";const cw=opp==="clawd";const col=settings
  const line=cw?chcLobbyLine():"";
  const eng=(v,n,d,im)=>`<button data-act="akeng" data-v="${v}" aria-pressed="${(v==="anka")===ak}"><span class="copp-f"><img class="sfav${v==="anka"?" shk":""}" src="${im}" alt="" width="46" height="46"></span><span><b>${n}</b><small>${d}</small></span></button>`;
  const cst=chcStats(S.uid);const cwRow=cw?`<div class="chcst c6cst"><span class="cwav">${chcFace(46,"","idle")}</span><div><b>Clawd'a karşı puanın: ${cst.r}</b><small>${cst.w} galibiyet · ${cst.d} beraberlik · ${cst.l} yenilgi · ana puanını etkilemez</small></div></div>`:"";
- return`<h3 class="sec-h" id="c6bots"><span>Botlara karşı</span>${I("admbot")}</h3><div class="box cbox c6bot">${cw?`<div class="c6say">${face}<div class="c6sb">${esc(line)}</div></div>`:`<div class="copp" role="group" aria-label="Rakip">${eng("anka",ANKA_AD,"Kadraj'ın motoru","img/shark.png?v=1")}${eng("sf","Stockfish","En güçlü motor","img/stockfish.jpg")}</div>`}
+ return`<h3 class="sec-h" id="c6bots"><span>Botlara karşı</span>${I("admbot")}</h3><div class="box cbox c6bot">${cw?`<div class="c6say">${face}<div class="c6sb">${esc(line)}</div></div>`:`<div class="copp" role="group" aria-label="Rakip">${eng("anka",ANKA_AD,"Kadraj'ın motoru","img/shark5-k.svg?v=1")}${eng("sf","Stockfish","En güçlü motor","img/stockfish.jpg")}</div>${ak?'<img class="shkg" src="img/shark5.svg?v=1" alt="Shark 5.0" width="1048" height="579">':""}`}
  <span class="lbl">Seviye</span>${lv}
  <span class="lbl">Taşların</span><div class="seg">${[["w","Beyaz"],["r","Rastgele"],["b","Siyah"]].map(([v,l])=>`<button data-ccol="${v}" aria-pressed="${col===v}">${l}</button>`).join("")}</div>
  <span class="lbl">Süre<em>botlara, arkadaşlara ve aynı telefonda</em></span><div class="seg ctcs" role="group" aria-label="Süre">${TCS.map(([v,l])=>`<button data-act="chtc" data-v="${v}" aria-pressed="${tc===v}">${v==="0"?"":I("chclock")}${esc(l)}</button>`).join("")}</div>
- <button class="btn block" data-chs="${cw?"cwnew":"botnew"}">${I(cw?"clawd":"knight")}${cw?"Clawd'a karşı oyna":ak?ANKA_AD+"'ye karşı oyna":"Stockfish'e karşı oyna"}</button>${resume}${cwRow}</div>`}
+ <button class="btn block" data-chs="${cw?"cwnew":"botnew"}">${I(cw?"clawd":"knight")}${cw?"Clawd'a karşı oyna":ak?ANKA_AD+"'e karşı oyna":"Stockfish'e karşı oyna"}</button>${resume}${cwRow}</div>`}
 function ch60Board(){const lb=Object.values(S.profiles).filter(p=>p&&p.chess&&p.chess.g).sort((a,b)=>b.chess.r-a.chess.r).slice(0,10);
  return`<h3 class="sec-h"><span>Kadraj sıralaması</span>${I("trophy")}</h3>`+(lb.length?`<div class="box">${lb.map((p,i)=>`<button class="row ${p.uid===S.uid?"meh":""}" data-prof="${esc(p.uid)}"><span class="rank">${i+1}</span>${avatar(p.uid,40,{click:false,ring:false})}<div class="t"><div><b>${esc(P(p.uid).name)}</b></div><div class="s">${p.chess.w} galibiyet · ${p.chess.d} beraberlik · ${p.chess.l} yenilgi</div></div><b class="crate">${p.chess.r}</b></button>`).join("")}</div>`:`<div class="empty" style="padding:16px 24px">Henüz kimse oynamadı. İlk sıraya sen yerleş.</div>`)}
 function ch60Lobby(){const st=chessStats(S.uid),pr=P(S.uid);const pass=LS.get("kadraj_chess_local_"+S.uid);const passOn=!!(pass&&pass.moves&&pass.moves.length);
@@ -11264,7 +11264,7 @@ IP.anboard='<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M3.5
 {const f=vChess;vChess=function(...a){let h=f.apply(this,a);try{const t=`<button class="c6tile c6an" data-act="anOpen"><span class="ic">${I("anboard")}</span><span class="tx"><b>Analiz tahtası</b><small>Konum kur, motor en iyi hamleyi göstersin</small></span></button>`;
  const i=h.indexOf('<div class="c6play">');if(i>=0){const j=h.indexOf("</div>",h.indexOf('data-chs="pass',i));if(j>0)h=h.slice(0,j)+t+h.slice(j)}}catch(e){console.warn("an711",e)}return h}}
 {const f=ch60End;ch60End=function(...a){const r=f.apply(this,a);try{const b=$("#cOv .c6end .cbtns");if(b&&CH&&CH.moves.length&&!b.querySelector('[data-act="anGame"]')){const x=document.createElement("button");x.className="btn ghost";x.dataset.act="anGame";x.innerHTML=I("anboard")+"Analiz et";const two=b.querySelector(".c6e-2");if(two)two.after(x);else b.appendChild(x)}}catch(e){console.warn("an711e",e)}return r}}
-{const f=vChess;vChess=function(...a){let h=f.apply(this,a);try{h=h.replace(/(<button class="c6tile c6an" data-act="anOpen">[\s\S]*?<\/button>)/,`$1<button class="c6tile c6an c6dn" data-act="deney"><span class="ic">${I("grid")}</span><span class="tx"><b>Deney tahtası</b><small>Boş tahta: istediğin taşı istediğin kareye koy</small></span></button><button class="c6tile c6an" data-act="sharkoyna"><span class="ic"><img class="shk" src="img/shark.png" alt=""></span><span class="tx"><b>Hile</b><small>Rakibin hamlesini yap, Shark cevabını söylesin</small></span></button>`)}catch(e){}return h}}
+{const f=vChess;vChess=function(...a){let h=f.apply(this,a);try{h=h.replace(/(<button class="c6tile c6an" data-act="anOpen">[\s\S]*?<\/button>)/,`$1<button class="c6tile c6an c6dn" data-act="deney"><span class="ic">${I("grid")}</span><span class="tx"><b>Deney tahtası</b><small>Boş tahta: istediğin taşı istediğin kareye koy</small></span></button><button class="c6tile c6an" data-act="sharkoyna"><span class="ic"><img class="shk" src="img/shark5-k.svg?v=1" alt=""></span><span class="tx"><b>Hile</b><small>Rakibin hamlesini yap, Shark cevabını söylesin</small></span></button>`)}catch(e){}return h}}
 ACT.deney=()=>anGo({edit:true});
 /* 10.4.16 Shark benim yerime: gerçek tahtada oynarken. Aynı telefonda oyununun (mode "local") CH.sk=1 hâli: CH.my kişinin rengi, o rengi Shark (Leviathan) oynar,
    öteki rengi kişi rakibinin yaptığı hamleyle oynatır. Ne oynanacağı #sk16 şeridinde yazar. Yarım maç kadraj_chess_sk_<uid>. */
@@ -13538,7 +13538,7 @@ Object.assign(IP,{c9first:'<path d="M6 5v14M18 6l-7 6 7 6"/>',c9last:'<path d="M
 {const f=vChessGame;vChessGame=function(...a){const h=f.apply(this,a);return CH&&typeof h==="string"?h.replace('class="chess c6','class="chess c6 c9'):h}}
 
 /* --- B. koç: Shark (10.0; önceden Claude) --- */
-function c9Coach(size=56){return`<span class="c9co" style="--s:${size}px" aria-hidden="true"><img class="shk" src="img/shark.png" alt="" width="${size}" height="${size}" decoding="async"></span>`}
+function c9Coach(size=56){return`<span class="c9co" style="--s:${size}px" aria-hidden="true"><img class="shk" src="img/shark5-k.svg?v=1" alt="" width="${size}" height="${size}" decoding="async"></span>`}
 
 /* --- yardımcılar --- */
 const C9_ACC={1:"piyonu",2:"atı",3:"fili",4:"kaleyi",5:"veziri",6:"şahı"};
@@ -13775,7 +13775,7 @@ function sfMove(fen,lv,pos,cap){const P=SF_LV[lv]||SF_LV[1],run=async()=>{const 
   w.postMessage("setoption name MultiPV value "+(P.mpv||1));w.postMessage("setoption name Skill Level value "+P.sk);w.postMessage(pos||"position fen "+fen);w.postMessage(P.mt?"go movetime "+(cap?Math.min(cap,P.mt):P.mt):"go depth "+P.d)})};
  const p=(SFQ||Promise.resolve()).catch(()=>{}).then(run);SFQ=p;return p}
 {const f=chBubble;chBubble=function(){if(CH&&CH.mode==="bot"&&!chcOn())return;return f.apply(this,arguments)}}
-{const f=botFace;botFace=function(size=56){if(CH&&CH.mode==="bot"&&!chcOn()&&S.route&&/^chess/.test(S.route.name))return CH.anka?`<img class="sfav shk" src="img/shark.png?v=1" alt="Shark" width="${size}" height="${size}">`:`<img class="sfav" src="img/stockfish.jpg" alt="Stockfish" width="${size}" height="${size}">`;return f.apply(this,arguments)}}
+{const f=botFace;botFace=function(size=56){if(CH&&CH.mode==="bot"&&!chcOn()&&S.route&&/^chess/.test(S.route.name))return CH.anka?`<img class="sfav shk" src="img/shark5-k.svg?v=1" alt="Shark" width="${size}" height="${size}">`:`<img class="sfav" src="img/stockfish.jpg" alt="Stockfish" width="${size}" height="${size}">`;return f.apply(this,arguments)}}
 HOOKS.after.push(()=>{try{if(S.route&&/^chess/.test(S.route.name))sfInit()}catch(e){}});
 /*}*/
 /*@js:9200{*/
@@ -13815,7 +13815,7 @@ function kocGo(at){const lg=window.LICHESS&&LICHESS._g&&LICHESS._g();if((lg&&lg.
  return kocLoad().then(()=>KOC.open({at:at||0})).catch(()=>toast("Koç açılamadı, bağlantını kontrol et"))}
 ACT.koc=()=>kocGo();
 {const f=vChess;vChess=function(...a){let h=f.apply(this,a);try{const d=LS.get("kadraj_koc_"+S.uid),n=d&&Array.isArray(d.p)?d.p.filter(x=>x.ok<2&&(x.due||0)<=Date.now()).length:0;
- h=h.replace(/(<button class="c6tile c6an")/,`<button class="c6tile c6an c6koc" data-act="koc"><span class="ic"><img class="shk" src="img/shark.png" alt=""></span><span class="tx"><b>Shark koç</b><small>${n?n+" hatan seni bekliyor":"Kendi hatalarını çalış"}</small></span></button>$1`)}catch{}return h}}
+ h=h.replace(/(<button class="c6tile c6an")/,`<button class="c6tile c6an c6koc" data-act="koc"><span class="ic"><img class="shk" src="img/shark5-k.svg?v=1" alt=""></span><span class="tx"><b>Shark koç</b><small>${n?n+" hatan seni bekliyor":"Kendi hatalarını çalış"}</small></span></button>$1`)}catch{}return h}}
 /*}@js:10000*/
 /*@js:9303{*/
 /* 9.3.3 Rastgele rakip (sahibinin isteği): kuyruk belgesi games/cq-<uid> = {cq:1,uid,at,tc,g} (players alanı yok, kullanıcı dinleyicisine girmez; games kuralı girişli herkese açık, kural değişikliği yok).
