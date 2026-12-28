@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100505,APP_VER_RAW="10.5.5";
+const APP_V=100506,APP_VER_RAW="10.5.6";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -281,7 +281,7 @@ function followersOf(uid){const hs=Object.values(S.profiles).filter(p=>p.followi
 function followingOf(uid){if(BOT[uid])return BOT[uid].following;return Object.entries(S.profiles[uid]?.following||{}).filter(([,v])=>v).map(([k])=>k)}
 const followerCount=uid=>(BOT[uid]?.baseFollowers||0)+followersOf(uid).length;
 let humans=()=>Object.keys(S.profiles).filter(u=>u!==S.uid&&!P(u).missing);
-function allPostsOld(){return[...BOT_POSTS,...Object.values(S.posts).filter(p=>p&&p.uid&&S.profiles[p.uid])].sort((a,b)=>b.at-a.at)}
+function allPostsOld(){return[...BOT_POSTS,...Object.values(S.posts).filter(p=>p&&p.uid&&(S.profiles[p.uid]||(p.auto&&p.uid==="bot:rota")))].sort((a,b)=>b.at-a.at)}
 const postByIdOld=id=>BOT_POSTS.find(p=>p.id===id)||S.posts[id]||kvById(id);
 /* 4.4.0: "Çocuk modundakiler göremez" (p.noKids) işaretli paylaşımlar Çocuk Modu'ndaki kişiye hiç görünmez (sahibi hariç) */
 const kidHid=p=>!!(p&&p.noKids&&p.uid!==S.uid&&isChild(S.uid));
@@ -12984,11 +12984,12 @@ function autoUpd(){if(VER.reloading)return;const a=document.activeElement;const 
 /* 8.4.10: Rota arada bir Akış'a kendiliğinden not paylaşır (Groq/köprü; günde en çok 3, hangi cihaz önce açarsa) */
 async function rotaAutoPost(){try{if(S.mode!=="cloud"||!S.authed||S.guest||!S.uid||isChild(S.uid)||!kAI.ready())return;
  const K="kadraj_rap",last=+LS.get(K,0)||0;if(now()-last<3*H)return;LS.set(K,now());
- const mine=(S.posts||[]).filter(p=>p&&p.uid==="bot:rota"&&p.at).sort((a,b)=>b.at-a.at)[0];if(mine&&now()-mine.at<7*H)return;if(Math.random()>.45)return;
+ const mine=Object.values(S.posts||{}).filter(p=>p&&p.uid==="bot:rota"&&p.auto&&p.at).sort((a,b)=>b.at-a.at)[0];if(mine&&now()-mine.at<7*H)return;if(Math.random()>.45)return;
  const d=new Date(now()+3*H),id="rota-"+d.toISOString().slice(0,10)+"-"+Math.floor(d.getUTCHours()/8);if(await DB.get("posts/"+id).catch(()=>null))return;
  const h=d.getUTCHours(),tod=h<11?"sabah":h<17?"öğleden sonra":h<21?"akşam":"gece";
  const r=await kAI.ask({system:ROTA_SYS+"\n\nŞimdi Kadraj'ın Akış'ına kendiliğinden kısa bir paylaşım (not) yazıyorsun. Saat: "+tod+". Konu serbest: komik bir gözlem, okul/ders hâli, hava, oyun, fotoğraf fikri, arkadaşlara soru. En çok 140 harf, tek paragraf, başlık yok, tırnak yok, en çok bir emoji. Sadece paylaşım metnini yaz.",messages:[{role:"user",content:"Bir paylaşım yaz."}],timeout:20000});
- let t=String(r&&r.text||"").trim().replace(/^["'“”]+|["'“”]+$/g,"").slice(0,160);if(!t||cleanText(t)!==t)return;
+ let t=rotaClean(String(r&&r.text||"")).replace(/\*\*?|^#+ /gm,"").replace(/\s+/g," ").trim().replace(/^["'“”]+|["'“”]+$/g,"");
+ if(t.length>200){const c=t.slice(0,200),k=Math.max(c.lastIndexOf(". "),c.lastIndexOf("! "),c.lastIndexOf("? "));t=k>40?c.slice(0,k+1):c.slice(0,c.lastIndexOf(" "))+"…"}if(t.length<8||cleanText(t)!==t)return;
  if(await DB.get("posts/"+id).catch(()=>null))return;
  await write(()=>DB.set("posts/"+id,{uid:"bot:rota",at:now(),kind:"note",text:t,bg:Math.floor(Math.random()*6),auto:1}),{quiet:true})}catch(e){console.warn("rap",e)}}
 HOOKS.enter.push(()=>setTimeout(rotaAutoPost,40000));
