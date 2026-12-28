@@ -42,11 +42,11 @@ const rozBit=o=>{for(let i=0;i<o.R.n;i++)if(!o.R.res[i])return false;return true
 /* önce ekrandaki hamleden ileriye, sonra kalanlar; gizliyken ve kapanınca durur */
 async function rozBasla(o){if(!rozVar()){Promise.resolve().then(()=>{o.is=null});return}RVS.iz=o;rozSay(o);if(G===o)rozCiz();const bek=ms=>new Promise(r=>setTimeout(r,ms));await bek(350);
  while(G===o&&L&&rozVar()){if(document.hidden||RVS.busy){await bek(150);continue}
-  let i=-1;const n=o.R.n,ilk=Math.max(0,o.i-1);for(let j=0;j<n;j++){const q=(ilk+j)%n;if(RVS.cache.has(o.R.k[q])||rvIsBook(o.R,q)||o.yok&&o.yok.has(q))continue;i=q;break}
-  if(i<0)break;RVS.busy=true;let d=null;try{d=await rvEval(o.R.f[i],o.R.k[i])}catch(e){console.warn("mac",e)}finally{RVS.busy=false}
+  let i=-1;const n=o.R.n,ilk=Math.max(0,o.i-1);for(let j=0;j<n;j++){const q=(ilk+j)%n;if(rvVar(o.R.k[q],o.V[q].u)||rvIsBook(o.R,q)||o.yok&&o.yok.has(q))continue;i=q;break}
+  if(i<0)break;RVS.busy=true;let d=null;try{d=await rvEval(o.R.f[i],o.R.k[i],o.V[i].u)}catch(e){console.warn("mac",e)}finally{RVS.busy=false}
   if(!d)(o.yok=o.yok||new Set()).add(i);if(G!==o||!L)break;rozSay(o);rozCiz();await bek(20)}
  if(RVS.iz===o)rozBirak()}
-function rozBirak(){RVS.iz=null;if(rvActive())rvKick();else if(RVS.sf&&!/^chess/.test((S.route||{}).name||"")){const f=RVS.stop;if(f)f();else try{RVS.sf.terminate()}catch{}RVS.sf=null}}
+function rozBirak(){RVS.iz=null;if(rvActive())rvKick();else rvKapat()}
 /* ekrandaki hamlenin rozeti, yazısı ve (hepsi bitince) doğruluk yüzdeleri */
 function rozCiz(){if(!L||!G)return;const r=G.i&&rozVar()?G.R.res[G.i-1]:null,e=L.querySelector(".mcv-rz"),y=L.querySelector(".mcv-s .hr"),k=G.K[G.i],id=r?G.i+r.c+(G.flip?1:0):"";
  if(e.dataset.k!==id){e.dataset.k=id;let x=0,q=0;if(r){x=k.t&7;q=k.t>>3;if(G.flip){x=7-x;q=7-q}e.style.transform=yer(k.t)}e.className="mcv-rz"+(r?" rzp":"")+(x===7?" ex":"")+(q===0?" ey":"");e.innerHTML=r?`<b>${rvIcon(r.c)}</b>`:""}

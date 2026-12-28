@@ -1,5 +1,5 @@
 # Anka → Rust/WASM
-**Yayına girecekler (dist/):** `anka.js` (sarmalayıcı), `anka-simd.wasm` (225 KB, gzip 51 KB), `anka.wasm` (skaler yedek); `anka-kitap.json` ve `motor.js` (son yedek) depodakinin kopyası.
+**Yayına girecekler (dist/):** `anka.js` (sarmalayıcı), `anka-simd.wasm` (225 KB, gzip 51 KB), `anka.wasm` (skaler yedek); `anka-kitap.json` depodakinin kopyası. (Eski JS yedeği `motor.js` 10.7.4'te silindi.)
 **Kaynak:** `src/` att (saldırılar), pos (tahta, hamle, SEE, akümülatör), eval (m6 değerlendirmesi), search, nnue, wasm (C arayüzü), main (yerel ikili); `src/params.rs` = `node arac/params.js m6.js src/params.rs`.
 **Derleme:** `bash derle.sh` (bağımlılık yok).
 **Ağ takma:** `anka.nnue`'yu yanına koy, `anka.js` içinde `NET="anka.nnue"` yap. Yüklenemezse elle yazılmış değerlendirme. Elle: `Anka.setNet(Uint8Array)`.

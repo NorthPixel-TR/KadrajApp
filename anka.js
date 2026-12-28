@@ -1,12 +1,12 @@
 /* ANKA_API v2 */
-/* Anka: Kadraj'ın kendi satranç motoru, Rust → WebAssembly (kaynak: anka/ crate'i). motor.js ile aynı arayüz.
+/* Anka: Kadraj'ın kendi satranç motoru, Rust → WebAssembly (kaynak: anka-kaynak/).
    Web Worker'da (new Worker("anka.js")), sayfada (self.Anka, önce `await Anka.ready`) ve Node'da (require, eşzamanlı) çalışır.
      Anka.search(fen,{time,depth,all,keys,book,nodes,net}) → {u,score,all:[{u,s}]|null,depth,nodes,book?}
      Anka.bestMove(fen,o) → {uci,score,depth,nodes,book}    Anka.perft(fen,d)    Anka.evalFen(fen)
      Anka.setBook(nesne) / loadBook(yol|nesne)              Anka.setNet(Uint8Array|null) → H (0 = elle yazılmış değerlendirme)
      Anka.create(wasmBaytları) → ayrı kopya (yalnızca eşzamanlı derleme olan yerde)
    Worker iletisi: {id,fen,o} → {id,r,anka:1}; {ping} → {pong}. Hazır olmadan gelen iletiler sıraya alınır.
-   simd128 yoksa anka.wasm (skaler). wasm hiç açılmazsa Worker motor.js'e düşer.
+   simd128 yoksa anka.wasm (skaler). wasm hiç açılmazsa Worker hata verir (onerror), app.js söyler ve yeniden dener.
    Puan: hamle sırası olan taraf açısından santipiyon; mat = ±(100000 - yarım hamle). */
 (function(root){"use strict";
 const NET="anka.nnue";/* "beyin": elle yazılmış değerlendirmeye düzeltme ekleyen küçük sinir ağı (ANKN v2); yüklenemezse ağsız oynar */
@@ -63,6 +63,6 @@ if(isW){let q=[];
  const run=d=>{if(d.ping){postMessage({pong:1,name:"Anka"});return}let r;try{r=Anka.search(d.fen,d.o||{})}catch(err){r={u:null,score:0,all:null,err:String(err)}}postMessage({id:d.id,r,anka:1})};
  self.onmessage=e=>{const d=e.data||{};if(q)q.push(d);else run(d)};
  Anka.ready.then(()=>{const w=q;q=null;postMessage({ready:1,name:"Anka",wasm:1,simd:SIMD});w.forEach(run)})
-  .catch(()=>{const w=q;q=[];try{importScripts(url("motor.js"))}catch(e){setTimeout(()=>{throw e});return}/* onerror tetiklensin, app.js eski motora geçsin */w.forEach(d=>self.onmessage({data:d}))})}
+  .catch(e=>{setTimeout(()=>{throw e})})}
 else Anka.ready.catch(()=>{});
 })(typeof self!=="undefined"?self:typeof globalThis!=="undefined"?globalThis:this);

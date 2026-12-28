@@ -7,6 +7,6 @@ const s=http.createServer((q,r)=>{const f=q.url.split("?")[0].slice(1);if(!f){r.
   w.onmessage=e=>{o.push({t:performance.now()-t0|0,...e.data});if(e.data.id===2){w.terminate();res(o)}};
   const S="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";w.postMessage({id:1,fen:S,o:{time:300,book:false}});w.postMessage({id:2,fen:S,o:{all:true,depth:3}})}));
  console.log("wasm:",JSON.stringify(await run()).slice(0,420),"\n",hit.join(" "));
- block=/wasm$/;hit.length=0;console.log("wasm yok → motor.js:",JSON.stringify(await run()).slice(0,300),"\n",hit.join(" "));
+ block=/wasm$/;hit.length=0;console.log("wasm yok → onerror beklenir:",JSON.stringify(await run()).slice(0,300),"\n",hit.join(" "));
  block=null;console.log("sayfada:",await p.evaluate(async()=>{const s=document.createElement("script");s.src="anka.js?v=1";document.head.append(s);await new Promise(r=>s.onload=r);await Anka.ready;return JSON.stringify([Anka.simd,Anka.perft(null,4),Anka.search(null,{depth:6,book:false})])}));
  await b.close();s.close()})
