@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100506,APP_VER_RAW="10.5.6";
+const APP_V=100600,APP_VER_RAW="10.6.0";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -33,7 +33,7 @@ const versionCode=s=>{const raw=String(s??"");const m=raw.match(/^(\d+)\.(\d+)(?
 const verShow=s=>{const code=versionCode(s),mapped=PUBLIC_VER_MAP[code];if(mapped)return mapped;if(code>=70300&&code<80000){const minor=Math.floor(code/100)%100,patch=code%100;return`4.${minor+27}${patch?"."+patch:""}`}if(code>=80000&&code<90000){const minor=Math.floor(code/100)%100,patch=code%100;return`4.${minor+4}${patch?"."+patch:""}`}if(code>=90000&&code<100000){const minor=Math.floor(code/100)%100,patch=code%100;return`5.${minor}${patch?"."+patch:""}`}if(code>=100000&&code<110000){const minor=Math.floor(code/100)%100,patch=code%100;return`6.${minor}${patch?"."+patch:""}`}return String(s??"").replace(/^(\d+)/,(m,a)=>String(Math.max(0,+a-VER_OFF)))};
 const APP_PUBLIC_VER=PUBLIC_VER_MAP[APP_V]||verShow(APP_VER_RAW),APP_VER=APP_PUBLIC_VER;
 /* Güncelleme adları (sahibinin isteği, 6.0.5): her ara sürümün bir adı var, Türkiye'nin rüzgârları. Yeni ara sürümde buraya sıradakini ekle. */
-const VER_NAMES={105:"Köroğlu",104:"Geyik",103:"Honaz",102:"Kavrun",101:"Altıparmak",100:"Karçal",99:"Bolkar",98:"Medetsiz",97:"Kızlar Sivrisi",96:"Demirkazık",95:"Verçenik",94:"Tendürek",93:"Sandıras",90:"Toros",89:"Spil",88:"Tahtalı",87:"Kızıldağ",86:"Karacadağ",85:"Bozdağ",84:"Akdağ",83:"Ilgaz",82:"Aladağlar",81:"Bolkar",80:"Hasandağı",79:"Munzur",78:"Cilo",77:"Süphan",76:"Palandöken",75:"Nemrut",74:"Ağrı",73:"Kaçkar",72:"Erciyes",71:"Uludağ",70:"Samyeli",60:"Poyraz",61:"Lodos",62:"Karayel",63:"Yıldız",64:"Keşişleme",65:"Kıble",66:"Gündoğusu",67:"Günbatısı",68:"Meltem",69:"Bora"};
+const VER_NAMES={106:"Mescit",105:"Köroğlu",104:"Geyik",103:"Honaz",102:"Kavrun",101:"Altıparmak",100:"Karçal",99:"Bolkar",98:"Medetsiz",97:"Kızlar Sivrisi",96:"Demirkazık",95:"Verçenik",94:"Tendürek",93:"Sandıras",90:"Toros",89:"Spil",88:"Tahtalı",87:"Kızıldağ",86:"Karacadağ",85:"Bozdağ",84:"Akdağ",83:"Ilgaz",82:"Aladağlar",81:"Bolkar",80:"Hasandağı",79:"Munzur",78:"Cilo",77:"Süphan",76:"Palandöken",75:"Nemrut",74:"Ağrı",73:"Kaçkar",72:"Erciyes",71:"Uludağ",70:"Samyeli",60:"Poyraz",61:"Lodos",62:"Karayel",63:"Yıldız",64:"Keşişleme",65:"Kıble",66:"Gündoğusu",67:"Günbatısı",68:"Meltem",69:"Bora"};
 const APP_NAME=VER_NAMES[Math.floor(APP_V/10000)*10+Math.floor(APP_V/100)%100]||"";
 const APP_FULL=APP_NAME?`${APP_VER} ${APP_NAME}`:APP_VER;
 const verNorm=x=>{x=Math.max(0,Math.floor(+x||0));return x<1000?Math.floor(x/10)*10000+(x%10)*100:x};
@@ -442,7 +442,7 @@ function renderMsgs(){const box=$("#msgs");if(!box||S.route.name!=="chat")return
    if(m.once)body+=onceHtml(m);else if(m.img)body+=`<img class="att" src="${esc(m.img)}" alt="Fotoğraf" data-view="1">`;
    if(m.dos)body+=dsHtml(m);if(m.mac)body+=macHtml(m.mac,m.id);
    if(m.gif)body+=gifHtml(m.gif);if(m.stk)body+=stkHtml(m.stk);
-   if(m.text)body+=lkWrap(m.text,isAI&&!mine?md:esc);
+   if(izOk(m.izl))body+=izHtml(m);else if(m.text)body+=lkWrap(m.text,isAI&&!mine?md:esc)+(m.izl||isAI?"":izYtHtml(m));
    if(m.edited)body+=`<span class="edl">düzenlendi</span>`;if(m.sch&&m.at>now())body+=`<span class="edl schl">${I("bell")}Zamanlandı · ${esc(schLabel(m.at))}</span>`}
   const hearts=Object.keys(msgReacts(m)).length;
   h+=`<div class="mrow ${mine?"me":""} ${hearts?"has-react":""} ${isNew?"nw":""}${G?" pg "+G.c:pgOk(m)?" pf":m.img&&m.text&&!m.once&&!m.del&&!m.alb?" cp":jmN(m)?" jm jm"+jmN(m):""}" data-k="${esc(mk)}">${G&&G.c==="pgb"?"":multi&&!mine?(showSender?`<button class="avb" data-prof="${esc(m.from)}" aria-label="${esc(P(m.from).name)} profili">${avatar(m.from,32,{click:false,ring:false,online:false})}</button>`:'<span style="width:32px;flex:none"></span>'):k.type==="dm"&&!mine?(dmAv?`<button class="avb dmav" data-prof="${esc(m.from)}" aria-label="${esc(P(m.from).name)} profili">${avatar(m.from,28,{click:false,ring:false,online:false})}</button>`:'<span class="dmav-sp" style="width:28px;flex:none"></span>'):""}<div class="mcol">${showSender?`<button class="sender" data-prof="${esc(m.from)}">${esc(P(m.from).name||P(m.from).username)}${BOT[m.from]?badge(m.from):""} <span class="muted">@${esc(P(m.from).username)}</span></button>`:""}<div class="msg ${isAI&&!mine?"ai":""} ${m.del?"del":""}" ${m.id&&k.type!=="bot"?`data-mid="${esc(m.id)}" id="m-${esc(m.id)}"`:k.type==="bot"&&!m.del&&msgCopyText(m)?`data-bmc="${m.at}"`:""}>${body}${hearts?reactChip(m):""}</div></div></div>`;
@@ -2453,6 +2453,7 @@ async function admAct(a,t){const u=t.dataset.u;
 const RULES=rulesText([]);
 /* ============ Botlar & Rota ============ */
 const APP_GUIDE=`- Ekranda kar: kışın sohbette mesaj kutusunun üstünde kar birikir; parmağınla (bilgisayarda fareyle) süpürünce taneler savrulur. Mesajların üstünde de birikir, kaydırınca dökülür; yaklaşık 10 dakikada mesajlar dahil her yeri kaplar, dokunduğun yer açılır. Birebir sohbette kamp ateşi (seri) yanıyorsa kar erir, yalnızca kenarlara az yağar; ateş sönmüşse her yeri kaplar. Öteki sayfalarda ve satrançta altta ve kartların üstünde biraz birikir. Kapatmak: Ayarlar › Hava efekti › Ekranda kar.
+- Birlikte izle (video, YouTube, film izleme, aynı anda izleme): sohbette + › Birlikte izle. YouTube bağlantısı yapıştırılır ya da bir Klaket, sohbetteki bir video seçilir; arkadaşın Katıl'a basınca video ikinizde aynı anda oynar, biri durdurunca ya da sarınca ötekinde de olur. Altında yazışılır, tepki uçurulur; sağ üstteki film simgesiyle video değişir. Videoya ya da YouTube bağlantılı mesaja basılı tutunca da Birlikte izle çıkar. Grupta da olur; Çocuk Modu'nda YouTube kapalı.
 - 5.8: sohbette + › Dosya ile PDF, Word, sunum gibi dosyalar gönderilir (en çok 8 MB, birden çok seçilebilir); PDF, yazı ve resim dosyaları Kadraj içinde açılır, Sohbet ayrıntıları › Dosyalar hepsini listeler. Yanıtlanan mesajın üstünde kimin yazdığı ve fotoğrafsa küçük resmi görünür; dokununca o mesaja gider (çok eskiyse getirir), sağ alttaki düğme yanıta geri döndürür.
 5.4.2: İnternet yokken yazılan mesaj saat işaretiyle bekler, bağlantı gelince kendiliğinden gider ve karşı tarafa bildirimi düşer (uygulama kapansa da).
 6.0 Karçal: Shark koç: Satranç › Shark koç. Shark, Son maçlar'daki maçlarına bakar, işin hangi hamlede bozulduğunu gösterir ve o konumları sana bulmaca olarak sorar; bir konumu iki ayrı günde hatasız çözersen öğrenmiş sayılırsın. Oyun incelemesinde de Hatalarımı çalış düğmesi var. İncelemeyi artık Shark yorumlar.
@@ -2969,9 +2970,9 @@ setTimeout(verTidyCache,9000);
 /* ---- A · Neler yeni ---- */
 /* Yalnızca şu anki ara sürümün maddeleri gösterilir (v: o sürümün APP_V'si); yeni sürümde eski maddeleri silip yenilerini yaz. */
 const WN_ITEMS=[
-  {v:100500,ic:"trophy",g:"#0B0B0C",t:"Shark 5",d:"Satranç motorumuzun beyni iki kat büyüdü, 1 milyar konumla eğitildi. Yeni logosuyla Satranç sayfasında seni bekliyor.",go:"chess"},
-  {v:100500,ic:"knight",g:"#739552",t:"Taş takımını seç",d:"Turnuva, Cburnett (Lichess'in taşları) ve Merida. Oyunda Seçenekler'den hemen değişir.",go:"chess"},
-  {v:100500,ic:"chat",g:"#0095F6",t:"Kar yağıyor",d:"Sohbette kar birikiyor, parmağınla süpürebilirsin. Seri ateşiniz yanıyorsa karı eritir.",go:"chats"}
+  {v:100600,ic:"film",g:"#DC2626",t:"Birlikte izle",d:"YouTube videosunu, Klaketi ya da sohbetteki bir videoyu arkadaşınla aynı anda izle. Biri durdurunca ikinizde de durur. Sohbette + › Birlikte izle.",go:"chats"},
+  {v:100600,ic:"knight",g:"#0B0B0C",t:"Shark 5.1",d:"Shark'ın beyni 1,4 milyar konumla yeniden eğitildi.",go:"chess"},
+  {v:100600,ic:"note",g:"#0095F6",t:"Rota paylaşıyor",d:"Rota arada bir Akış'a kendi notunu bırakıyor. Yorum yazmayı unutma.",go:"feed"}
 ];
 const WN_MARK=hm9Svg("wn-mark","hm9w");
 function showWhatsNew(force){if($('#overlay [data-layer="whatsnew"]'))return;if(!WN_ITEMS.some(x=>verLvl(x.v)===verLvl(APP_V))){LS.set("kadraj_seen_ver",APP_V);return}if(!force&&verLvl(LS.get("kadraj_seen_ver",0)||0)>=verLvl(APP_V))return;
@@ -14433,3 +14434,31 @@ async function dgGit(key,t){const burda=()=>S.route.name==="chat"&&S.route.param
  if(dgGun(m.at)!==t)toast("O gün mesaj yok. En yakını: "+trDate(new Date(m.at),{day:"numeric",month:"long"}));return goMsg(key,m.id,m.at)}
 document.addEventListener("click",e=>{const x=S.route&&S.route.name==="chat"&&e.target.closest&&e.target.closest('#msgs .stamp[data-k^="t-"]');if(!x)return;const id=x.dataset.k.slice(2),m=currentMsgs().find(q=>(q.id||String(q.at))===id);dgOpen(S.route.params.key,m&&m.at)});
 /*}@js:10503*/
+/*@js:10600{*/
+/* 10.6.0 Birlikte izle: YouTube videosu, Klaket ya da sohbetteki video iki (ya da grupta daha çok) kişide aynı anda oynar. Oynatıcı ve eşitleme izle.js'te (ilk
+   kullanımda yüklenir). Davet sıradan bir yazı mesajıdır, izl:{id,k,v} taşır (izOk); eski sürüm yalnızca yazıyı görür, özet/bildirim/yanıt yolları aynı kalır.
+   Oturum games/iz-<id>, yalnızca pencere açıkken izlenir. YouTube bağlantılı sıradan mesajın altında da kapak ve Birlikte izle düğmesi çıkar (Çocuk Modu'nda yok). */
+const izOk=x=>!!(x&&typeof x==="object"&&/^[\w-]{5,40}$/.test(x.id||"")&&typeof x.v==="string"&&(x.k==="y"?/^[\w-]{11}$/.test(x.v):(x.k==="p"||x.k==="m")&&/^[\w-]{1,80}$/.test(x.v)));
+function ytId(t){const m=String(t||"").match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:shorts\/|live\/|embed\/|(?:watch)?\?(?:[^\s#]*?&)?v=))([\w-]{11})(?![\w-])/i);return m?m[1]:""}
+const izKapak=v=>`https://i.ytimg.com/vi/${v}/mqdefault.jpg`;
+const izCan=key=>dsCan(key);
+function izResim(x){if(x.k==="y")return isChild(S.uid)?"":izKapak(x.v);if(x.k==="p"){const p=postById(x.v);return p&&canSee(p)&&p.poster?R(p.poster):""}const m=(S.msgs||[]).find(m=>m.id===x.v);return m&&!m.del&&m.poster||""}
+function izHtml(m){const x=m.izl,im=izResim(x),t=String(m.text||"").replace(/https?:\/\/\S+/g,"").replace(/^Birlikte izleyelim mi\??\s*/,"").trim();
+ return`<button type="button" class="izk${x.k==="y"?"":" dk"}" data-izl="${esc(m.id||"")}" aria-label="${esc("Birlikte izle: "+(t||"video"))}"><span class="izk-b">${im?`<img src="${esc(im)}" alt="" width="320" height="180" loading="lazy" decoding="async">`:""}<i>${I("play")}</i></span><span class="izk-t"><b>Birlikte izleyelim mi?</b>${t?`<small>${esc(t)}</small>`:""}<em>${m.from===S.uid?"Aç":"Katıl"}</em></span></button>`}
+function izYtHtml(m){try{if(!m.id||!m.text||!/youtu/i.test(m.text)||isChild(S.uid)||!S.route.params||!izCan(S.route.params.key))return"";const v=ytId(m.text);return v?`<button type="button" class="izk izy" data-izy="${v}" aria-label="Bu videoyu birlikte izle"><span class="izk-b"><img src="${izKapak(v)}" alt="" width="320" height="180" loading="lazy" decoding="async"><i>${I("play")}</i></span><span class="izk-t"><em>Birlikte izle</em></span></button>`:""}catch{return""}}
+let izP=null;function izLoad(){return izP||(izP=new Promise((res,rej)=>{const s=document.createElement("script"),no=()=>{izP=null;s.remove();rej(Error("izle.js"))};s.src="izle.js?v="+APP_V;s.onload=()=>window.IZLE?res():no();s.onerror=no;document.head.appendChild(s)}))}
+const izErr=e=>{console.warn("izle",e);toast("Açılamadı, bağlantını kontrol et.")};
+/* Davet mesajını yollar, pencereyi açar */
+async function izBasla(key,k,v){if(!izCan(key)||!guard())return;if(k==="y"&&isChild(S.uid))return toast("Çocuk Modu'nda YouTube açılmıyor.");const izl={id:rid(),k,v};if(!izOk(izl))return toast("Video açılamadı.");let t="";
+ if(k==="y")t=await Promise.race([fetch("https://www.youtube.com/oembed?format=json&url="+encodeURIComponent("https://www.youtube.com/watch?v="+v)).then(r=>r.ok?r.json():null).then(j=>j&&j.title||""),sleep(2500)]).catch(()=>"")||"";
+ else if(k==="p"){const p=postById(v);t=p?(P(p.uid).name||P(p.uid).username)+" · Klaket":""}else{const m=(S.msgs||[]).find(m=>m.id===v);t=m&&m.text?m.text:"Sohbetteki video"}
+ t=cleanText(String(t).replace(/https?:\/\/\S+|@/g,"")/* @rota geçerse Rota çağrılmış sayılır */.replace(/\s+/g," ").trim()).slice(0,100);
+ const ok=await sendMessage(key,{text:["Birlikte izleyelim mi?",t,k==="y"?"https://youtu.be/"+v:""].filter(Boolean).join(" "),izl});if(ok===false||ok===undefined)return;izLoad().then(()=>IZLE.open(key,izl)).catch(izErr)}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-izl],[data-izy]");if(!b||MS||!S.route||S.route.name!=="chat")return;const key=S.route.params.key;if(b.dataset.izy)return void izBasla(key,"y",b.dataset.izy);
+ const m=currentMsgs().find(x=>x.id===b.dataset.izl);if(m&&izOk(m.izl)&&guard())izLoad().then(()=>IZLE.open(key,m.izl)).catch(izErr)});
+kAfter("renderMsgs",()=>{if(window.IZLE)IZLE.msg()});
+kAfter("plusMenu",function(){try{const key=S.route.params.key,box=$('#overlay [data-layer="plus"] .srcs');if(!box||!izCan(key)||box.querySelector("#piz"))return;const b=document.createElement("button");b.type="button";b.className="src";b.id="piz";
+ b.innerHTML=`<span class="ic">${I("film")}</span><span><b>Birlikte izle</b><small>YouTube ya da Klaket, ikinizde aynı anda</small></span>`;b.onclick=()=>{closeLayer("plus");izLoad().then(()=>IZLE.sec(key)).catch(izErr)};const o=box.querySelector("#pgm");if(o)o.before(b);else box.append(b)}catch(e){console.warn("piz",e)}});
+kAfter("msgMenu",function(r,mid){try{const key=S.route.params.key,m=S.msgs.find(x=>x.id===mid),l=$('#overlay [data-layer="menu"]');if(!l||!m||m.once||m.izl||!izCan(key))return;let k="",v="";if(m.video){k="m";v=mid}else if(m.post){const p=postById(m.post);if(p&&p.kind==="reel"&&p.video&&!p.kv&&canSee(p)&&!capLocked(p)){k="p";v=p.id}}else if(m.text&&!isChild(S.uid)&&(v=ytId(m.text)))k="y";
+ const o=k&&l.querySelector(".opt");if(!o)return;const b=document.createElement("button");b.className="opt";b.id="mmIz";b.type="button";b.innerHTML=I("film")+"Birlikte izle";b.onclick=()=>{closeLayer("menu");izBasla(key,k,v)};o.after(b)}catch(e){console.warn("mmIz",e)}});
+/*}@js:10600*/

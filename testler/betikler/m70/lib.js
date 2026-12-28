@@ -6,7 +6,8 @@ async function open(W,H,{dark=false,ui=process.env.UI||"vizor",touch=true,anim="
  const errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.route('**/*',r=>{const u=r.request().url();
   if(u.startsWith(BASE)){const q=decodeURIComponent(new URL(u).pathname);if(q==='/'||q==='/index.html')return r.fulfill({body:fs.readFileSync(HTML),contentType:'text/html; charset=utf-8'});
-   if((process.env.KBLOCK||'').split(',').includes(q))return r.fulfill({status:404,body:''});const f=path.join(path.dirname(HTML),q);if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({body:fs.readFileSync(f),...(/\.js$/.test(q)?{contentType:'text/javascript'}:/\.svg$/.test(q)?{contentType:'image/svg+xml'}:/\.wasm$/.test(q)?{contentType:'application/wasm'}:{})});return r.fulfill({status:404,body:''})}
+   if((process.env.KBLOCK||'').split(',').includes(q))return r.fulfill({status:404,body:''});const f=path.join(path.dirname(HTML),q);if(fs.existsSync(f)&&fs.statSync(f).isFile()&&/\.mp4$/.test(q)){const g=fs.readFileSync(f),ar=/bytes=(\d+)-(\d*)/.exec(r.request().headers().range||'bytes=0-'),x=+ar[1],z=Math.min(ar[2]?+ar[2]:g.length-1,g.length-1);return r.fulfill({status:206,body:g.subarray(x,z+1),contentType:'video/mp4',headers:{'Accept-Ranges':'bytes','Content-Range':`bytes ${x}-${z}/${g.length}`}})}/* 10.6.0: videoda sarmak için */
+   if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({body:fs.readFileSync(f),...(/\.js$/.test(q)?{contentType:'text/javascript'}:/\.svg$/.test(q)?{contentType:'image/svg+xml'}:/\.wasm$/.test(q)?{contentType:'application/wasm'}:{})});return r.fulfill({status:404,body:''})}
   if(u.startsWith('data:')||u.startsWith('blob:'))return r.continue();return r.abort()});
  await p.goto(BASE+'index.html');await p.waitForTimeout(1500);
  /* 10.4.8: yerel veritabanı her şeyi kabul eder, Firestore etmez. Reddedilecek ya da orada farklı sonuç verecek yazmalar errors'a "FS: …" diye düşer */
