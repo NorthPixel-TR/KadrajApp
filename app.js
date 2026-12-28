@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100704,APP_VER_RAW="10.7.4";
+const APP_V=100800,APP_VER_RAW="10.8.0";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -33,7 +33,7 @@ const versionCode=s=>{const raw=String(s??"");const m=raw.match(/^(\d+)\.(\d+)(?
 const verShow=s=>{const code=versionCode(s),mapped=PUBLIC_VER_MAP[code];if(mapped)return mapped;if(code>=70300&&code<80000){const minor=Math.floor(code/100)%100,patch=code%100;return`4.${minor+27}${patch?"."+patch:""}`}if(code>=80000&&code<90000){const minor=Math.floor(code/100)%100,patch=code%100;return`4.${minor+4}${patch?"."+patch:""}`}if(code>=90000&&code<100000){const minor=Math.floor(code/100)%100,patch=code%100;return`5.${minor}${patch?"."+patch:""}`}if(code>=100000&&code<110000){const minor=Math.floor(code/100)%100,patch=code%100;return`6.${minor}${patch?"."+patch:""}`}return String(s??"").replace(/^(\d+)/,(m,a)=>String(Math.max(0,+a-VER_OFF)))};
 const APP_PUBLIC_VER=PUBLIC_VER_MAP[APP_V]||verShow(APP_VER_RAW),APP_VER=APP_PUBLIC_VER;
 /* Güncelleme adları (sahibinin isteği, 6.0.5): her ara sürümün bir adı var, Türkiye'nin rüzgârları. Yeni ara sürümde buraya sıradakini ekle. */
-const VER_NAMES={107:"Erek",106:"Mescit",105:"Köroğlu",104:"Geyik",103:"Honaz",102:"Kavrun",101:"Altıparmak",100:"Karçal",99:"Bolkar",98:"Medetsiz",97:"Kızlar Sivrisi",96:"Demirkazık",95:"Verçenik",94:"Tendürek",93:"Sandıras",90:"Toros",89:"Spil",88:"Tahtalı",87:"Kızıldağ",86:"Karacadağ",85:"Bozdağ",84:"Akdağ",83:"Ilgaz",82:"Aladağlar",81:"Bolkar",80:"Hasandağı",79:"Munzur",78:"Cilo",77:"Süphan",76:"Palandöken",75:"Nemrut",74:"Ağrı",73:"Kaçkar",72:"Erciyes",71:"Uludağ",70:"Samyeli",60:"Poyraz",61:"Lodos",62:"Karayel",63:"Yıldız",64:"Keşişleme",65:"Kıble",66:"Gündoğusu",67:"Günbatısı",68:"Meltem",69:"Bora"};
+const VER_NAMES={108:"Kırklar",107:"Erek",106:"Mescit",105:"Köroğlu",104:"Geyik",103:"Honaz",102:"Kavrun",101:"Altıparmak",100:"Karçal",99:"Bolkar",98:"Medetsiz",97:"Kızlar Sivrisi",96:"Demirkazık",95:"Verçenik",94:"Tendürek",93:"Sandıras",90:"Toros",89:"Spil",88:"Tahtalı",87:"Kızıldağ",86:"Karacadağ",85:"Bozdağ",84:"Akdağ",83:"Ilgaz",82:"Aladağlar",81:"Bolkar",80:"Hasandağı",79:"Munzur",78:"Cilo",77:"Süphan",76:"Palandöken",75:"Nemrut",74:"Ağrı",73:"Kaçkar",72:"Erciyes",71:"Uludağ",70:"Samyeli",60:"Poyraz",61:"Lodos",62:"Karayel",63:"Yıldız",64:"Keşişleme",65:"Kıble",66:"Gündoğusu",67:"Günbatısı",68:"Meltem",69:"Bora"};
 const APP_NAME=VER_NAMES[Math.floor(APP_V/10000)*10+Math.floor(APP_V/100)%100]||"";
 const APP_FULL=APP_NAME?`${APP_VER} ${APP_NAME}`:APP_VER;
 const verNorm=x=>{x=Math.max(0,Math.floor(+x||0));return x<1000?Math.floor(x/10)*10000+(x%10)*100:x};
@@ -442,7 +442,7 @@ function renderMsgs(){const box=$("#msgs");if(!box||S.route.name!=="chat")return
    if(m.once)body+=onceHtml(m);else if(m.img)body+=`<img class="att" src="${esc(m.img)}" alt="Fotoğraf" data-view="1">`;
    if(m.dos)body+=dsHtml(m);if(m.mac)body+=macHtml(m.mac,m.id);
    if(m.gif)body+=gifHtml(m.gif);if(m.stk)body+=stkHtml(m.stk);
-   if(izOk(m.izl))body+=izHtml(m);else if(m.text)body+=lkWrap(m.text,isAI&&!mine?md:esc)+(m.izl||isAI?"":izYtHtml(m));
+   if(izOk(m.izl))body+=izHtml(m);else if(otOk(m.tht))body+=otHtml(m);else if(m.text)body+=lkWrap(m.text,isAI&&!mine?md:esc)+(m.izl||isAI?"":izYtHtml(m));
    if(m.edited)body+=`<span class="edl">düzenlendi</span>`;if(m.sch&&m.at>now())body+=`<span class="edl schl">${I("bell")}Zamanlandı · ${esc(schLabel(m.at))}</span>`}
   const hearts=Object.keys(msgReacts(m)).length;
   h+=`<div class="mrow ${mine?"me":""} ${hearts?"has-react":""} ${isNew?"nw":""}${G?" pg "+G.c:pgOk(m)?" pf":m.img&&m.text&&!m.once&&!m.del&&!m.alb?" cp":jmN(m)?" jm jm"+jmN(m):""}" data-k="${esc(mk)}">${G&&G.c==="pgb"?"":multi&&!mine?(showSender?`<button class="avb" data-prof="${esc(m.from)}" aria-label="${esc(P(m.from).name)} profili">${avatar(m.from,32,{click:false,ring:false,online:false})}</button>`:'<span style="width:32px;flex:none"></span>'):k.type==="dm"&&!mine?(dmAv?`<button class="avb dmav" data-prof="${esc(m.from)}" aria-label="${esc(P(m.from).name)} profili">${avatar(m.from,28,{click:false,ring:false,online:false})}</button>`:'<span class="dmav-sp" style="width:28px;flex:none"></span>'):""}<div class="mcol">${showSender?`<button class="sender" data-prof="${esc(m.from)}">${esc(P(m.from).name||P(m.from).username)}${BOT[m.from]?badge(m.from):""} <span class="muted">@${esc(P(m.from).username)}</span></button>`:""}<div class="msg ${isAI&&!mine?"ai":""} ${m.del?"del":""}" ${m.id&&k.type!=="bot"?`data-mid="${esc(m.id)}" id="m-${esc(m.id)}"`:k.type==="bot"&&!m.del&&msgCopyText(m)?`data-bmc="${m.at}"`:""}>${body}${hearts?reactChip(m):""}</div></div></div>`;
@@ -2384,6 +2384,7 @@ const RULES=rulesText([]);
 const APP_GUIDE=`- Ekranda kar: kışın sohbette mesaj kutusunun üstünde kar birikir; parmağınla (bilgisayarda fareyle) süpürünce taneler savrulur. Mesajların üstünde de birikir, kaydırınca dökülür; yaklaşık 10 dakikada mesajlar dahil her yeri kaplar, dokunduğun yer açılır. Birebir sohbette kamp ateşi (seri) yanıyorsa kar erir, yalnızca kenarlara az yağar; ateş sönmüşse her yeri kaplar. Öteki sayfalarda ve satrançta altta ve kartların üstünde biraz birikir. Kapatmak: Ayarlar › Hava efekti › Ekranda kar.
 - Fotoğraftaki yazıyı kopyalama, çevirme (resimdeki yazı, İngilizce ödev kâğıdı): sohbette fotoğrafa dokun › Yazıyı al. Yazı çıkar; Kopyala ve Türkçeye çevir düğmeleri vardır. Her okuma ve çeviri bir Rota sorusu sayılır.
 - Video mesajı (yuvarlak video, görüntülü mesaj, yüzünü çekip göndermek): sohbette + › Video mesajı ya da mesaj kutusundaki kamera düğmesine basılı tut. Kırmızı düğmeyle başlat, bir daha dokununca biter (en çok 1 dakika); göndermeden önce izlersin, istersen yeniden çekersin. Çekerken ön ve arka kamera arasında geçilir. Gelen video mesajına dokununca sesli oynar; CC açıksa konuşma altta yazı olur. Botlara gönderilmez.
+- Ortak tahta (birlikte çizim, soru çözme, beyaz tahta, arkadaşla soru çözmek, ders çalışma): sohbette + › Ortak tahta. Boş tahta açılır ya da bir soru fotoğrafı konur; ikiniz de aynı anda çizersiniz, çizgiler ötekinde hemen görünür. Kalem, vurgulayıcı, düz çizgi, yazı, silgi, 6 renk ve geri al var; seçili araca bir daha dokununca kalınlık değişir. İki parmakla yakınlaştırılır. Sağ üstteki üç nokta: fotoğraf koy, sohbete resim olarak gönder, kaydet, temizle. Sohbetteki fotoğrafa basılı tutup Ortak tahtada çöz de denebilir. Tahta silinmez, karta dokununca yine açılır. Grupta da olur; Meydan'da ve botlarda yok.
 - Birlikte izle (video, YouTube, film izleme, aynı anda izleme): sohbette + › Birlikte izle. YouTube bağlantısı yapıştırılır ya da bir Klaket, sohbetteki bir video seçilir; arkadaşın Katıl'a basınca video ikinizde aynı anda oynar, biri durdurunca ya da sarınca ötekinde de olur. Altında yazışılır, tepki uçurulur; sağ üstteki film simgesiyle video değişir. Videoya ya da YouTube bağlantılı mesaja basılı tutunca da Birlikte izle çıkar. Grupta da olur; Çocuk Modu'nda YouTube kapalı.
 - 5.8: sohbette + › Dosya ile PDF, Word, sunum gibi dosyalar gönderilir (en çok 8 MB, birden çok seçilebilir); PDF, yazı ve resim dosyaları Kadraj içinde açılır, Sohbet ayrıntıları › Dosyalar hepsini listeler. Yanıtlanan mesajın üstünde kimin yazdığı ve fotoğrafsa küçük resmi görünür; dokununca o mesaja gider (çok eskiyse getirir), sağ alttaki düğme yanıta geri döndürür.
 5.4.2: İnternet yokken yazılan mesaj saat işaretiyle bekler, bağlantı gelince kendiliğinden gider ve karşı tarafa bildirimi düşer (uygulama kapansa da).
@@ -2901,9 +2902,9 @@ setTimeout(verTidyCache,9000);
 /* ---- A · Neler yeni ---- */
 /* Yalnızca şu anki ara sürümün maddeleri gösterilir (v: o sürümün APP_V'si); yeni sürümde eski maddeleri silip yenilerini yaz. */
 const WN_ITEMS=[
-  {v:100700,ic:"video",g:"#0095F6",t:"Video mesajı",d:"Sesli mesaj gibi, ama yüzün de görünür: yuvarlak, en çok 1 dakika. Sohbette + › Video mesajı ya da kamera düğmesine basılı tut.",go:"chats"},
-  {v:100700,ic:"image",g:"#7C3AED",t:"Fotoğraftaki yazı",d:"Sohbette bir fotoğrafı aç, Yazıyı al'a dokun: yazı kopyalanır, istersen çevrilir.",go:"chats"},
-  {v:100700,ic:"film",g:"#DC2626",t:"Birlikte izle",d:"Video sohbette ikinizde aynı anda oynar. + › Birlikte izle.",go:"chats"}
+  {v:100800,ic:"pen",g:"#2563EB",t:"Ortak tahta",d:"Arkadaşınla aynı anda aynı tahtaya çizin. Sohbette + › Ortak tahta.",go:"chats"},
+  {v:100800,ic:"image",g:"#7C3AED",t:"Soruyu birlikte çözün",d:"Tahtaya sorunun fotoğrafını koy, üstünde birlikte çözün. Sohbetteki bir fotoğrafa basılı tutup Ortak tahtada çöz de diyebilirsin.",go:"chats"},
+  {v:100800,ic:"knight",g:"#5C8A3A",t:"Doğru rozetler",d:"Satrançta hamle rozetleri artık daha derin bakılarak veriliyor, iyi hamlelere haksız yere kötü denmiyor.",go:"chess"}
 ];
 const WN_MARK=hm9Svg("wn-mark","hm9w");
 function showWhatsNew(force){if($('#overlay [data-layer="whatsnew"]'))return;if(!WN_ITEMS.some(x=>verLvl(x.v)===verLvl(APP_V))){LS.set("kadraj_seen_ver",APP_V);return}if(!force&&verLvl(LS.get("kadraj_seen_ver",0)||0)>=verLvl(APP_V))return;
@@ -6194,7 +6195,7 @@ const hdGot=m=>hdOk(m)&&HDC.get(m.hd.split(".")[0])||"";
 async function hdGet(m){if(!hdOk(m))return"";const[id,k]=m.hd.split(".");if(HDC.has(id))return HDC.get(id);if(settings.dataSaver)return"";
  try{const x=await DB.get("vchunks/"+id);if(!x)return"";const u=x.b&&x.b.toUint8Array?x.b.toUint8Array():typeof x.d==="string"?hdU8(x.d):null;if(!u||u.length<40)return"";
   const b=await crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(0,12)},await hdKey(hdU8(k),"decrypt"),u.slice(12));if(!HDC.has(id))hdKeep(id,URL.createObjectURL(new Blob([b],{type:"image/jpeg"})));return HDC.get(id)}catch(e){console.warn("hd",e);return""}}
-function hdDel(m){if(dsOk(m)&&!m.fwd)for(let i=0;i<m.dos.c;i++)DB.del(`vchunks/${m.dos.id}-${i}`).catch(()=>{});if(hdOk(m)&&!m.fwd)DB.del("vchunks/"+m.hd.split(".")[0]).catch(()=>{})}
+function hdDel(m){if(dsOk(m)&&!m.fwd)for(let i=0;i<m.dos.c;i++)DB.del(`vchunks/${m.dos.id}-${i}`).catch(()=>{});if(hdOk(m)&&!m.fwd)DB.del("vchunks/"+m.hd.split(".")[0]).catch(()=>{});if(otOk(m.tht))for(const y of["games/ot-","vchunks/ot-"])DB.del(y+m.tht.id).catch(()=>{})}
 async function kvSendImg(key,img,extra={}){const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;const s=Math.min(1,900/Math.max(iw,ih));const c=document.createElement("canvas");c.width=Math.round(iw*s);c.height=Math.round(ih*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);
  let h=null;if(keyInfo(key).type!=="bot"&&!extra.once)try{h=await hdMake(img,iw,ih)}catch(e){console.warn("hd",e)}
  S.forceBottom=true;const r=await sendMessage(key,{img:encode(c,150000),text:"",...(h?{hd:h.ref}:{}),...extra});if(h){if(r===true)hdPut(h);else URL.revokeObjectURL(h.url)}return r}
@@ -14256,3 +14257,25 @@ kAfter("plusMenu",function(){try{const key=S.route.params.key,box=$('#overlay [d
  document.addEventListener("click",e=>{if(oldu&&now()-oldu<4000&&e.target.closest&&e.target.closest("#composer .k693-cam")){oldu=0;e.preventDefault();e.stopPropagation()}},true);
  document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest("#composer .k693-cam"))e.preventDefault()})}
 /*}@js:10700*/
+/*@js:10800{*/
+/* 10.8.0 Ortak tahta: sohbette (DM ve grup) herkesin aynı anda çizdiği tahta; istenirse üstüne bir soru fotoğrafı konur. Çizim ve eşitleme ortak.js'te (ilk
+   kullanımda yüklenir). Çağrı sıradan bir yazı mesajıdır, tht:{id,k,f} taşır (otOk); eski sürüm yalnızca yazıyı görür. Tahta games/ot-<id>, fotoğrafı
+   vchunks/ot-<id>, ikisi de mesajdaki anahtarla şifreli; mesaj silinince silinirler (hdDel). */
+const otOk=x=>!!(x&&typeof x==="object"&&/^[\w-]{5,40}$/.test(x.id||"")&&/^[\w-]{22}$/.test(x.k||""));
+const otCan=key=>dsCan(key)&&!!(window.crypto&&crypto.subtle);
+function otHtml(m){const f=m.tht.f;return`<button type="button" class="izk otk-c" data-tht="${esc(m.id||"")}" aria-label="Ortak tahtayı aç"><span class="izk-b"><svg viewBox="0 0 272 120" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round">${f?'<path d="M28 30h120M28 46h92M28 62h108" stroke="#9AA4B2" stroke-width="6"/><path d="M176 92l34-58 34 58z" stroke="#2563EB" stroke-width="5"/><path d="M30 92l10 10 20-24" stroke="#DC2626" stroke-width="6"/>':'<path d="M24 82c22-52 40-52 46-14s22 36 40-4" stroke="#2563EB" stroke-width="6"/><path d="M150 40c26-20 62-8 60 20s-42 36-58 14" stroke="#DC2626" stroke-width="6"/><path d="M226 92l22-22" stroke="#16A34A" stroke-width="6"/>'}</g></svg></span><span class="izk-t"><b>Ortak tahta</b><small>${f?"Bu soruyu birlikte çözelim":"Gel, birlikte çizelim"}</small><em>${m.from===S.uid?"Aç":"Katıl"}</em></span></button>`}
+let otP=null;function otLoad(){return otP||(otP=new Promise((res,rej)=>{const s=document.createElement("script"),no=()=>{otP=null;s.remove();rej(Error("ortak.js"))};s.src="ortak.js?v="+APP_V;s.onload=()=>window.ORTAK?res():no();s.onerror=no;document.head.appendChild(s)}))}
+const otErr=e=>{console.warn("ortak",e);toast("Açılamadı, bağlantını kontrol et.")};
+/* Çağrı mesajını yollar, tahtayı açar; img: üstüne konacak fotoğraf */
+async function otBasla(key,img){if(!otCan(key)||!guard())return;try{await otLoad()}catch(e){return otErr(e)}const tht={id:rid(),k:hdB64(crypto.getRandomValues(new Uint8Array(16))),...(img?{f:1}:{})},u0=S.uid;
+ const ok=await sendMessage(key,{text:img?"Bu soruyu ortak tahtada birlikte çözelim mi?":"Ortak tahta açtım, gel birlikte çizelim.",tht});if(ok===false||ok===undefined||S.uid!==u0)return;ORTAK.open(key,tht,{yeni:1,img}).catch(otErr)}
+async function otFoto(key){const r=await pickImage({title:"Soru fotoğrafı",draw:false});if(!r||!r.img)return;const q=await kpvOpen(null,[{img:r.img}],{sade:"Soruyu kırp"});if(q&&q[0])otBasla(key,q[0].img)}
+function otSec(key){const l=sheet("ots","Ortak tahta",`<p class="muted otk-p">İkiniz de aynı anda aynı tahtaya çizersiniz.</p><button type="button" class="opt" data-ots="b">${I("pen")}Boş tahta</button><button type="button" class="opt" data-ots="f">${I("image")}Soru fotoğrafı koy</button>`);
+ l.addEventListener("click",e=>{const b=e.target.closest("[data-ots]");if(!b)return;closeLayer("ots");b.dataset.ots==="f"?otFoto(key):otBasla(key)})}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-tht]");if(!b||MS||!S.route||S.route.name!=="chat")return;const m=currentMsgs().find(x=>x.id===b.dataset.tht);if(m&&otOk(m.tht)&&guard())otLoad().then(()=>ORTAK.open(S.route.params.key,m.tht)).catch(otErr)});
+kAfter("renderMsgs",()=>{if(window.ORTAK)ORTAK.msg()});
+kAfter("plusMenu",function(){try{const key=S.route.params.key,box=$('#overlay [data-layer="plus"] .srcs');if(!box||!otCan(key)||box.querySelector("#pot"))return;const b=document.createElement("button");b.type="button";b.className="src";b.id="pot";
+ b.innerHTML=`<span class="ic">${I("pen")}</span><span><b>Ortak tahta</b><small>Aynı anda çizin, soruyu birlikte çözün</small></span>`;b.onclick=()=>{closeLayer("plus");otSec(key)};const o=box.querySelector("#piz");if(o)o.before(b);else box.append(b)}catch(e){console.warn("pot",e)}});
+kAfter("msgMenu",function(r,mid){try{const key=S.route.params.key,m=S.msgs.find(x=>x.id===mid),l=$('#overlay [data-layer="menu"]'),o=l&&l.querySelector(".opt");if(!o||!m||m.del||m.once||!m.img||m.video||!otCan(key))return;const b=document.createElement("button");b.className="opt";b.id="mmOt";b.type="button";b.innerHTML=I("pen")+"Ortak tahtada çöz";
+ b.onclick=async()=>{closeLayer("menu");const im=new Image();im.src=await hdGet(m).catch(()=>"")||m.img;try{await im.decode()}catch{return toast("Fotoğraf açılamadı.")}otBasla(key,im)};o.after(b)}catch(e){console.warn("mmOt",e)}});
+/*}@js:10800*/
