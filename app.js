@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100600,APP_VER_RAW="10.6.0";
+const APP_V=100601,APP_VER_RAW="10.6.1";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -2453,6 +2453,7 @@ async function admAct(a,t){const u=t.dataset.u;
 const RULES=rulesText([]);
 /* ============ Botlar & Rota ============ */
 const APP_GUIDE=`- Ekranda kar: kışın sohbette mesaj kutusunun üstünde kar birikir; parmağınla (bilgisayarda fareyle) süpürünce taneler savrulur. Mesajların üstünde de birikir, kaydırınca dökülür; yaklaşık 10 dakikada mesajlar dahil her yeri kaplar, dokunduğun yer açılır. Birebir sohbette kamp ateşi (seri) yanıyorsa kar erir, yalnızca kenarlara az yağar; ateş sönmüşse her yeri kaplar. Öteki sayfalarda ve satrançta altta ve kartların üstünde biraz birikir. Kapatmak: Ayarlar › Hava efekti › Ekranda kar.
+- Fotoğraftaki yazıyı kopyalama, çevirme (resimdeki yazı, İngilizce ödev kâğıdı): sohbette fotoğrafa dokun › Yazıyı al. Yazı çıkar; Kopyala ve Türkçeye çevir düğmeleri vardır. Her okuma ve çeviri bir Rota sorusu sayılır.
 - Birlikte izle (video, YouTube, film izleme, aynı anda izleme): sohbette + › Birlikte izle. YouTube bağlantısı yapıştırılır ya da bir Klaket, sohbetteki bir video seçilir; arkadaşın Katıl'a basınca video ikinizde aynı anda oynar, biri durdurunca ya da sarınca ötekinde de olur. Altında yazışılır, tepki uçurulur; sağ üstteki film simgesiyle video değişir. Videoya ya da YouTube bağlantılı mesaja basılı tutunca da Birlikte izle çıkar. Grupta da olur; Çocuk Modu'nda YouTube kapalı.
 - 5.8: sohbette + › Dosya ile PDF, Word, sunum gibi dosyalar gönderilir (en çok 8 MB, birden çok seçilebilir); PDF, yazı ve resim dosyaları Kadraj içinde açılır, Sohbet ayrıntıları › Dosyalar hepsini listeler. Yanıtlanan mesajın üstünde kimin yazdığı ve fotoğrafsa küçük resmi görünür; dokununca o mesaja gider (çok eskiyse getirir), sağ alttaki düğme yanıta geri döndürür.
 5.4.2: İnternet yokken yazılan mesaj saat işaretiyle bekler, bağlantı gelince kendiliğinden gider ve karşı tarafa bildirimi düşer (uygulama kapansa da).
@@ -12464,7 +12465,7 @@ async function k81Ask(prompt,{img=null,sys=""}={}){if(!kAI.ready())throw kAI.err
  return String((r&&r.text)||"").trim()}
 function k81Sheet(title,sub){sheet("k81",title,`<div class="k81"><div class="k81-sub">${esc(sub||"")}</div><div class="k81-out" id="k81Out"><span class="k81-ld"><i></i><i></i><i></i></span> Rota düşünüyor…</div></div>`);return $('#overlay [data-layer="k81"]')}
 function k81Show(l,html){const o=l&&l.querySelector("#k81Out");if(o)o.innerHTML=html}
-async function k81Do(mid,kind){const m=(S.msgs||[]).find(x=>x.id===mid);if(!m)return;closeLayer("rotaask");let t=k81Txt(m);
+async function k81Do(mid,kind){const m=(S.msgs||[]).find(x=>x.id===mid);if(!m)return;closeLayer("rotaask");if(kind==="tr"&&m.img&&!m.once&&!m.text)return fyOpen(hdGot(m)||m.img,1);let t=k81Txt(m);
  if(m.audio&&!m.stt&&kind!=="reply"){try{const r=await kAI.stt(m.audio);if(r)t=String(r)}catch{}}
  const who=k81Name(m.from);const tr=/[çğıöşüÇĞİÖŞÜ]/.test(t)||/\b(ve|bir|bu|ne|için|değil|mı|mi)\b/i.test(t);
  const T={explain:["Rota açıklıyor","Bu mesajı kısaca açıkla; argo, deyim, kısaltma ya da şaka varsa ne demek istediğini söyle. Fotoğraf varsa ne olduğunu anlat."],
@@ -14019,7 +14020,7 @@ function fvOpen(im){const[L,i0]=fvList(im);let i=i0,sc=1,tx=0,ty=0,dx=0,dy=0,ax=
  const draw=()=>{sl.forEach((s,k)=>{const x=L[i+k-1],im=s.firstChild;if(x){const u=hdGot(x.m)||x.src;if(im.getAttribute("src")!==u)im.src=u;im.hidden=false}else{im.removeAttribute("src");im.hidden=true}});sc=1;tx=ty=dx=dy=0;put();const m=L[i].m;net(m);
   const u=m&&P(m.from);$(".fv-h b",l).textContent=u?(m.from===S.uid?"Sen":u.name||u.username):"";$(".fv-h small",l).textContent=m?new Date(m.at).toLocaleString("tr-TR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}):"";
   $(".fv-n",l).textContent=L.length>1?`${i+1} / ${L.length}`:"";cur().alt=u?`${u.name||u.username} fotoğrafı`:"Fotoğraf";$(".fv-p",l).hidden=!L[i-1];$(".fv-nx",l).hidden=!L[i+1];
-  $(".fv-f",l).innerHTML=(kgal()&&!tkVar()&&!dlCld(L[i].src)?"":`<button type="button" data-fv="s">${I("dl708")}<span>Kaydet</span></button>`)+(m&&!S.guest?`<button type="button" data-fv="f">${I("send")}<span>İlet</span></button>${S.route.name==="chat"&&$("#msgIn")?`<button type="button" data-fv="r">${I("reply")}<span>Yanıtla</span></button>`:""}`:"")};
+  $(".fv-f",l).innerHTML=(kgal()&&!tkVar()&&!dlCld(L[i].src)?"":`<button type="button" data-fv="s">${I("dl708")}<span>Kaydet</span></button>`)+(kAI.ready()?`<button type="button" data-fv="y">${I("type")}<span>Yazıyı al</span></button>`:"")+(m&&!S.guest?`<button type="button" data-fv="f">${I("send")}<span>İlet</span></button>${S.route.name==="chat"&&$("#msgIn")?`<button type="button" data-fv="r">${I("reply")}<span>Yanıtla</span></button>`:""}`:"")};
  /* net kopya: geldiğinde, hâlâ aynı fotoğraftaysak yerine geçer (yakınlaştırma korunur) */
  const net=m=>{const e=$(".fv-hd",l),has=hdOk(m)&&!settings.dataSaver;e.hidden=!has&&!hdGot(m);e.classList.toggle("ok",!!hdGot(m));if(!has||hdGot(m))return;
   hdGet(m).then(async u=>{if(!l.isConnected||L[i].m!==m)return;if(!u){e.hidden=true;return}const t=new Image();t.src=u;try{await t.decode()}catch{return}if(l.isConnected&&L[i].m===m){cur().src=u;e.classList.add("ok")}})};
@@ -14044,7 +14045,7 @@ function fvOpen(im){const[L,i0]=fvList(im);let i=i0,sc=1,tx=0,ty=0,dx=0,dy=0,ax=
  R0.addEventListener("pointerup",up);R0.addEventListener("pointercancel",up);
  R0.addEventListener("wheel",e=>{e.preventDefault();anim(false);zoom(Math.max(1,Math.min(5,sc*(e.deltaY<0?1.18:1/1.18))),e.clientX,e.clientY);put()},{passive:false});
  R0.addEventListener("click",e=>{const b=e.target.closest("[data-fv]");if(!b)return;const a=b.dataset.fv,x=L[i];if(a==="x")return shut();if(a==="p")return step(-1);if(a==="n")return step(1);if(a==="s")return dlMedia(hdGot(x.m)||x.src,"foto");
-  if(a==="f")return fwdSheet(x.m);if(a==="r"){closeAll();S.replyTo=qtRp(x.m);drawReply();const n=$("#msgIn");if(n)n.focus()}});
+  if(a==="y")return fyOpen(hdGot(x.m)||x.src);if(a==="f")return fwdSheet(x.m);if(a==="r"){closeAll();S.replyTo=qtRp(x.m);drawReply();const n=$("#msgIn");if(n)n.focus()}});
  draw()}
 /*}@js:9500*/
 /*@js:9502{*/
@@ -14462,3 +14463,17 @@ kAfter("plusMenu",function(){try{const key=S.route.params.key,box=$('#overlay [d
 kAfter("msgMenu",function(r,mid){try{const key=S.route.params.key,m=S.msgs.find(x=>x.id===mid),l=$('#overlay [data-layer="menu"]');if(!l||!m||m.once||m.izl||!izCan(key))return;let k="",v="";if(m.video){k="m";v=mid}else if(m.post){const p=postById(m.post);if(p&&p.kind==="reel"&&p.video&&!p.kv&&canSee(p)&&!capLocked(p)){k="p";v=p.id}}else if(m.text&&!isChild(S.uid)&&(v=ytId(m.text)))k="y";
  const o=k&&l.querySelector(".opt");if(!o)return;const b=document.createElement("button");b.className="opt";b.id="mmIz";b.type="button";b.innerHTML=I("film")+"Birlikte izle";b.onclick=()=>{closeLayer("menu");izBasla(key,k,v)};o.after(b)}catch(e){console.warn("mmIz",e)}});
 /*}@js:10600*/
+/*@js:10601{*/
+/* 10.6.1 Fotoğraftaki yazı: fotoğraf ekranında "Yazıyı al" (ve yazısız fotoğraf mesajında Rota'ya sor › Çevir) yazıyı Rota'ya okutur; kopyalanır, seçilir, çevrilir.
+   Okuma ve çeviri birer Rota sorusu sayılır; sonuç fotoğraf başına bellekte kalır (FY), aynı fotoğraf ikinci kez hak yemez. */
+const FY=new Map(),FY_TR=/[çğışöüÇĞİŞÖÜ]/g;
+const fyTr=t=>{const w=t.split(/\s+/).length;return(t.match(FY_TR)||[]).length>=Math.max(2,w/12)||/\b(ve|bir|bu|için|ile|hangi|aşağıdaki)\b/i.test(t)&&!/\b(the|and|is|are|what|of)\b/i.test(t)};
+async function fyOpen(src,cevir){if(!src)return;const l=k81Sheet("Fotoğraftaki yazı",""),R=FY.get(src)||{};if(FY.size>30)FY.delete(FY.keys().next().value);FY.set(src,R);
+ const bekle=t=>k81Show(l,`<span class="k81-ld"><i></i><i></i><i></i></span> ${t}`),hata=e=>{if(l.isConnected)k81Show(l,`<div class="k81-err">${esc(k81Err(e))}</div>`)};
+ const goster=k=>{if(!l.isConnected)return;const t=R[k],tr=fyTr(R.y);l._k81=t;k81Show(l,`<div class="fy61" tabindex="0">${esc(t)}</div><div class="fy61-b"><button type="button" class="btn" data-k81cp>${I("copy")}Kopyala</button><button type="button" class="btn sec" data-fy="${k==="y"?"c":"y"}">${k==="y"?I("globe")+(tr?"İngilizceye çevir":"Türkçeye çevir"):I("back")+"Asıl yazı"}</button></div>`)};
+ const cev=async()=>{if(!R.c){bekle("Çevriliyor…");const tr=fyTr(R.y);try{const o=await k81Ask(`Aşağıdaki yazıyı doğal ve doğru bir ${tr?"İngilizceye":"Türkçeye"} çevir. Satırları, soru numaralarını ve şıkları koru. Soruları çözme, açıklama ekleme; yalnızca çeviriyi yaz.\n\n${R.y.slice(0,3500)}`);if(!o)throw Error("Çevrilemedi, bir daha dene.");R.c=rotaClean(o)}catch(e){return hata(e)}}goster("c")};
+ l.addEventListener("click",e=>{const b=e.target.closest("[data-fy]");if(b)b.dataset.fy==="c"?cev():goster("y")});
+ if(!R.y){bekle("Yazı okunuyor…");try{const o=await k81Ask("Bu fotoğrafta yazan her şeyi, dili ve satırları değiştirmeden aynen yaz. Çevirme, çözme, açıklama ya da başlık ekleme; şekil varsa anlatma. Okunabilen hiç yazı yoksa yalnızca YOK yaz.",{img:src,sys:"Fotoğraftaki yazıyı olduğu gibi aktaran bir okuyucusun. Yalnızca fotoğrafta yazanı yazarsın."});
+  const y=rotaClean(o).replace(/^```\w*\n?|\n?```$/g,"").trim();if(!y||/^["'(]?yok["').]*$/i.test(y)){if(l.isConnected)k81Show(l,`<p class="muted">Bu fotoğrafta okunabilen bir yazı bulunamadı.</p>`);return}R.y=y}catch(e){return hata(e)}}
+ if(cevir)return cev();goster("y")}
+/*}@js:10601*/
