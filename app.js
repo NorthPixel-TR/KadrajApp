@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100803,APP_VER_RAW="10.8.3";
+const APP_V=100900,APP_VER_RAW="10.9.0";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -2510,6 +2510,8 @@ Kadraj bir sosyal uygulamadır (Firebase üzerinde çalışır, herkes kendi e-p
 - 4.5 Bolkar: Rota her yerde. Sohbette bir mesaja basılı tut › Rota'ya sor: Açıkla, Çevir (Türkçe ↔ İngilizce) ya da Yanıt öner (üç öneri, dokununca yazma kutusuna gelir). Çok okunmamış mesajlı bir sohbete girince yazma kutusunun üstünde "N yeni mesaj · Rota özetlesin" çıkar, dokununca kaçırdıklarını özetler. Rota sohbetinde mikrofona dokunup sesli soru sorulur. Bunlar Rota'nın günlük soru hakkından sayılır.
 - 4.6 Aladağlar: Hikâyeye yeni çıkartmalar. Hikâye eklerken Çıkartma ekle › Kaydırıcı: soru ve simge seç; izleyenler simgeyi kaydırıp bırakır (0-100), sonra ortalamayı görür; sen kimin kaç verdiğini görürsün. Çıkartma ekle › Sıra sende: bir soru koy (Örn. Bugün ne dinliyorsun?); arkadaşların Katıl'a basıp kendi fotoğraflarıyla aynı soruya katılır, çıkartmada kaç kişinin katıldığı yazar, dokununca katılanların hikâyeleri açılır. Hikâyendeki Soru çıkartmasına gelen yanıt mesajına basılı tut › Hikâyende paylaş: soru ve yanıt kart olarak hikâyene gelir (yanıtlayanın adı yazmaz).
 - 4.13 Spil: Planlar. DM ya da grupta + › Plan yap (ya da Sohbet ayrıntıları › Planlar): ad, simge, gün ve saat seç. Herkes Geliyorum / Gelemem der, en yakın plan sohbetin üstünde geri sayımla görünür, Akış'ta 48 saat içindeki planın kartı çıkar, 30 dakika kala ve başlarken Kadraj hatırlatır (uygulama açıksa). Planı kuran ya da grup kurucusu iptal eder.
+- Yılın kareleri: yıl içinde en çok beğenilen fotoğraflarını tek resimde toplar. Aralık sonunda Akış'taki karttan ya da Ayarlar › Kadraj'a özel › Yılın kareleri'nden açılır. Fotoğrafa dokununca yerine başkasını koyarsın, zemin rengini seçersin; hikâyende ya da Akış'ta paylaşır, sohbete gönderir ya da kaydedersin.
+- Yeni yıl geri sayımı: 31 Aralık akşamı 18:00'den sonra Akış'taki kavanoz kartı saniye saniye sayar; son 10 saniyede geri sayım bütün ekranda görünür, 00:00'da havai fişek çıkar ve dilek kavanozları açılır.
 - 4.12 Tahtalı: Dilek kavanozu. Akış'taki Yeni yıl kavanozu kartından ya da arkadaşının profilinden onun kavanozuna kısa bir yeni yıl dileği atarsın (arkadaş başına bir dilek, sonradan düzenlenir ya da geri alınır). Kavanozlar 1 Ocak 2027 00:00'a kadar mühürlü; sonra kavanozunu açınca dilekler tek tek okunur.
 - 4.11 Kızıldağ: satranç saati artık arkadaşlarla çevrim içi oyunda da var (davet ederken lobide Süre seç). Oluştur › Kolaj: 2-4 fotoğrafı tek karede birleştir (hazır düzenler, boşluk, köşe, zemin rengi, Kadraj imzası; iki kareye dokununca yer değiştirir); gönderi, kare ya da hikâye olarak paylaşılır.\n- 4.10 Karacadağ: satrançta tahtanın üstünde açılış adı (85 açılış, ECO koduyla), lobide Son maçlar (galibiyet oranı, en uzun seri, en sık açılış; maça dokununca Analiz tahtasında açılır).\n- 4.9 Bozdağ: Satrançta turnuva saati (süreli oyunlarda tahtanın üstünde, hamle yapınca kol kendiliğinden basar) ve Bullet süreleri 1+0, 2+1. İki taş takımı var: Turnuva ve Cburnett (Lichess'in taşları; seçince taşın hareketi de Lichess'teki gibi olur); Ayarlar › Uygulama › Taş seti'nden ya da oyun menüsünden seçilir, yeni hamle rozetleri, Muhteşem ve Harika hamle sesleri.
 - Durum yazma: Şu an (profilde adının altına dokun, hazır durum ya da kendin yaz; 24 saat görünür, DM başlığında da çıkar).
@@ -2902,9 +2904,9 @@ setTimeout(verTidyCache,9000);
 /* ---- A · Neler yeni ---- */
 /* Yalnızca şu anki ara sürümün maddeleri gösterilir (v: o sürümün APP_V'si); yeni sürümde eski maddeleri silip yenilerini yaz. */
 const WN_ITEMS=[
-  {v:100800,ic:"pen",g:"#2563EB",t:"Ortak tahta",d:"Arkadaşınla aynı anda aynı tahtaya çizin. Sohbette + › Ortak tahta.",go:"chats"},
-  {v:100800,ic:"image",g:"#7C3AED",t:"Soruyu birlikte çözün",d:"Tahtaya sorunun fotoğrafını koy, üstünde birlikte çözün. Sohbetteki bir fotoğrafa basılı tutup Ortak tahtada çöz de diyebilirsin.",go:"chats"},
-  {v:100800,ic:"knight",g:"#5C8A3A",t:"Doğru rozetler",d:"Satrançta hamle rozetleri artık daha derin bakılarak veriliyor, iyi hamlelere haksız yere kötü denmiyor.",go:"chess"}
+  {v:100900,ic:"image",g:"#0B1226",t:"2026'nın kareleri",d:"Bu yıl en çok beğenilen fotoğrafların tek resimde. Hikâyende paylaş, arkadaşına gönder ya da kaydet.",go:"yilkare"},
+  {v:100900,ic:"spark",g:"#DC2626",t:"Yeni yıla geri sayım",d:"31 Aralık akşamı Akış'ta saniye saniye sayar, son 10 saniyede Kadraj'ın neresinde olursan ol ekranda belirir.",go:"feed"},
+  {v:100900,ic:"heart",g:"#7C3AED",t:"Dilek kavanozun açılıyor",d:"Arkadaşlarının attığı dilekler 1 Ocak 00:00'da açılır. Sen de onlarınkine bir dilek at.",go:"jar"}
 ];
 const WN_MARK=hm9Svg("wn-mark","hm9w");
 function showWhatsNew(force){if($('#overlay [data-layer="whatsnew"]'))return;if(!WN_ITEMS.some(x=>verLvl(x.v)===verLvl(APP_V))){LS.set("kadraj_seen_ver",APP_V);return}if(!force&&verLvl(LS.get("kadraj_seen_ver",0)||0)>=verLvl(APP_V))return;
@@ -10030,6 +10032,7 @@ SG.splice(2,0,{k:"k69",t:"Kadraj'a özel",ic:"spark",s:["Kadraj'a özel"],d:"Ani
   `<button class="srow" data-act="hv83" data-k="${esc(kbFold("hava efekti hava durumu kar yağmur güneş şehir ilçe mesaj kutusunda kar"))}">${ic("sun","#0A84FF")}<span class="t">Hava efekti<small>Akış'ta yaşadığın yerin havasına göre kar, yağmur, güneş</small></span><span class="val">${esc(hvValTxt())}</span>${I("next","chev")}</button>`+
   (S.mode==="cloud"?`<button class="srow" data-act="k69acc" data-k="${esc(kbFold("hesaplar hesap ekle değiştir çoklu profil ana hesap"))}">${ic("acc69","#0A84FF")}<span class="t">Hesaplar<small>En çok 5 hesap, ana hesap</small></span><span class="val">${accData().list.length||1}/5</span>${I("next","chev")}</button>`:"")+
   `<button class="srow" data-act="k69oz" data-k="${esc(kbFold("bu ayın özeti özet istatistik beğeni takipçi"))}">${ic("chart69","#FF2D55")}<span class="t">Bu ayın özeti<small>Paylaşımların, beğeniler, yeni takipçiler</small></span>${I("next","chev")}</button>`+
+  `<button class="srow" data-act="yilkare" data-k="${esc(kbFold("yılın kareleri fotoğraf özet en beğenilen kolaj"))}">${ic("grid","#0B1226")}<span class="t">Yılın kareleri<small>En çok beğenilen fotoğrafların tek resimde</small></span>${I("next","chev")}</button>`+
   `<button class="srow" data-act="yolOpen" data-k="${esc(kbFold("kadraj yolculuğun özet yıl hikâye wrapped hayran"))}">${ic("spark","#4F46E5")}<span class="t">Kadraj yolculuğun<small>Kadraj'daki günlerine hikâye gibi bak</small></span>${I("next","chev")}</button>`+
   `<button class="srow" data-act="k69stkm" data-k="${esc(kbFold("çıkartmalar çıkartma oluştur sticker gif"))}">${ic("stk69","#FFCC00")}<span class="t">Çıkartmalarım<small>Oluştur, sil</small></span>${I("next","chev")}</button>`;
  const sec=`<section class="sxs" data-sec="k69" data-t="${esc(kbFold("Kadraj'a özel"))}"><h3 class="sxh">Kadraj'a özel</h3><div class="set">${body}</div></section>`;
@@ -11469,7 +11472,7 @@ ACT.yolOpen=()=>yolOpen();
 /* Akış kartı: yılbaşı ve Zirve dönemlerinde */
 function yolPeriod(){const t=new Date(YOL.now()+3*H),m=t.getUTCMonth(),d=t.getUTCDate(),y=t.getUTCFullYear();
  if(m===11&&d>=28)return"yb"+(y+1);if(m===0&&d<=7)return"yb"+y;if((m===2&&d===31)||(m===3&&d<=6))return"zr"+y;return""}
-HOOKS.after.push(r=>{if(r!=="feed"||!S.uid||S.guest)return;try{const pd=yolPeriod();const m=$("#main");if(!pd||!m||m.querySelector(".yolc"))return;const k="kadraj_yol_"+S.uid;if(LS.get(k,"")===pd)return;
+HOOKS.after.push(r=>{if(r!=="feed"||!S.uid||S.guest)return;try{const pd=yolPeriod();const m=$("#main");if(!pd||!m||m.querySelector(".yolc")||ykKart())return;const k="kadraj_yol_"+S.uid;if(LS.get(k,"")===pd)return;
  const yr=pd.startsWith("yb")?pd.slice(2)-1+"":"";/* biten yıl: 28 Aralık 2026-7 Ocak 2027 arasında 2026 */const h=`<div class="yolc"><div class="yl-mini">${pthSvg(pd.startsWith("zr")?"erciyes":"kar")}</div><div class="t"><b>${yr?yr+" yolculuğun hazır":"Zirve'ye kadar yolculuğun"}</b><span>Kadraj'daki günlerine hikâye gibi bak.</span></div><button class="btn sm" type="button" data-act="yolOpen">Aç</button><button class="ib" type="button" data-yolx aria-label="Kapat">${I("close")}</button></div>`;
  const a=m.querySelector(".stories");if(a)a.insertAdjacentHTML("afterend",h);else m.insertAdjacentHTML("afterbegin",h)}catch(e){console.warn("yol",e)}});
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-yolx]");if(!b)return;LS.set("kadraj_yol_"+S.uid,yolPeriod());const c=b.closest(".yolc");if(c)c.remove()});
@@ -13149,12 +13152,12 @@ function jarPaint(){if(S.route.name!=="profile")return;const m=$("#main");if(!m)
  jarFetch(u);const h=jarHtml(u),old=m.querySelector(".jar88");if(!h){if(old)old.remove();return}if(old&&old._h===h)return;const d=document.createElement("div");d.innerHTML=h;const el=d.firstElementChild;el._h=h;
  if(old)old.replaceWith(el);else{const a=m.querySelector(".gbk")||m.querySelector(".ptabs");if(a)a.before(el);else m.appendChild(el)}}
 /* Akış kartı */
-function jarCardHtml(){if(!S.uid||S.guest||!jarLive())return"";const t=jarT(),open=jarIsOpen();if(open&&t>JAR.at+7*864e5)return"";const k=LS.get("kadraj_jarc_"+S.uid,"");if(k===(open?"post":"pre"))return"";
+function jarCardHtml(){if(!S.uid||S.guest||!jarLive())return"";const t=jarT(),open=jarIsOpen();if(open&&t>JAR.at+7*864e5)return"";const son=!open&&JAR.at-t<6*36e5,k=LS.get("kadraj_jarc_"+S.uid,"");if(k===(open?"post":son?"son":"pre"))return"";
  const L=jarList(S.uid);if(open&&(!L.length||LS.get("kadraj_jaro_"+S.uid,0)))return"";
- const b=open?`<b>Kavanozun açıldı</b><span>${L.length} dilek seni bekliyor. Mutlu yıllar!</span>`:`<b>Yeni yıl kavanozu</b><span>Arkadaşlarına dilek at. Seninkinde ${L.length} dilek, ${jarLeft()} sonra açılır.</span>`;
+ const b=open?`<b>Kavanozun açıldı</b><span>${L.length} dilek seni bekliyor. Mutlu yıllar!</span>`:son?`<b>Yeni yıla <span class="jar-cd" role="timer"></span></b><span>${L.length?`Kavanozunda ${L.length} dilek var. `:""}Arkadaşlarına son dileklerini at.</span>`:`<b>Yeni yıl kavanozu</b><span>Arkadaşlarına dilek at. Seninkinde ${L.length} dilek, ${jarLeft()} sonra açılır.</span>`;
  return`<div class="yolc jar88c"><div class="yl-mini jar-mini">${jarSvg(L)}</div><div class="t">${b}</div><button class="btn sm" type="button" ${open?"data-jaro":"data-jarpk"}>${open?"Aç":"Dilek at"}</button><button class="ib" type="button" data-jarcx aria-label="Kapat">${I("close")}</button></div>`}
-function jarCard(){if(S.route.name!=="feed")return;const m=$("#main");if(!m)return;jarFetch(S.uid);const h=jarCardHtml(),old=m.querySelector(".jar88c");if(!h){if(old)old.remove();return}if(old&&old._h===h)return;
- const d=document.createElement("div");d.innerHTML=h;const el=d.firstElementChild;el._h=h;if(old)return old.replaceWith(el);const a=m.querySelector(".yolc")||m.querySelector(".stories");if(a)a.after(el);else m.prepend(el)}
+function jarCard(){if(S.route.name!=="feed")return;const m=$("#main");if(!m)return;jarFetch(S.uid);const h=jarCardHtml(),old=m.querySelector(".jar88c");if(!h){if(old)old.remove();return}if(old&&old._h===h)return ybTik();
+ const d=document.createElement("div");d.innerHTML=h;const el=d.firstElementChild;el._h=h;setTimeout(ybTik);if(old)return old.replaceWith(el);const a=(!el.querySelector(".jar-cd")&&m.querySelector(".yolc"))||m.querySelector(".stories");if(a)a.after(el);else m.prepend(el)}
 function jarRepaint(){try{jarPaint();jarCard();jarNew()}catch(e){console.warn("jar",e)}}
 function jarNew(){if(!S.uid||S.guest||!jarLive())return;const n=jarList(S.uid).length,k="kadraj_jarn_"+S.uid,o=+LS.get(k,-1);if(o<0||n<o){LS.set(k,n);return}if(n>o){LS.set(k,n);if(!jarIsOpen())toast(n-o>1?`Kavanozuna ${n-o} yeni dilek düştü`:"Kavanozuna yeni bir dilek düştü")}}
 /* Arkadaş seç */
@@ -13197,16 +13200,16 @@ function jarOpen(){if(!S.uid||S.guest)return;if(!jarIsOpen())return toast(`Kavan
    setTimeout(()=>{st=2;stg.classList.add("sm");rd.hidden=false;i=0;show();jarCard()},rm?0:1100);return}if(st===1)return;if(st===3)return closeLayer("jar");i++;show()};
  act.addEventListener("click",next);rd.addEventListener("click",e=>{if(st!==2)return;const r=rd.getBoundingClientRect();if(e.clientX<r.left+r.width*.3&&i>0){i--;show()}else next()});
  l.querySelector("[data-jarx]").addEventListener("click",()=>closeLayer("jar"))})}
-function jarMidnight(){JAR.tm=0;if(!S.uid||S.guest)return;try{kfxPlay("fisek")}catch(e){}jarFetch(S.uid,()=>{const n=jarList(S.uid).length;toast(n?`Mutlu yıllar! Kavanozun açıldı: ${n} dilek`:"Mutlu yıllar!");jarRepaint()})}
+function jarMidnight(){JAR.tm=0;if(!S.uid||S.guest)return;try{kfxPlay("fisek")}catch(e){}jarFetch(S.uid,()=>{const n=jarList(S.uid).length;if(!n&&$("#yb109"))return jarRepaint();toast(n?`Mutlu yıllar! Kavanozun açıldı: ${n} dilek`:"Mutlu yıllar!");jarRepaint()})}
 function jarArm(){clearTimeout(JAR.tm);JAR.tm=0;const ms=JAR.at-jarT();if(ms>0&&ms<6*36e5)JAR.tm=setTimeout(jarMidnight,ms+500)}
 document.addEventListener("click",e=>{const t=e.target;if(!t.closest)return;const w=t.closest("[data-jarw]"),pk=t.closest("[data-jarpk]"),o=t.closest("[data-jaro]"),cx=t.closest("[data-jarcx]");
  if(w){e.preventDefault();e.stopPropagation();return jarWrite(w.dataset.jarw)}if(pk){e.preventDefault();e.stopPropagation();return jarPick()}if(o){e.preventDefault();e.stopPropagation();return jarOpen()}
- if(cx){e.preventDefault();e.stopPropagation();LS.set("kadraj_jarc_"+S.uid,jarIsOpen()?"post":"pre");const c=cx.closest(".jar88c");if(c)c.remove()}},true);
+ if(cx){e.preventDefault();e.stopPropagation();LS.set("kadraj_jarc_"+S.uid,jarIsOpen()?"post":JAR.at-jarT()<6*36e5?"son":"pre");const c=cx.closest(".jar88c");if(c)c.remove()}},true);
 HOOKS.after.push(r=>{try{if(r==="profile")jarPaint();if(r==="feed")jarCard();jarNew()}catch(e){console.warn("jar",e)}});
 HOOKS.enter.push(()=>{try{jarArm()}catch(e){}});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")try{jarArm();if(S.route&&(S.route.name==="feed"||S.route.name==="profile"))jarRepaint()}catch(e){}});
 ACT.jar88=()=>jarIsOpen()?jarOpen():jarPick();
-{const f=ACT.wnGo;ACT.wnGo=(t,d)=>{if(d&&d.r==="canta"){closeLayer("whatsnew");if(S.authed)ACT.canta({dataset:{ctt:"yan"}});return}if(d&&d.r==="macus"){closeLayer("whatsnew");if(S.authed)macPlay(MAC_US,1);return}if(d&&d.r==="jar"){closeLayer("whatsnew");if(S.authed)ACT.jar88();return}return f(t,d)}}
+{const f=ACT.wnGo;ACT.wnGo=(t,d)=>{if(d&&d.r==="canta"){closeLayer("whatsnew");if(S.authed)ACT.canta({dataset:{ctt:"yan"}});return}if(d&&d.r==="macus"){closeLayer("whatsnew");if(S.authed)macPlay(MAC_US,1);return}if(d&&d.r==="yilkare"){closeLayer("whatsnew");if(S.authed)ACT.yilkare();return}if(d&&d.r==="jar"){closeLayer("whatsnew");if(S.authed)ACT.jar88();return}return f(t,d)}}
 /*}@js:8800*/
 
 /*@js:8900{*/
@@ -14295,3 +14298,31 @@ kAfter("plusMenu",function(){try{const key=S.route.params.key,box=$('#overlay [d
 kAfter("msgMenu",function(r,mid){try{const key=S.route.params.key,m=S.msgs.find(x=>x.id===mid),l=$('#overlay [data-layer="menu"]'),o=l&&l.querySelector(".opt");if(!o||!m||m.del||m.once||!m.img||m.video||!otCan(key))return;const b=document.createElement("button");b.className="opt";b.id="mmOt";b.type="button";b.innerHTML=I("pen")+"Ortak tahtada çöz";
  b.onclick=async()=>{closeLayer("menu");const im=new Image();im.src=await hdGet(m).catch(()=>"")||m.img;try{await im.decode()}catch{return toast("Fotoğraf açılamadı.")}otBasla(key,im)};o.after(b)}catch(e){console.warn("mmOt",e)}});
 /*}@js:10800*/
+/*@js:10900{*/
+/* 10.9.0 Yılın kareleri (yilkare.js, ilk kullanımda yüklenir) ve yeni yıl geri sayımı. Kart: 28 Aralık-7 Ocak, o yıl en az 2 fotoğrafı olana; bir kez
+   açılınca ya da kapatılınca kalkar (LS kadraj_yk_<uid>), o zamana kadar "yolculuğun hazır" kartı bekler. Geri sayım: 31 Aralık 18:00'den sonra Akış'taki
+   kavanoz kartında saniye saniye (ybTik, yalnızca kart ekrandayken), son 10 saniyede bütün ekranda (ybSay, dokunmayı engellemez), 00:00'da "Mutlu yıllar"
+   ve havai fişek (jarMidnight). Saat YOL.now ve JAR.now'dan gelir (testte sahte saat). Firebase yok. */
+let ykP=null;function ykLoad(){return ykP||(ykP=new Promise((res,rej)=>{const s=document.createElement("script"),no=()=>{ykP=null;s.remove();rej(Error("yilkare.js"))};s.src="yilkare.js?v="+APP_V;s.onload=()=>window.YILKARE?res():no();s.onerror=no;document.head.appendChild(s)}))}
+/* Ocak'ta hâlâ biten yıl */
+const yilEk=(y,k)=>y+"'"+{in:["nın","in","nin","ün","ün","in","nın","nin","in","un"],de:["da","de","de","te","te","te","da","de","de","da"]}[k][y%10];
+const ykYil=()=>{const t=new Date(YOL.now());return t.getMonth()<2?t.getFullYear()-1:t.getFullYear()};
+function ykKart(){if(!S.uid||S.guest)return"";const pd=yolPeriod();if(!pd.startsWith("yb")||LS.get("kadraj_yk_"+S.uid,"")===pd)return"";const y=+pd.slice(2)-1;let n=0;
+ for(const p of Object.values(S.posts||{}))if(p&&p.uid===S.uid&&!p.bot&&!p.arch&&!p.embed&&(p.kind==="photo"||(p.kind==="reel"&&p.poster&&!p.kvy))&&new Date(p.at).getFullYear()===y&&++n>1)return pd;return""}
+ACT.yilkare=async()=>{try{await ykLoad()}catch{return toast("Açılamadı, bağlantını kontrol et.")}const pd=yolPeriod();if(pd.startsWith("yb"))LS.set("kadraj_yk_"+S.uid,pd);YILKARE.open(ykYil())};
+HOOKS.after.push(r=>{if(r!=="feed")return;try{const m=$("#main"),pd=ykKart();if(!m||!pd||m.querySelector(".ykc"))return;
+ const h=`<div class="yolc ykc"><div class="yl-mini yk-mini">${I("grid")}</div><div class="t"><b>${yilEk(ykYil(),"in")} kareleri</b><span>Bu yıl en çok beğenilen fotoğrafların tek resimde.</span></div><button class="btn sm" type="button" data-act="yilkare">Aç</button><button class="ib" type="button" data-ykx aria-label="Kapat">${I("close")}</button></div>`;
+ const a=m.querySelector(".jar88c")||m.querySelector(".stories");if(a)a.insertAdjacentHTML("afterend",h);else m.insertAdjacentHTML("afterbegin",h)}catch(e){console.warn("yk",e)}});
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-ykx]");if(!b)return;LS.set("kadraj_yk_"+S.uid,yolPeriod());b.closest(".yolc").remove()});
+/* kavanoz kartındaki saat: kart ekrandan kalkınca ya da uygulama arkaya gidince kendiliğinden durur */
+let ybT=0;function ybTik(){clearTimeout(ybT);ybT=0;const e=$("#main .jar-cd");if(!e||document.hidden)return;const ms=JAR.at-jarT();if(ms<=0)return;const s=Math.ceil(ms/1000),z=n=>String(n).padStart(2,"0");
+ e.textContent=`${z(Math.floor(s/3600))}:${z(Math.floor(s/60)%60)}:${z(s%60)}`;ybT=setTimeout(ybTik,ms%1000||1000)}
+/* son 10 saniye */
+let ybA=0;function ybArm(){clearTimeout(ybA);ybA=0;const ms=JAR.at-jarT();if(ms>0&&ms<6*36e5)ybA=setTimeout(ybSay,Math.max(0,ms-10000))}
+function ybSay(){clearTimeout(ybA);ybA=0;if(!S.uid||S.guest||document.hidden)return;const ms=JAR.at-jarT();let h=$("#yb109");if(ms<-3000){if(h)h.remove();return}
+ if(!h){h=document.createElement("div");h.id="yb109";h.innerHTML='<b></b><span></span>';document.body.appendChild(h)}const n=Math.ceil(ms/1000),b=h.firstChild;
+ if(ms>0){if(b.textContent!==String(n)){const y=b.cloneNode();y.textContent=n;b.replaceWith(y);h.lastChild.textContent="saniye sonra "+JAR.y}ybA=setTimeout(ybSay,ms%1000||1000);return}
+ h.className="son";b.textContent=JAR.y;h.lastChild.textContent="Mutlu yıllar!";vib([60,80,60]);setTimeout(()=>{try{kfxPlay("fisek")}catch{}},1700);setTimeout(()=>{h.remove();try{scheduleRefresh()}catch{}},5200)}
+HOOKS.enter.push(()=>{try{ybArm()}catch{}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)try{const h=$("#yb109");if(h&&!h.classList.contains("son"))h.remove();ybArm();ybTik()}catch{}});
+/*}@js:10900*/
