@@ -80,14 +80,16 @@ function page(d,u){const p=P(u),tt=titlesOf(d,u),nt=notesTo(d,u);
  return`<div class="yb-pg yb-in">${av(u)}<h3>${esc(u===S.uid?(p.name||"")+" (sen)":p.name||"")}</h3><small style="color:var(--muted)">@${esc(p.username||"")}</small>
  <div class="yb-ttl">${tt.length?tt.map(x=>`<span style="--c:${x.c[3]}">${esc(x.c[1])} · ${x.n} oy</span>`).join(""):`<small style="color:var(--muted)">Bu yıl ünvan çıkmadı. Belki gelecek yıl!</small>`}</div></div>
  <div class="yb-l">${nt.length?nt.map(x=>`<div class="yb-note yb-in"><p>${esc(x.t)}</p><small>${esc(P(x.from).name||"")}</small></div>`).join(""):`<div class="yb-e">${u===S.uid?"Sana":"Ona"} yazılmış not yok.</div>`}</div>`}
+/* pencere gece yarısını açık geçirdiyse geç oy ve not gitmez */
+function gec(k){if(!open_())return false;closeLayer(k);toast("Yıllık açıldı, artık oy ve not değişmez.");draw();return true}
 function pick(cat){if(open_())return;const c=CATS.find(x=>x[0]===cat);if(!c)return;const cur=mine(doc())[cat];
  const l=sheet("ybpick",c[1],`<div class="yb"><div class="yb-e" style="padding:0">${esc(c[2])}</div><div class="yb-ppl">${friends().map(u=>`<button type="button" class="yb-p${u===cur?" on":""}" data-ybu="${esc(u)}">${av(u)}<b>${esc(P(u).name||"")}</b><small>@${esc(P(u).username||"")}</small></button>`).join("")}</div></div>`,{tall:true});
- l.addEventListener("click",async e=>{const b=e.target.closest("[data-ybu]");if(!b)return;const u=b.dataset.ybu;if(!okU(u)||u===S.uid)return;
+ l.addEventListener("click",async e=>{const b=e.target.closest("[data-ybu]");if(!b)return;const u=b.dataset.ybu;if(!okU(u)||u===S.uid||gec("ybpick"))return;
   const ok=await write(()=>setMeta(DOC,{yb:1,v:{[S.uid]:{[cat]:u}}}));if(!ok)return;closeLayer("ybpick");vib(10);toast(c[1]+": "+(P(u).name||""));cache(doc());draw();try{achCheck(true)}catch(e){}})}
 function note(u){if(open_()||!okU(u))return;const cur=(myNotes(doc())[u]||{}).t||"";
  const l=sheet("ybnote",(P(u).name||"")+" için yıllık notu",`<div class="yb"><textarea class="in yb-ta" id="ybT" maxlength="${NMAX}" rows="4" placeholder="Bu yıl onunla en sevdiğin an, ona bir dilek…">${esc(cur)}</textarea><div class="yb-e" style="padding:0;text-align:right"><span id="ybN">${cur.length}</span>/${NMAX}</div><button type="button" class="btn block" id="ybGo">${I("send")}Kaydet</button></div>`);
  const ta=l.querySelector("#ybT");ta.addEventListener("input",()=>{l.querySelector("#ybN").textContent=ta.value.length});
- l.querySelector("#ybGo").addEventListener("click",async()=>{const t=cleanText(String(ta.value||"").replace(/\s+/g," ").trim()).slice(0,NMAX);
+ l.querySelector("#ybGo").addEventListener("click",async()=>{if(gec("ybnote"))return;const t=cleanText(String(ta.value||"").replace(/\s+/g," ").trim()).slice(0,NMAX);
   const ok=await write(()=>setMeta(DOC,{yb:1,n:{[S.uid]:{[u]:t?{t,at:Date.now()}:null}}}));if(!ok)return;closeLayer("ybnote");vib(10);toast(t?"Not mühürlendi":"Not silindi");cache(doc());draw()});
  setTimeout(()=>ta.focus(),250)}
 async function open(tab){if(!S.uid||S.guest)return toast("Yıllık için giriş yap.");css();TAB=tab||"u";
