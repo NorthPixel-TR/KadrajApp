@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100802,APP_VER_RAW="10.8.2";
+const APP_V=100803,APP_VER_RAW="10.8.3";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -8351,22 +8351,23 @@ async function apkNative(){const G=kgal();if(!G)return null;try{if(typeof G.suru
 let APK_PK="";
 const apkOldPk=()=>!/\.kadrajapp$/.test(APK_PK);
 const apkMsg=()=>apkOldPk()?"İndir'e dokun, inen dosyayı aç ve kur. Yeni Kadraj bu uygulamanın yanına ayrı kurulur (bu son kez): yenisini aç, giriş yap, sonra bu eski Kadraj'ı sil. Bundan sonraki güncellemeler tek dokunuşla olur.":"Güncelle'ye dokun, Android sorunca bir daha Güncelle de. Eskisinin üstüne kurulur; giriş, hesap ve paylaşımların yerinde kalır.";
-function apkBrowser(){const G=kgal();try{if(G&&typeof G.ac==="function"){G.ac({url:APK_URL}).catch(()=>{location.href=APK_URL});return}}catch{}location.href=APK_URL}
+function apkBrowser(u){const a=typeof u==="string"?u:APK_URL,G=kgal();try{if(G&&typeof G.ac==="function"){G.ac({url:a}).catch(()=>{location.href=a});return}}catch{}location.href=a}
 /* 6.8.26: uygulama içinden güncelleme. Yeni uygulama (KadrajGaleri.guncelle) APK'yı kendisi indirir ve Android'in Güncelle
    penceresini açar; eskisinin üstüne kurulur, giriş ve veriler kalır. İlk seferde "bu kaynaktan yükleme" izni ayarı açılır,
    izin verip Kadraj'a dönünce indirme kendiliğinden başlar (KUP.wait, kAppBg). Eski uygulamada tarayıcıdan indirir. */
-const KUP={on:false,wait:false,l:null};
-async function apkOpen(){const G=kgal();if(G&&!APK_PK)await apkNative();if(!G||typeof G.guncelle!=="function"||apkOldPk()){apkBrowser();return}
+/* 10.8.3: u verilirse o dosya iner (izinden dönünce de: KUP.u); kurulum penceresi açılınca true döner */
+const KUP={on:false,wait:false,l:null,u:null};
+async function apkOpen(u){const oz=typeof u==="string"?u:null,G=kgal();if(G&&!APK_PK)await apkNative();if(!G||typeof G.guncelle!=="function"||(!oz&&apkOldPk())){apkBrowser(oz);return!!oz}
  if(KUP.on){toast("Güncelleme indiriliyor…");return}
- KUP.on=true;KUP.wait=false;
+ KUP.on=true;KUP.wait=false;KUP.u=oz;
  try{if(!KUP.l&&typeof G.addListener==="function")KUP.l=G.addListener("guncelle",e=>{const p=+(e&&e.p);if(p>=0&&p%25===0&&p<100)toast("Güncelleme indiriliyor %"+p)})}catch{}
  toast("Güncelleme indiriliyor…");
- try{const r=await G.guncelle({url:APK_URL});
+ try{const r=await G.guncelle({url:oz||APK_URL});
   if(r&&r.izin===false){KUP.wait=true;dialog("Bir kerelik izin","Açılan ekranda \"Bu kaynaktan izin ver\"i aç, sonra Kadraj'a geri dön. Güncelleme kendiliğinden başlar.",[{label:"Tamam"}]);return}
-  if(r&&r.ok)toast("Çıkan pencerede Güncelle'ye dokun")}
- catch(e){const m=String(e&&e.message||e);if(/suruyor/.test(m))toast("Güncelleme indiriliyor…");else dialog("Güncelleme inmedi","İnternetini kontrol edip yeniden dene. Olmazsa tarayıcıdan indirebilirsin.",[{label:"Yeniden dene",fn:()=>apkOpen()},{label:"Tarayıcıdan indir",fn:apkBrowser},{label:"Kapat"}])}
+  if(r&&r.ok){toast(oz?"Çıkan pencerede Yükle'ye, sonra Aç'a dokun":"Çıkan pencerede Güncelle'ye dokun");if(oz)srzBitti();return true}}
+ catch(e){const m=String(e&&e.message||e);if(/suruyor/.test(m))toast("Güncelleme indiriliyor…");else dialog("Güncelleme inmedi","İnternetini kontrol edip yeniden dene. Olmazsa tarayıcıdan indirebilirsin.",[{label:"Yeniden dene",fn:()=>apkOpen(oz)},{label:"Tarayıcıdan indir",fn:()=>apkBrowser(oz)},{label:"Kapat"}])}
  finally{KUP.on=false}}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&KUP.wait){KUP.wait=false;setTimeout(apkOpen,600)}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&KUP.wait){KUP.wait=false;setTimeout(()=>apkOpen(KUP.u),600)}});
 async function apkCheck(force){const v=await apkNative();if(v==null||v>=APK_NATIVE)return false;const k="kadraj_apkask_"+(S.uid||"");if(!force){if(LS.get(k)===tmDay())return true;if($$("#overlay .layer").length){setTimeout(()=>apkCheck(false),15000);return true}LS.set(k,tmDay())}
  dialog("Kadraj uygulamasının yeni sürümü var",apkMsg(),[{label:apkOldPk()?"İndir":"Güncelle",fn:apkOpen},{label:"Sonra"}]);return true}
 HOOKS.enter.push(()=>setTimeout(()=>apkCheck(false),6000));
@@ -11879,6 +11880,16 @@ async function apkForce(){if(APZ.on)return;let v=null;try{v=await apkNative()}ca
 {const f=apkCheck;apkCheck=async function(force){if(APZ.on)return true;return f.apply(this,arguments)}}
 HOOKS.enter.push(()=>{setTimeout(()=>{apkForce().catch(()=>{})},3000)});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.uid)setTimeout(()=>{apkForce().catch(()=>{})},1500)});
+/* 10.8.3 Tek kişiye sürpriz (sahibinin isteği): kullanıcı adının özeti SRZ_H ile tutan hesapta, Android'de açılışta "Kadraj yeni sürüm"
+   ekranı çıkar; inen uygulama ilk açılışta gerçekte ne olduğunu kendisi söyler. Sonra denince kapanır ve bir sonraki açılışta yine gelir;
+   kurulum penceresi bir kez açılınca (LS kadraj_srz_<uid>) bir daha çıkmaz. Açıkken gerçek güncelleme ekranı bekler. */
+const SRZ_H="07ce2557acf504558a8fdbbf6d5bcccc89f8f862ef3579397e83a72e1d63c8d7",SRZ_URL="https://northpixel-tr.github.io/KadrajApp/kadraj-yeni.apk";
+const srzBitti=()=>{if(S.uid)LS.set("kadraj_srz_"+S.uid,1)};
+function srzMi(){const p=S.profiles[S.uid];if(!p||!p.username||!/Android/i.test(navigator.userAgent)||LS.get("kadraj_srz_"+S.uid))return false;return sha256js("surpriz:"+String(p.username).toLowerCase())===SRZ_H}
+function srzAc(){if(!srzMi()||APZ.on||$('#overlay [data-layer="srz"]'))return;APZ.on=true;
+ const l=openLayer("srz",`<div class="acz" role="dialog" aria-modal="true" aria-label="Kadraj yeni sürüm"><div class="acz-c"><img class="srz-i" src="icon-192.png?v=9000" alt=""><h3>Kadraj'ın yeni sürümü hazır</h3><p>Güncelle'ye dokun, telefon sorunca Yükle de, bitince aç. Sesin de açık olsun.</p><button class="btn block" id="srzGo">Güncelle</button><button class="acz-out" id="srzNo">Sonra</button></div></div>`,{noScrim:true,onClose:()=>{APZ.on=false;setTimeout(()=>apkForce().catch(()=>{}),400)}});
+ $("#srzGo",l).onclick=()=>apkOpen(SRZ_URL).then(ok=>{if(ok)srzBitti()});$("#srzNo",l).onclick=()=>closeLayer("srz")}
+HOOKS.enter.push(()=>setTimeout(srzAc,1500));
 /*}@js:7807*/
 /*@js:7808{*/
 /* 7.8.8 Tarayıcı kapısı (sahibi: "tarayıcı versiyonunu kapat, 5 basamaklı şifre, bilmeyenler girmesin, APK zorunlu").

@@ -4899,6 +4899,7 @@ body:has(#acil) #overlay [data-layer="acz"]{display:none}
 /*}@css:7805*/
 
 /*@css:7807{*/
+.srz-i{width:88px;height:88px;border-radius:22px;margin:0 auto 14px;display:block}
 #overlay [data-layer="apkz"]{z-index:2147483100}
 #overlay [data-layer="apkz"]~.layer{z-index:2147483200}
 /*}@css:7807*/
