@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100900,APP_VER_RAW="10.9.0";
+const APP_V=100901,APP_VER_RAW="10.9.1";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -33,7 +33,7 @@ const versionCode=s=>{const raw=String(s??"");const m=raw.match(/^(\d+)\.(\d+)(?
 const verShow=s=>{const code=versionCode(s),mapped=PUBLIC_VER_MAP[code];if(mapped)return mapped;if(code>=70300&&code<80000){const minor=Math.floor(code/100)%100,patch=code%100;return`4.${minor+27}${patch?"."+patch:""}`}if(code>=80000&&code<90000){const minor=Math.floor(code/100)%100,patch=code%100;return`4.${minor+4}${patch?"."+patch:""}`}if(code>=90000&&code<100000){const minor=Math.floor(code/100)%100,patch=code%100;return`5.${minor}${patch?"."+patch:""}`}if(code>=100000&&code<110000){const minor=Math.floor(code/100)%100,patch=code%100;return`6.${minor}${patch?"."+patch:""}`}return String(s??"").replace(/^(\d+)/,(m,a)=>String(Math.max(0,+a-VER_OFF)))};
 const APP_PUBLIC_VER=PUBLIC_VER_MAP[APP_V]||verShow(APP_VER_RAW),APP_VER=APP_PUBLIC_VER;
 /* Güncelleme adları (sahibinin isteği, 6.0.5): her ara sürümün bir adı var, Türkiye'nin rüzgârları. Yeni ara sürümde buraya sıradakini ekle. */
-const VER_NAMES={108:"Kırklar",107:"Erek",106:"Mescit",105:"Köroğlu",104:"Geyik",103:"Honaz",102:"Kavrun",101:"Altıparmak",100:"Karçal",99:"Bolkar",98:"Medetsiz",97:"Kızlar Sivrisi",96:"Demirkazık",95:"Verçenik",94:"Tendürek",93:"Sandıras",90:"Toros",89:"Spil",88:"Tahtalı",87:"Kızıldağ",86:"Karacadağ",85:"Bozdağ",84:"Akdağ",83:"Ilgaz",82:"Aladağlar",81:"Bolkar",80:"Hasandağı",79:"Munzur",78:"Cilo",77:"Süphan",76:"Palandöken",75:"Nemrut",74:"Ağrı",73:"Kaçkar",72:"Erciyes",71:"Uludağ",70:"Samyeli",60:"Poyraz",61:"Lodos",62:"Karayel",63:"Yıldız",64:"Keşişleme",65:"Kıble",66:"Gündoğusu",67:"Günbatısı",68:"Meltem",69:"Bora"};
+const VER_NAMES={109:"Demirkapı",108:"Kırklar",107:"Erek",106:"Mescit",105:"Köroğlu",104:"Geyik",103:"Honaz",102:"Kavrun",101:"Altıparmak",100:"Karçal",99:"Bolkar",98:"Medetsiz",97:"Kızlar Sivrisi",96:"Demirkazık",95:"Verçenik",94:"Tendürek",93:"Sandıras",90:"Toros",89:"Spil",88:"Tahtalı",87:"Kızıldağ",86:"Karacadağ",85:"Bozdağ",84:"Akdağ",83:"Ilgaz",82:"Aladağlar",81:"Bolkar",80:"Hasandağı",79:"Munzur",78:"Cilo",77:"Süphan",76:"Palandöken",75:"Nemrut",74:"Ağrı",73:"Kaçkar",72:"Erciyes",71:"Uludağ",70:"Samyeli",60:"Poyraz",61:"Lodos",62:"Karayel",63:"Yıldız",64:"Keşişleme",65:"Kıble",66:"Gündoğusu",67:"Günbatısı",68:"Meltem",69:"Bora"};
 const APP_NAME=VER_NAMES[Math.floor(APP_V/10000)*10+Math.floor(APP_V/100)%100]||"";
 const APP_FULL=APP_NAME?`${APP_VER} ${APP_NAME}`:APP_VER;
 const verNorm=x=>{x=Math.max(0,Math.floor(+x||0));return x<1000?Math.floor(x/10)*10000+(x%10)*100:x};
