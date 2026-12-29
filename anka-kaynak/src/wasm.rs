@@ -45,7 +45,7 @@ fn enc(m: Mv) -> i32 { m as i32 }
 #[no_mangle] pub extern "C" fn load_net(n: usize) -> i32 {
     let s = g();
     s.e.p.net = if n > 0 { Net::parse(&s.buf[..n]) } else { None };
-    s.e.x = if s.e.p.net.is_some() { CANLI } else { 0 }; s.e.x2 = if s.e.x != 0 { 1 << 6 | 1 << 10 } else { 0 }; // ağsız zayıf seviyelerin (Kül-Lav) gücü değişmesin
+    s.e.x = if s.e.p.net.is_some() { CANLI } else { 0 }; s.e.x2 = if s.e.x != 0 { 1 << 6 | 1 << 10 } else { 0 }; s.e.x3 = if s.e.x != 0 { CANLI3 } else { 0 }; // ağsız zayıf seviyelerin (Kül-Lav) gücü değişmesin
     s.buf = vec![]; s.e.p.acc_reset(); s.e.clear();
     s.e.p.net.as_ref().map_or(0, |x| x.h as i32)
 }

@@ -1,0 +1,24 @@
+/* 10.8.2: Shark 5.2 (yeni arama, beyin m4 aynı), alt seviyeler aynı. node t.js <genişlik> [dark] */
+const {open}=require('../m70/lib.js');const W=+process.argv[2]||390,dark=process.argv[3]==='dark';
+(async()=>{const {b,p,errors}=await open(W,800,{dark,ui:dark?'vizor':'klasik'});let ok=0,no=0;const t=(n,v,x)=>{v?ok++:no++;console.log((v?'ok  ':'HATA ')+n+(v?'':' '+JSON.stringify(x)))};const ev=(f,a)=>p.evaluate(f,a);
+await ev(()=>{document.querySelector('#webGate')?.remove();achCheck=()=>{};closeAll();settings.accent='cam';applyTheme();applyAccent();settings.chessEng='anka';go('chess');window.W=ms=>new Promise(r=>setTimeout(r,ms))});
+await p.waitForTimeout(900);
+let r=await ev(()=>document.querySelector('.c6bot [data-chs=botnew]').innerText.trim());t('lobide Shark 5.2',/Shark 5\.2/.test(r),r);
+const F='r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1';
+r=await ev(async f=>{await engineRun(f,{time:200,book:false});const o=[];for(const s of[600,1500]){const a=performance.now(),y=await engineRun(f,{time:s,book:false});o.push([s,Math.round(performance.now()-a),y.u,y.depth])}return o},F);
+t('verilen süreyi kullanır, aşmaz',r.every(x=>x[1]>x[0]*.8&&x[1]<x[0]+400&&x[3]>7),r);
+r=await ev(async()=>{const y=await engineRun('6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1',{time:1500,book:false});return y.u});t('matı görür',r==='d1d8',r);
+r=await ev(async f=>{const y=await engineRun(f,{depth:8,net:false,book:false});return[y.u,y.score,y.nodes]},F);t('ağsız arama aynı',r[0]==='e2a6'&&r[1]===-35&&r[2]===20791,r);console.log('   ',r);
+t('ek doğru',await ev(()=>/Shark 5\.2'ye karşı/.test(document.querySelector('.c6bot').textContent)),1);
+r=await ev(()=>[APP_VER,document.documentElement.scrollWidth<=innerWidth]);t('taşma yok',r[1],r);
+r=await ev(async()=>{const f=await fetch('anka.nnue');const b=await f.arrayBuffer(),h=[...new Uint8Array(await crypto.subtle.digest('SHA-1',b))].map(x=>x.toString(16).padStart(2,'0')).join('');return[b.byteLength,h]});t('beyin aynı (m4)',r[0]===789520&&r[1]==='0f74e6b20fa68c7cf7e8bae3fb961a8cd3ad3f82',r);
+r=await ev(async()=>{const E=engineRun,o=[];window.engineRun=engineRun=async(f,x)=>{o.push(x.time);return{u:CC.uci(CC.legal(CC.fromFen(f))[0]),score:0}};settings.chessLvA=4;settings.chessClock='1+0';settings.chessColor='w';chStartBot();await W(200);for(const k of[60000,12000,2500]){chNew('bot',{my:0,level:4,tc:'1+0'});CH.ak=CH.anka=1;chOpen();await W(80);CH.clk[8]=k;chUser(CC.fromUci(CH.g,'e2e4'));for(let i=0;i<30&&CH.moves.length<2;i++)await W(100)}engineRun=E;settings.chessClock='0';return o});t('süre azalınca hızlı oynar',r.length===3&&r[0]===2000&&r[1]<250&&r[2]===50,r);
+r=await ev(async()=>{const o=[],w=sfInit(),f=w.postMessage.bind(w);w.postMessage=x=>{if(/^go/.test(x))o.push(x);f(x)};const F0='r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1';await sfMove(F0,4,'',300);await sfMove(F0,4,'');return o});t('izleme "Hızlı": Usta da kısa düşünür',r[0]==='go movetime 300'&&r[1]==='go movetime 1600',r);
+const G=process.env.SHOT,cek=a=>G&&p.screenshot({path:`${G}/${a}${W}${dark?'k':''}.png`});
+await ev(()=>{closeAll();go('chess')});await p.waitForTimeout(700);
+r=await ev(()=>{const a=[...document.querySelectorAll('#main img.shk')];return a.length>2&&a.every(i=>i.src.includes('shark5')&&i.complete&&i.naturalWidth>0)});t('yeni logo her yerde açılıyor',r,r);await cek('lobi');
+r=await ev(()=>{const i=document.querySelector('.c6bot .shkg');return i&&i.complete&&i.naturalWidth>0&&getComputedStyle(i).filter});t('geniş logo, koyuda beyaz',dark?/invert/.test(r):r==='none',r);
+await ev(()=>document.querySelector('#main .c6bot')?.scrollIntoView({block:'center'}));await p.waitForTimeout(300);await cek('koc');
+r=await ev(async()=>{showWhatsNew(true);await W(900);const n=wnItems().map(x=>x.t);return[n,!!document.querySelector('#overlay .k70s-c')]});t('Neler yeni 3 madde',r[0].length===3&&r[1],r);await cek('yeni');
+r=await ev(async()=>(await(await fetch('anka-simd.wasm')).arrayBuffer()).byteLength);t('yeni motor dosyası',r===325077,r);
+t('sayfa hatası yok',!errors.length,errors);console.log(ok+' geçti, '+no+' kaldı');await b.close();process.exit(no?1:0)})();

@@ -43,7 +43,7 @@ async function tara(){const tok=K.tok,uid=S.uid;const d0=rd();let l=maclar().sli
  K.run=null;ciz()}
 
 /* --- çizim --- */
-const yuz=(s=52)=>`<span class="koc-y" style="--s:${s}px"><img class="shk" src="img/shark5-k.svg?v=2" alt="" width="${s}" height="${s}"></span>`;
+const yuz=(s=52)=>`<span class="koc-y" style="--s:${s}px"><img class="shk" src="img/shark5-k.svg?v=3" alt="" width="${s}" height="${s}"></span>`;
 const balon=(b,t,ok)=>`<div class="c9say-row${ok?" ok":""}">${yuz()}<div class="c9say">${b?`<b>${esc(b)}</b>`:""}<span>${esc(t)}</span></div></div>`;
 const kutu=()=>document.getElementById("kocB");
 function cubuk(){const c=document.getElementById("kocP");if(c&&K.run)c.style.width=Math.round((K.run.i+K.run.y)/K.run.n*100)+"%"}

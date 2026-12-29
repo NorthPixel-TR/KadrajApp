@@ -42,7 +42,7 @@ fn main() {
         // stdin "FEN;uci" → alışverişin eşik aralığı
         "see" => { let mut p = Pos::new(); for l in std::io::stdin().lock().lines() { let l = l.unwrap(); p.set_fen(&l); let mut o = vec![]; for m in p.legal_list() { if p.at(mt(m)) != 6 || mk(m) == 1 { let mut v = -3000; while p.see_ge(m, v + 10) { v += 10 } o.push(format!("{}:{}", uci(m), v)) } } println!("{}", o.join(" ")) } }
         // bench [derinlik] [ağ]
-        "bench" => { let mut e = Engine::new(20, clock); e.x = num(3, 0) as u32; e.x2 = num(4, 0) as u32; if a.len() > 2 { net(&mut e, arg(2)) } let t = Instant::now(); let mut n = 0; for f in FENS { e.clear(); e.setup(f, &[]); let r = e.run(Opt { depth: num(1, 11) as i32, ..Opt::default() }); n += r.nodes; println!("{:6} {:6} d{} {}", uci(r.mv), r.score, r.depth, r.nodes) } let s = t.elapsed().as_secs_f64(); println!("{n} düğüm {:.2} sn {:.0} bin/sn", s, n as f64 / s / 1000.0) }
+        "bench" => { let mut e = Engine::new(20, clock); e.x = num(3, 0) as u32; e.x2 = num(4, 0) as u32; e.x3 = num(5, 0) as u32; if a.len() > 2 { net(&mut e, arg(2)) } if let Ok(v) = std::env::var("AYAR") { let mut p = PD; for (a, b) in p.iter_mut().zip(v.split(",")) { *a = b.parse().unwrap() } e.ayar(p) } let t = Instant::now(); let mut n = 0; for f in FENS { e.clear(); e.setup(f, &[]); let r = e.run(Opt { depth: num(1, 11) as i32, ..Opt::default() }); n += r.nodes; println!("{:6} {:6} d{} {}", uci(r.mv), r.score, r.depth, r.nodes) } let s = t.elapsed().as_secs_f64(); println!("{n} düğüm {:.2} sn {:.0} bin/sn", s, n as f64 / s / 1000.0) }
         // netrand <dosya> <H> <tohum>: rastgele deneme ağı
         "netrand" => {
             let h = num(2, 128) as usize; let mut r = Rng(num(3, 1)); let mut b = b"ANKN".to_vec(); b.extend((num(5, 1) as u32).to_le_bytes()); b.extend((h as u32).to_le_bytes());
@@ -65,6 +65,7 @@ fn main() {
             println!("{n} karşılaştırma, {bad} fark");
         }
         "spsa" => spsa(arg(1), num(2, 0) as u32, num(3, 1000), num(4, 25) as f64, num(5, 1), num(6, 4)),
+        "fakt" => fakt(arg(1), num(2, 0) as u32, num(3, 0) as u32, num(4, 1000), num(5, 40) as f64, num(6, 1), num(7, 4)),
         "mac" => mac(arg(1), num(2, 0) as u32, num(3, 0) as u32, num(4, 100), num(5, 50) as f64, num(6, 1), num(7, 3)),
         "datagen" => datagen(arg(1), num(2, 100), num(3, 5000), num(4, 1), arg(5), num(6, 0) as u32),
         _ => println!("perft | genfens n tohum | eval [ağ] | see | bench [d] [ağ] | netrand dosya H tohum | nntest ağ oyun | datagen çıktı oyun düğüm tohum [ağ]"),
@@ -128,6 +129,8 @@ fn mac(nf: &str, xa: u32, xb: u32, pairs: u64, ms: f64, seed: u64, th: u64) {
         let nb = std::env::var("NB").unwrap_or(nf.to_string());
         let v2: Vec<u32> = std::env::var("X2").unwrap_or("0,0".into()).split(',').map(|v| v.parse().unwrap()).collect(); /* X2=A,B */
         for (((e, x), f), y) in es.iter_mut().zip([xa, xb]).zip([nf, &nb]).zip(v2) { net(e, f); e.x = x; e.x2 = y; if let Ok(v) = std::env::var("AYAR") { let mut p = PD; for (a, b) in p.iter_mut().zip(v.split(',')) { *a = b.parse().unwrap() } e.ayar(p) } }
+        if let Ok(v) = std::env::var("AYARA") { let mut p = PD; for (a, b) in p.iter_mut().zip(v.split(',')) { *a = b.parse().unwrap() } es[0].ayar(p) } // yalnızca A
+        let v3: Vec<u32> = std::env::var("X3").unwrap_or("0,0".into()).split(',').map(|v| v.parse().unwrap()).collect(); es[0].x3 = v3[0]; es[1].x3 = v3[1];
         loop {
             let g = nx.fetch_add(1, Ordering::Relaxed); if g >= pairs { break }
             let mut r = Rng((seed * 1000003 + g).wrapping_mul(0xD1342543DE82EF95) ^ 0x1234567);
@@ -194,6 +197,22 @@ fn cift(es: &mut [Engine; 2], r: &mut Rng, ms: f64) -> f64 {
     t - 1.0
 }
 /// spsa ağ x çift ms tohum iş; başlangıç AYAR ortam değişkeninden
+/// fakt ağ x maske çift ms tohum iş: her çiftte maskedeki fikirler iki tarafa rastgele bölünür; çıktı "A'nın fikirleri puan(-1..1)"
+fn fakt(nf: &str, x: u32, mask: u32, n: u64, ms: f64, seed: u64, th: u64) {
+    use std::sync::atomic::*;
+    let nx = AtomicU64::new(0); let hep: u32 = std::env::var("HEP").map(|v| v.parse().unwrap()).unwrap_or(0);
+    std::thread::scope(|sc| { for _ in 0..th { std::thread::Builder::new().stack_size(16 << 20).spawn_scoped(sc, || {
+        let mut es = [Engine::new(18, clock), Engine::new(18, clock)];
+        for e in es.iter_mut() { net(e, nf); e.x = x; e.x2 = 1 << 6 | 1 << 10 }
+        loop {
+            let k = nx.fetch_add(1, Ordering::Relaxed); if k >= n { break }
+            let mut r = Rng((seed * 9000011 + k).wrapping_mul(0xD1342543DE82EF95) ^ 0x5A5A5A5);
+            let mut m = 0; for i in 0..32 { if r.below(2) == 1 { m |= 1 << i } }
+            es[0].x3 = hep | m & mask; es[1].x3 = hep | !m & mask;
+            let s = cift(&mut es, &mut r, ms); println!("{} {}", m & mask, s);
+        }
+    }).unwrap(); } });
+}
 fn spsa(nf: &str, x: u32, n: u64, ms: f64, seed: u64, th: u64) {
     use std::sync::{atomic::*, Mutex};
     let mut p0 = PD; if let Ok(v) = std::env::var("AYAR") { for (a, b) in p0.iter_mut().zip(v.split(',')) { *a = b.parse().unwrap() } }
@@ -201,7 +220,8 @@ fn spsa(nf: &str, x: u32, n: u64, ms: f64, seed: u64, th: u64) {
     let (al, ga, big) = (0.602, 0.101, 0.1 * n as f64);
     std::thread::scope(|sc| { for _ in 0..th { std::thread::Builder::new().stack_size(16 << 20).spawn_scoped(sc, || {
         let mut es = [Engine::new(17, clock), Engine::new(17, clock)];
-        for e in es.iter_mut() { net(e, nf); e.x = x | 1 << 10 }
+        let x3: u32 = std::env::var("X3").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
+        for e in es.iter_mut() { net(e, nf); e.x = x | 1 << 10; e.x2 = 1 << 6 | 1 << 10; e.x3 = x3 }
         loop {
             let k = nx.fetch_add(1, Ordering::Relaxed); if k >= n { break }
             let mut r = Rng((seed * 7000003 + k).wrapping_mul(0xD1342543DE82EF95) ^ 0x7654321);
