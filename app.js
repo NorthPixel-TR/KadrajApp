@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100902,APP_VER_RAW="10.9.2";
+const APP_V=100903,APP_VER_RAW="10.9.3";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -10564,6 +10564,7 @@ function zrCelebrate(manual){if(!manual&&!ZIRVE.prev)LS.set("kadraj_zrcel_"+S.ui
   ${fw}<div class="zr-ct"><small>31 Mart 2027${ZIRVE.prev?" · önizleme":""}</small><h2>Zirve'desin!</h2><p>Kadraj bugün Zirve'ye ulaştı.${dd>0?` Bu yolculukta ${dd} gündür birlikteyiz`:""}${np?`, ${np} paylaşım yaptın`:""}${dd>0||np?".":""}</p>
    <div class="zr-cb">${hasL?`<button type="button" class="btn block" data-zrcl>${I("k70env")}Mektubunu aç</button>`:""}<button type="button" class="btn ${hasL?"sec ":""}block" data-zrth>${I("palette")}Zirve temasını dene</button><button type="button" class="btn ghost block" data-act="close">Devam et</button></div></div></div>`,{noScrim:true});
  l.addEventListener("click",e=>{if(e.target.closest("[data-zrcl]")){e.preventDefault();closeLayer("zirvecel");zrLetter()}else if(e.target.closest("[data-zrth]"))closeLayer("zirvecel")});
+ const ap=$("#achPop");if(ap){ap.remove();achPop(ap._L||[])}/* başarım kartı kutlamanın üstüne binmesin, bitince gelir */
  if(!rm){try{const me_=l.querySelector(".c-me"),tr=l.querySelector(".c-tr");const L=tr.getTotalLength();const kf=[];for(let i=0;i<=24;i++){const pt=tr.getPointAtLength(L*i/24);kf.push({transform:`translate(${(pt.x-70).toFixed(1)}px,${(pt.y-300).toFixed(1)}px)`})}
    me_.animate(kf,{duration:1500,delay:300,easing:"cubic-bezier(.45,.05,.3,1)",fill:"both"})}catch(e){console.warn("zr",e)}
   vib([20,60,20,60,40]);setTimeout(()=>{if(l.isConnected)gunConfetti(false)},2100)}
@@ -11261,9 +11262,9 @@ function achCheck(force){if(!S.authed||S.guest||!S.uid||!S.profiles||!S.profiles
  if(!Array.isArray(cur)||cur.join()!==ids.join())write(()=>DB.update("profiles/"+S.uid,{ach:ids}),{quiet:true});
  if(neu.length)achPop(neu)}
 /* 9.7.7 hikâye, pencere, Klaket ya da satranç açıkken kart beklenir; kapanınca hepsi tek kartta gelir */
-let ACHQ=[],ACHT=0;const achBusy=()=>document.hidden||!!document.querySelector("#overlay [data-layer]")||!!CALL||["reels","chessgame"].includes(S.route.name);
+let ACHQ=[],ACHT=0;const achBusy=()=>document.hidden||!!document.querySelector("#overlay [data-layer],#yb109")||!!CALL||["reels","chessgame"].includes(S.route.name);
 function achPop(L){for(const a of L)if(!ACHQ.includes(a))ACHQ.push(a);clearTimeout(ACHT);if(!ACHQ.length)return;if(achBusy()){ACHT=setTimeout(achPop,1500,[]);return}L=ACHQ;ACHQ=[];const a=L[L.length-1],more=L.length>1?` <small>ve ${L.length-1} başarım daha</small>`:"";const old=document.getElementById("achPop");if(old)old.remove();
- const e=document.createElement("button");e.type="button";e.id="achPop";e.className="ach-pop";e.innerHTML=`${achIcon(a[4],a[3])}<span><em>Yeni başarım</em><b>${esc(a[1])}</b>${more}</span>`;
+ const e=document.createElement("button");e.type="button";e.id="achPop";e._L=L;e.className="ach-pop";e.innerHTML=`${achIcon(a[4],a[3])}<span><em>Yeni başarım</em><b>${esc(a[1])}</b>${more}</span>`;
  e.onclick=()=>{e.remove();achSheet(S.uid)};(document.getElementById("shell")||document.body).appendChild(e);vib(25);
  try{if(typeof gunConfetti==="function")gunConfetti()}catch(_){}
  setTimeout(()=>{e.classList.add("out");setTimeout(()=>e.remove(),400)},4500)}

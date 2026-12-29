@@ -1,4 +1,4 @@
-/* 7.0 sohbet testleri için ortak düzenek. KADRAJ_HTML ile index.html yolu, BOY=1.2 ile yazı boyutu, RENK=cam ile renk teması, UI=klasik ile görünüm verilebilir. */
+/* 7.0 sohbet testleri için ortak düzenek. KADRAJ_HTML ile index.html yolu, BOY=1.2 ile yazı boyutu, RENK=cam ile renk teması, UI=klasik ile görünüm, TARIH=2027-01-01T10:00 ile sahte tarih verilebilir. */
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
 const HTML=process.env.KADRAJ_HTML||'/home/user/kadrajapp/index.html',BASE='https://kadraj.test/';
 const OUT='/tmp/claude-0/-home-user-Kadraj/de2b9ee9-f1cc-5362-a195-b9aefa1af271/scratchpad/70CHAT/';
@@ -9,6 +9,8 @@ async function open(W,H,{dark=false,ui=process.env.UI||"vizor",touch=true,anim="
    if((process.env.KBLOCK||'').split(',').includes(q))return r.fulfill({status:404,body:''});const f=path.join(path.dirname(HTML),q);if(fs.existsSync(f)&&fs.statSync(f).isFile()&&/\.mp4$/.test(q)){const g=fs.readFileSync(f),ar=/bytes=(\d+)-(\d*)/.exec(r.request().headers().range||'bytes=0-'),x=+ar[1],z=Math.min(ar[2]?+ar[2]:g.length-1,g.length-1);return r.fulfill({status:206,body:g.subarray(x,z+1),contentType:'video/mp4',headers:{'Accept-Ranges':'bytes','Content-Range':`bytes ${x}-${z}/${g.length}`}})}/* 10.6.0: videoda sarmak için */
    if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({body:fs.readFileSync(f),...(/\.js$/.test(q)?{contentType:'text/javascript'}:/\.svg$/.test(q)?{contentType:'image/svg+xml'}:/\.wasm$/.test(q)?{contentType:'application/wasm'}:{})});return r.fulfill({status:404,body:''})}
   if(u.startsWith('data:')||u.startsWith('blob:'))return r.continue();return r.abort()});
+ /* 10.9.3: TARIH=2027-01-01T10:00 ile sayfanın saati o ana kurulur (saat yine ilerler) */
+ if(process.env.TARIH)await p.addInitScript(t=>{const D=Date,f=t-D.now();const Y=class extends D{constructor(...a){if(a.length)super(...a);else super(D.now()+f)}static now(){return D.now()+f}};window.Date=Y},new Date(process.env.TARIH).getTime());
  await p.goto(BASE+'index.html');await p.waitForTimeout(1500);
  /* 10.4.8: yerel veritabanı her şeyi kabul eder, Firestore etmez. Reddedilecek ya da orada farklı sonuç verecek yazmalar errors'a "FS: …" diye düşer */
  p.on('console',m=>{const t=m.text();if(t.startsWith('FS: '))errors.push(t)});

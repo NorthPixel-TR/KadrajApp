@@ -4379,11 +4379,6 @@ html.reduce-motion .k70s *{animation:none!important;transition:none!important}
 .zr-cd>span{display:grid;justify-items:center;min-width:42px;padding:3px 6px;border-radius:10px;background:color-mix(in srgb,var(--surface-2) 85%,transparent);font-size:.64rem;color:var(--muted);line-height:1.15}
 .zr-cd>span b{font:600 .98rem/1.2 var(--f-mono);color:var(--fg);font-variant-numeric:tabular-nums}
 .zr-cd .zr-now b{font-family:var(--f-display)}
-.zrc.day{background:linear-gradient(135deg,#ff9f43,#ee5a6f 55%,#7c5cff);color:#fff;border-color:transparent}
-.zrc.day .t small,.zrc.day .x{color:rgba(255,255,255,.88)}
-.zrc.day .btn{background:#fff!important;color:#b0285a!important}
-.zrc.day .btn.sec{background:rgba(255,255,255,.2)!important;color:#fff!important}
-.zrc.day .zr-art .zr-pk{fill:#2c1a52}.zrc.day .zr-art .zr-fl{color:#fff}
 #k70Z .zr-cd{margin-top:5px}#k70Z .zr-cd>span{min-width:38px;padding:2px 5px}#k70Z .zr-cd>span b{font-size:.84rem}
 .cf-ic.zr-ic{background:linear-gradient(135deg,#ff9f43,#ee5a6f 60%,#7c5cff);color:#fff}
 .cf-ic.zr-ic2{background:#7c5cff;color:#fff}
