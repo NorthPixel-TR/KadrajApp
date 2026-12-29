@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100901,APP_VER_RAW="10.9.1";
+const APP_V=100902,APP_VER_RAW="10.9.2";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -13201,7 +13201,7 @@ function jarOpen(){if(!S.uid||S.guest)return;if(!jarIsOpen())return toast(`Kavan
  act.addEventListener("click",next);rd.addEventListener("click",e=>{if(st!==2)return;const r=rd.getBoundingClientRect();if(e.clientX<r.left+r.width*.3&&i>0){i--;show()}else next()});
  l.querySelector("[data-jarx]").addEventListener("click",()=>closeLayer("jar"))})}
 function jarMidnight(){JAR.tm=0;if(!S.uid||S.guest)return;try{kfxPlay("fisek")}catch(e){}jarFetch(S.uid,()=>{const n=jarList(S.uid).length;if(!n&&$("#yb109"))return jarRepaint();toast(n?`Mutlu yıllar! Kavanozun açıldı: ${n} dilek`:"Mutlu yıllar!");jarRepaint()})}
-function jarArm(){clearTimeout(JAR.tm);JAR.tm=0;const ms=JAR.at-jarT();if(ms>0&&ms<6*36e5)JAR.tm=setTimeout(jarMidnight,ms+500)}
+function jarArm(){clearTimeout(JAR.tm);JAR.tm=0;const ms=JAR.at-jarT();if(ms>=6*36e5)JAR.tm=setTimeout(()=>{jarArm();jarRepaint()},Math.min(ms-6*36e5+500,864e5));/* 18:00'den önce açılıp hiç kapatılmayan sayfa da kurulsun */else if(ms>0)JAR.tm=setTimeout(jarMidnight,ms+500)}
 document.addEventListener("click",e=>{const t=e.target;if(!t.closest)return;const w=t.closest("[data-jarw]"),pk=t.closest("[data-jarpk]"),o=t.closest("[data-jaro]"),cx=t.closest("[data-jarcx]");
  if(w){e.preventDefault();e.stopPropagation();return jarWrite(w.dataset.jarw)}if(pk){e.preventDefault();e.stopPropagation();return jarPick()}if(o){e.preventDefault();e.stopPropagation();return jarOpen()}
  if(cx){e.preventDefault();e.stopPropagation();LS.set("kadraj_jarc_"+S.uid,jarIsOpen()?"post":JAR.at-jarT()<6*36e5?"son":"pre");const c=cx.closest(".jar88c");if(c)c.remove()}},true);
@@ -14318,7 +14318,7 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 let ybT=0;function ybTik(){clearTimeout(ybT);ybT=0;const e=$("#main .jar-cd");if(!e||document.hidden)return;const ms=JAR.at-jarT();if(ms<=0)return;const s=Math.ceil(ms/1000),z=n=>String(n).padStart(2,"0");
  e.textContent=`${z(Math.floor(s/3600))}:${z(Math.floor(s/60)%60)}:${z(s%60)}`;ybT=setTimeout(ybTik,ms%1000||1000)}
 /* son 10 saniye */
-let ybA=0;function ybArm(){clearTimeout(ybA);ybA=0;const ms=JAR.at-jarT();if(ms>0&&ms<6*36e5)ybA=setTimeout(ybSay,Math.max(0,ms-10000))}
+let ybA=0;function ybArm(){clearTimeout(ybA);ybA=0;const ms=JAR.at-jarT();if(ms>=6*36e5)ybA=setTimeout(ybArm,Math.min(ms-6*36e5+500,864e5));else if(ms>0)ybA=setTimeout(ybSay,Math.max(0,ms-10000))}
 function ybSay(){clearTimeout(ybA);ybA=0;if(!S.uid||S.guest||document.hidden)return;const ms=JAR.at-jarT();let h=$("#yb109");if(ms<-3000){if(h)h.remove();return}
  if(!h){h=document.createElement("div");h.id="yb109";h.innerHTML='<b></b><span></span>';document.body.appendChild(h)}const n=Math.ceil(ms/1000),b=h.firstChild;
  if(ms>0){if(b.textContent!==String(n)){const y=b.cloneNode();y.textContent=n;b.replaceWith(y);h.lastChild.textContent="saniye sonra "+JAR.y}ybA=setTimeout(ybSay,ms%1000||1000);return}
