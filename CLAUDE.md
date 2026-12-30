@@ -11,7 +11,7 @@ Bu dosya, `index.html` okunarak çıkarılmış ayrıntılı bir haritadır. Yen
 - Sürüm numarası ana.ara.yama: hata düzeltme ya da küçük ekleme → yama artar (4.1.0 → 4.1.1); büyük güncelleme → ara artar (4.1.x → 4.2.0). Her değişiklikte `APP_V` (ana*10000+ara*100+yama), `APP_VER` ve `<meta name="kadraj-version">` birlikte güncellenir. "İki sürüm geride" engeli yalnızca ara sürüm farkıyla çalışır; Neler yeni yalnızca ara/ana sürümde otomatik açılır. 6.0'dan beri `WN_ITEMS` yalnızca şu anki ara sürümün maddelerini taşır (her maddede `v:` o sürümün APP_V'si, `showWhatsNew` `verLvl` ile süzer); yeni ara sürümde eski maddeleri sil, yenilerini yaz (sahibi eski sürümlerin maddelerini görmek istemiyor).
 - Dosya adı `index.html` kalmalı. 5.8.0'dan beri Kadraj tek dosya değil: `index.html` + `cephe.js` + `cephe/` + `img/` + `reels/` (hepsi GitHub'da). Büyük yeni özellikleri `index.html`'e değil, ilk kullanımda yüklenen ayrı dosyaya yaz (örnek: Cephe).
 - 5.7.4'ten beri `const ASSETS={}` boş: Kadraj galerisinin 10 fotoğrafı ve Rota'nın örnek Klaketleri (video + kapak) `img/` ve `reels/` klasörlerinde ayrı dosyalar. Kodun içine yeniden base64 resim/video gömme; yeni hazır dosya gerekirse bu klasörlere koy.
-- Yayın: GitHub Pages, `main` dalı. https://northpixel-tr.github.io/KadrajApp/ (depo NorthPixel-TR/KadrajApp)
+- Yayın: GitHub Pages, `main` dalı. https://northpixel-tr.github.io/KadrajApp/ (depo NorthPixel-TR/KadrajApp). Yayın işi GitHub'ın sırasında ("queued") uzun süre takılırsa (10.9.5'te bir saat) yeni bir gönderim sırayı yeniden başlatır; canlı sürümü `curl` ile `content="…"` etiketinden doğrula.
 - Arayüz metinleri Türkçe. Emoji yok; ikonlar SVG.
 
 ## Yol haritası (sahibinin 9 Kasım 2026 isteği; sırayla yap, her parçadan sonra yayınla)
