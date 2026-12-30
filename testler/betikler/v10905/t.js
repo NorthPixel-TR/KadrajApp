@@ -1,0 +1,9 @@
+/* 10.9.5: Shark'ın açılış kitabı denetlendi (zayıf hamleler çıktı). node t.js <genişlik> [dark] */
+const {open}=require('../m70/lib.js');const W=+process.argv[2]||390,dark=process.argv[3]==='dark';
+(async()=>{const {b,p,errors}=await open(W,800,{dark,ui:dark?'vizor':'klasik'});let ok=0,no=0;const t=(n,v,x)=>{v?ok++:no++;console.log((v?'ok  ':'HATA ')+n+(v?'':' '+JSON.stringify(x)))};const ev=(f,a)=>p.evaluate(f,a);
+await ev(()=>{document.querySelector('#webGate')?.remove();achCheck=()=>{};closeAll();settings.accent='cam';applyTheme();applyAccent();settings.chessEng='anka';go('chess');window.W=ms=>new Promise(r=>setTimeout(r,ms))});await p.waitForTimeout(900);
+let r=await ev(async()=>{const B=window.BK=await(await fetch('anka-kitap.json')).json();let n=0,k=0,kotu=[];for(const f in B){k++;const L=CC.legal(CC.fromFen(f+' 0 1')).map(CC.uci);for(const u of B[f]){n++;if(!L.includes(u))kotu.push(f+' '+u)}if(!B[f].length)kotu.push(f)}return[k,n,kotu.slice(0,3)]});t('1800 konum, hepsinde kurallı hamle',r[0]===1800&&r[1]>2500&&!r[2].length,r);console.log('   ',r[0],r[1]);
+r=await ev(()=>{const g=CC.fromFen(CC.START);for(const u of['e2e4','e7e6','d2d4'])CC.make(g,CC.fromUci(g,u));return BK[CC.toFen(g).split(' ').slice(0,4).join(' ')]});t('1.e4 e6 2.d4 sonrası a6 yok, d5 var',r&&!r.includes('a7a6')&&r.includes('d7d5'),r);
+r=await ev(async()=>{const o=[];for(let i=0;i<8;i++){const a=performance.now(),y=await engineRun(CC.START,{time:2000});o.push([y.u,!!y.book,performance.now()-a<500])}return[o.every(x=>x[1]&&x[2]&&BK[CC.toFen(CC.fromFen(CC.START)).split(' ').slice(0,4).join(' ')].includes(x[0])),o]});t('Shark ilk hamleyi kitaptan hemen oynar',r[0],r);
+r=await ev(()=>[APP_VER,document.documentElement.scrollWidth<=innerWidth]);t('sürüm 6.9.5, taşma yok',r[0]==='6.9.5'&&r[1],r);
+t('sayfa hatası yok',!errors.length,errors);console.log(ok+' geçti, '+no+' kaldı');await b.close();process.exit(no?1:0)})();
