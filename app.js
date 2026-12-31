@@ -6890,13 +6890,26 @@ function rvList(P){const mv=$("#cMoves");if(!mv||!rvShow())return;let ch=0;
  for(const b of mv.querySelectorAll(".cmv[data-cply]")){const i=+b.dataset.cply-1;const r=rvR(P,i);const want=r?r.c:"";if((b.dataset.rv||"")===want&&b._rv)continue;b._rv=1;
   const em=b.querySelector("em");if(em)em.remove();b.dataset.rv=want;if(want){ch=1;b.insertAdjacentHTML("beforeend",`<em class="rvq" title="${esc(RVC[want][0])}">${rvIcon(want)}</em>`)}}
  const cur=ch&&mv.querySelector(".cur");if(cur)mvCenter(mv,cur)}
+/* 10.9.6: !! ve ! hamlesinde maç sonundaki gibi efekt (sahibinin videosundan ölçüldü): kare parlar, beyaz hapta "Muhteşem!" / "Harika!" ve büyük işaret; 0,95 sn sonra hap küçülüp köşe rozeti olur (1,2 sn).
+   kap: tahta kutusu; x,y ekrandaki kare; t0: başlangıç anı. Rozetin kendisi "gec" sınıfıyla efekt bitince görünür. Sesler Yönetici › Satranç sesleri'nden (br, gr), yoksa üretilen ses. */
+const OV_AD={br:["Muhteşem!",146],gr:["Harika!",118]};
+const ovVar=c=>!!OV_AD[c]&&!kbReduce();
+function ovKoy(kap,c,x,y,t0){if(!kap)return;kap.querySelectorAll(":scope>.ov").forEach(e=>e.remove());const[t,W]=OV_AD[c],e=(performance.now()-(t0||performance.now()))/1000;if(e>1.2)return;
+ const L=Math.min(31,(8-x)*100-W-2),B=x===7?52:67,R=y?-13:2,q=document.createElement("i");q.className="ov "+c;q.setAttribute("aria-hidden","true");
+ q.style.cssText=`transform:translate(${x*100}%,${y*100}%);--e:${(-Math.max(0,e)).toFixed(3)}s;--r:${RVC[c][1]};--W:${W}%;--L:${L}%;--T:${y?-8:2}%;--B:${B}%;--R:${R}%;--x:${((50-B-23)/.46).toFixed(1)}%;--y:${((60-R-23)/.46).toFixed(1)}%`;
+ q.innerHTML=`<b></b><u><em>${t}</em></u><span>${rvIcon(c)}</span>`;kap.appendChild(q);setTimeout(()=>q.remove(),1260-e*1000)}
+function ovSes(c){if(settings.chessSound===false)return;try{const u=c9Snd()[c];if(u&&c9Play(u))return;CSND.play("__");k84Snd(c)}catch{}}
+/* bot hemen yanıt verdiyse senin !! hamlenin efekti kaybolmasın: bir önceki hamlenin sonucu geç gelince de oynar */
+function ovOnceki(P,idx){if(CH.view!=null||idx<1||!rvShow())return;const r=rvR(P,idx-1),m=CH.moves[idx-1];if(!r||!OV_AD[r.c]||m._ov||!m._at||performance.now()-m._at>9000)return;m._ov=1;ovSes(r.c);if(ovVar(r.c)){const[x,y]=sqXY(m.m.t);ovKoy($("#cBoard"),r.c,x,y)}}
 function rvBadge(P){const bd=$("#cBoard");if(!bd)return;let L=$("#cRv");if(!L){L=document.createElement("div");L.className="crv";L.id="cRv";L.setAttribute("aria-hidden","true");bd.insertBefore(L,$("#cOv")||null)}
  const idx=CH.view==null?CH.moves.length-1:CH.view-1;const r=idx>=0&&rvShow()?rvR(P,idx):null;
+ ovOnceki(P,idx);bd.dataset.ov=r&&OV_AD[r.c]?r.c:"";const yr=(CH.view==null?"":CH.view)+(CH.flip?"c":"");if(bd._yr!==yr){bd._yr=yr;bd.querySelectorAll(":scope>.ov").forEach(e=>e.remove())}
  if(!r){if(L.innerHTML)L.innerHTML="";L.dataset.k="";return}
  const m=CH.moves[idx].m;const[x,y]=sqXY(m.t);const id=idx+":"+r.c+":"+CH.moves[idx].u;const k=id+":"+(CH.flip?1:0);if(L.dataset.k===k)return;L.dataset.k=k;
  const pop=RVS.popK!==id&&!kbReduce();RVS.popK=id;
- if(RVS.popK===id&&L.dataset.s!==id&&(r.c==="br"||r.c==="gr")){L.dataset.s=id;try{if(settings.chessSound!==false){CSND.play("__");k84Snd(r.c)}}catch{}}
- L.innerHTML=`<i class="rvsq${x===7?" ex":""}${y===0?" ey":""}" style="transform:${tf(m.t)}"><b class="rvbd${pop?" pop":""}${pop&&r.c==="br"?" br9":""}">${rvIcon(r.c)}</b></i>`}
+ if(RVS.popK===id&&L.dataset.s!==id&&(r.c==="br"||r.c==="gr")){L.dataset.s=id;ovSes(r.c)}
+ const ov=pop&&ovVar(r.c);if(CH.view==null&&OV_AD[r.c])CH.moves[idx]._ov=1;if(ov)ovKoy(bd,r.c,x,y);
+ L.innerHTML=`<i class="rvsq${x===7?" ex":""}${y===0?" ey":""}" style="transform:${tf(m.t)}"><b class="rvbd${ov?" gec":pop?" pop":""}">${rvIcon(r.c)}</b></i>`}
 function rvWhy(P,i){if(i<0)return"Başlangıç konumu. İleri giderek hamleleri tek tek incele.";const r=rvR(P,i);if(!r)return"Analiz ediliyor…";
  if(r.c==="bk")return"Bilinen bir açılış hamlesi.";if(r.c==="fo")return"Tek yasal hamle buydu.";
  if(r.c==="br")return`${rvTn(r.st)} fedası! Rakip alırsa zor duruma düşüyor.`;
@@ -6956,7 +6969,7 @@ function rvEndBtn(){const c=$("#cOv .cend .cbtns");if(!c||c.closest(".c9end")||!
 
 /* --- sarmalar --- */
 const chApplyBase51R=chApply;
-chApply=function(m){const r=chApplyBase51R.call(this,m);try{if(CH&&CH.mode!=="puzzle")rvKick()}catch{}return r};
+chApply=function(m){const r=chApplyBase51R.call(this,m);try{if(CH&&CH.mode!=="puzzle"){CH.moves[CH.moves.length-1]._at=performance.now();rvKick()}}catch{}return r};
 const chUIBase51R=chUI;
 chUI=function(...a){const r=chUIBase51R.apply(this,a);try{if(CH&&CH.mode!=="puzzle"&&$("#cBoard"))rvPaintUI()}catch(e){console.warn("rv",e)}return r};
 const chOverBase51R=chOver;
@@ -13426,10 +13439,12 @@ function c9StepHtml(P){const k=C9.k,i=k-1;const R=C9.retry;let fen,o={};const r=
  <div class="c9acts">${R?`<button type="button" class="c9btn" data-c9="rx">${I("close")}${R.ok?"Devam":"Bitir"}</button>${R.ok||R.show?"":`<button type="button" class="c9btn" data-c9="rshow">${I("bulb")}Göster</button>`}`
   :`<button type="button" class="c9btn${C9.best?" on":""}" data-c9="best" aria-pressed="${C9.best}">${I("bulb")}${C9.best?"Oku gizle":hasBest?"En iyi hamleyi göster":"En iyi hamle"}</button>${can?`<button type="button" class="c9btn g" data-c9="retry">${I("c9retry")}Tekrar dene</button>`:""}`}</div>
  <div class="c9nav">${B("sum","grid","Özet")}${B("first","c9first","İlk",k<=0||!!R)}${B("prev","prev","Önceki",k<=0||!!R)}${B("next","next","Sonraki",k>=P.n||!!R)}${B("last","c9last","Son",k>=P.n||!!R)}</div>`}
+function c9Ov(P){const b=$("#c9Bd"),i=C9.k-1,r=C9.mode==="step"&&!C9.retry&&i>=0?rvR(P,i):null,g=b&&b.querySelector(".c9bdg");if(!r||!OV_AD[r.c]||!g){C9._ov="";return}b.dataset.ov=r.c;
+ const k=i+r.c;if(C9._ov!==k){C9._ov=k;C9._ovT=performance.now();ovSes(r.c)}if(!ovVar(r.c)||performance.now()-C9._ovT>1150)return;const[x,y]=c9Sq(CH.moves[i].m.t);g.classList.add("gec");g.style.setProperty("--e",-((performance.now()-C9._ovT)/1000)+"s");ovKoy(b,r.c,x,y,C9._ovT)}
 function c9Paint(force){const body=$("#c9RvB");if(!body||!CH)return false;let P;try{P=rvClassAll()}catch(e){console.warn("c9",e);return false}
  const pend=c9Pending(P);const sig=C9.mode+"|"+C9.k+"|"+C9.best+"|"+pend+"|"+JSON.stringify(C9.retry||0)+"|"+P.n+"|"+(CH.flip?1:0);
  if(!force&&sig===C9.sig)return pend>0;C9.sig=sig;
- const h=C9.mode==="sum"?c9SumHtml(P):c9StepHtml(P);if(body._h!==h){body._h=h;body.innerHTML=h}
+ const h=C9.mode==="sum"?c9SumHtml(P):c9StepHtml(P);if(body._h!==h){body._h=h;body.innerHTML=h;c9Ov(P)}
  const gr=$("#rvGr",body);if(gr)gr.onclick=e=>{const rc=gr.getBoundingClientRect();if(!rc.width)return;C9.mode="step";C9.k=Math.max(0,Math.min(P.n,Math.round((e.clientX-rc.left)/rc.width*P.n)));C9.retry=null;c9Paint(true)};
  const cur=$(".c9mv.cur",body),s=$("#c9Strip",body);if(cur&&s)s.scrollLeft=Math.max(0,cur.offsetLeft-s.clientWidth/2+cur.offsetWidth/2);
  return pend>0}
@@ -13468,7 +13483,7 @@ function c9Tap(e,bd,P){const R=C9.retry;if(R.ok||R.show||R.wait)return;const rc=
  c9Paint(true)}
 
 /* --- E. satranç sesleri --- */
-const C9_SND=[["move","Taş sürme"],["capture","Taş alma"],["check","Şah"],["castle","Rok"],["promote","Terfi"],["start","Oyun başı"],["end","Mat / oyun sonu"],["win","Kazanma"],["lose","Kaybetme"],["low","Süre azaldı"]];
+const C9_SND=[["move","Taş sürme"],["capture","Taş alma"],["check","Şah"],["castle","Rok"],["promote","Terfi"],["start","Oyun başı"],["end","Mat / oyun sonu"],["win","Kazanma"],["lose","Kaybetme"],["low","Süre azaldı"],["br","Muhteşem hamle (!!)"],["gr","Harika hamle (!)"]];
 const C9_MAX=300*1024;
 const CS9={a:{}};
 /* 10.7.2: Lichess taşlarının (Cburnett) sesleri ayrı belgede: admin/csndl. Yüklenmeyen ses Turnuva'nınkinden gelir. CS9.set: Yönetici ekranında açık sekme */
@@ -13500,7 +13515,7 @@ function c9AdmWire(el){if(el._c9)return;el._c9=1;
   let url="";try{if(cldOn())url=await cldUpload(f);else{url=await readFile(f);if(!/^data:audio\//.test(url))url="data:audio/"+(/\.wav$/i.test(f.name)?"wav":/\.og/i.test(f.name)?"ogg":"mpeg")+url.slice(url.indexOf(";"))}}catch(err){if(sm)sm.textContent="Yüklenemedi";return toast("Yüklenemedi: "+((err&&err.message)||"hata"))}
   const o=c9AdmDoc(id);o[k]=url;const tot=Object.values(o).reduce((s,v)=>s+(String(v).startsWith("data:")?v.length:0),0);if(tot>900*1024){if(sm)sm.textContent="Sığmadı";return toast("Seslerin toplamı belgeye sığmıyor; daha küçük dosya seç")}
   if(await c9AdmSave(id,o))toast("Ses yüklendi")})}
-ADM_EXTRA.push({id:"csnd",title:"Satranç sesleri",desc:"Taş sürme, alma, şah, mat… Turnuva ve Lichess taşlarına ayrı ses yükle",icon:"knight",order:69,count:()=>{const n=Object.keys(c9SndY("csnd")).length+Object.keys(c9SndY("csndl")).length;return n?{t:n+" ses",c:"on"}:{t:"Varsayılan",c:"dim"}},html:c9AdmHtml,wire:c9AdmWire});
+ADM_EXTRA.push({id:"csnd",title:"Satranç sesleri",desc:"Taş sürme, alma, şah, mat, !! ve !… Turnuva ve Lichess taşlarına ayrı ses yükle",icon:"knight",order:69,count:()=>{const n=Object.keys(c9SndY("csnd")).length+Object.keys(c9SndY("csndl")).length;return n?{t:n+" ses",c:"on"}:{t:"Varsayılan",c:"dim"}},html:c9AdmHtml,wire:c9AdmWire});
 /*}@js:9000C*/
 /*@js:9000U{*/
 /* w9 arayüz (sahibi: "yapay zekâ yapmış gibi belli oluyor, insan eliyle yapılmış gibi yeniden tasarla; logoyu insan eli gibi değiştir; kuruculara Claude Opus ve BiloloTR").

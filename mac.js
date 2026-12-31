@@ -49,7 +49,7 @@ async function rozBasla(o){if(!rozVar()){Promise.resolve().then(()=>{o.is=null})
 function rozBirak(){RVS.iz=null;if(rvActive())rvKick();else rvKapat()}
 /* ekrandaki hamlenin rozeti, yazısı ve (hepsi bitince) doğruluk yüzdeleri */
 function rozCiz(){if(!L||!G)return;const r=G.i&&rozVar()?G.R.res[G.i-1]:null,e=L.querySelector(".mcv-rz"),y=L.querySelector(".mcv-s .hr"),k=G.K[G.i],id=r?G.i+r.c+(G.flip?1:0):"";
- if(e.dataset.k!==id){e.dataset.k=id;let x=0,q=0;if(r){x=k.t&7;q=k.t>>3;if(G.flip){x=7-x;q=7-q}e.style.transform=yer(k.t)}e.className="mcv-rz"+(r?" rzp":"")+(x===7?" ex":"")+(q===0?" ey":"");e.innerHTML=r?`<b>${rvIcon(r.c)}</b>`:""}
+ if(e.dataset.k!==id){e.dataset.k=id;let x=0,q=0;if(r){x=k.t&7;q=k.t>>3;if(G.flip){x=7-x;q=7-q}e.style.transform=yer(k.t)}e.className="mcv-rz"+(r?" rzp":"")+(x===7?" ex":"")+(q===0?" ey":"");const ov=r&&ovVar(r.c);e.innerHTML=r?`<b${ov?' class="gec"':""}>${rvIcon(r.c)}</b>`:"";const bb=L.querySelector(".mcv-b");bb.dataset.ov=r&&OV_AD[r.c]?r.c:"";if(r&&OV_AD[r.c]&&G.i)ovSes(r.c);if(ov){ovKoy(bb,r.c,x,q);bb._ov=G.i+":"+G.flip}else if(bb._ov!==(G.i-1)+":"+G.flip)bb.querySelectorAll(":scope>.ov").forEach(z=>z.remove())}
  if(y){const h=r?rvIcon(r.c)+`<span>${esc(k.s)} · ${RVC[r.c][0]}</span>`:esc(k.s);if(y._h!==h){y._h=h;y.innerHTML=h}}
  if(rozVar()&&rozBit(G)){const st=rvStats(G.R).st;for(const m of L.querySelectorAll("[data-mcd]")){const a=st[m.dataset.mcd==="w"?0:8].acc;m.hidden=a==null;m.textContent="%"+rvPct(a)}}}
 function bitis(){const m=G.mac,w=m.r==="1/2"?"Berabere":(m.r==="1-0"?m.w:m.b)+" kazandı",y=REASON[m.y]||"";return`${w}<small>${esc(y)}${m.n?(y?" · ":"")+esc(m.n):""}</small>`}
@@ -62,7 +62,7 @@ function ciz(anlik){const b=L.querySelector(".mcv-b"),o=G.P[G.i],k=G.K[G.i];b.cl
  for(const e of L.querySelectorAll("[data-mcs]"))e.textContent=bit&&G.mac.r!=="*"?(G.mac.r==="1/2"?"½":(G.mac.r==="1-0")===(e.dataset.mcs==="w")?"1":"0"):"";rozCiz()}
 /* i. hamlenin sesi (canlı oyundaki sırayla: şah, terfi, rok, alma, sürme) */
 const sesAd=(o,i)=>{const k=o.K[i],m=o.V[i-1].m;return k.ch>=0?"check":m.pr?"promote":m.fl&2?"castle":k.c?"capture":"move"};
-function ses(){const k=G.K[G.i];if(k)CSND.play(sesAd(G,G.i));const r=rozVar()&&G.R.res[G.i-1];if(r&&(r.c==="br"||r.c==="gr")&&settings.chessSound!==false)try{k84Snd(r.c)}catch{}}
+function ses(){const k=G.K[G.i];if(k)CSND.play(sesAd(G,G.i));}
 function git(i,oy){G.i=Math.max(0,Math.min(son(),i));if(!oy)dur(1);ciz();}
 function dur(sus){clearTimeout(T);T=0;if(G)G.on=false;if(!sus&&L)ciz()}
 function adim(){if(!L||!G.on)return;if(G.i>=son())return dur();G.i++;if(G.i>=son()){G.on=false;clearTimeout(T)}ciz();ses();if(G.on)T=setTimeout(adim,G.hiz===2?480:1000)}
