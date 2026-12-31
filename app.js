@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100911,APP_VER_RAW="10.9.11";
+const APP_V=100912,APP_VER_RAW="10.9.12";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -1499,22 +1499,23 @@ async function dmEnsure(k,meta){if(k.type!=="dm"||S.chats[k.cid])return true;/* 
 const OB={m:{},ok:new Set(),n:0,k(){return"kadraj_ob_"+S.uid},
  save(){const o={};for(const[i,e]of Object.entries(this.m))if(e.q)o[i]=e;if(Object.keys(o).length)LS.set(this.k(),o);else LS.del(this.k())},
  count(){return Object.values(this.m).filter(e=>e.q).length},
- add(mid,cid,key,at,p){const o={};for(const x of ["text","call"])if(p[x])o[x]=x==="text"?String(p[x]).slice(0,2000):1;if(!p.call)o.pv=payPrev(p).slice(0,200);this.m[mid]={cid,key,at,p:o};setTimeout(()=>{if(this.m[mid])this.paint()},navigator.onLine?1300:0)},
+ add(mid,cid,key,at,p){const o={};for(const x of ["text","call"])if(p[x])o[x]=x==="text"?String(p[x]).slice(0,2000):1;if(!p.call)o.pv=payPrev(p).slice(0,200);this.m[mid]={cid,key,at,p:o,u:S.uid};setTimeout(()=>{if(this.m[mid])this.paint()},navigator.onLine?1300:0)},
  queued(mid){const e=this.m[mid];if(e){e.q=1;this.save();if(!navigator.onLine)netBar()}},
  later(mid){const e=this.m[mid];if(e){e.l=1;this.save()}},
- isLater(key,t0){return Object.values(this.m).some(e=>e.l&&e.key===key&&e.at>=t0)},
  edit(mid,v){const e=this.m[mid];if(e){e.p.text=v;if(e.p.pv)e.p.pv=v.slice(0,200);this.save()}},
  drop(mid){if(this.m[mid]){delete this.m[mid];this.save();this.paint()}},
- done(mid,r){const e=this.m[mid];if(!e)return;this.drop(mid);if(!e.l)return;
-  if(!r){if(e.p.text&&!draftOf(e.key))draftSet(e.key,e.p.text);return}
-  if(now()-e.at<24*H)try{KP.afterSend(e.key,e.p,e.at,mid)}catch(x){console.warn("push",x)}
+ done(mid,r){const e=this.m[mid];if(!e)return;this.drop(mid);
+  if(!r){if(e.l&&e.p.text&&!draftOf(e.key))draftSet(e.key,e.p.text);return}
+  /* 10.9.12: telefon bildirimi mesaj sunucuya varır varmaz gider; sohbet özetinin yazılmasını beklemez (art arda atılan mesajlarda biri kayboluyor, ötekiler çok geç gidiyordu) */
+  if(now()-e.at<24*H&&(!e.u||e.u===S.uid))try{KP.afterSend(e.key,e.p,e.at,mid)}catch(x){console.warn("push",x)}
+  if(!e.l)return;
   this.ok.add(mid);setTimeout(()=>{this.ok.delete(mid);this.paint()},1800);this.n++;clearTimeout(this.t);
   this.t=setTimeout(()=>{const n=this.n;this.n=0;if(!(S.route.name==="chat"&&chatKey===e.cid))toast(n===1?"Bekleyen mesajın gönderildi":n+" bekleyen mesajın gönderildi")},700);this.paint()},
  paint(){try{const t=now(),off=!navigator.onLine,late=e=>off||e.l||t-e.at>1200;
   for(const x of $$("#msgs .msg[data-mid]")){const r=x.closest(".mrow"),e=this.m[x.dataset.mid];if(!r)continue;r.classList.toggle("ob94",!!e&&!!late(e));r.classList.toggle("ob94k",!e&&this.ok.has(x.dataset.mid))}
   if(S.route.name==="chats"){const c=new Set(Object.values(this.m).filter(late).map(e=>e.key));for(const b of $$("#main [data-chat]")){const s=b.querySelector(".s,small");if(s)s.classList.toggle("ob94c",c.has(b.dataset.chat)&&!s.querySelector(".drf"))}}
   if(off)netBar()}catch(e){console.warn("ob",e)}}};
-async function obBoot(){const o=LS.get(OB.k(),null);if(!o)return;for(const[i,e]of Object.entries(o))if(!OB.m[i])OB.m[i]={...e,l:1};OB.paint();
+async function obBoot(){const o=LS.get(OB.k(),null);if(!o)return;for(const[i,e]of Object.entries(o))if(OB.m[i])delete o[i];/* bu oturumda gönderildi, kendi yolunda */else OB.m[i]={...e,l:1};OB.paint();
  try{if(S.mode==="cloud"&&FB&&FB.F.waitForPendingWrites)await FB.F.waitForPendingWrites(FB.db)}catch(e){return}
  for(const i of Object.keys(o)){const e=OB.m[i];if(!e)continue;let d=null;try{d=await DB.get(`chats/${e.cid}/msgs/${i}`)}catch{continue}if(d&&d.del)OB.drop(i);else OB.done(i,!!d)}}
 /* mesajın kısa hâli: sohbet özeti, giden kutusu ve telefon bildirimi aynı yazıyı kullanır */
@@ -5187,7 +5188,7 @@ ACT.chwcol=(t,d)=>{settings.chwSwap=d.v==="b";saveSettings();vib(6);$$('[data-ac
       iki satır önizleme ve Kadraj işareti. Mesajlarda "Görüldü", "Kalp at", "Yanıtla" (kartın içinde yanıt kutusu). Yukarı kaydır → kapanır,
       dokun → ilgili yer (openTarget ya da o.open). Aynı sohbetten gelenler tek kartta toplanır; en fazla 3 kart görünür, gerisi sırada bekler.
       Sarılanlar: notifyChats, notifyMeta, notifyNewPosts, notifyGames (eskileri …Old), sysNote (sysNoteOld), kbOnFlag (kbOnFlagBase51N),
-      vSettings (vSettingsBase51N), sendMessage (sendMessageBase51N), toggleLike/addComment/toggleFollow/startCall (…Base51N), endSession (endSessionBase51N).
+      vSettings (vSettingsBase51N), toggleLike/addComment/toggleFollow/startCall (…Base51N), endSession (endSessionBase51N).
       Meydan bildirimi subscribeShared içinden notifyMeydan(d) ile gelir. Takip bildirimi HOOKS.profiles ile (settings.nFollow).
    2) Ses: knChime (WebAudio, kısa Kadraj zil sesi). AudioContext yalnızca ilk dokunuştan sonra kurulur. settings.msgSound ("Bildirim sesi").
    3) Telefon bildirimi: sysNote artık badge-96.png (tek renk, saydam) rozetini, sohbet başına etiketi (m-<cid>), titreşimi ve
@@ -5373,9 +5374,7 @@ vSettings=function(){let h=vSettingsBase51N();try{const nOn=!!settings.notify;
 HOOKS.after.push(r=>{if(r!=="settings")return;const p=$("#setPush");if(p)p.onchange=async()=>{p.disabled=true;const want=p.checked;const ok=want?await KP.enable():await KP.disable();const q=$("#setPush")||p;const st=KP.status();q.checked=st.on&&!(want&&!ok);q.disabled=!st.can;const s=$("#pushSt");if(s)s.textContent=st.text}});
 ACT.kntest=()=>{knUnlock();const u=BOT["bot:rota"]?"bot:rota":S.uid;knNotify({kind:"msg",uid:u,title:P(u).name,text:"Merhaba! Kadraj bildirimleri böyle görünür. Yukarı kaydırarak kapatabilirsin.",key:"u:"+u,cid:"",at:now(),sys:false,demo:true})};
 /* ---- gönderirken: karşı tarafa uygulama kapalıyken bildirim ---- */
-const sendMessageBase51N=sendMessage;
-sendMessage=async function(key,payload){const t0=now();const r=await sendMessageBase51N(key,payload);
- if(r===true&&!OB.isLater(key,t0))try{KP.afterSend(key,payload||{},t0)}catch(e){console.warn("push",e)}return r};
+/* (mesajın bildirimi OB.done içinde) */
 const toggleLikeBase51N=toggleLike;
 toggleLike=async function(id,onlyLike){const was=iLike(id);const r=await toggleLikeBase51N(id,onlyLike);try{const p=postById(id);if(!was&&iLike(id)&&p&&p.uid&&p.uid!==S.uid&&KP.once("like-"+id))KP.send([p.uid],{title:"Yeni beğeni",body:`@${me().username} paylaşımını beğendi`,key:"post:"+id,tag:"like-"+id,kind:"like"},"nLike")}catch{}return r};
 const addCommentBase51N=addComment;
@@ -5440,7 +5439,7 @@ const KP={cache:new Map(),denied:0,
    for(const s of Object.values(d.subs).slice(0,8)){if(!s||(s.at||0)<=lim)continue;if(s.fcm){if(!dead.has(s.fcm))subs.push(s.nv?{fcm:s.fcm,nv:+s.nv||0}:{fcm:s.fcm});continue}if(s.endpoint&&s.keys&&!dead.has(s.endpoint))subs.push({endpoint:s.endpoint,keys:{p256dh:s.keys.p256dh,auth:s.keys.auth}})}}
   if(!subs.length)return;let tok="";try{tok=await FB.auth.currentUser.getIdToken()}catch{return}
   const body={...payload,at:payload.at||now()};const gone=[];
-  for(let i=0;i<subs.length;i+=20){const part=subs.slice(i,i+20);let r=null;try{r=await fetch(kAI.url()+"/push",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({subscriptions:part,payload:body})})}catch{return}
+  for(let i=0;i<subs.length;i+=20){const part=subs.slice(i,i+20);let r=null;for(let d=0;d<2;d++){if(d)await sleep(2500);/* bağlantı koptuysa ya da köprü o an yanıt vermediyse bir kez daha */try{r=await fetch(kAI.url()+"/push",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({subscriptions:part,payload:body})})}catch{r=null}if(r&&r.status<500)break}if(!r)return;
    let j=null;try{j=await r.json()}catch{}if(!r.ok||!j||!Array.isArray(j.results))return;for(const x of j.results)if(x&&x.gone&&part[x.i])gone.push(part[x.i].endpoint||part[x.i].fcm)}
   if(gone.length){const all=[...new Set([...gone,...dead])].slice(0,200);LS.set("kadraj_push_dead",all)}return subs.length-gone.length}catch(e){console.warn("push send",e)}},
  afterSend(key,payload,t0,mid0){if(!this.can())return;let k;try{k=keyInfo(key)}catch{return}if(!k||(k.type!=="dm"&&k.type!=="group"))return;
