@@ -1,3 +1,7 @@
 cburnett (taşlar): Colin M.L. Burnett (https://en.wikipedia.org/wiki/User:Cburnett), GPLv2+
 Kaynak: https://github.com/lichess-org/lila (public/piece/cburnett). Dosyalar değiştirilmedi.
 GPL metni: https://www.gnu.org/licenses/gpl-2.0.txt (3. sürümü: stockfish/COPYING.txt)
+
+maestro (taşlar): sadsnake1 (https://lichess.org/@/sadsnake1), CC BY-NC-SA 4.0
+Kaynak: https://github.com/lichess-org/lila (public/piece/maestro). Dosyalar değiştirilmedi. Yalnızca ticari olmayan kullanım; Kadraj ücretsiz ve reklamsızdır.
+İzin metni: https://creativecommons.org/licenses/by-nc-sa/4.0/

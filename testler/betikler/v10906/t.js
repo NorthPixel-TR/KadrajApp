@@ -24,5 +24,5 @@ r=await mat('cburnett','e2e4 e7e5',{result:'1-0',reason:'teslim'});t('teslimde b
 r=await mat('cburnett','e2e4 e7e5',{result:'0-1',reason:'sure'});t('süre bitince yazı sığar',r.t[0]==='Süre bitti'&&r.fit&&r.in,r);
 r=await mat('cburnett','e2e4 e7e5',{result:'1/2',reason:'anlasma'});t('beraberlikte iki şahta ½',r.dr===2&&!r.t,r);
 r=await ev(()=>{const f=(a,b)=>{const d=[Math.abs(a%3-b%3),Math.abs((a/3|0)-(b/3|0))].sort().join('');return d==='12'};return AT_YOL.every((c,i)=>f(c,AT_YOL[(i+1)%8]))&&new Set(AT_YOL).size===8});t('üç at her adımda gerçek at hamlesi yapar',r);
-r=await ev(()=>[APP_VER,document.documentElement.scrollWidth<=innerWidth]);t('sürüm 6.9.8, taşma yok',r[0]==='6.9.8'&&r[1],r);
+r=await ev(()=>[APP_VER,document.documentElement.scrollWidth<=innerWidth]);t('sürüm 6.9.9, taşma yok',r[0]==='6.9.9'&&r[1],r);
 t('sayfa hatası yok',!errors.length,errors);console.log(ok+' geçti, '+no+' kaldı');await b.close();process.exit(no?1:0)})();

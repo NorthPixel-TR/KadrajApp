@@ -12,13 +12,13 @@ let ok = 0, bad = 0; const t = (n, c, x) => { c ? ok++ : bad++; console.log(c ? 
 
   // Merida seçili kalmış cihaz: yenileyince Turnuva
   await ev(() => { settings.pieces = 'merida'; saveSettings() }); await p.reload(); await w(1500); await ev(async () => { if (S.mode !== 'local' || !DB) await bootLocal() }); await w(600);
-  t('Merida kalktı, seçili olan Turnuvaya döner', await ev(() => Object.keys(PSETS).join() === 'yumusak,cburnett' && settings.pieces === 'yumusak' && chPsKey() === 'yumusak'), await ev(() => [Object.keys(PSETS), settings.pieces]));
+  t('Merida kalktı, seçili olan Turnuvaya döner', await ev(() => Object.keys(PSETS).join() === 'yumusak,cburnett,maestro' && settings.pieces === 'yumusak' && chPsKey() === 'yumusak'), await ev(() => [Object.keys(PSETS), settings.pieces]));
   await kur(); await ev(() => { S.adm = { ...S.adm, csnd: { move: 'data:audio/wav;base64,UklGRg==' } } });
   t('Turnuvada Yöneticinin sesi sürer, eski hareket', await ev(() => c9Snd().move.startsWith('data:') && !document.querySelector('#chPsCss').textContent.includes('.645')));
 
   await ev(() => go('settings')); await w(600); await p.click('#main :text-is("Uygulama")'); await w(500);
   await ev(() => document.querySelector('#main [data-act="chps"]').scrollIntoView({ block: 'center' })); await w(200); await res('ayar');
-  t('Ayarlarda iki takım, taşmıyor', await ev(() => { const a = [...document.querySelectorAll('#main [data-act="chps"]')]; return a.length === 2 && a.every(x => x.getBoundingClientRect().right <= innerWidth && x.scrollWidth <= x.clientWidth + 1) }));
+  t('Ayarlarda üç takım, taşmıyor', await ev(() => { const a = [...document.querySelectorAll('#main [data-act="chps"]')]; return a.length === 3 && a.every(x => x.getBoundingClientRect().right <= innerWidth && x.scrollWidth <= x.clientWidth + 1) }));
   await p.click('#main [data-act="chps"][data-v="cburnett"]'); t('Cburnett seçildi, Yöneticinin sesi sürer', await ev(() => settings.pieces === 'cburnett' && c9Snd().move.startsWith('data:')));
   t('Yönetici ekranı yüklenen sesi gösterir', await ev(() => /1 ses yüklü/.test(c9AdmHtml())));
 
@@ -26,7 +26,7 @@ let ok = 0, bad = 0; const t = (n, c, x) => { c ? ok++ : bad++; console.log(c ? 
   const wav = (() => { const n = 800, x = Buffer.alloc(44 + n * 2); x.write('RIFF', 0); x.writeUInt32LE(36 + n * 2, 4); x.write('WAVEfmt ', 8); x.writeUInt32LE(16, 16); x.writeUInt16LE(1, 20); x.writeUInt16LE(1, 22); x.writeUInt32LE(8000, 24); x.writeUInt32LE(16000, 28); x.writeUInt16LE(2, 32); x.writeUInt16LE(16, 34); x.write('data', 36); x.writeUInt32LE(n * 2, 40); for (let i = 0; i < n; i++) x.writeInt16LE(Math.round(9000 * Math.sin(i / 3)), 44 + i * 2); return x })();
   const SEC = '#admS-csnd ';
   await ev(() => { S.admin = true; admAccSet('csnd', true); go('admin') }); await w(900); await p.click(SEC + '[data-csset="csndl"]'); await w(300);
-  t('Lichess taşları sekmesi: 10 satır, taş sesi Turnuvadan', await ev(q => { const a = [...document.querySelectorAll(q + '[data-ck]')]; return a.length === 10 && /Turnuva/.test(a[0].querySelector('small').textContent) && !document.querySelector(q + '[data-cs="play"]') }, SEC));
+  t('Lichess taşları sekmesi: 12 satır, taş sesi Turnuvadan', await ev(q => { const a = [...document.querySelectorAll(q + '[data-ck]')]; return a.length === 12 && /Turnuva/.test(a[0].querySelector('small').textContent) && !document.querySelector(q + '[data-cs="play"]') }, SEC));
   await ev(q => document.querySelector(q + '.seg').scrollIntoView({ block: 'start' }), SEC); await ev(() => scrollBy(0, -80)); await w(200); await res('yonetici');
   t('sekmeler ve satırlar taşmıyor', await ev(q => [...document.querySelectorAll(q + '.seg button,' + q + '.btn')].every(x => x.getBoundingClientRect().right <= innerWidth && x.scrollWidth <= x.clientWidth + 1), SEC));
   await p.setInputFiles(SEC + '[data-ck="move"] input[type=file]', { name: 'tas.wav', mimeType: 'audio/wav', buffer: wav }); await w(1000);
@@ -35,7 +35,7 @@ let ok = 0, bad = 0; const t = (n, c, x) => { c ? ok++ : bad++; console.log(c ? 
   await ev(() => DB.set('admin/csnd', { move: 'data:audio/wav;base64,UklGRg==', capture: 'data:audio/wav;base64,QUxNQQ==' })); await w(400);
   t('Turnuva kendi sesinde kalır, yüklenmeyen Lichess sesi ondan gelir', await ev(() => { const a = c9Snd(); settings.pieces = 'yumusak'; const b = c9Snd(); settings.pieces = 'cburnett'; return a.move !== b.move && b.move.endsWith('UklGRg==') && a.capture === b.capture && !!a.capture }));
   await ev(() => render(false)); await p.click(SEC + '[data-csset="csnd"]'); await w(200); t('Turnuva sekmesi kendi seslerini gösterir', await ev(q => /2 ses yüklü/.test(document.querySelector(q + '.c9adm').textContent), SEC));
-  await p.click(SEC + '[data-csset="csndl"]'); await w(200); await p.click(SEC + '[data-ck="move"] [data-cs="del"]'); await w(500);
+  await p.click(SEC + '[data-csset="csndl"]'); await w(200); await p.click(SEC + '[data-ck="move"] [data-cs="del"]'); await w(300); await p.click('#overlay .dialog button:text-is("Kaldır")'); await w(500);
   t('Kaldır yalnızca Lichess sesini siler', await ev(async () => { const l = await DB.get('admin/csndl'); return (!l || !l.move) && !c9SndY('csndl').move && c9Snd().move === 'data:audio/wav;base64,UklGRg==' }));
   await ev(() => { S.adm = { ...S.adm, csnd: { move: 'data:audio/wav;base64,UklGRg==' } }; S.admin = false });
 
