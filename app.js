@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100907,APP_VER_RAW="10.9.7";
+const APP_V=100908,APP_VER_RAW="10.9.8";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -13499,32 +13499,44 @@ function c9Play(u){const a=c9Aud(u);if(!a)return false;try{let x=a;if(!a.paused&
 HOOKS.after.push(r=>{if(r==="chessgame")try{c9Pre()}catch{}});
 function c9AdmHtml(){const id=c9Set(),li=id==="csndl",o=c9SndY(id),y=li?c9SndY("csnd"):{};const n=Object.keys(o).length;
  return`<div class="c9adm" data-cset="${id}"><div class="seg" role="group" aria-label="Hangi taşların sesi">${[["csnd","Turnuva taşları"],["csndl","Lichess taşları"]].map(([v,l])=>`<button type="button" data-csset="${v}" aria-pressed="${v===id}">${l}</button>`).join("")}</div><p class="muted" style="margin:0 0 8px;font-size:.86rem">Her ses için kısa bir ses dosyası seç (mp3, ogg, wav; en çok 300 KB). ${li?"Bu sesler yalnızca Lichess taşları (Cburnett) seçiliyken çalar. Yüklemediğin ses Turnuva taşlarındakinden gelir.":"Yüklenen ses herkesin oyununda üretilen sesin yerine çalar."} ${cldOn()?"Dosyalar Cloudinary'ye yüklenir.":"Bulut yükleyici yok: dosya belgenin içine yazılır, hepsinin toplamı 900 KB'ı geçemez."}</p>
- <button type="button" class="btn sm sec" data-cs="geri" style="margin:0 0 10px">Silinen sesleri geri getir</button>
+ <button type="button" class="btn sm sec" data-cs="geri" style="margin:0 0 10px">Sesleri geri al</button>${settings.chessSound===false?`<div class="row" style="gap:10px;align-items:center;margin:0 0 10px"><b style="flex:1;font-size:.88rem">Bu cihazda satranç sesleri kapalı.</b><button type="button" class="btn sm" data-cs="ac">Sesi aç</button></div>`:""}
  ${C9_SND.map(([k,t])=>`<div class="c9ar-r" data-ck="${k}"><span class="c9ar-ic">${I("c9snd")}</span><span class="c9ar-t"><b>${t}</b><small>${o[k]?(o[k].startsWith("data:")?"Yüklü (belgede)":"Yüklü"):y[k]?"Turnuva'nın sesi çalıyor":"Varsayılan ses"}</small></span>
  ${o[k]?`<button type="button" class="btn sm sec" data-cs="play">Çal</button><button type="button" class="btn sm ghost" data-cs="del">Kaldır</button>`:""}<label class="btn sm">${o[k]?"Değiştir":"Yükle"}<input type="file" accept="audio/*" hidden data-cs="up"></label></div>`).join("")}
  <small class="muted">${n?n+" ses yüklü.":li?"Lichess taşlarına henüz ses yüklenmedi.":"Hiç ses yüklenmedi; oyun kendi seslerini kullanıyor."}</small></div>`}
 function c9AdmDoc(id){const d=S.adm&&S.adm[id];const o={};if(d&&typeof d==="object")for(const[k]of C9_SND)if(typeof d[k]==="string")o[k]=d[k];return o}
-/* 10.9.7: silinen sesleri geri getirme. Firestore her belgenin son bir saatteki hâllerini saklar (REST readTime, yöneticinin kendi oturumuyla okunur); bu cihazda yapılan
-   değişikliklerin önceki hâli LS kadraj_cs_yedek'te de durur. Dosyalar buluttan silinmediği için bağlantıları yazmak yeter. Eski ses yenisinin yerine geçer, eskide olmayan kalır. */
+/* 10.9.8: sesleri geri alma. Her değişiklikten önceki hâl admin/csndy {l:[{t,csnd,csndl}]} belgesine yazılır (son 16; t = o hâlin başladığı an), ayrıca Firestore'un sakladığı
+   son bir saat (REST readTime, yöneticinin oturumu) okunup oraya eklenir. Dosyalar buluttan silinmediği için bağlantıları yazmak yeter. Geri alma TAM o anki hâli koyar (o an olmayan ses kalkar). */
 const C9_AD={csnd:"Turnuva",csndl:"Lichess"},c9Say=o=>Object.keys(o||{}).length;
 const c9Suz=d=>{const o={};for(const[k]of C9_SND){const u=d&&d[k];if(typeof u==="string"&&/^(https:\/\/|data:audio\/)/.test(u))o[k]=u}return o};
-async function c9Eski(){const L=[],add=(t,a,b)=>{const n=c9Say(a)+c9Say(b);if(n)L.push({t,n,csnd:a,csndl:b})};
- for(const y of LS.get("kadraj_cs_yedek")||[])add(y.t,c9Suz(y.csnd),c9Suz(y.csndl));
+const c9Im=y=>C9_SND.map(([k])=>(y.csnd[k]||"")+"|"+(y.csndl[k]||"")).join();
+const c9Su=()=>{const a=(S.adm&&S.adm.csnd)||{},b=(S.adm&&S.adm.csndl)||{};return{t:Math.max(+a.at||0,+b.at||0)||now(),csnd:c9Suz(a),csndl:c9Suz(b)}};
+/* aynı hâl arka arkaya bir kez, en yeni başta; gömülü ses taşıyan hâl belgeye sığmaz, atlanır */
+function c9Dz(L){const o=L.filter(y=>y&&y.t).map(y=>({t:+y.t,csnd:c9Suz(y.csnd),csndl:c9Suz(y.csndl)})).filter(y=>c9Say(y.csnd)+c9Say(y.csndl)&&!c9Im(y).includes("data:")).sort((a,b)=>a.t-b.t),r=[];for(const y of o)if(!r.length||c9Im(r[r.length-1])!==c9Im(y))r.push(y);return r.reverse()}
+const c9Gec=()=>[...((S.adm&&S.adm.csndy&&S.adm.csndy.l)||[]),...(LS.get("kadraj_cs_yedek")||[])];
+/* en dolu iki hâl hiç düşmez: peş peşe silince geçmiş yarım hâllerle dolmasın */
+function c9Kes(L){if(L.length<=16)return L;const d=[...L].sort((a,b)=>c9Say(b.csnd)+c9Say(b.csndl)-c9Say(a.csnd)-c9Say(a.csndl)||b.t-a.t).slice(0,2);return L.filter((y,i)=>i<14||d.includes(y)).slice(0,16)}
+async function c9Yaz(L){const y=c9Kes(c9Dz(L));LS.set("kadraj_cs_yedek",y);if(JSON.stringify(y)===JSON.stringify(c9Dz((S.adm&&S.adm.csndy&&S.adm.csndy.l)||[])))return true;const ok=await admSet("csndy",{l:y});if(ok){S.adm=S.adm||{};S.adm.csndy={l:y,by:S.uid,at:now()}}return ok}
+async function c9Eski(){const L=[c9Su()];
  if(FB&&FB.auth&&FB.auth.currentUser)try{const tk=await FB.auth.currentUser.getIdToken(),pr=FB.app.options.projectId,dk=Math.floor(now()/6e4);
-  await Promise.all([3,8,14,20,26,32,38,44,50,55,58].map(async m=>{const t=(dk-m)*6e4,al=async id=>{const x=await fetch(`https://firestore.googleapis.com/v1/projects/${pr}/databases/(default)/documents/admin/${id}?readTime=${new Date(t).toISOString()}`,{headers:{Authorization:"Bearer "+tk}});if(!x.ok)return{};const f=(await x.json()).fields||{},o={};for(const k in f)o[k]=f[k].stringValue;return c9Suz(o)};
-   try{const[a,b]=await Promise.all([al("csnd"),al("csndl")]);add(t,a,b)}catch(e){console.warn("cs",e)}}))}catch(e){console.warn("cs",e)}
- return L.sort((a,b)=>b.n-a.n||b.t-a.t)}
-async function c9GeriYaz(y){let ok=true;for(const id of["csnd","csndl"]){const e=c9Suz(y[id]);if(!c9Say(e))continue;const yeni={...c9AdmDoc(id),...e};ok=await c9AdmSave(id,yeni)&&ok}toast(ok?"Sesler geri geldi":"Kaydedilemedi, bir daha dene");return ok}
-async function c9Geri(b){if(b){b.disabled=true;b.textContent="Bakılıyor…"}let L=[];try{L=await c9Eski()}finally{if(b){b.disabled=false;b.textContent="Silinen sesleri geri getir"}}
- const y=L.find(y=>["csnd","csndl"].some(id=>{const o=c9AdmDoc(id);return Object.keys(y[id]).some(k=>y[id][k]!==o[k])}));
- if(!y)return dialog("Eski ses bulunamadı","Son bir saatte bundan başka ses yok. Yedek kodun varsa yapıştır.",[{label:"Yedek kodu yapıştır",cls:"primary",fn:c9Kod},{label:"Vazgeç"}]);
- dialog("Sesler geri gelsin mi?",`Saat ${new Date(y.t).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})} hâli: Turnuva ${c9Say(y.csnd)}, Lichess ${c9Say(y.csndl)} ses. Şimdiki seslerin yerine geçer.`,[{label:"Geri getir",cls:"primary",fn:()=>c9GeriYaz(y)},{label:"Vazgeç"}])}
+  await Promise.all([2,5,10,15,20,25,30,35,40,45,50,55,59].map(async m=>{const t=(dk-m)*6e4,al=async id=>{const x=await fetch(`https://firestore.googleapis.com/v1/projects/${pr}/databases/(default)/documents/admin/${id}?readTime=${new Date(t).toISOString()}`,{headers:{Authorization:"Bearer "+tk}});if(x.status===404)return{t:0,o:{}};if(!x.ok)throw Error(x.status);const j=await x.json(),f=j.fields||{},o={};for(const k in f)o[k]=f[k].stringValue;return{t:Date.parse(j.updateTime)||t,o}};
+   try{const[a,b]=await Promise.all([al("csnd"),al("csndl")]);L.push({t:Math.max(a.t,b.t)||t,csnd:a.o,csndl:b.o})}catch(e){console.warn("cs",e)}}))}catch(e){console.warn("cs",e)}
+ const h=c9Dz([...c9Gec(),...L]);try{await c9Yaz(h)}catch(e){console.warn("cs",e)}return h}
+async function c9GeriYaz(y){let ok=true;for(const id of["csnd","csndl"])ok=await c9AdmSave(id,c9Suz(y[id]))&&ok;toast(ok?"Sesler geri alındı":"Kaydedilemedi, bir daha dene");return ok}
+const c9An=t=>{const d=new Date(t),b=new Date(now()),s=d.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});return d.toDateString()===b.toDateString()?s:d.toLocaleDateString("tr-TR",{day:"numeric",month:"long"})+" "+s};
+const c9Oz=y=>`Turnuva ${c9Say(y.csnd)}, Lichess ${c9Say(y.csndl)} ses`;
+async function c9Geri(b){const ad=b&&b.textContent;if(b){b.disabled=true;b.textContent="Bakılıyor…"}let L=[];try{L=await c9Eski()}finally{if(b){b.disabled=false;b.textContent=ad}}
+ const su=c9Im(c9Su()),iki=now()-72e5,i2=L.find(y=>y.t<=iki);
+ const sat=(y,i)=>{const s=c9Im(y)===su,e=i?`${c9An(L[i-1].t)} öncesi`:"Şu anki hâl";return`<button class="opt" type="button" data-c9g="${i}" ${s?"disabled":""}>${I("undo")}<span>${s&&i?e+" (şimdikiyle aynı)":e}<small style="display:block;color:var(--muted)">${c9Oz(y)}</small></span></button>`};
+ const l=sheet("csgeri","Sesleri geri al",`<div style="padding:0 16px 16px;display:grid;gap:10px">${i2?`<button type="button" class="btn block" id="cs2s" ${c9Im(i2)===su?"disabled":""}>${c9Im(i2)===su?"Zaten 2 saat önceki gibi":"2 saat önceki hâle dön"}</button><small class="muted">2 saat önce: ${c9Oz(i2)}. O zaman olmayan ses kalkar.</small>`:`<small class="muted">2 saat öncesinin kaydı yok; aşağıdakilerden birini seç.</small>`}<div>${L.map(sat).join("")}</div><button type="button" class="btn sec" id="csKodA">Yedek kodu yapıştır</button></div>`);
+ const git=y=>{closeLayer("csgeri");c9GeriYaz(y)};const z=l.querySelector("#cs2s");if(z)z.onclick=()=>git(i2);l.querySelector("#csKodA").onclick=()=>{closeLayer("csgeri");c9Kod()};l.querySelectorAll("[data-c9g]").forEach(x=>x.onclick=()=>git(L[+x.dataset.c9g]))}
+/* geçmiş hiç yazılmadıysa yönetici girince bir kez kurulur: son bir saatin hâlleri kaybolmasın */
+HOOKS.enter.push(()=>setTimeout(()=>{try{if(k724Own()&&S.adm&&S.admRulesOk&&S.adm.csnd&&!S.adm.csndy)c9Eski().catch(()=>{})}catch{}},7000));
 function c9Kod(){sheet("cskod","Yedek kodu",`<div style="padding:0 16px 16px;display:grid;gap:10px"><textarea id="csKod" rows="5" class="field" style="width:100%" placeholder="Kodu buraya yapıştır" autocomplete="off"></textarea><button type="button" class="btn" id="csKodOk">Geri getir</button></div>`);
  const l=$('#overlay [data-layer="cskod"]');if(!l)return;l.querySelector("#csKodOk").onclick=async()=>{let y=null;try{y=JSON.parse(decodeURIComponent(escape(atob(l.querySelector("#csKod").value.replace(/\s+/g,"")))))}catch{}if(!y||!(c9Say(c9Suz(y.csnd))+c9Say(c9Suz(y.csndl))))return toast("Kod eksik ya da yanlış");closeLayer("cskod");c9GeriYaz(y)}}
-async function c9AdmSave(id,o){const e={t:now(),csnd:c9AdmDoc("csnd"),csndl:c9AdmDoc("csndl")};if(c9Say(e.csnd)+c9Say(e.csndl)&&!JSON.stringify(e).includes("data:audio"))LS.set("kadraj_cs_yedek",[e,...(LS.get("kadraj_cs_yedek")||[])].slice(0,20));
+async function c9AdmSave(id,o){try{await c9Yaz([...c9Gec(),c9Su()])}catch(e){console.warn("cs",e)}
  const ok=await admSet(id,o);if(ok){S.adm=S.adm||{};S.adm[id]={...o,by:S.uid,at:now()};try{c9Pre()}catch{}}try{render(false)}catch{}return ok}
 function c9AdmWire(el){if(el._c9)return;el._c9=1;
- el.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button[data-cs],button[data-csset]");if(!b)return;if(b.dataset.cs==="geri")return c9Geri(b);if(b.dataset.csset){CS9.set=b.dataset.csset;render(false);return}const k=b.closest("[data-ck]").dataset.ck,id=c9Set(),o=c9AdmDoc(id);
+ el.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button[data-cs],button[data-csset]");if(!b)return;if(b.dataset.cs==="geri")return c9Geri(b);if(b.dataset.cs==="ac"){settings.chessSound=true;saveSettings();render(false);return}if(b.dataset.csset){CS9.set=b.dataset.csset;render(false);return}const k=b.closest("[data-ck]").dataset.ck,id=c9Set(),o=c9AdmDoc(id);
   if(b.dataset.cs==="play"){if(o[k]&&!c9Play(o[k]))toast("Ses çalınamadı");return}
   if(b.dataset.cs==="del")dialog("Ses kaldırılsın mı?",`${C9_AD[id]} taşlarının "${esc((C9_SND.find(x=>x[0]===k)||[])[1]||k)}" sesi kaldırılır.`,[{label:"Kaldır",cls:"danger",fn:()=>{const y=c9AdmDoc(id);delete y[k];c9AdmSave(id,y).then(ok=>ok&&toast("Ses kaldırıldı"))}},{label:"Vazgeç"}])});
  el.addEventListener("change",async e=>{const inp=e.target;if(!inp||inp.dataset.cs!=="up")return;const f=inp.files&&inp.files[0];inp.value="";if(!f)return;const row=inp.closest("[data-ck]");const k=row.dataset.ck,id=c9Set();
