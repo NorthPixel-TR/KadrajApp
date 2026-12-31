@@ -4673,7 +4673,6 @@ chLoad=function(mode){const r=chLoadBase50(mode);if(!r||!CH)return r;const d=LS.
  if(tc&&d.clk){CH.tc=tc;CH.clk={0:Math.max(0,+d.clk[0]||0),8:Math.max(0,+d.clk[8]||0),run:d.clk.run===0||d.clk.run===8?d.clk.run:-1,at:0}}else{delete CH.tc;delete CH.clk}return r};
 const chOverBase50=chOver;
 chOver=async function(){if(!CH||!CH.over)return chOverBase50();const o=CH.over,tok=CH;clkPause();if(CH.clk){CH.clk.run=-1;CH.clk.at=0}
- if(o.reason==="mat"&&!CH._shook&&CH.view==null){CH._shook=true;chShake()}
  const r=await chOverBase50();
  if(CH===tok&&CH.mode==="local"&&!CH.sk&&o.result==="0-1"&&o.reason!=="iptal"&&!CH._conf){CH._conf=true;confetti()}clkPaint();return r};
 function clkStop(){if(!clkOn())return;if(CH.mode==="online"){clearTimeout(CHX.tick);CHX.tick=null;return}const run=CH.clk.at;clkPause();if(run&&!CH.over)chSave()}
@@ -7085,7 +7084,7 @@ function ch60End(){if(!CH||!CH.over||chwOn()||CH.mode==="puzzle")return;const ov
  ov.innerHTML=`<div class="cend c6end c9end ${cls}${sm?" sm":""}" role="dialog" aria-label="${esc(title)}"><button type="button" class="c6e-x" data-chs="review" aria-label="Kapat, tahtaya bak">${I("close")}</button>
  <div class="c6e-hd"><span class="c6e-ic">${I(cls==="win"?"trophy":cls==="loss"?"flag":"hand")}</span><span class="c6e-tt"><b>${esc(title)}</b><small>${esc(REASON[o.reason]||o.reason||"")}</small></span></div>
  <div class="c6e-vs">${pl(0)}<span class="c6e-sc">${sc}</span>${pl(8)}</div>${rt}
- <div class="c9e-co">${c9Coach(40)}<p class="c9e-say"><span id="c9Say"></span></p></div><div class="c9ld" aria-hidden="true"><span class="c9ld-bd" id="c9LdB"></span><span class="c9ld-tb" id="c9LdT">${"<i></i>".repeat(9)}${[0,1,2].map(()=>`<img src="${chPimg(2)}" alt="">`).join("")}</span></div><small class="c6e-w" id="c6EW" hidden></small>
+ <div class="c9e-co">${c9Coach(40)}<p class="c9e-say"><span id="c9Say"></span></p></div><div class="c9ld" aria-hidden="true"><span class="c9ld-bd" id="c9LdB"></span><span class="c9ld-tb" id="c9LdT">${"<i></i>".repeat(9)}${[0,1,2].map(i=>`<b><s>${i?AT_DOLU:AT_CIZGI}</s></b>`).join("")}</span></div><small class="c6e-w" id="c6EW" hidden></small>
  <div class="cbtns">${mv?`<button class="btn c9g" data-act="c9rv">${rvIcon("be")}Oyunu incele</button>`:""}<div class="c6e-2"><button class="btn sec" data-act="c9new">${I("add")}Yeni oyun</button><button class="btn sec" data-chs="${on?"rematch":"again"}">${I("rotate")}Rövanş</button></div><button class="btn ghost" data-chs="share">${I("send")}Paylaş</button></div></div>`;
  ch60EndAcc()}
 function ch60EndAcc(){const card=$("#cOv .c6end");if(!card||!CH)return;let st=null,done=0,n=0;
@@ -12792,15 +12791,23 @@ ACT.chf=function(){sheet("chf","Gizli",`<div class="chf"><div class="chf-ic">${I
 /*@js:8412{*/
 /* 8.4.12: maç sonu animasyonu ve sesleri. Tahtada kaybedenin şahı devrilir (kırmızı rozet: mat #, diğerleri bayrak),
    kazananın şahı zıplar (yeşil taç rozeti); sonuç kartı 1,3 sn sonra yaylanarak gelir. Sesler cihazda üretilir. */
-const K84_CROWN=`<svg viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="currentColor"/></svg>`;
-const K84_FLAG=`<svg viewBox="0 0 24 24"><path d="M6 21V4h11l-2 4 2 4H8v9z" fill="currentColor"/></svg>`;
-function chEndFx(){if(!CH||!CH.over||CH.mode==="puzzle"||chwOn())return;const o=CH.over,res=o.result;if(o.reason==="iptal")return;
- const fx=$("#cFx"),g=CH.g;if(!fx||!g||!g.k)return;fx.querySelectorAll(".k84b").forEach(e=>e.remove());
- const put=(col,cls,ic)=>{const s=g.k[col];if(s==null)return;const b=document.createElement("i");b.className="k84b "+cls;b.style.transform=tf(s);b.innerHTML=`<span>${ic}</span>`;fx.appendChild(b);const el=CHEL[s];if(el){el.classList.remove("k84-fall","k84-win","k84-dr");void el.offsetWidth;el.classList.add(cls==="lo"?"k84-fall":cls==="wi"?"k84-win":"k84-dr")}};
- if(res==="1/2"){put(0,"dr","½");put(1,"dr","½");return}
- const w=res==="1-0"?0:1;put(w,"wi",K84_CROWN);put(1-w,"lo",o.reason==="mat"?"#":K84_FLAG)
- const ls=g.k[1-w];const lb=o.reason==="mat"?"Şah mat":o.reason==="teslim"?"Teslim":/^sure/.test(o.reason||"")?"Süre bitti":"";
- if(lb&&ls!=null){const x=document.createElement("i");x.className="k84t"+(sqXY(ls)[1]<2?" dn":"");x.style.transform=tf(ls);x.innerHTML=`<span>${lb}</span>`;fx.appendChild(x)}}
+/* 10.9.6: maç sonu efekti (chess.com'daki akış, sahibinin videosundan kare kare ölçüldü): mat anında şahın karesi kızarır ve şah büyüyüp sallanır; 0,5 sn sonra kare
+   parlar, üstüne beyaz hap ("Şah mat" / "Kazanan") gelir; 1,33 sn'de hap küçülüp köşede rozet olur, simge içine uçar. Kaybedenin simgesi hangi taş takımı seçili olursa
+   olsun, beyaz da olsa siyah yatık şahtır (MS_SAH, kendi çizimimiz). Tahta yeniden çizilirse kaldığı yerden sürer (--e = geçen süre). */
+const K92_FLAG=`<svg viewBox="0 0 24 24"><path d="M6 22V3h12l-2.5 4.5L18 12H8v10z" fill="#1b1b1b"/></svg>`;
+const K92_HONOR=`<svg viewBox="0 0 24 24"><path d="M1.6 7.4l5.7 3L12 4.6l4.7 5.8 5.7-3-2.7 11.2H4.3z" fill="#fff"/></svg>`;
+const MS_SAH=`<svg viewBox="0 0 24 24"><g transform="rotate(78 12 12)"><path fill="#000" stroke="#000" stroke-width=".7" stroke-linejoin="round" fill-rule="evenodd" d="M10.7.9h2.6v1.7H15v2.5h-1.7v2c.8-.6 1.8-.9 2.9-.9 3 0 5.2 2.1 5.2 4.9 0 2.3-1.5 4.2-3.5 6v1.200h.9v4.200H5.200v-4.200h.9v-1.200c-2-1.8-3.5-3.7-3.5-6 0-2.8 2.2-4.9 5.2-4.9 1.1 0 2.1.3 2.9.9v-2H9V2.600h1.7zM10.5 16.500v-3.100c0-2.2-1-3.6-2.6-3.6-1.2 0-2 .7-2 1.8 0 1.7 1.4 3.1 3 4.900zM13.5 16.500h1.600c1.6-1.8 3-3.2 3-4.9 0-1.1-.8-1.8-2-1.8-1.6 0-2.6 1.4-2.6 3.600z"/></g></svg>`;
+function chEndFx(){if(!CH||!CH.over||CH.mode==="puzzle"||chwOn())return;const o=CH.over,res=o.result,fx=$("#cFx"),g=CH.g;if(o.reason==="iptal"||!fx||!g||!g.k)return;
+ if(CH._fxO!==o){CH._fxO=o;CH._fxT=performance.now()}const e=(performance.now()-CH._fxT)/1000,az=settings.reduceMotion||matchMedia("(prefers-reduced-motion:reduce)").matches;
+ const cb=$("#cBoard");if(cb){cb.classList.add("k92nc");clearTimeout(cb._k92);cb._k92=setTimeout(()=>cb.classList.remove("k92nc"),3500)}
+ fx.querySelectorAll(".ms,.k84b").forEach(x=>x.remove());{const k=$("#cMk .chk");if(k)k.style.display="none"}
+ if(res==="1/2"){for(const c of[0,1]){const s=g.k[c];if(s==null)continue;const b=document.createElement("i");b.className="k84b dr";b.style.transform=tf(s);b.innerHTML="<span>½</span>";fx.appendChild(b)}return}
+ const w=res==="1-0"?0:1,mat=o.reason==="mat",yaz=mat?"Şah mat":o.reason==="teslim"?"Teslim":/^sure/.test(o.reason||"")?"Süre bitti":"Kaybeden";
+ const koy=(s,cls,t,ic)=>{if(s==null)return;const[x,y]=sqXY(s),W=t.length>8?168:143,L=x>6?(8-x)*100-W:Math.min(23.5,(8-x)*100-W),B=x>6?51:70.5,T=y?-18:0,R=y?-20:0,q=document.createElement("i");
+  q.className="ms "+cls+(az||e>1.75?" son":"")+(mat?" mat":"");q.style.cssText=`transform:${tf(s)};--e:${-Math.min(e,3)}s;--W:${W}%;--L:${L}%;--B:${B}%;--T:${T}%;--R:${R}%;--x:${((B+24.5-(cls==="lo"?53:52))/.64).toFixed(1)}%;--y:${((R+25.5-(cls==="lo"?62:56))/.64).toFixed(1)}%`;
+  q.innerHTML=`<b></b><u><em>${t}</em></u><span>${ic}</span>`;fx.appendChild(q)};
+ const ls=g.k[1-w];koy(g.k[w],"wi","Kazanan",K92_HONOR);koy(ls,"lo",yaz,mat?MS_SAH:K92_FLAG);
+ if(mat&&!az&&e<.1){const m=CHEL[ls]&&CHEL[ls].querySelector("img");if(m&&m.animate)m.animate([{transform:"none"},{transform:"scale(1.15) rotate(3deg)",offset:.2},{transform:"scale(1.15) rotate(-3deg)",offset:.5},{transform:"scale(1.15) rotate(3deg)",offset:.8},{transform:"none"}],{duration:230,easing:"ease-in-out"})}}
 function k84Card(){const c=$("#cOv .c6end");if(!c||c._k84)return;c._k84=1;c.classList.add("k84in");
  if(c.classList.contains("win")){const ic=c.querySelector(".c6e-ic");if(ic&&!ic.querySelector(".k84r")){const r=document.createElement("i");r.className="k84r";ic.prepend(r)}}}
 {const f=chOver;chOver=async function(...a){const r=await f.apply(this,a);try{chEndFx();k84Card()}catch(e){console.warn("k84",e)}return r}}
@@ -13534,11 +13541,20 @@ const hep=()=>{try{const o=c9Snd();for(const k in o)if(o[k])load(o[k])}catch(e){
 /*}*/
 
 /*@js:9011{*/ /* 9.0.11: sonuç kartı başlığı rakibin kullanıcı adı; analiz sürerken son incelenen 3 hamlenin rozeti değişir, bitince En iyi / Mükemmel / en sık hata sayıları */
+/* 10.9.6: analiz sürerken üç düz beyaz at (biri yalnızca çizgi) 3x3 tahtada gerçek at hamleleriyle döner: AT_YOL sırası at hamlesidir; önce biri gerilip fırlar, ötekiler arkasından gelir.
+   Çizim bizim. Kart kapanınca ya da analiz bitince (.dn) durur. */
+const AT_P="M5 22h14.2v-1.9l-1.9-1.7c-.3-1.9-1.4-3.2-3-4.5-.8-.7-1-1.5-.6-2.5l4.5 2.6 2.3-2.1-2.2-6.3-.6-3.6-2.7 2.2c-5.1.1-8.9 3.2-9 8.2 0 2.3 1 3.9 1 6l-2 1.7z";
+const AT_DOLU=`<svg viewBox="0 0 24 24"><path d="${AT_P}" fill="#fff"/></svg>`,AT_CIZGI=`<svg viewBox="0 0 24 24"><path d="${AT_P}" fill="none" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/></svg>`;
+const AT_YOL=[6,1,8,3,2,7,0,5];
+function atOyna(T){if(!T||T._at)return;T._at=1;const N=[...T.querySelectorAll("b")],az=settings.reduceMotion||matchMedia("(prefers-reduced-motion:reduce)").matches,yr=[0,1,4],xy=c=>[c%3,c/3|0];
+ const koy=(n,c)=>{const[x,y]=xy(c);n.style.transform=`translate(${x*100}%,${y*100}%)`};N.forEach((n,i)=>koy(n,AT_YOL[yr[i]]));if(az)return;let k=0;
+ const adim=()=>{if(!T.isConnected||T.closest(".dn"))return;const bas=k++%3;N.forEach((n,i)=>setTimeout(()=>{if(!T.isConnected)return;const a=xy(AT_YOL[yr[i]]);yr[i]=(yr[i]+1)%8;const c=AT_YOL[yr[i]],z=xy(c),dx=z[0]-a[0],dy=z[1]-a[1],s=dx>0?1:-1,d=Math.abs(dy)>1;koy(n,c);
+   n.firstChild.animate([{transform:"none"},{transform:`skewY(${-16*s}deg) scaleY(${d?1.38:.86})`,offset:.32},{transform:`skewY(${10*s}deg) scale(1,${d?.94:1.04})`,offset:.66},{transform:`skewY(${-4*s}deg)`,offset:.85},{transform:"none"}],{duration:430,easing:"ease-out"})},((i-bas+3)%3)*70));setTimeout(adim,740)};setTimeout(adim,250)}
 function c9Opp(){try{const os=CH.my===0?8:0;if(CH.mode==="online"){const u=P(oppOf(CH.doc||{}));return u.username||u.name||"Rakip"}return ch60Who(os).n}catch(e){return"Rakip"}}
 {const f=ch60EndAcc;ch60EndAcc=function(){const r=f.apply(this,arguments);try{const b=$("#c9LdB"),P=CH&&CH._rvP;if(!b||!P||!P.n)return r;const me=CH.my===8?8:0,{st,done}=rvStats(P),busy=done<P.n,ld=b.closest(".c9ld");
- if(busy){const L=[];for(let i=P.n-1;i>=0&&L.length<3;i--){const x=rvR(P,i);if(x)L.unshift(x.c)}while(L.length<3)L.unshift("be");if(!b._t){const Z=["br","gr","be","ex","go","bk","in","mi","ms","bl"],T=$("#c9LdT"),N=T?[...T.querySelectorAll("img")]:[],at=[0,4,8];let q=0;const pl=()=>N.forEach((n,i)=>{n.style.transform=`translate(${at[i]%3*100}%,${(at[i]/3|0)*100}%)`});pl();
+ if(busy){const L=[];for(let i=P.n-1;i>=0&&L.length<3;i--){const x=rvR(P,i);if(x)L.unshift(x.c)}while(L.length<3)L.unshift("be");if(!b._t){const Z=["br","gr","be","ex","go","bk","in","mi","ms","bl"],T=$("#c9LdT");atOyna(T);let q=0;
  const tick=()=>{if(!b.isConnected||b._done){clearInterval(b._t);return}const pv=b._pv||[];let nw;do{nw=[0,1,2].map(i=>{let z;do{z=Z[(Math.random()*Z.length)|0]}while(z===pv[i]);return z})}while(nw[0]===nw[1]&&nw[1]===nw[2]&&Math.random()>=0.0001);b._pv=nw;b.innerHTML=b._pv.map(z=>`<span class="c9b">${rvIcon(z)}<b>&nbsp;</b><small>&nbsp;</small></span>`).join("");
-  if(q%4===0&&N.length){const k=(Math.random()*3)|0,r=at[k]/3|0,c=at[k]%3,E=[];for(let dr=-1;dr<2;dr++)for(let dc=-1;dc<2;dc++){const rr=r+dr,cc=c+dc;if((dr||dc)&&rr>=0&&rr<3&&cc>=0&&cc<3&&!at.includes(rr*3+cc))E.push(rr*3+cc)}if(E.length){at[k]=E[(Math.random()*E.length)|0];pl()}}q++};tick();b._t=setInterval(tick,100)}ld.classList.remove("dn")}
+ q++};tick();b._t=setInterval(tick,100)}ld.classList.remove("dn")}
  else{const c=st[me].c,e=["bl","ms","mi","in"].find(k=>c[k])||Object.keys(c).filter(k=>!["be","ex","fo"].includes(k)&&RVC[k]).sort((x,y)=>c[y]-c[x])[0]||"bk",K=["be","ex",e],h0=(b._done=1,clearInterval(b._t),0),h=K.map(k=>`<span class="c9b f">${rvIcon(k)}<b style="color:${RVC[k][1]}">${c[k]||0}</b><small style="color:${RVC[k][1]}">${RVC[k][0]}</small></span>`).join("");if(b._h!==h){b._h=h;b.innerHTML=h}ld.classList.add("dn")}}catch(e){}return r}}
 /*}*/
 /*@js:9011b{*/ /* açılış adı hamle sırasından bağımsız: iki tarafın hamle kümesi aynıysa (sıra değişik oynansa da) aynı açılış */
@@ -13565,20 +13581,6 @@ function chIsit(){if(!SFW){const w=sfInit();if(w)w.postMessage("isready")}if(!CW
 HOOKS.after.push(()=>{if(S.route&&/^chess/.test(S.route.name)&&(!SFW||!CWK))setTimeout(()=>{try{chIsit()}catch(e){}},250)});
 /*}*/
 /*@js:9200{*/
-/* 9.2.0: maç sonu chess.com gibi: şahlar zıplamaz/devrilmez. Kaybedenin karesi kırmızı yanar + üstünde beyaz "Şah mat" hapı,
-   sonra karenin köşesine rozet: kaybedene kırmızı daire içinde yatık siyah şah (mat) ya da bayrak, kazanana altın onur rozeti (taç + defne). */
-const K92_FLAG=`<svg viewBox="0 0 24 24"><path d="M6 22V3h12l-2.5 4.5L18 12H8v10z" fill="#1b1b1b"/></svg>`;
-const K92_HONOR=`<svg viewBox="0 0 24 24"><path d="M5 8.5l3.6 3L12 6l3.4 5.5L19 8.5 17.6 17H6.4z" fill="#fff"/></svg>`;
-{const f=chEndFx;chEndFx=function(...a){const r=f.apply(this,a);try{k92Fx()}catch(e){console.warn("k92",e)}return r}}
-function k92Fx(){const fx=$("#cFx");if(!fx||!CH||!CH.over||!CH.g)return;const o=CH.over,g=CH.g;
- fx.querySelectorAll(".k92sq").forEach(e=>e.remove());{const cb=$("#cBoard");if(cb){cb.classList.add("k92nc");clearTimeout(cb._k92);cb._k92=setTimeout(()=>cb.classList.remove("k92nc"),3500)}}
- Object.values(CHEL||{}).forEach(el=>el&&el.classList&&el.classList.remove("k84-fall","k84-win","k84-dr"));
- const lo=fx.querySelector(".k84b.lo span"),wi=fx.querySelector(".k84b.wi span");
- const lk=o.result==="1-0"?14:6,LK=`<img class="k92k" src="${chPimg(lk)}" alt="">`;if(lo)lo.innerHTML=o.reason==="mat"?LK:K92_FLAG;if(wi)wi.innerHTML=K92_HONOR;
- if(o.result==="1/2"||!lo)return;const w=o.result==="1-0"?0:1;
- const sq=(k,cls,ic)=>{const s=g.k[k];if(s==null)return;const q=document.createElement("i");q.className="k92sq "+cls;q.style.transform=tf(s);q.innerHTML=`<b>${ic}</b>`;fx.prepend(q);return s};
- sq(1-w,"lo",o.reason==="mat"?LK:K92_FLAG);const ws=sq(w,"wi",K92_HONOR);
- if(ws!=null){const x=document.createElement("i");x.className="k84t wi"+(sqXY(ws)[1]<2?" dn":"");x.style.transform=tf(ws);x.innerHTML="<span>Kazanan</span>";fx.appendChild(x)}}
 /* 9.2.4: oyun sonu sesi tek kez ve doğru: mat hamlesinde "end" ve chOver'da "lose" art arda çalıyordu; yüklenen seslerde kaybedince kazanma sesi de çalıyordu.
    Bot/çevrim içi oyunda oyun sonu sesi kendi sonucuna göre seçilir (kazandın "end", kaybettin "lose", berabere "draw") ve 2,5 sn içinde ikincisi yutulur. */
 {const f=CSND.play;let last=0;/* ham: maç izleyicinin sesi, açık oyunun sonucuna karışmaz */CSND.play=function(k,ham){if(!ham&&(k==="end"||k==="lose"||k==="draw")){const o=CH&&CH.over;

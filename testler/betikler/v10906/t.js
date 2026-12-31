@@ -1,4 +1,4 @@
-/* 10.9.6: hamle rozetleri yeniden çizildi (düz renk, gölgeli simge). node t.js <genişlik> [dark]; RES=klasör resim çeker */
+/* 10.9.6: hamle rozetleri yeniden çizildi (düz renk, gölgeli simge). 10.9.6 maç sonu efekti ve atlar da burada. node t.js <genişlik> [dark]; RES=klasör resim çeker */
 const {open}=require('../m70/lib.js');const W=+process.argv[2]||390,dark=process.argv[3]==='dark',RES=process.env.RES;
 (async()=>{const {b,p,errors}=await open(W,W>700?800:860,{dark,ui:dark?'vizor':'klasik'});let ok=0,no=0;const t=(n,v,x)=>{v?ok++:no++;console.log((v?'ok  ':'HATA ')+n+(v?'':' '+JSON.stringify(x)))};const ev=(f,a)=>p.evaluate(f,a);
 const foto=async n=>{if(RES)await p.screenshot({path:RES+'/'+n+'-'+W+(dark?'k':'')+'.png'})};
@@ -10,5 +10,19 @@ await ev(m=>macPlay({w:'Beyaz',b:'Siyah',r:'0-1',y:'teslim',m:m.join(' ')},0),M)
 let i=0;for(;i<45;i++){r=await ev(()=>{const g=MAC._g();return g&&g.R&&g.R.res?g.R.res.filter(Boolean).length:0});if(r>=M.length)break;await p.waitForTimeout(1000)}t('maç izleyicide bütün hamlelerin rozeti geldi',r>=M.length,r);
 r=await ev(()=>{const i=MAC._g().R.res.findIndex(x=>x&&['in','mi','bl'].includes(x.c));const s=document.querySelector('.mcv input[type=range],.mcv [role=slider]');return[i,!!s]});
 await p.keyboard.press('End');await p.waitForTimeout(700);r=await ev(()=>{const e=document.querySelector('.mcv-rz svg.rvi');if(!e)return null;const q=e.getBoundingClientRect();return[q.width,q.right<=innerWidth+1,q.top>=0]});t('son karede yeni rozet duruyor',r&&r[0]>14&&r[1]&&r[2],r);await foto('mac');
+/* mat efekti: simge taş takımından ve renkten bağımsız siyah şah; hap tahtadan taşmaz; atlar at hamlesi yapar */
+await ev(()=>{closeAll();window.zz=ms=>new Promise(r=>setTimeout(r,ms));settings.chessColor='w';settings.chessTc='';sfMove=()=>new Promise(()=>{});engineRun=()=>new Promise(()=>{})});
+const mat=(set,h,son)=>ev(async([set,h,son])=>{closeAll();settings.pieces=set;go('chess');await zz(500);document.querySelector('.c6bot [data-chs=botnew]').click();await zz(500);for(const u of h.split(' '))chApply(CC.fromUci(CH.g,u));CH.thinking=false;if(son)CH.over=son;chDraw();chOver();await zz(1000);const o={},bb=document.querySelector('#cBoard').getBoundingClientRect(),lo=document.querySelector('.ms.lo'),wi=document.querySelector('.ms.wi');
+ if(lo){o.ic=lo.querySelector('span').innerHTML;o.img=lo.querySelectorAll('img').length;o.t=[lo.innerText.trim(),wi.innerText.trim()];o.in=[lo,wi].every(e=>{const r=e.querySelector('u').getBoundingClientRect();return r.left>=bb.left-1&&r.right<=bb.right+1&&r.top>=bb.top-1});o.fit=[lo,wi].every(e=>{const u=e.querySelector('u'),m=e.querySelector('em');return m.getBoundingClientRect().width<u.getBoundingClientRect().width-4})}
+ await zz(1000);if(lo)o.son=[lo,wi].map(e=>{const r=e.querySelector('u').getBoundingClientRect(),k=e.querySelector('span').getBoundingClientRect();return[Math.abs(r.width-r.height)<2,Math.hypot(r.x+r.width/2-k.x-k.width/2,r.y+r.height/2-k.y-k.height/2)<r.width*.12,r.left>=bb.left-1&&r.right<=bb.right+1&&r.top>=bb.top-1,getComputedStyle(e.querySelector('b')).opacity]});
+ o.dr=document.querySelectorAll('.k84b.dr').length;return o},[set,h,son]);
+const A=await mat('cburnett','e2e4 e7e5 f1c4 f8c5 d1h5 b8c6 h5f7'),B=await mat(await ev(()=>PSETS[0]?PSETS[0].k||PSETS[0].id||Object.keys(PSETS)[0]:Object.keys(PSETS)[0]),'f2f3 e7e5 g2g4 d8h4');await foto('mat');
+t('siyah da beyaz da mat olsa simge aynı siyah şah, taş resmi değil',A.ic===B.ic&&A.ic.includes('#000')&&!A.img&&!B.img,[A.img,B.img]);
+t('"Şah mat" ve "Kazanan" sığar, tahtadan taşmaz',[A,B].every(x=>x.t[0]==='Şah mat'&&x.t[1]==='Kazanan'&&x.in&&x.fit),[A.t,A.in,A.fit,B.t,B.in,B.fit]);
+t('sonunda ikisi köşede yuvarlak rozet olur, kare rengi kalkar',[A,B].every(x=>x.son.every(y=>y[0]&&y[1]&&y[2]&&y[3]==='0')),[A.son,B.son]);
+r=await mat('cburnett','e2e4 e7e5',{result:'1-0',reason:'teslim'});t('teslimde bayrak ve "Teslim"',r.t[0]==='Teslim'&&r.ic!==A.ic&&r.fit,r.t);
+r=await mat('cburnett','e2e4 e7e5',{result:'0-1',reason:'sure'});t('süre bitince yazı sığar',r.t[0]==='Süre bitti'&&r.fit&&r.in,r);
+r=await mat('cburnett','e2e4 e7e5',{result:'1/2',reason:'anlasma'});t('beraberlikte iki şahta ½',r.dr===2&&!r.t,r);
+r=await ev(()=>{const f=(a,b)=>{const d=[Math.abs(a%3-b%3),Math.abs((a/3|0)-(b/3|0))].sort().join('');return d==='12'};return AT_YOL.every((c,i)=>f(c,AT_YOL[(i+1)%8]))&&new Set(AT_YOL).size===8});t('üç at her adımda gerçek at hamlesi yapar',r);
 r=await ev(()=>[APP_VER,document.documentElement.scrollWidth<=innerWidth]);t('sürüm 6.9.6, taşma yok',r[0]==='6.9.6'&&r[1],r);
 t('sayfa hatası yok',!errors.length,errors);console.log(ok+' geçti, '+no+' kaldı');await b.close();process.exit(no?1:0)})();
