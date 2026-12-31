@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100909,APP_VER_RAW="10.9.9";
+const APP_V=100910,APP_VER_RAW="10.9.10";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -4710,26 +4710,29 @@ function chMini(fen,flip){const g=CC.fromFen(fen);const th=CTHEMES[chThKey()];le
 function pzCard(){const n=pzSolvedN(),N=PUZZLES.length,i=pzNextIdx((pzProg().last??0)-1),z=PUZZLES[i];const all=n>=N;const flip=/ b /.test(z.fen);
  return`<div class="box pzcard"><div class="pzc-top">${chMini(z.fen,flip)}<div class="pzc-t"><span class="lbl">Bulmacalar</span><b>${all?"Hepsini çözdün!":"Mat bulmacaları"}</b><small>${n}/${N} çözüldü · ${all?"İstediğini yeniden çöz":"Sıradaki: "+esc(z.t)+", "+z.n+" hamlede mat"}</small><span class="pzbar" aria-hidden="true"><i style="--p:${(n/N).toFixed(3)}"></i></span></div></div>
  <div class="pzc-btns"><button class="btn" data-act="pzgo" data-v="${i}">${I("chpuzzle")}${all?"Yeniden çöz":"Bulmaca çöz"}</button><button class="btn sec" data-act="pzlist">Tümü</button></div></div>`}
-const PREV_FEN="r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 6 5";
-const PREV_SEQ=["e1g1","e8g8","d2d3","d7d6","c1g5","h7h6","g5f6","d8f6","c3d5","f6d8"];
+/* 10.9.10: gerçek maç, Shark 5.2 (beyaz) Usta'yı yenerken: 29.Ae5+!! Vxe5 30.Vxc4+! Şb6 31.Vxd3. İkinci alan hamlenin gerçek rozeti */
+const PREV_FEN="7r/p4p2/2k1pP2/2q3P1/Ppp3N1/1P1r1PP1/2Q3K1/5R2 w - - 0 29";
+const PREV_SEQ=[["g4e5","br"],["c5e5"],["c2c4","gr"],["c6b6"],["c4d3"]];
 const ptf=s=>`translate(${(s&7)*100}%,${(s>>3)*100}%)`;
 function chPrevPieces(fen){const g=CC.fromFen(fen);let pc="";for(let s=0;s<64;s++){const p=g.b[s];if(p)pc+=`<span class="pp" data-s="${s}" style="transform:${ptf(s)}"><img src="${chPimg(p)}" alt="" data-p="${p}"></span>`}return pc}
 function chLookCard(){const k=chThKey(),th=CTHEMES[k];let sq="";for(let i=0;i<64;i++){const x=i&7,y=i>>3;sq+=`<i class="${(x+y)%2?"d":"l"}"></i>`}const cur=chPsKey();
  const ps=chPsBtns();
- return`<h3 class="sec-h"><span>Görünüm</span></h3><div class="box clook"><div class="clook-top"><div class="cprevw"><div class="cprev" id="cPrev" data-cth="${k}" style="--cl:${th[0]};--cd:${th[1]}" aria-label="Önizleme" role="img"><div class="csq2">${sq}</div>${chPrevPieces(PREV_FEN)}</div></div>
+ return`<h3 class="sec-h"><span>Görünüm</span></h3><div class="box clook"><div class="clook-top"><div><div class="cprevw"><div class="cprev" id="cPrev" data-cth="${k}" style="--cl:${th[0]};--cd:${th[1]}" aria-label="Önizleme: Shark'ın Usta'yı yendiği maçtan muhteşem hamle" role="img"><div class="csq2">${sq}</div>${chPrevPieces(PREV_FEN)}</div></div><small class="cprev-n">Gerçek maç: Shark, Usta'yı yenerken</small></div>
  <div class="clook-ps"><span class="lbl">Taş seti</span>${ps}</div></div><span class="lbl">Tahta</span><div class="cthemes">${Object.entries(CTHEMES).map(([id,[a,b,n]])=>`<button data-cth="${id}" aria-pressed="${k===id}"><i style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></i>${esc(n)}</button>`).join("")}</div></div>`}
 function chPrevSync(){const k=chThKey(),th=CTHEMES[k];$$(".cmini").forEach(el=>{el.style.setProperty("--cl",th[0]);el.style.setProperty("--cd",th[1])});
  const pv=$("#cPrev");if(pv){pv.dataset.cth=k;pv.style.setProperty("--cl",th[0]);pv.style.setProperty("--cd",th[1]);pv.querySelectorAll("img[data-p]").forEach(im=>{im.src=chPimg(+im.dataset.p)})}}
-/* önizlemede küçük bir oyun döner: rok, taş alma ve kayma animasyonları görünür */
+/* önizlemede gerçek maçtan beş hamle döner; !! ve ! hamlesinde oyundaki efekt ve rozet (sessiz) */
 function chPrevLoop(){clearTimeout(CHX.pv);CHX.pv=null;if(!$("#cPrev")||kbReduce())return;let g=CC.fromFen(PREV_FEN),i=0;
  const step=()=>{const b=$("#cPrev");if(!b)return;if(document.hidden||S.route.name!=="chess"){CHX.pv=setTimeout(step,1500);return}
+  b.querySelectorAll(":scope>.pvk,:scope>.ov").forEach(e=>e.remove());
   if(i>=PREV_SEQ.length){b.querySelectorAll(".pp").forEach(e=>e.remove());b.insertAdjacentHTML("beforeend",chPrevPieces(PREV_FEN));b.querySelectorAll(".pp").forEach(e=>e.animate&&e.animate([{opacity:0},{opacity:1}],{duration:500}));g=CC.fromFen(PREV_FEN);i=0;CHX.pv=setTimeout(step,1700);return}
-  const m=CC.fromUci(g,PREV_SEQ[i++]);if(!m){i=PREV_SEQ.length;CHX.pv=setTimeout(step,200);return}
+  const[u,rz]=PREV_SEQ[i++],m=CC.fromUci(g,u);if(!m){i=PREV_SEQ.length;CHX.pv=setTimeout(step,200);return}
   const at=s=>b.querySelector(`.pp[data-s="${s}"]`);const mv=(el,f,t,delay)=>{if(!el)return;el.dataset.s=t;el.style.transform=ptf(t);const[x1,y1]=[f&7,f>>3],[x2,y2]=[t&7,t>>3];el.animate([{transform:ptf(f)},{transform:`translate(${(x1+x2)*50}%,${(y1+y2)*50}%) scale(1.12)`},{transform:ptf(t)}],{duration:460,delay:delay||0,easing:"cubic-bezier(.3,.75,.25,1)",fill:"backwards"})};
   const cap=m.c?at(m.fl&1?m.t+(m.p&8?-8:8):m.t):null;if(cap){cap.removeAttribute("data-s");const a=cap.animate([{transform:ptf(m.t),opacity:1},{transform:ptf(m.t)+" scale(1.2)",opacity:1,offset:.3},{transform:ptf(m.t)+" scale(0)",opacity:0}],{duration:360,delay:300,fill:"forwards"});a.onfinish=()=>cap.remove()}
   mv(at(m.f),m.f,m.t);if(m.fl&2){const rf=m.t>m.f?m.t+1:m.t-2,rt=m.t>m.f?m.t-1:m.t+1;mv(at(rf),rf,rt,180)}
-  CC.make(g,m);CHX.pv=setTimeout(step,1400)};
- CHX.pv=setTimeout(step,900)}
+  CC.make(g,m);if(rz){const k=s=>`<i class="pvk" style="transform:${ptf(s)};background:${RVC[rz][1]}"></i>`;b.querySelector(".csq2").insertAdjacentHTML("afterend",k(m.f)+k(m.t));b.insertAdjacentHTML("beforeend",`<i class="pvk rz" style="transform:${ptf(m.t)}"><span>${rvIcon(rz)}</span></i>`);CHX.pv=setTimeout(()=>{if($("#cPrev")!==b)return;ovKoy(b,rz,m.t&7,m.t>>3);CHX.pv=setTimeout(step,2500)},430);return}
+  CHX.pv=setTimeout(step,i>=PREV_SEQ.length?2600:1500)};
+ CHX.pv=setTimeout(step,1100)}
 HOOKS.after.push(r=>{if(r==="chess")setTimeout(chPrevLoop,60);else{clearTimeout(CHX.pv);CHX.pv=null}});
 ACT.chtc=(t,d)=>{const v=TCS.some(x=>x[0]===d.v)?d.v:"0";settings.chessClock=v;saveSettings();vib(6);$$('[data-act="chtc"]').forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v))};
 ACT.chps=(t,d)=>{if(!PSETS[d.v])return;settings.pieces=d.v;saveSettings();vib(6);$$('[data-act="chps"]').forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===d.v));chPsCss();chPrevSync();try{c9Pre()}catch{}
