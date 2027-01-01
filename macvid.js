@@ -4,7 +4,7 @@
    Ses: Yönetici › Satranç sesleri'nde yüklü olanlar, yoksa Kadraj'ın kendi ürettiği ses (aynı kod, OfflineAudioContext'e). AAC, cihaz yapamıyorsa Opus.
    mp4() küçük bir MP4 yazıcısı: moov başta, tek parça. */
 (function(){"use strict";
-const W=1080,H=1350,B=1000,BX=40,BY=130,Z=B/8,SR=48000,KAY=.26,BAS=1.2,HAM=1,SON=3.8;
+const W=1080,H=1350,B=1000,BX=40,BY=130,Z=B/8,SR=48000,KAY=.26,BAS=1.2,HAM=1,OVS=2,SON=3.8;/* OVS: !!, ! ve !? hamlesinin süresi (efekt 1,2 sn) */
 /* --- mp4 --- */
 const u8=(...a)=>Uint8Array.from(a),u16=n=>u8(n>>8&255,n&255),u32=n=>u8(n>>>24,n>>>16&255,n>>>8&255,n&255),yz=s=>Uint8Array.from(s,c=>c.charCodeAt(0));
 function bir(a){let n=0;for(const x of a)n+=x.length;const o=new Uint8Array(n);n=0;for(const x of a){o.set(x,n);n+=x.length}return o}
@@ -50,9 +50,9 @@ const ara=()=>new Promise(r=>setTimeout(r,2));
 const svgImg=(s,w)=>loadImg("data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s.replace(/<svg([^>]*)>/,(m,a)=>`<svg${a.replace(/ (class|width|height|xmlns)="[^"]*"/g,"")} xmlns="http://www.w3.org/2000/svg" width="${w}" height="${w}">`)));
 async function bit(im,w){const c=document.createElement("canvas");c.width=c.height=Math.round(w);const x=c.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(im,0,0,c.width,c.height);return c}
 const F=(b,p)=>`${b} ${p}px "Plus Jakarta Sans",sans-serif`,yum=t=>t<=0?0:t>=1?1:1-Math.pow(1-t,3),zip=t=>t<=0?0:t>=1?1:1+2.4*Math.pow(t-1,3)+1.4*Math.pow(t-1,2);
-async function hazir(G,o){const D={G,flip:o.flip,tas:{},roz:{}};const ad=G.mac.w+G.mac.b;await Promise.all([700,800].map(w=>document.fonts.load(F(w,40),ad+"Şşğİı")).map(p=>p.catch(()=>0)));
+async function hazir(G,o){const D={G,flip:o.flip,tas:{},roz:{},im:{}};const ad=G.mac.w+G.mac.b;await Promise.all([700,800].map(w=>document.fonts.load(F(w,40),ad+"Şşğİı")).map(p=>p.catch(()=>0)));
  const t=new Set();for(const m of G.P)for(const x of m.values())t.add(x[0]);for(const p of t)D.tas[p]=await bit(await loadImg(chPimg(p)),Z);
- if(o.rozet)for(const c of new Set(G.R.res.filter(Boolean).map(r=>r.c)))D.roz[c]=await bit(await svgImg(rvIcon(c),128),128);
+ if(o.rozet)for(const c of new Set(G.R.res.filter(Boolean).map(r=>r.c))){D.roz[c]=await bit(await svgImg(rvIcon(c),128),128);if(OV_AD[c])D.im[c]=await bit(await svgImg(rvIcon(c).replace(/<circle[^>]*>/g,""),160),160)}
  D.tac=await bit(await svgImg(K92_HONOR,96),96);D.bay=await bit(await svgImg(K92_FLAG,96),96);
  const th=CTHEMES[chThKey()]||["#eeeed2","#769656"],c=D.zem=document.createElement("canvas");c.width=c.height=B;const x=c.getContext("2d");x.font=F(700,24);
  for(let i=0;i<64;i++){const a=i&7,b=i>>3,k=(a+b)%2;x.fillStyle=th[k];x.fillRect(a*Z,b*Z,Z,Z);x.fillStyle=th[1-k];if(!a){x.textAlign="left";x.textBaseline="top";x.fillText(D.flip?b+1:8-b,6,b*Z+6)}if(b===7){x.textAlign="right";x.textBaseline="alphabetic";x.fillText("abcdefgh"[D.flip?7-a:a],(a+1)*Z-6,B-8)}}
@@ -63,18 +63,26 @@ function kisi(x,D,c,y,son){const m=D.G.mac;x.fillStyle="#8b8987";yuv(x,BX+2,y-21
  let t=m[c];while(t.length>3&&x.measureText(t).width>620)t=t.slice(0,-2)+"…";x.fillText(t,BX+60,y+2);let a=BX+60+x.measureText(t).width+20;
  if(D.acc&&D.acc[c]!=null){const p="%"+rvPct(D.acc[c]);x.font=F(700,30);const w=x.measureText(p).width+28;x.fillStyle="#454341";yuv(x,a,y-24,w,48,12);x.fillStyle="#fff";x.fillText(p,a+14,y+2)}
  if(son){x.font=F(800,46);x.textAlign="right";x.fillStyle="#fff";x.fillText(m.r==="1/2"?"½":(m.r==="1-0")===(c==="w")?"1":"0",BX+B-6,y+2)}}
+/* ovKoy'un (app.js) aynısı, tuvalde: kare parlar, hapta adı ve büyük işaret, sonra köşe rozetine döner. s: kare, e: efektin saniyesi */
+const ara2=(a,b,q)=>a+(b-a)*q,yumi=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function efekt(x,D,c,s,e){const u=e/1.2;if(u<0||u>=1)return;const[a0,b0]=kare(D,s),X=Math.round((a0-BX)/Z),Y=Math.round((b0-BY)/Z),[ad,W1]=OV_AD[c],rk=RVC[c][1],g=Math.min(1,u/.14),q=yumi(Math.max(0,(u-.79)/.21)),p=v=>v*Z/100;
+ const L=Math.min(31,(8-X)*100-W1-2),T=(Y?-8:2)+14*(1-g),B=X===7?52:67,R=Y?-13:2;x.save();
+ x.globalAlpha=.82*g*(1-q);x.fillStyle=rk;x.fillRect(a0,b0,Z,Z);
+ const l=p(ara2(L,B+2,q)),t=p(ara2(T,R+1,q)),w=p(ara2(W1,43,q)),h=p(ara2(38,43,q));x.globalAlpha=g;x.shadowColor="rgba(0,0,0,.35)";x.shadowBlur=6;x.shadowOffsetY=2;x.fillStyle="#fff";yuv(x,a0+l,b0+t,w,h,h/2);x.shadowColor="transparent";if(q){x.globalAlpha=q;x.fillStyle=rk;yuv(x,a0+l,b0+t,w,h,h/2)}
+ const m=1-Math.min(1,Math.max(0,(u-.79)/.11));if(m){x.globalAlpha=g*m;x.fillStyle={gr:"#4f7599",tu:"#8249c2"}[c]||rk;x.font=F(800,p(24));x.textAlign="center";x.textBaseline="middle";x.fillText(ad,a0+l+w/2,b0+t+h/2+1)}
+ const im=D.im[c],k=p(46)*ara2(ara2(1.5,2.05,g),1,q);if(im){x.globalAlpha=g;x.drawImage(im,a0+p(ara2(50,B+23,q))-k/2,b0+p(ara2(60,R+23,q))-k/2,k,k)}x.restore()}
 /* i. hamlenin t saniyesi (i=0: başlangıç); t2: maç sonu gösterisinin saniyesi */
 function ciz(x,D,i,t,t2){const G=D.G,k=G.K[i],o=G.P[i],e=i?G.P[i-1]:o,q=i?yum(t/KAY):1,son=t2>=0,mat=son&&G.mac.r!=="1/2"?G.mac.r==="1-0"?"w":"b":"";
  x.fillStyle="#302e2b";x.fillRect(0,0,W,H);kisi(x,D,D.flip?"w":"b",70,son);kisi(x,D,D.flip?"b":"w",BY+B+52,son);
  x.save();x.beginPath();x.roundRect(BX,BY,B,B,10);x.clip();x.drawImage(D.zem,BX,BY);
- const boya=(s,r)=>{const[a,b]=kare(D,s);x.fillStyle=r;x.fillRect(a,b,Z,Z)};if(k){boya(k.f,"rgba(255,235,59,.45)");boya(k.t,"rgba(255,235,59,.45)");if(k.ch>=0&&q===1)boya(k.ch,"rgba(226,62,60,.72)")}
+ const boya=(s,r)=>{const[a,b]=kare(D,s);x.fillStyle=r;x.fillRect(a,b,Z,Z)};if(k){const oc=D.acc&&G.R.res[i-1]&&OV_AD[G.R.res[i-1].c]&&t>=KAY?G.R.res[i-1].c:"";x.globalAlpha=oc?.6:1;const rk=oc?RVC[oc][1]:"rgba(255,235,59,.45)";boya(k.f,rk);boya(k.t,rk);x.globalAlpha=1;if(k.ch>=0&&q===1)boya(k.ch,"rgba(226,62,60,.72)")}
  const sah={};for(const[p,s]of o.values())if((p&7)===6)sah[p&8?"b":"w"]=s;const kay=mat==="w"?"b":mat==="b"?"w":"",g=son?yum(t2/.45):0;
  if(mat){x.globalAlpha=g;boya(sah[kay],"#d9403c");boya(sah[mat],"#6fae3f");x.globalAlpha=1}
  const ust=[];for(const[id,[p,s]]of e){const y=o.get(id),[a,b]=kare(D,s);if(!y){if(q<1){x.globalAlpha=1-Math.max(0,q-.6)/.4;x.drawImage(D.tas[p],a,b);x.globalAlpha=1}continue}
   if(y[1]!==s)ust.push([q<1?p:y[0],a,b,...kare(D,y[1])]);else if(mat&&s===sah[kay]&&G.mac.y==="mat"){x.save();x.translate(a+Z/2,b+Z/2);x.rotate(g*Math.PI/2);x.drawImage(D.tas[y[0]],-Z/2,-Z/2);x.restore()}else x.drawImage(D.tas[y[0]],a,b)}
  for(const[p,a,b,c,d]of ust)x.drawImage(D.tas[p],a+(c-a)*q,b+(d-b)*q);x.restore();
  const kose=(s,im,z,w=58)=>{if(z<=0)return;let[a,b]=kare(D,s);a=Math.min(a+Z-7,BX+B-w/2-2);b=Math.max(b+7,BY+w/2+2);x.save();x.translate(a,b);x.scale(z,z);im(w);x.restore()};
- const r=D.acc&&i?G.R.res[i-1]:null,ik=r&&D.roz[r.c];if(ik&&!(mat&&(k.t===sah[mat])))kose(k.t,w=>{x.shadowColor="rgba(0,0,0,.45)";x.shadowBlur=6;x.shadowOffsetY=2;x.drawImage(ik,-w/2,-w/2,w,w)},zip((t-KAY+.04)/.34));
+ const r=D.acc&&i?G.R.res[i-1]:null,ik=r&&D.roz[r.c],ov=r&&OV_AD[r.c]&&D.im[r.c];if(ov&&!son)efekt(x,D,r.c,k.t,t-KAY);if(ik&&!(mat&&(k.t===sah[mat]))&&(!ov||son||t-KAY>=1.19))kose(k.t,w=>{x.shadowColor="rgba(0,0,0,.45)";x.shadowBlur=6;x.shadowOffsetY=2;x.drawImage(ik,-w/2,-w/2,w,w)},ov?1:zip((t-KAY+.04)/.34));
  if(son){const d=(s,rk,im)=>kose(s,w=>{x.shadowColor="rgba(0,0,0,.45)";x.shadowBlur=6;x.fillStyle=rk;x.beginPath();x.arc(0,0,w/2,0,7);x.fill();x.shadowColor="transparent";if(typeof im==="string"){x.fillStyle="#fff";x.font=F(800,34);x.textAlign="center";x.textBaseline="middle";x.fillText(im,0,2)}else x.drawImage(im,-w*.36,-w*.36,w*.72,w*.72)},zip((t2-.25)/.4),62);
   if(mat){d(sah[mat],"#5e9a32",D.tac);if(G.mac.y!=="mat")d(sah[kay],"#fff",D.bay)}else{d(sah.w,"#8b8987","½");d(sah.b,"#8b8987","½")}}
  /* alt yazı */
@@ -85,16 +93,16 @@ function ciz(x,D,i,t,t2){const G=D.G,k=G.K[i],o=G.P[i],e=i?G.P[i-1]:o,q=i?yum(t/
 /* --- yapım --- */
 async function yap(G,o){if(typeof VideoEncoder==="undefined"||typeof AudioEncoder==="undefined"||typeof OfflineAudioContext==="undefined")throw Error("cihaz");
  let cfg=null;for(const codec of["avc1.640028","avc1.4D4028","avc1.42E028"]){const x={codec,width:W,height:H,bitrate:3200000,framerate:30,avc:{format:"avc"}};try{if((await VideoEncoder.isConfigSupported(x)).supported){cfg=x;break}}catch{}}if(!cfg)throw Error("cihaz");
- const n=G.K.length-1,D=await hazir(G,o),dur=o.dur||(()=>false),top=BAS+n*HAM+SON,benim="@"+me_un();
+ const n=G.K.length-1,D=await hazir(G,o),dur=o.dur||(()=>false),sur=i=>D.acc&&G.R.res[i-1]&&OV_AD[G.R.res[i-1].c]?OVS:HAM,bas=[0,BAS],benim="@"+me_un();for(let i=1;i<=n;i++)bas.push(bas[i]+sur(i));const top=bas[n+1]+SON;/* bas[i]: i. hamlenin başladığı saniye */
  /* ses çizelgesi: canlı oyunla aynı seçim (chSoundFor, k92 oyun sonu) */
- const l=[[.2,"start"]];for(let i=1;i<=n;i++){const z=BAS+(i-1)*HAM;l.push([z+.12,G.ses(i)]);const r=D.acc&&G.R.res[i-1];if(r&&OV_AD[r.c])l.push([z+KAY+.05,r.c])}
- {const z=BAS+n*HAM,m=G.mac,s=c9Snd(),yen=(m.r==="1-0"&&m.b===benim&&m.w!==benim)||(m.r==="0-1"&&m.w===benim&&m.b!==benim),e=!!s.end,u=yen?"lose":"win";if(m.r==="1/2")l.push([z,e?"end":"draw"]);else if(e||s[u]){if(e)l.push([z,"end"]);if(s[u])l.push([z+(e?.65:0),u])}else l.push([z,yen?"lose":"end"])}
+ const l=[[.2,"start"]];for(let i=1;i<=n;i++){const z=bas[i];l.push([z+.12,G.ses(i)]);const r=D.acc&&G.R.res[i-1];if(r&&OV_AD[r.c])l.push([z+KAY+.05,r.c])}
+ {const z=bas[n+1],m=G.mac,s=c9Snd(),yen=(m.r==="1-0"&&m.b===benim&&m.w!==benim)||(m.r==="0-1"&&m.w===benim&&m.b!==benim),e=!!s.end,u=yen?"lose":"win";if(m.r==="1/2")l.push([z,e?"end":"draw"]);else if(e||s[u]){if(e)l.push([z,"end"]);if(s[u])l.push([z+(e?.65:0),u])}else l.push([z,yen?"lose":"end"])}
  const ses=await sesKur(l,top),sa=await sesKodla(ses,dur);if(dur())return null;if(o.ilerle)o.ilerle(.06);
  const v={tur:"v",ol:90000,veri:[],boy:[],sure:[],key:[],acik:null};let hata=null;
  const enc=new VideoEncoder({output(c,m){const d=new Uint8Array(c.byteLength);c.copyTo(d);v.veri.push(d);v.boy.push(d.length);v.key.push(c.type==="key");const x=m&&m.decoderConfig&&m.decoderConfig.description;if(x&&!v.acik)v.acik=bayt(x)},error(e){hata=e}});enc.configure(cfg);
  const cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d",{alpha:false});x.imageSmoothingQuality="high";
  /* kareler: [başlangıç, hamle, hamledeki t, sondaki t] */
- const K=[],ek=(z0,sure,hiz,f)=>{let t=0;while(t<sure-1e-6){K.push([z0+t,...f(t)]);t+=t<hiz?1/30:1/6}};ek(0,BAS,0,t=>[0,t,-1]);for(let i=1;i<=n;i++)ek(BAS+(i-1)*HAM,HAM,.64,t=>[i,t,-1]);ek(BAS+n*HAM,SON,.8,t=>[n,9,t]);
+ const K=[],ek=(z0,sure,hiz,f)=>{let t=0;while(t<sure-1e-6){K.push([z0+t,...f(t)]);t+=t<hiz?1/30:1/6}};ek(0,BAS,0,t=>[0,t,-1]);for(let i=1;i<=n;i++)ek(bas[i],sur(i),sur(i)>HAM?1.52:.64,t=>[i,t,-1]);ek(bas[n+1],SON,.8,t=>[n,9,t]);
  let sonKey=-9;try{for(let j=0;j<K.length;j++){if(hata)throw hata;if(dur())return null;const[z,i,t,t2]=K[j],s=(j+1<K.length?K[j+1][0]:top)-z;ciz(x,D,i,t,t2);
   const f=new VideoFrame(cv,{timestamp:Math.round(z*1e6),duration:Math.round(s*1e6)}),key=z-sonKey>=4;if(key)sonKey=z;enc.encode(f,{keyFrame:key});f.close();v.sure.push(Math.round((z+s)*90000)-Math.round(z*90000));
   while(enc.encodeQueueSize>4&&!hata)await ara();if(j%8===0){if(o.ilerle)o.ilerle(.06+.92*j/K.length);await ara()}}
