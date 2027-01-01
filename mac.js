@@ -38,12 +38,12 @@ const son=()=>G.K.length-1;
 const li=()=>{const g=window.LICHESS&&LICHESS._g&&LICHESS._g();return!!((g&&g.st==="started")||(CH&&CH.li&&!CH.over))};
 const rozVar=()=>rvMode()!=="off"&&!li()&&!(settings.dataSaver&&!RVS.sf&&!(G&&G.zor)&&!/^chess/.test((S.route||{}).name||""));
 function rozSay(o){for(let i=0;i<o.R.n;i++){const r=o.R.res[i];if(r&&r.fin)continue;try{o.R.res[i]=rvClassify(o.R,i,o.V)||undefined}catch(e){console.warn("mac",e)}}}
-const rozBit=o=>{for(let i=0;i<o.R.n;i++)if(!o.R.res[i])return false;return true};
+const rozBit=o=>{for(let i=0;i<o.R.n;i++)if(!o.R.res[i])return false;return rvAday(o.R)<0};
 /* önce ekrandaki hamleden ileriye, sonra kalanlar; gizliyken ve kapanınca durur */
 async function rozBasla(o){if(!rozVar()){Promise.resolve().then(()=>{o.is=null});return}RVS.iz=o;rozSay(o);if(G===o)rozCiz();const bek=ms=>new Promise(r=>setTimeout(r,ms));await bek(350);
  while(G===o&&L&&rozVar()){if(document.hidden||RVS.busy){await bek(150);continue}
   let i=-1;const n=o.R.n,ilk=Math.max(0,o.i-1);for(let j=0;j<n;j++){const q=(ilk+j)%n;if(rvVar(o.R.k[q],o.V[q].u)||rvIsBook(o.R,q)||o.yok&&o.yok.has(q))continue;i=q;break}
-  if(i<0)break;RVS.busy=true;let d=null;try{d=await rvEval(o.R.f[i],o.R.k[i],o.V[i].u)}catch(e){console.warn("mac",e)}finally{RVS.busy=false}
+  const tu=i<0?rvAday(o.R):-1;if(i<0&&tu<0)break;RVS.busy=true;let d=null;try{if(i<0){await rvTuz(o.R,tu);d=1}else d=await rvEval(o.R.f[i],o.R.k[i],o.V[i].u)}catch(e){console.warn("mac",e)}finally{RVS.busy=false}
   if(!d)(o.yok=o.yok||new Set()).add(i);if(G!==o||!L)break;rozSay(o);rozCiz();await bek(20)}
  if(RVS.iz===o)rozBirak()}
 function rozBirak(){RVS.iz=null;if(rvActive())rvKick();else rvKapat()}

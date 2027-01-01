@@ -32,7 +32,7 @@ function mp4(izler){const hep=[];izler.forEach((t,k)=>{let z=0;t.veri.forEach((d
 /* --- sesler --- */
 const SES={};
 async function uretSes(k){const c=new OfflineAudioContext(1,Math.round(SR*2.8),SR);try{c.resume=null}catch{}const e=settings.chessSound;settings.chessSound=true;
- try{if(/^(end|lose|draw|br|gr)$/.test(k))k84Snd(k,c,c.destination);else CSND.uret.call({ctx:c,out:c.destination},k)}finally{settings.chessSound=e}return c.startRendering()}
+ try{if(/^(end|lose|draw|br|gr|tu)$/.test(k))k84Snd(k,c,c.destination);else CSND.uret.call({ctx:c,out:c.destination},k)}finally{settings.chessSound=e}return c.startRendering()}
 async function yukSes(u){const r=await fetch(u);if(!r.ok)throw Error("ses "+r.status);const c=new OfflineAudioContext(1,SR,SR);return c.decodeAudioData(await r.arrayBuffer())}
 /* yönetici sesi (varsa), yoksa üretilen; "win" yalnızca yüklüyse var */
 async function sesAl(k){const u=c9Snd()[k],id=u||k;if(SES[id])return SES[id];let b=null;if(u)try{b=await yukSes(u)}catch(e){console.warn("macvid",k,e)}
@@ -87,7 +87,7 @@ async function yap(G,o){if(typeof VideoEncoder==="undefined"||typeof AudioEncode
  let cfg=null;for(const codec of["avc1.640028","avc1.4D4028","avc1.42E028"]){const x={codec,width:W,height:H,bitrate:3200000,framerate:30,avc:{format:"avc"}};try{if((await VideoEncoder.isConfigSupported(x)).supported){cfg=x;break}}catch{}}if(!cfg)throw Error("cihaz");
  const n=G.K.length-1,D=await hazir(G,o),dur=o.dur||(()=>false),top=BAS+n*HAM+SON,benim="@"+me_un();
  /* ses çizelgesi: canlı oyunla aynı seçim (chSoundFor, k92 oyun sonu) */
- const l=[[.2,"start"]];for(let i=1;i<=n;i++){const z=BAS+(i-1)*HAM;l.push([z+.12,G.ses(i)]);const r=D.acc&&G.R.res[i-1];if(r&&(r.c==="br"||r.c==="gr"))l.push([z+KAY+.05,r.c])}
+ const l=[[.2,"start"]];for(let i=1;i<=n;i++){const z=BAS+(i-1)*HAM;l.push([z+.12,G.ses(i)]);const r=D.acc&&G.R.res[i-1];if(r&&OV_AD[r.c])l.push([z+KAY+.05,r.c])}
  {const z=BAS+n*HAM,m=G.mac,s=c9Snd(),yen=(m.r==="1-0"&&m.b===benim&&m.w!==benim)||(m.r==="0-1"&&m.w===benim&&m.b!==benim),e=!!s.end,u=yen?"lose":"win";if(m.r==="1/2")l.push([z,e?"end":"draw"]);else if(e||s[u]){if(e)l.push([z,"end"]);if(s[u])l.push([z+(e?.65:0),u])}else l.push([z,yen?"lose":"end"])}
  const ses=await sesKur(l,top),sa=await sesKodla(ses,dur);if(dur())return null;if(o.ilerle)o.ilerle(.06);
  const v={tur:"v",ol:90000,veri:[],boy:[],sure:[],key:[],acik:null};let hata=null;

@@ -24,7 +24,7 @@ const vib=ms=>{try{if(settings.haptics===false)return;navigator.vibrate&&navigat
 /* Sürüm: ana.ara.yama (4.1.0). Hata düzeltme ve küçük şeyler → yama artar (4.1.1); büyük güncelleme → ara artar (4.2.0).
    APP_V = ana*10000 + ara*100 + yama (4.1.0 → 40100). Başlıktaki <meta name="kadraj-version"> ile aynı tutulmalı.
    Eski biçim (4.0 → 40) verNorm ile çevrilir. "İki sürüm geride" ara sürüm sayısıyla ölçülür (yamalar engellemez). */
-const APP_V=100914,APP_VER_RAW="10.9.14";
+const APP_V=100915,APP_VER_RAW="10.9.15";
 /* 7.1.7: sahibinin isteğiyle görünen sürüm numaraları 3 eksik (3.0 → 0.0, 7.1.7 → 4.1.7, iç 8.0 → görünen 5.0). APP_V, VER_NAMES anahtarları, kayıt mesajları ("7.1.7: …") ve meta/_surum iç numarayla devam eder (sürüm denetimi geri gitmesin); yalnızca ekranda verShow/verStr ile 3 çıkarılır. */
 const VER_OFF=3;
 /* Public sürümler sahibinin istediği şekilde akar: 4.30 → 4.31; hata düzeltmeleri 4.31.1, 4.31.2. İç sürüm APP_V sürüm denetimi için 7.x olarak kalır. */
@@ -2440,7 +2440,7 @@ Kadraj bir sosyal uygulamadır (Firebase üzerinde çalışır, herkes kendi e-p
 - 4.4: Sahne'nin adı Flick oldu; 5.1'den beri adı Klaket (kısa video). Paylaşırken "Çocuk modundakiler göremez" açılırsa o paylaşım Çocuk Modu'ndaki kişilere hiç görünmez; sonradan paylaşımın ... menüsünden değiştirilebilir.
 - 5.1 Klaket: kısa videoların adı Flick'ti, 5.1'de Klaket oldu. Klaket'ler Kadraj oynatıcısıyla oynar (sürüklenen süre çubuğu, 1x/1,5x/2x, tam ekran, çift dokunuşla ±5 sn). Fotoğraf ya da video seçerken Kadraj'ın kendi seçicisi açılır (Galeri, Kamera, Video çek, Kadraj galerisi, Çizim, Yapıştır, son seçtiklerin). Sohbette + menüsünden video da gönderilir.
 - Shark – Stockfish maçı: Satranç sayfasındaki izleme kartında iki motorun maçını izlersin, seviyelerini seçersin.
-- 5.1 Oyun incelemesi: satrançta her hamle değerlendirilir (Muhteşem !!, Harika !, En iyi, Mükemmel, İyi, Kitap, Hatalı ?!, Hata ?, Kaçırılan, Kaçan galibiyet, Büyük hata ??). Rozet tahtada hamlenin gittiği karede ve hamle listesinde görünür. Oyun menüsü › Hamle değerlendirmesi: Canlı / Oyun sonunda / Kapalı (çevrim içi oyunlarda yalnızca oyun bitince). Oyun sonu kartında ve menüde "Oyun incelemesi": iki tarafın doğruluk yüzdesi, sınıf sayıları, değerlendirme grafiği (dokununca o hamleye gider) ve "Hamleleri incele". Kararı Stockfish verir, Shark yorumlar; analiz cihazda yapılır.
+- 5.1 Oyun incelemesi: satrançta her hamle değerlendirilir (Muhteşem !!, Harika !, Tuzaklı !? (en iyi değil ama rakibin doğru cevabı bulması zor), En iyi, Mükemmel, İyi, Kitap, Hatalı ?!, Hata ?, Kaçırılan, Kaçan galibiyet, Büyük hata ??). Rozet tahtada hamlenin gittiği karede ve hamle listesinde görünür. Oyun menüsü › Hamle değerlendirmesi: Canlı / Oyun sonunda / Kapalı (çevrim içi oyunlarda yalnızca oyun bitince). Oyun sonu kartında ve menüde "Oyun incelemesi": iki tarafın doğruluk yüzdesi, sınıf sayıları, değerlendirme grafiği (dokununca o hamleye gider) ve "Hamleleri incele". Kararı Stockfish verir, Shark yorumlar; analiz cihazda yapılır.
 - 5.1 Seri: birebir sohbette ikiniz de aynı gün en az bir mesaj yazınca seri bir gün uzar; sohbetin üstünde odun üstünde kamp ateşi yanar ve seri uzadıkça büyür. Gece yarısına az kala o gün yazılmadıysa yağmur yağar, 00:00'ı geçince ateş söner. Herkesin 3 Rüzgar hakkı var: kaçırılan günü korur. Grupta, Meydan'da ve botlarda seri yok.
 - 5.1 bildirimler: uygulama içindeyken üstten Kadraj kartı gelir (gönderen, saat, önizleme; mesajlarda Görüldü, Kalp at, Yanıtla). Ayarlar › Bildirimler'den bildirim sesi açılır kapanır; "Uygulama kapalıyken de bildir" kurulduysa telefon bildirimi uygulama kapalıyken de gelir (iPhone'da Kadraj ana ekrana eklenmiş olmalı).
 - 5.1 engelleme (birini engellemek): bir profilin üç nokta menüsünden Engelle. Engellenen kişiyle birbirinizin paylaşımlarını, yorumlarını ve mesajlarını görmezsiniz, birbirinizi takip edemez ve arayamazsınız. Ayarlar › Engellenen hesaplar'dan engel kaldırılır. İnsan sohbetlerindeki hazır mesaj çipleri kaldırıldı.
@@ -6745,7 +6745,7 @@ HOOKS.after.push(r=>{if(r!=="settings"||S.guest)return;const m=$("#main");if(!m|
      aralarında değilse aynı derinlikte ayrıca; hâlâ kötü görünüyorsa en iyi hamleyle baş başa daha derin karşılaştırılır ve karar o olur.
      Sonuç konum anahtarına göre önbellekte (RVS.cache); listede bütün hamleler YOK, oynanan hamle var mı diye rvVar(k,u) sor.
      Sıra: en yeni hamle önce (canlı rozet), sonra geriye doğru; oyun bitince eksikler tamamlanır.
-   - Sınıflar (RVC): br Muhteşem (!!), gr Harika (!), be En iyi, ex Mükemmel, go İyi, bk Kitap, in Hatalı (?!), mi Hata (?),
+   - Sınıflar (RVC): br Muhteşem (!!), gr Harika (!), tu Tuzaklı (!?), be En iyi, ex Mükemmel, go İyi, bk Kitap, in Hatalı (?!), mi Hata (?),
      ms Kaçırılan, bl Büyük hata (??), fo Zorunlu. Kayıp, kazanma olasılığı (rvWp, lojistik) farkıyla ölçülür: ≤.02 ex, ≤.05 go,
      ≤.10 in, ≤.20 mi, fazlası bl. Muhteşem: en iyi/neredeyse en iyi + taş fedası (rvSee ile, önceden açıkta olanı saymadan ≥200)
      + sonrası kaybetmiyor + zaten ezici önde değil. Harika: tek iyi hamle (ikinci en iyi ≥.20 kötü), geri alma/kaçma/bedava alma değil.
@@ -6759,7 +6759,7 @@ HOOKS.after.push(r=>{if(r!=="settings"||S.guest)return;const m=$("#main");if(!m|
      (CH._rvStep, #cRvBar: hamle başına tek satır açıklama, en iyi hamlenin SAN'ı).
    - Sarılanlar: chApply, chUI, chMenu, chOver, chwCard. HOOKS.after: satranç ekranına dönünce analiz sürer. */
 const RV_BOOK="ab1c3d7d5e2e4d5d4c3e2e7e5,ab2b3e7e5c1b2b8c6e2e3d7d5f1b5f8d6,ac2c4c7c5b1c3b8c6g2g3g7g6f1g2f8g7g1f3e7e6e1g1g8e7,cg1f3g8f6b1c3d7d5c4d5f6d5d2d4c5d4,bc7c6e2e4d7d5e4d5c6d5d2d4g8f6,be7e5b1c3b8c6g2g3g7g6f1g2f8g7d2d3d7d6e2e4g8e7,dg8f6g1f3b8c6g2g3d7d5c4d5f6d5f1g2d5b6e1g1f8e7,cg2g3g8f6f1g2d7d5c4d5f6d5b1c3d5b6g1f3b8c6,be7e6b1c3d7d5d2d4g8f6,bg8f6b1c3e7e5g1f3b8c6e2e3f8b4,de7e6e2e4d7d5e4e5d5d4e5f6d4c3,cg1f3g7g6g2g3f8g7f1g2e8g8e1g1d7d6,ad2d4c7c5d4d5e7e5e2e4d7d6,bd7d5b1c3g8f6c1f4e7e6e2e3a7a6g1f3c7c5,cc1f4c7c5e2e3b8c6c2c3g8f6b1d2e7e6,dg8f6e2e3c7c5c2c3b8c6g1f3e7e6b1d2f8d6f4g3e8g8,cc2c4b8c6b1c3d5c4g1f3g8f6e2e4c8g4,dc7c6c4d5c6d5b1c3g8f6c1f4b8c6e2e3c8f5,eg1f3g8f6b1c3d5c4a2a4c8f5e2e3e7e6f1c4f8b4,he7e6c1g5h7h6g5h4d5c4,ie2e3b8d7f1d3d5c4d3c4b7b5,ge2e3c8f5b1c3e7e6,dd5c4e2e4e7e5g1f3e5d4f1c4b8c6,eg1f3g8f6e2e3e7e6f1c4c7c5e1g1a7a6d1e2b7b5,de7e5d4e5d5d4g1f3b8c6g2g3c8g4,de7e6b1c3c7c5c4d5e6d5g1f3b8c6g2g3g8f6,ff8e7g1f3g8f6c1f4e8g8e2e3c7c5,fg8f6c1g5f8e7e2e3e8g8g1f3b8d7a1c1c7c6,gc4d5e6d5c1g5c7c6e2e3f8e7f1d3b8d7,eg1f3g8f6g2g3f8e7f1g2e8g8e1g1d5c4d1c2a7a6,ce2e3g8f6f1d3c7c5c2c3b8c6f2f4c8g4,cg1f3g8f6c1f4c7c5e2e3b8c6c2c3d8b6,ec2c4e7e6b1c3f8e7c1f4e8g8,ee2e3e7e6f1d3c7c5b2b3b8c6e1g1f8d6c1b2e8g8,be7e6c2c4f7f5g2g3g8f6f1g2d7d5g1f3c7c6e1g1f8d6,df8b4c1d2d8e7,bf7f5c2c4g8f6g2g3e7e6f1g2f8e7g1f3e8g8e1g1d7d5,cg2g3g8f6f1g2g7g6g1f3f8g7e1g1e8g8c2c4d7d6b1c3d8e8,bg8f6c1f4d7d5e2e3e7e6g1f3f8d6f4g3e8g8,dg7g6e2e3f8g7g1f3e8g8f1e2d7d6h2h3c7c5,cc1g5e7e6e2e4h7h6g5f6d8f6,df6e4g5f4c7c5f2f3d8a5c2c3e4f6,cc2c4c7c5d4d5b7b5c4b5a7a6b5a6g7g6b1c3c8a6,fe7e5b1c3d7d6e2e4f8e7,fe7e6b1c3e6d5c4d5d7d6e2e4g7g6g1f3f8g7f1e2e8g8,de7e6b1c3d7d5c1g5f8e7e2e3e8g8g1f3h7h6,ff8b4d1c2e8g8a2a3b4c3c2c3b7b6c1g5c8b7,ge2e3e8g8f1d3d7d5g1f3c7c5e1g1b8c6,gf2f3d7d5a2a3b4e7,gg1f3c7c5g2g3c5d4f3d4e8g8,eg1f3b7b6a2a3c8b7b1c3d7d5,gg2g3c8a6b2b3f8b4c1d2b4e7f1g2c7c6,fd7d5b1c3f8e7c1f4e8g8e2e3c7c5,ff8b4c1d2d8e7g2g3b8c6,eg2g3d7d5f1g2f8e7g1f3e8g8e1g1d5c4d1c2a7a6,dg7g6b1c3d7d5c1f4f8g7e2e3c7c5,gc4d5f6d5e2e4d5c3b2c3f8g7g1f3c7c5a1b1e8g8,gg1f3f8g7d1b3d5c4b3c4e8g8,ff8g7e2e4d7d6f1e2e8g8c1g5b8a6,if2f3e8g8c1e3e7e5d4d5c7c6,if2f4e8g8g1f3c7c5d4d5e7e6,ig1f3e8g8f1e2e7e5e1g1b8c6d4d5c6e7f3e1f6d7,eg1f3f8g7g2g3e8g8f1g2d7d6e1g1b8c6b1c3a7a6,cg1f3d7d5c2c4c7c6b1c3d5c4,de7e6c1g5c7c5e2e3b7b6,ec2c4d7d5b1c3f8e7c1g5h7h6,dg7g6c2c4f8g7b1c3e8g8e2e4d7d6f1e2e7e5,ae2e3e7e5d2d4e5d4e3d4d7d5,ae2e4b7b6d2d4c8b7f1d3e7e6,bb8c6g1f3d7d6d2d4g8f6b1c3c8g4,bc7c5b1c3b8c6f2f4g7g6g1f3f8g7f1b5c6d4,eg2g3g7g6f1g2f8g7d2d3d7d6f2f4e7e6,cc2c3d7d5e4d5d8d5d2d4g8f6g1f3e7e6,dg8f6e4e5f6d5d2d4c5d4g1f3b8c6c3d4d7d6,cd2d4c5d4c2c3d4c3b1c3b8c6g1f3d7d6f1c4e7e6,cg1f3b8c6d2d4c5d4f3d4e7e5d4b5d7d6,hg7g6b1c3f8g7c1e3g8f6f1c4e8g8,hg8f6b1c3e7e5d4b5d7d6c1g5a7a6b5a3b7b5g5f6g7f6,ef1b5e7e6e1g1g8e7,fg7g6e1g1f8g7f1e1e7e5,dd7d6d2d4c5d4d1d4b8c6f1b5c8d7,gf3d4g8f6b1c3a7a6c1e3e7e5d4b3c8e6f2f3f8e7,kc1g5e7e6f2f4f8e7d1f3d8c7,kf1e2e7e5d4b3f8e7e1g1e8g8,kh2h3e7e5d4e2h7h5,jb8c6c1g5e7e6d1d2a7a6e1c1c8d7,je7e6f1e2a7a6e1g1f8e7f2f4e8g8,jg7g6c1e3f8g7f2f3e8g8d1d2b8c6f1c4c8d7,ef1b5b8d7d2d4g8f6,fc8d7b5d7d8d7c2c4b8c6,de7e6d2d4c5d4f3d4a7a6f1d3g8f6e1g1d8c7,hb8c6b1c3d8c7c1e3a7a6f1d3g8f6,hg8f6b1c3f8b4,dg7g6d2d4c5d4f3d4b8c6,bc7c6b1c3d7d5g1f3c8g4h2h3g4f3d1f3e7e6d2d4g8f6,cd2d4d7d5b1c3d5e4c3e4c8f5e4g3f5g6h2h4h7h6g1f3b8d7h4h5g6h7,eb1d2d5e4d2e4b8d7g1f3g8f6e4f6d7f6,ee4d5c6d5c2c4g8f6b1c3e7e6g1f3f8e7,gf1d3b8c6c2c3g8f6c1f4c8g4,ee4e5c8f5b1c3e7e6g2g4f5g6g1e2c6c5,gg1f3e7e6f1e2c6c5c1e3b8d7,ef2f3e7e6b1c3f8b4c1e3g8e7,bd7d5e4d5d8d5b1c3d5a5d2d4g8f6g1f3c8f5f1c4e7e6c1d2c7c6,fd5d6d2d4g8f6g1f3a7a6g2g3c8g4,fd5d8d2d4g8f6g1f3c8g4,dg8f6d2d4f6d5g1f3g7g6c2c4d5b6,bd7d6d2d4g8f6b1c3e7e5g1f3b8d7f1c4f8e7,fg7g6f2f4f8g7g1f3c7c5d4c5d8a5,gg1f3f8g7f1e2e8g8e1g1c7c6,be7e5b1c3b8c6f1c4g8f6d2d3f8c5f2f4d7d6,dg8f6f2f4d7d5f4e5f6e4g1f3f8e7,eg2g3d7d5e4d5f6d5f1g2,cd2d4e5d4d1d4b8c6d4e3g8f6b1c3f8b4,cf1c4g8f6d2d3c7c6g1f3d7d5c4b3f8d6,cf2f4d7d5e4d5e5e4,de5f4g1f3d7d6d2d4g7g5,fg7g5h2h4g5g4f3e5g8f6,df8c5g1f3d7d6c2c3g8f6,cg1f3b8c6b1c3g8f6d2d4e5d4f3d4f8b4d4c6b7c6f1d3d7d5,gf1b5f8b4e1g1e8g8d2d3d7d6,ec2c3g8f6d2d4f6e4d4d5c6e7,ed2d4e5d4f1c4g8f6e4e5d7d5c4b5f6e4,gf3d4f8c5c1e3d8f6c2c3g8e7,id4b3c5b6b1c3g8f6,hg8f6d4c6b7c6e4e5d8e7d1e2f6d5c2c4,ef1b5a7a6b5a4g8f6e1g1f6e4d2d4b7b5a4b3d7d5d4e5c8e6,jf8e7f1e1b7b5a4b3d7d6c2c3e8g8h2h3,ne8g8c2c3d7d5e4d5f6d5,gb5c6d7c6e1g1f7f6d2d4e5d4f3d4,ff8c5c2c3g8f6e1g1e8g8d2d4c5b6,fg8f6d2d3f8c5c2c3e8g8e1g1d7d6,ge1g1f6e4d2d4e4d6b5c6d7c6d4e5d6f5d1d8e8d8,ef1c4f8c5b2b4c5b4c2c3b4a5d2d4e5d4,gc2c3g8f6d2d3d7d6e1g1e8g8f1e1a7a6,id2d4e5d4c3d4c5b4c1d2b4d2b1d2d7d5,ge1g1g8f6d2d3d7d6c2c3e8g8,ff8e7d2d4d7d6,fg8f6d2d3f8c5c2c3d7d6e1g1e8g8,hf8e7e1g1e8g8f1e1d7d6,gf3g5d7d5e4d5c6a5c4b5c7c6d5c6b7c6b5e2h7h6,dd7d6d2d4e5d4f3d4g8f6b1c3f8e7f1e2e8g8,fg8f6b1c3b8d7f1c4f8e7,dg8f6d2d4f6e4f1d3d7d5f3e5b8d7,ef3e5d7d6e5f3f6e4d2d4d6d5f1d3b8c6e1g1f8e7,be7e6d2d3d7d5b1d2g8f6g1f3c7c5g2g3b8c6f1g2f8e7e1g1e8g8,cd2d4d7d5b1c3d5e4c3e4b8d7g1f3g8f6e4f6d7f6,ff8b4e4e5c7c5a2a3b4c3b2c3g8e7d1g4d8c7,fg8f6c1g5f8e7e4e5f6d7g5e7d8e7f2f4e8g8,ge4e5f6d7f2f4c7c5g1f3b8c6c1e3,eb1d2c7c5g1f3g8f6e4d5e6d5,fg8f6e4e5f6d7f1d3c7c5c2c3b8c6g1e2c5d4c3d4f7f6,ee4d5e6d5g1f3g8f6f1d3f8d6e1g1e8g8,ee4e5c7c5c2c3b8c6g1f3d8b6a2a3c5c4,bg7g6d2d4f8g7b1c3d7d6c1e3a7a6d1d2b7b5,bg8f6e4e5f6d5c2c4d5b6d2d4d7d6f2f4d6e5f4e5b8c6,ed2d4d7d6g1f3c8g4f1e2e7e6e1g1f8e7,af2f4d7d5g1f3g8f6e2e3g7g6f1e2f8g7e1g1e8g8,be7e5f4e5d7d6e5d6f8d6,ag1f3c7c5c2c4b8c6b1c3g7g6g2g3f8g7,ce2e4d7d6d2d4c5d4f3d4g8f6,bd7d5c2c4d5d4e2e3b8c6e3d4c6d4,de7e6g2g3g8f6f1g2f8e7e1g1e8g8b2b3c7c5,cd2d4g8f6c2c4e7e6b1c3f8e7,cg2g3g8f6f1g2c7c6e1g1c8g4,bg8f6c2c4e7e6b1c3d7d5d2d4f8e7,cg2g3g7g6f1g2f8g7e1g1e8g8d2d3d7d6e2e4e7e5,ag2g3d7d5f1g2g8f6g1f3c7c6";
-const RVC={br:["Muhteşem","#18a8a2","!!","#107571"],gr:["Harika","#7296ba","!","#4f6982"],be:["En iyi","#7eb048","","#587b32"],ex:["Mükemmel","#7eb048","","#587b32"],go:["İyi","#73915f","","#506542"],bk:["Kitap","#a28466","","#715c47"],
+const RVC={br:["Muhteşem","#18a8a2","!!","#107571"],gr:["Harika","#7296ba","!","#4f6982"],tu:["Tuzaklı","#9a63d6","!?","#683f96"],be:["En iyi","#7eb048","","#587b32"],ex:["Mükemmel","#7eb048","","#587b32"],go:["İyi","#73915f","","#506542"],bk:["Kitap","#a28466","","#715c47"],
  in:["Hatalı","#f5c32d","?!","#ab881f"],mi:["Hata","#ff9f52","?","#b26f39"],ms:["Kaçırılan","#ff7369","","#b25049"],mw:["Kaçan galibiyet","#d7aa14","","#96760e"],bl:["Büyük hata","#c63030","??","#8a2121"],fo:["Zorunlu","#96ae8a","","#697960"]};
 const RV_GLY={be:'<path d="M12 4.3l2.25 4.95 5.4.6-4.05 3.65 1.15 5.3L12 16.1l-4.75 2.7 1.15-5.3L4.35 9.85l5.4-.6z"/>',
  ex:'<path d="M5.5 10.9h2.7v7H5.5zM9.3 11.4l2.6-5.6c.2-.5.7-.7 1.2-.5.9.3 1.4 1.1 1.2 2l-.5 2.7h3.5c1.1 0 1.8 1 1.5 2l-1.2 4.4c-.2.9-1 1.5-1.9 1.5H9.3z"/>',
@@ -6771,9 +6771,10 @@ const RV_GLY={be:'<path d="M12 4.3l2.25 4.95 5.4.6-4.05 3.65 1.15 5.3L12 16.1l-4
 function rvIcon(c,cls){const d=RVC[c];if(!d)return"";const t=d[2];
  const ex=x=>`<path d="M${x-1.65} 5h3.3l-.3 9h-2.7zM${x-1.45} 15.7h2.9v2.9h-2.9z"/>`;
  const qu=x=>`<path d="M${x-3} 8.7C${x-2.6} 6.8 ${x-1.4} 5.8 ${x+.1} 5.8c1.8 0 3 1.1 3 2.7 0 1.5-.8 2.3-1.7 3-.9.7-1.3 1.2-1.3 2.1v.9" fill="none" stroke-width="2.6" stroke-linejoin="miter"/><path d="M${x-1.05} 16.1h2.2v2.2h-2.2z"/>`;
- const T={"!!":ex(9)+ex(15),"!":ex(12),"?":qu(12),"??":qu(7.5)+qu(16.4),"?!":qu(8.6)+ex(16.4)};
- const g=t?T[t]||"":RV_GLY[c]||"",k=/^\?/.test(t)&&t.length>1?.85:.93;
+ const T={"!!":ex(9)+ex(15),"!":ex(12),"?":qu(12),"??":qu(7.5)+qu(16.4),"?!":qu(8.6)+ex(16.4),"!?":ex(7.4)+qu(15.3)};
+ const g=t?T[t]||"":RV_GLY[c]||"",k=/\?/.test(t)&&t.length>1?.85:.93;
  return`<svg class="rvi ${cls||""}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12.8" r="11" fill="#000" opacity=".26"/><circle cx="12" cy="11.6" r="11.2" fill="${d[1]}"/><g transform="translate(12 11.5) scale(${k}) translate(-12 -11.8)" stroke-width=".7" stroke-linejoin="round"><g transform="translate(0 .75)" fill="${d[3]}" stroke="${d[3]}">${g}</g><g fill="#fff" stroke="#fff">${g}</g></g></svg>`}
+const RV_ORD=["br","gr","tu","be","ex","go","bk","in","mi","ms","mw","bl"];
 const RVS={cache:new Map(),yok:new Set(),wk:null,n:0,pend:{},busy:false,sf:null,stop:null,q:null,an:0,timer:0,wait:0,popK:""};
 const RV_M=CC.MATE-1000;
 const RV_PV=[0,100,320,330,500,900,5000];
@@ -6824,6 +6825,13 @@ async function rvSf(fen,u){const B=await rvGo(fen,3,"depth 16 movetime 600");let
  if(l>.04&&l<.4){const c=(await rvGo(fen,2,`depth ${B.d+8} movetime 1300 searchmoves ${b.u} ${u}`)).a;/* iki hamle baş başa, daha derin */
   if(c.length===2)L=[...c,...L.filter(x=>x.u!==u&&x.u!==b.u).map(x=>({u:x.u,s:Math.min(x.s,c[0].s)}))].sort((x,y)=>y.s-x.s)}
  return L}
+/* 10.9.15, Tuzaklı (!?): i. hamle en iyisi değil ama kötü de değilse (r.ad) cevap konumuna bakılır: rakibin tek iyi hamlesi var mı (ikinci en iyi ≥.05 kötü, derin aramayla doğrulanır)
+   ve bulması zor mu (hafızası boş, 4 derinlikli arama onu görmüyor). Sonuç cevap konumunun listesinde: A.z. Yalnızca adaylarda çalışır, maç başına birkaç kez */
+const tuFark=A=>A.length>1?rvWp(A[0].s)-rvWp(A[1].s):0;
+const rvAday=(P,a=0,z=P.n)=>P.res.findIndex((r,i)=>i>=a&&i<z&&r&&r.ad&&!RVS.yok.has("tu "+P.k[i+1]));
+async function rvTuz(P,i){const f=P.f[i+1],k=P.k[i+1];try{const A=await rvEval(f,k,"");if(!A)throw 0;A.z=false;if(tuFark(A)<.05||CC.legal(CC.fromFen(f)).length<5)return;
+  if(RVS.sf)RVS.sf.postMessage("ucinewgame");if((await rvGo(f,1,"depth 4")).a[0].u===A[0].u)return;
+  const D=(await rvGo(f,2,"depth 22 movetime 1800")).a;A.z=D[0].u===A[0].u&&tuFark(D)>=.05}catch{RVS.yok.add("tu "+k)}}
 function rvKapat(){if(!RVS.sf||RVS.iz||RVS.an||!S.route||/^chess/.test(S.route.name))return;const f=RVS.stop;if(f)f();else try{RVS.sf.terminate()}catch{}RVS.sf=null}
 HOOKS.after.push(()=>{if(S.route&&!/^chess/.test(S.route.name))RVS.yok.clear();rvKapat()});
 const rvPut=(M,k,v)=>{if(M.size>1500){let i=0;for(const x of M.keys()){M.delete(x);if(++i>=200)break}}M.set(k,v)};
@@ -6868,6 +6876,9 @@ function rvClassify(P,i,MV=CH.moves){const u=MV[i]&&MV[i].u;if(!u)return null;
   if(!/#$/.test(MV[i].san||"")&&wB-w2>=.2&&w2<=.8&&wP>=.25&&!recap&&!flee&&!free&&!evade)c="gr"}
  if(["in","mi","bl"].includes(c)&&i>0){const pr=P.res[i-1];if(!pr)o.fin=false;
   else if((pr.c==="mi"||pr.c==="bl")&&pr.l>=.15&&c!=="in"){const Ap=RVS.cache.get(P.k[i-1]);if(Ap&&Ap.length){const base=1-rvWp(Ap[0].s);if(wB>=base+.15&&wP>=base-.05)c="ms"}}}
+ /* Tuzaklı: en iyisi değil ama kötü de değil; rakibin tek iyi cevabı var ve bulması zor (geri alma sayılmaz). Cevap konumu puanlanınca belli olur */
+ if((c==="ex"||c==="go"||c==="in")&&wP>=.3&&wP<=.9){const N=RVS.cache.get(P.k[i+1]);if(!N||N.z==null&&tuFark(N)>=.05){o.fin=false;if(i+1<P.f.length)o.ad=1}
+  else if(N.z&&N[0].u.slice(2,4)!==u.slice(2,4)){const gN=CC.fromFen(P.f[i+1]),mN=CC.fromUci(gN,N[0].u);if(mN){c="tu";o.tz=CC.san(gN,mN)}}}
  o.om=sP<-RV_M&&sB>=-RV_M;o.mm=sB>RV_M&&sP<=RV_M;if(["in","mi","bl"].includes(c)&&(o.mm||(wB>=.85&&wP<=.62)))c="mw";if(th[0]>=200&&th[0]-pre>=150)o.hg=th[2];o.mate=/#$/.test(MV[i].san||"");
  o.c=c;return o}
 const rvR=(P,i)=>{const r=P.res[i];return r||null};
@@ -6878,10 +6889,12 @@ function rvActive(){return!!(CH&&CH.mode!=="puzzle"&&!(CH.li&&!CH.over)&&S.route
 function rvKick(){clearTimeout(RVS.timer);RVS.timer=setTimeout(rvStep,40)}
 async function rvStep(){if(RVS.busy||!rvActive())return;let P;try{P=rvPos()}catch(e){console.warn("rv",e);return}
  let i=-1;for(let j=P.n-1;j>=0;j--){if(rvVar(P.k[j],CH.moves[j].u)||rvIsBook(P,j))continue;i=j;break}
- if(i<0){RVS.wait=0;rvRefresh();return}
+ /* son hamle Tuzaklı olabilir mi: cevabına bak (arkadaşla oyunda rakibinkine bakılmaz, sana ipucu olurdu) */
+ let tu=-1;const son=P.n-1;if(i<son){rvClassAll();tu=rvAday(P,son);if(tu===son&&(CH.over&&CH.over.reason==="mat"||CH.mode==="online"&&!CH.over&&P.sd[son]!==CH.my))tu=-1;if(tu<0&&i<0)tu=rvAday(P,0,son);if(tu>=0)i=-1}
+ if(i<0&&tu<0){RVS.wait=0;rvRefresh();return}
  /* bot düşünürken (ayrı işçide) kısa bir süre bekle: telefonda işlemciyi paylaşmasınlar */
  if(CH.thinking&&CH.mode==="bot"){if(!RVS.wait)RVS.wait=Date.now();if(Date.now()-RVS.wait<800){RVS.timer=setTimeout(rvStep,150);return}}
- RVS.wait=0;RVS.busy=true;const tok=CH;try{await rvEval(P.f[i],P.k[i],CH.moves[i].u)}catch(e){console.warn("rv",e)}finally{RVS.busy=false}
+ RVS.wait=0;RVS.busy=true;const tok=CH;try{if(i<0)await rvTuz(P,tu);else await rvEval(P.f[i],P.k[i],CH.moves[i].u)}catch(e){console.warn("rv",e)}finally{RVS.busy=false}
  if(CH===tok)rvRefresh();rvKick()}
 
 /* --- gösterim --- */
@@ -6894,7 +6907,7 @@ function rvList(P){const mv=$("#cMoves");if(!mv||!rvShow())return;let ch=0;
  const cur=ch&&mv.querySelector(".cur");if(cur)mvCenter(mv,cur)}
 /* 10.9.6: !! ve ! hamlesinde maç sonundaki gibi efekt (sahibinin videosundan ölçüldü): kare parlar, beyaz hapta "Muhteşem!" / "Harika!" ve büyük işaret; 0,95 sn sonra hap küçülüp köşe rozeti olur (1,2 sn).
    kap: tahta kutusu; x,y ekrandaki kare; t0: başlangıç anı. Rozetin kendisi "gec" sınıfıyla efekt bitince görünür. Sesler Yönetici › Satranç sesleri'nden (br, gr), yoksa üretilen ses. */
-const OV_AD={br:["Muhteşem!",146],gr:["Harika!",118]};
+const OV_AD={br:["Muhteşem!",146],gr:["Harika!",118],tu:["Tuzaklı!",128]};
 const ovVar=c=>!!OV_AD[c]&&!kbReduce();
 function ovKoy(kap,c,x,y,t0){if(!kap)return;kap.querySelectorAll(":scope>.ov").forEach(e=>e.remove());const[t,W]=OV_AD[c],e=(performance.now()-(t0||performance.now()))/1000;if(e>1.2)return;
  const L=Math.min(31,(8-x)*100-W-2),B=x===7?52:67,R=y?-13:2,q=document.createElement("i");q.className="ov "+c;q.setAttribute("aria-hidden","true");
@@ -6909,13 +6922,16 @@ function rvBadge(P){const bd=$("#cBoard");if(!bd)return;let L=$("#cRv");if(!L){L
  if(!r){if(L.innerHTML)L.innerHTML="";L.dataset.k="";return}
  const m=CH.moves[idx].m;const[x,y]=sqXY(m.t);const id=idx+":"+r.c+":"+CH.moves[idx].u;const k=id+":"+(CH.flip?1:0);if(L.dataset.k===k)return;L.dataset.k=k;
  const pop=RVS.popK!==id&&!kbReduce();RVS.popK=id;
- if(RVS.popK===id&&L.dataset.s!==id&&(r.c==="br"||r.c==="gr")){L.dataset.s=id;ovSes(r.c)}
+ if(RVS.popK===id&&L.dataset.s!==id&&OV_AD[r.c]){L.dataset.s=id;ovSes(r.c)}
  const ov=pop&&ovVar(r.c);if(CH.view==null&&OV_AD[r.c])CH.moves[idx]._ov=1;if(ov)ovKoy(bd,r.c,x,y);
  L.innerHTML=`<i class="rvsq${x===7?" ex":""}${y===0?" ey":""}" style="transform:${tf(m.t)}"><b class="rvbd${ov?" gec":pop?" pop":""}">${rvIcon(r.c)}</b></i>`}
+/* oyun sürerken son hamlenin cevabı söylenmez */
+const tuYaz=(P,i,r)=>i===P.n-1&&!CH.over?"Rakibin tek iyi cevabı var ve bulması zor":`Rakibin tek iyi cevabı ${r.tz} ve bulması zor`;
 function rvWhy(P,i){if(i<0)return"Başlangıç konumu. İleri giderek hamleleri tek tek incele.";const r=rvR(P,i);if(!r)return"Analiz ediliyor…";
  if(r.c==="bk")return"Bilinen bir açılış hamlesi.";if(r.c==="fo")return"Tek yasal hamle buydu.";
  if(r.c==="br")return`${rvTn(r.st)} fedası! Rakip alırsa zor duruma düşüyor.`;
  if(r.c==="gr")return"Bu konumdaki tek iyi hamle. Başka hamleler durumu bozuyordu.";
+ if(r.c==="tu")return`${tuYaz(P,i,r)}. En iyi hamle ${r.bs} idi.`;
  if(r.c==="be")return r.mate?"Şah mat! En iyi hamle.":"En iyi hamle.";
  if(r.c==="ex")return`Çok iyi bir hamle. En iyisi ${r.bs} idi.`;
  if(r.c==="go")return`İyi bir hamle. En iyisi ${r.bs} idi.`;
@@ -6943,7 +6959,7 @@ function rvSeries(P){const n=P.n,out=[];for(let i=0;i<=n;i++){let s=0,c=0;
  out.push(v)}let last=.5;return out.map(v=>{if(v!=null)last=v;return last})}
 function rvGraph(P,W){const n=P.n,H=96;const ys=rvSeries(P);const X=i=>n?(i/n)*W:0,Y=v=>(1-v)*(H-8)+4;
  let d=`M0 ${H}`;ys.forEach((v,i)=>{d+=` L${X(i).toFixed(1)} ${Y(v).toFixed(1)}`});d+=` L${W} ${H}Z`;
- let dots="";for(let i=0;i<n;i++){const r=rvR(P,i);if(!r||!["br","gr","mi","bl","ms"].includes(r.c))continue;dots+=`<circle cx="${X(i+1).toFixed(1)}" cy="${Y(ys[i+1]).toFixed(1)}" r="4" fill="${RVC[r.c][1]}" stroke="#fff" stroke-width="1.5"/>`}
+ let dots="";for(let i=0;i<n;i++){const r=rvR(P,i);if(!r||!["br","gr","tu","mi","bl","ms"].includes(r.c))continue;dots+=`<circle cx="${X(i+1).toFixed(1)}" cy="${Y(ys[i+1]).toFixed(1)}" r="4" fill="${RVC[r.c][1]}" stroke="#fff" stroke-width="1.5"/>`}
  const v=CH.view==null?n:CH.view;const cx=X(v).toFixed(1);
  return`<svg class="rv-gr" id="rvGr" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Değerlendirme grafiği. Bir noktaya dokununca o hamleye gider."><rect width="${W}" height="${H}" fill="#403f3c"/><path d="${d}" fill="#f2f1ec"/><line x1="0" y1="${H/2}" x2="${W}" y2="${H/2}" stroke="#8a8a85" stroke-width="1" stroke-dasharray="3 3"/><line x1="${cx}" y1="0" x2="${cx}" y2="${H}" stroke="var(--accent)" stroke-width="2"/>${dots}</svg>`}
 function rvNames(){if(chwOn()){const cw=CH.wv.cw;return{0:cw===0?ANKA_AD:"Stockfish",8:cw===8?ANKA_AD:"Stockfish"}}
@@ -12837,6 +12853,7 @@ function k84Snd(kind,c=CSND.ctx,out=CSND.out){if(!c||!out)return;const t=c.curre
  else if(kind==="br"){[783.99,987.77,1174.66,1567.98,1975.53].forEach((f,i)=>bell(t+i*.06,f,.9,.07));pad(t+.05,587.33,1.1,.03,"triangle",3200);
   for(let i=0;i<9;i++)bell(t+.32+i*.045+Math.random()*.02,2349+Math.random()*1400,.35,.022);bell(t+.75,2093,1.2,.05)}
  else if(kind==="gr"){bell(t,880,.6,.08);bell(t+.09,1318.51,.8,.07);bell(t+.2,1760,.5,.03)}
+ else if(kind==="tu"){bell(t,659.25,.5,.07);bell(t+.11,622.25,.5,.07);bell(t+.24,932.33,1,.06);pad(t+.24,466.16,.9,.022,"triangle",1700)}
  else {thud(t,160,.35);bell(t+.04,587.33,.7,.07);bell(t+.24,587.33,.9,.06);pad(t+.24,440,.9,.025,"triangle",1800)}}
 {const f=CSND.play;CSND.play=function(k){if(k==="end"||k==="lose"||k==="draw"){if(settings.chessSound===false)return;f.call(this,"__");return k84Snd(k)}return f.call(this,k)}}
 /* 8.4.13: Kadraj'a özel yeni taş takımı (tombul, kalın çizgili, turuncu Kadraj noktası); bir kez herkese varsayılan */
@@ -13358,7 +13375,7 @@ function c9Sum(){if(!CH||!CH.over)return"";const o=CH.over,res=o.result,draw=res
  let st=null,done=0,n=0;try{const P=CH._rvP;if(P&&P.n&&rvShow()){const r=rvStats(P);st=r.st;done=r.done;n=P.n}}catch{}
  if(!st)return lead+" Hamlelerine birlikte bakalım mı?";
  if(done<n)return lead+" Hamlelerine bakıyorum…";
- const c=st[me].c;const good=c9Count(c,[["br","muhteşem"],["gr","harika"]]),bad=c9Count(c,[["bl","büyük hata"],["mi","hata"],["in","hatalı hamle"],["mw","kaçan galibiyet"]]);
+ const c=st[me].c;const good=c9Count(c,[["br","muhteşem"],["gr","harika"],["tu","tuzaklı"]]),bad=c9Count(c,[["bl","büyük hata"],["mi","hata"],["in","hatalı hamle"],["mw","kaçan galibiyet"]]);
  let t=lead;if(bad.length||good.length)t+=" "+[...bad,...good].join(", ")+(good.length&&!bad.length?" hamle.":".");else t+=" Hiç hata yapmadın.";
  const a=st[me].acc;if(a!=null)t+=` Doğruluk %${rvPct(a)}.`;return t}
 
@@ -13409,6 +13426,7 @@ function c9Explain(P,i){if(i<0)return{h:"Başlangıç",t:"Oyunun başı. İleri 
   case"fo":return{h,t:"Tek yasal hamle buydu, başka seçenek yoktu."};
   case"br":return{h,t:`Muhteşem! ${C9_NOM[r.st]||"Taş"} feda ettin; rakip alırsa çok zor duruma düşüyor. Bunu bulmak kolay değil.`};
   case"gr":return{h,t:"Harika! Bu konumdaki tek iyi hamleyi buldun. Diğer hamleler durumu bozuyordu."};
+  case"tu":return{h,t:`Tuzaklı! ${tuYaz(P,i,r)}. ${best}`};
   case"be":return{h,t:r.mate?"Şah mat! Oyunu bitiren hamle.":capT?`En iyi hamle. ${c9Up(C9_ACC[capT])} almak doğruydu.`:/\+$/.test(mv.san)?"En iyi hamle. Şah çekip rakibi zorluyor.":"En iyi hamle. Daha iyisi yoktu."};
   case"ex":return{h,t:`Mükemmel. En iyiye çok yakın bir hamle.${bs&&r.bu!==r.u?` En iyisi ${bs} idi.`:""}`};
   case"go":return{h,t:`İyi bir hamle. ${best||"Daha iyisi de vardı."}`};
@@ -13421,7 +13439,7 @@ function c9Strip(P){const cur=C9.k-1;let h="";for(let i=0;i<P.n;i++){if(!P.sd[i]
 function c9Names(){try{return rvNames()}catch{return{0:"Beyaz",8:"Siyah"}}}
 function c9SumHtml(P){const{st}=rvStats(P);const nm=c9Names();const n=P.n;const pend=Math.min(n,c9Pending(P));const busy=pend>0;const pc=Math.round((n-pend)/n*100);
  const card=c=>`<div class="c9acc ${c?"b":"w"}"><span class="c9who"><img src="${chPimg(c|6)}" alt="">${esc(nm[c])}</span><b>${busy&&st[c].acc!=null?"~":""}${rvPct(st[c].acc)}</b><small>Doğruluk</small></div>`;
- const rows=["br","gr","be","ex","go","bk","in","mi","mw","ms","bl"].filter(c=>(st[0].c[c]||0)+(st[8].c[c]||0)>0||["br","gr","be","go","bk","in","mi","bl"].includes(c)).map(c=>`<span class="n">${st[0].c[c]||0}</span><span class="l" style="color:${RVC[c][1]}">${rvIcon(c)}${esc(RVC[c][0])}</span><span class="n">${st[8].c[c]||0}</span>`).join("");
+ const rows=["br","gr","tu","be","ex","go","bk","in","mi","mw","ms","bl"].filter(c=>(st[0].c[c]||0)+(st[8].c[c]||0)>0||["br","gr","be","go","bk","in","mi","bl"].includes(c)).map(c=>`<span class="n">${st[0].c[c]||0}</span><span class="l" style="color:${RVC[c][1]}">${rvIcon(c)}${esc(RVC[c][0])}</span><span class="n">${st[8].c[c]||0}</span>`).join("");
  const W=Math.max(240,Math.min(560,Math.round(($("#c9RvB")||{}).clientWidth||320)-32));
  return`<div class="c9say-row">${c9Coach(52)}<p class="c9say"><span>${esc(busy?"Hamlelerine bakıyorum, birazdan bitiyor…":c9Sum()||"Hadi oyununa bakalım.")}</span></p></div>
  ${busy?`<div class="c9pg" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><i style="width:${pc}%"></i></div><small class="c9pgt">Analiz ediliyor… ${n-pend}/${n}</small>`:""}
@@ -13485,7 +13503,7 @@ function c9Tap(e,bd,P){const R=C9.retry;if(R.ok||R.show||R.wait)return;const rc=
  c9Paint(true)}
 
 /* --- E. satranç sesleri --- */
-const C9_SND=[["move","Taş sürme"],["capture","Taş alma"],["check","Şah"],["castle","Rok"],["promote","Terfi"],["start","Oyun başı"],["end","Mat / oyun sonu"],["win","Kazanma"],["lose","Kaybetme"],["low","Süre azaldı"],["br","Muhteşem hamle (!!)"],["gr","Harika hamle (!)"]];
+const C9_SND=[["move","Taş sürme"],["capture","Taş alma"],["check","Şah"],["castle","Rok"],["promote","Terfi"],["start","Oyun başı"],["end","Mat / oyun sonu"],["win","Kazanma"],["lose","Kaybetme"],["low","Süre azaldı"],["br","Muhteşem hamle (!!)"],["gr","Harika hamle (!)"],["tu","Tuzaklı hamle (!?)"]];
 const C9_MAX=300*1024;
 const CS9={a:{}};
 /* 10.7.2: Lichess taşlarının (Cburnett) sesleri ayrı belgede: admin/csndl. Yüklenmeyen ses Turnuva'nınkinden gelir. CS9.set: Yönetici ekranında açık sekme */
@@ -13548,7 +13566,7 @@ function c9AdmWire(el){if(el._c9)return;el._c9=1;
   let url="";try{if(cldOn())url=await cldUpload(f);else{url=await readFile(f);if(!/^data:audio\//.test(url))url="data:audio/"+(/\.wav$/i.test(f.name)?"wav":/\.og/i.test(f.name)?"ogg":"mpeg")+url.slice(url.indexOf(";"))}}catch(err){if(sm)sm.textContent="Yüklenemedi";return toast("Yüklenemedi: "+((err&&err.message)||"hata"))}
   const o=c9AdmDoc(id);o[k]=url;const tot=Object.values(o).reduce((s,v)=>s+(String(v).startsWith("data:")?v.length:0),0);if(tot>900*1024){if(sm)sm.textContent="Sığmadı";return toast("Seslerin toplamı belgeye sığmıyor; daha küçük dosya seç")}
   if(await c9AdmSave(id,o))toast("Ses yüklendi")})}
-ADM_EXTRA.push({id:"csnd",title:"Satranç sesleri",desc:"Taş sürme, alma, şah, mat, !! ve !… Turnuva ve Lichess taşlarına ayrı ses yükle",icon:"knight",order:69,count:()=>{const n=Object.keys(c9SndY("csnd")).length+Object.keys(c9SndY("csndl")).length;return n?{t:n+" ses",c:"on"}:{t:"Varsayılan",c:"dim"}},html:c9AdmHtml,wire:c9AdmWire});
+ADM_EXTRA.push({id:"csnd",title:"Satranç sesleri",desc:"Taş sürme, alma, şah, mat, !!, ! ve !?… Turnuva ve Lichess taşlarına ayrı ses yükle",icon:"knight",order:69,count:()=>{const n=Object.keys(c9SndY("csnd")).length+Object.keys(c9SndY("csndl")).length;return n?{t:n+" ses",c:"on"}:{t:"Varsayılan",c:"dim"}},html:c9AdmHtml,wire:c9AdmWire});
 /*}@js:9000C*/
 /*@js:9000U{*/
 /* w9 arayüz (sahibi: "yapay zekâ yapmış gibi belli oluyor, insan eliyle yapılmış gibi yeniden tasarla; logoyu insan eli gibi değiştir; kuruculara Claude Opus ve BiloloTR").
@@ -13600,7 +13618,7 @@ function atOyna(T){if(!T||T._at)return;T._at=1;const N=[...T.querySelectorAll("b
    n.firstChild.animate([{transform:"none"},{transform:`skewY(${-16*s}deg) scaleY(${d?1.38:.86})`,offset:.32},{transform:`skewY(${10*s}deg) scale(1,${d?.94:1.04})`,offset:.66},{transform:`skewY(${-4*s}deg)`,offset:.85},{transform:"none"}],{duration:430,easing:"ease-out"})},((i-bas+3)%3)*70));setTimeout(adim,740)};setTimeout(adim,250)}
 function c9Opp(){try{const os=CH.my===0?8:0;if(CH.mode==="online"){const u=P(oppOf(CH.doc||{}));return u.username||u.name||"Rakip"}return ch60Who(os).n}catch(e){return"Rakip"}}
 {const f=ch60EndAcc;ch60EndAcc=function(){const r=f.apply(this,arguments);try{const b=$("#c9LdB"),P=CH&&CH._rvP;if(!b||!P||!P.n)return r;const me=CH.my===8?8:0,{st,done}=rvStats(P),busy=done<P.n,ld=b.closest(".c9ld");
- if(busy){const L=[];for(let i=P.n-1;i>=0&&L.length<3;i--){const x=rvR(P,i);if(x)L.unshift(x.c)}while(L.length<3)L.unshift("be");if(!b._t){const Z=["br","gr","be","ex","go","bk","in","mi","ms","bl"],T=$("#c9LdT");atOyna(T);let q=0;
+ if(busy){const L=[];for(let i=P.n-1;i>=0&&L.length<3;i--){const x=rvR(P,i);if(x)L.unshift(x.c)}while(L.length<3)L.unshift("be");if(!b._t){const Z=["br","gr","tu","be","ex","go","bk","in","mi","ms","bl"],T=$("#c9LdT");atOyna(T);let q=0;
  const tick=()=>{if(!b.isConnected||b._done){clearInterval(b._t);return}const pv=b._pv||[];let nw;do{nw=[0,1,2].map(i=>{let z;do{z=Z[(Math.random()*Z.length)|0]}while(z===pv[i]);return z})}while(nw[0]===nw[1]&&nw[1]===nw[2]&&Math.random()>=0.0001);b._pv=nw;b.innerHTML=b._pv.map(z=>`<span class="c9b">${rvIcon(z)}<b>&nbsp;</b><small>&nbsp;</small></span>`).join("");
  q++};tick();b._t=setInterval(tick,100)}ld.classList.remove("dn")}
  else{const c=st[me].c,e=["bl","ms","mi","in"].find(k=>c[k])||Object.keys(c).filter(k=>!["be","ex","fo"].includes(k)&&RVC[k]).sort((x,y)=>c[y]-c[x])[0]||"bk",K=["be","ex",e],h0=(b._done=1,clearInterval(b._t),0),h=K.map(k=>`<span class="c9b f">${rvIcon(k)}<b style="color:${RVC[k][1]}">${c[k]||0}</b><small style="color:${RVC[k][1]}">${RVC[k][0]}</small></span>`).join("");if(b._h!==h){b._h=h;b.innerHTML=h}ld.classList.add("dn")}}catch(e){}return r}}

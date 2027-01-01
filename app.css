@@ -2585,7 +2585,7 @@ html.reduce-motion .k51pt,html.reduce-motion .rzchip{transition:none!important}
 .crv .rvbd.pop{animation:rvPop .46s cubic-bezier(.3,1.6,.5,1) .22s both}
 @keyframes rvPop{0%{transform:scale(0) rotate(-30deg);opacity:0}60%{opacity:1}100%{transform:none;opacity:1}}
 .cmv .rvq{display:inline-block;flex:none;width:15px;height:15px;margin-left:3px;align-self:center}
-.cmv[data-rv="br"],.cmv[data-rv="gr"]{color:var(--fg)}
+.cmv[data-rv="br"],.cmv[data-rv="gr"],.cmv[data-rv="tu"]{color:var(--fg)}
 .crvbar{display:flex;align-items:center;gap:10px;padding:7px 6px 7px 10px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--rc,var(--line));border-radius:14px;min-height:52px}
 .crvbar>.rvi,.crvbar>.rvph{width:28px;height:28px;flex:none}
 .crvbar .rvph{display:grid;place-items:center;border-radius:50%;background:var(--surface-2);color:var(--muted)}
@@ -5661,7 +5661,7 @@ html.reduce-motion #intro .in-vf.hm9 .hm-l{animation:none!important;stroke-dasho
 .ov>b{position:absolute;inset:0;background:var(--r)}
 .ov>u{position:absolute;left:var(--L);top:var(--T);width:var(--W);height:38%;border-radius:99px;display:grid;place-items:center;overflow:hidden;z-index:1;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);text-decoration:none;animation-name:ovU}
 .ov em{font:800 12px/1 var(--f-body);font-size:24cqw;font-style:normal;white-space:nowrap;color:var(--r);animation:ovE 1.2s linear var(--e) both}
-.ov.gr em{color:#4f7599}
+.ov.gr em{color:#4f7599}.ov.tu em{color:#8249c2}
 .ov>span{position:absolute;left:var(--B);top:var(--R);width:46%;height:46%;z-index:2;animation-name:ovS}
 .ov svg{display:block;width:100%;height:100%}.ov svg>circle{display:none}
 @keyframes ovK{0%{opacity:0}14%,79%{opacity:.82}100%{opacity:0}}
@@ -5675,6 +5675,8 @@ html.reduce-motion #intro .in-vf.hm9 .hm-l{animation:none!important;stroke-dasho
 [data-ov="br"] .mcv-q u.o{box-shadow:inset 0 0 0 100px rgba(24,168,162,.5)!important}
 [data-ov="gr"] .cmk .lm,[data-ov="gr"] .c9sq.hl::after{background:rgba(114,150,186,.6)!important}
 [data-ov="gr"] .mcv-q u.o{box-shadow:inset 0 0 0 100px rgba(114,150,186,.6)!important}
+[data-ov="tu"] .cmk .lm,[data-ov="tu"] .c9sq.hl::after{background:rgba(154,99,214,.62)!important}
+[data-ov="tu"] .mcv-q u.o{box-shadow:inset 0 0 0 100px rgba(154,99,214,.62)!important}
 /*}@css:9200*/
 /*@css:9300{*/
 #overlay [data-layer="krn"]{pointer-events:auto}

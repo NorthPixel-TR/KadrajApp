@@ -79,7 +79,8 @@ function paint(part){if(!L||!A)return;const q=s=>L.querySelector(s);if(part!=="e
  else{const b=q("#anBd");b.querySelectorAll(".an-ar,.an-bdg").forEach(x=>x.remove());b.insertAdjacentHTML("beforeend",bdg()+arrow())}
  q("#anIn").innerHTML=info();q("#anEv").textContent=evTxt();q("#anBar").style.width=evPct().toFixed(1)+"%";q('[data-an="best"]').disabled=!A.ev||!A.ev.u||!!over()}
 function think(){const my=++seq;A.ev=null;const fen=CC.toFen(A.g);
- const prev=()=>{const P=A.P,i=A.ply-1;if(i<0||A.ed||rvIsBook(P,i)||rvVar(P.k[i],P.mv[i].u))return;rvEval(P.f[i],P.k[i],P.mv[i].u).then(()=>{if(my===seq&&A&&L)paint("ev")}).catch(()=>{})};
+ const prev=async()=>{const P=A.P,i=A.ply-1,cz=()=>{if(my===seq&&A&&L)paint("ev")};if(i<0||A.ed||rvIsBook(P,i))return;
+  try{if(!rvVar(P.k[i],P.mv[i].u)){await rvEval(P.f[i],P.k[i],P.mv[i].u);cz()}if(my!==seq||!A||!L||!A.legal.length)return;const r=rvClassify(P,i,P.mv);if(r&&r.ad){await rvTuz(P,i);cz()}/* Tuzaklı (!?) olabilir: cevabına da bak */}catch{}};
  if(over()){A.ev={u:null,sc:A.legal.length?0:A.chk?(A.g.turn?1:-1)*CC.MATE:0};A.evs[fen]=A.ev;paint("ev");return prev()}
  if(A.evs[fen]){A.ev=A.evs[fen];paint("ev");return prev()}paint("ev");const turn=A.g.turn;
  ask(fen,()=>my===seq&&!!A).then(r=>{if(my!==seq||!A||!L)return;A.ev={u:r.u,sc:turn?-r.score:r.score};A.evs[fen]=A.ev;paint("ev");prev()}).catch(()=>{})}
